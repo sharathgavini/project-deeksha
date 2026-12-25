@@ -46,6 +46,7 @@ export function Capture({
     >
       <Field label="Quick capture">
         <input
+          autoFocus
           id="capture"
           placeholder="Add to Inbox…"
           readOnly={busy}

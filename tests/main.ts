@@ -89,6 +89,16 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
         await page.getByText("+ Add workday").click();
         const agenda = page.getByRole("region", { name: "Agenda" });
         await agenda.getByText("Study · 90 min", { exact: true }).waitFor();
+        const next = page.getByRole("region", { name: "Next action" });
+        await next.getByText("05:30").waitFor();
+        await agenda.getByLabel("Toggle Cycling").click();
+        await next.getByText("09:00").waitFor();
+        await next.getByText("Gym with wife").waitFor();
+        await page
+          .getByRole("button", { name: "Capture", exact: true })
+          .click();
+        await page.getByRole("textbox", { name: "Quick capture" }).waitFor();
+        await page.keyboard.press("Escape");
         await page.getByLabel("Day mode").selectOption("Minimum");
         await agenda.getByText("Study · 20 min", { exact: true }).waitFor();
         await agenda.getByText("Family time").click();
@@ -109,6 +119,7 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
         await page.reload();
         await agenda.getByText("Study · 20 min", { exact: true }).waitFor();
         await agenda.locator("article").last().getByText(title).waitFor();
+        await page.evaluate(() => window.scrollTo(0, 0));
         await snapshot("mobile");
         assert(
           await page.evaluate(() => document.body.scrollWidth <= innerWidth),
@@ -118,7 +129,10 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
         await page.getByRole("button", { name: "Use light mode" }).click();
         await snapshot("light");
         await page.getByRole("button", { name: "Use dark mode" }).click();
-        await page.getByLabel("Quick capture").fill("Film idea");
+        await page.getByRole("button", { name: "Quick capture" }).click();
+        await page
+          .getByRole("textbox", { name: "Quick capture" })
+          .fill("Film idea");
         await page.route("**/save", (route) => route.fulfill({ status: 409 }), {
           times: 1,
         });

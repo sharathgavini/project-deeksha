@@ -42,9 +42,6 @@ export function AgendaRow({
           {item.area} · {item.status}
         </small>
       </button>
-      <button className="edit" onClick={() => actions.edit(item)}>
-        Edit
-      </button>
     </article>
   );
 }
@@ -52,27 +49,37 @@ export function NextAction({ items, ...actions }: Actions & { items: Item[] }) {
   const next = items.find((i) => i.status === "Pending");
   return (
     <section className="next" aria-label="Next action">
-      <small>
-        {next ? "Next up" : items.length ? "Day complete" : "Your agenda"}
-      </small>
-      {next ? (
-        <>
-          <button
-            id="next-title"
-            className="nextTitle"
-            onClick={() => actions.edit(next)}
-          >
-            {next.title}
-          </button>
-          <div>
-            {next.time || "Anytime"} · {next.area}
-          </div>
-        </>
-      ) : (
-        <h2>
-          {items.length ? "Nothing pending." : "No entries for this day."}
-        </h2>
-      )}
+      <div className="summary">
+        <small>
+          {next ? "Next up" : items.length ? "Day complete" : "Your agenda"}
+        </small>
+        {next ? (
+          <>
+            <button
+              id="next-title"
+              className="nextTitle"
+              onClick={() => actions.edit(next)}
+            >
+              {next.title}
+            </button>
+            <div className="area">{next.area}</div>
+          </>
+        ) : (
+          <h2>
+            {items.length ? "Nothing pending." : "No entries for this day."}
+          </h2>
+        )}
+      </div>
+      {next &&
+        (next.time ? (
+          <time dateTime={next.time}>
+            {next.time.split(":")[0]}
+            <span>:</span>
+            {next.time.split(":")[1]}
+          </time>
+        ) : (
+          <small>Anytime</small>
+        ))}
     </section>
   );
 }

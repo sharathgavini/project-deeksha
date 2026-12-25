@@ -69,6 +69,8 @@ export function ThemeToggle() {
 
 export function Shell({
   children,
+  captureOpen,
+  toggleCapture,
   view,
   inbox,
   account,
@@ -77,6 +79,8 @@ export function Shell({
   download,
 }: {
   children: ReactNode;
+  captureOpen: boolean;
+  toggleCapture: () => void;
   view: string;
   inbox: number;
   account: string;
@@ -113,18 +117,33 @@ export function Shell({
   );
   return (
     <div className="layout">
-      <aside>
-        <div className="brand">
-          <Icon name="Today" />
-          Deeksha
-        </div>
-        {destinations}
-      </aside>
+      <div className="topbar">
+        <div className="brand">Deeksha</div>
+        <nav aria-label="Primary">
+          {link("Today")}
+          {link("Planner")}
+          {link("Inbox")}
+          <button
+            aria-haspopup="dialog"
+            onClick={() => menu.current?.showModal()}
+          >
+            More <span aria-hidden="true">⌄</span>
+          </button>
+        </nav>
+        <ThemeToggle />
+        <button
+          className="quick"
+          aria-expanded={captureOpen}
+          onClick={toggleCapture}
+        >
+          <span aria-hidden="true">+</span> Quick capture
+        </button>
+      </div>
       <main tabIndex={-1}>{children}</main>
       <nav className="mobile" aria-label="Shortcuts">
         {link("Today")}
         {link("Planner")}
-        <button onClick={() => document.getElementById("capture")?.focus()}>
+        <button aria-expanded={captureOpen} onClick={toggleCapture}>
           <Icon name="Capture" />
           Capture
         </button>

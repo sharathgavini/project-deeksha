@@ -32,6 +32,14 @@ function App() {
     [edit, E] = state<Item>(),
     [text, T] = state("");
   const [status, feedback] = state("");
+  const [captureOpen, showCapture] = state(false);
+  const [searchOpen, showSearch] = state(false);
+  const captureTrigger = React.useRef<HTMLElement | null>(null);
+  function toggleCapture() {
+    if (captureOpen) captureTrigger.current?.focus();
+    else captureTrigger.current = document.activeElement as HTMLElement;
+    showCapture(!captureOpen);
+  }
   const opener = React.useRef<string | null>(null);
   React.useEffect(() => {
     if (edit) return;
@@ -131,8 +139,11 @@ function App() {
       const next = { items: list, modes };
       const r = await api("save", { rev: user.rev, data: delta(next) });
       set({ ...user, ...r, data: next });
-      if (capture) T("");
-      else E(undefined);
+      if (capture) {
+        T("");
+        showCapture(false);
+        captureTrigger.current?.focus();
+      } else E(undefined);
     }, true);
   }
   function put(i: Item) {
@@ -176,6 +187,8 @@ function App() {
   };
   return (
     <Shell
+      captureOpen={captureOpen}
+      toggleCapture={toggleCapture}
       view={view}
       inbox={
         items.filter((i) => i.area === "Inbox" && i.status === "Pending").length
@@ -183,6 +196,7 @@ function App() {
       account={user.name + " · " + (user.demo ? "Temporary demo" : "IST")}
       navigate={(a) => {
         opener.current = null;
+        showSearch(false);
         V(a);
         Q("");
         E(undefined);
@@ -203,42 +217,112 @@ function App() {
         URL.revokeObjectURL(a.href);
       }}
     >
+      {captureOpen && (
+        <div
+          className="capturePanel"
+          onKeyDown={(e) => {
+            if (e.key === "Escape") toggleCapture();
+          }}
+        >
+          <Capture
+            busy={busy}
+            text={text}
+            change={T}
+            submit={() =>
+              save(
+                [
+                  ...items,
+                  { ...blank, date: "", title: text.trim(), area: "Inbox" },
+                ],
+                data.modes,
+                true,
+              )
+            }
+          />
+          <button onClick={toggleCapture}>Close</button>
+        </div>
+      )}
       <header>
-        <div>
-          <small>
-            {today
-              ? (date === day() ? "Today" : "Day view") + " · IST"
-              : "Deeksha"}
-          </small>
-          <h1>
-            {search
-              ? "Search"
-              : today
-                ? new Date(date).toLocaleDateString("en-IN", {
-                    weekday: "long",
-                    month: "long",
-                    day: "numeric",
-                    timeZone: "UTC",
-                  })
-                : view}
-          </h1>
-        </div>
-        <div className="utilities">
-          {!edit && (
-            <label className="search">
-              <Icon name="Search" />
-              Search
-              <input
-                type="search"
-                aria-label="Search"
-                value={search}
-                onChange={(e) => Q(e.target.value)}
-              />
-            </label>
+        <h1>
+          {search ? (
+            "Search"
+          ) : today ? (
+            <>
+              {new Date(date).toLocaleDateString("en-IN", {
+                weekday: "long",
+                timeZone: "UTC",
+              })}
+              <span>
+                ,{" "}
+                {new Date(date).toLocaleDateString("en-IN", {
+                  day: "numeric",
+                  month: "long",
+                  timeZone: "UTC",
+                })}
+              </span>
+            </>
+          ) : (
+            view
           )}
-          <ThemeToggle />
-        </div>
+        </h1>
+        {!edit && (
+          <div className="utilities">
+            {today && (
+              <>
+                <label className="datePicker" title="Choose day (IST)">
+                  <Icon name="Planner" />
+                  <input
+                    type="date"
+                    aria-label="Day"
+                    value={date}
+                    onChange={(e) => e.target.value && D(e.target.value)}
+                  />
+                </label>
+                <select
+                  aria-label="Day mode"
+                  disabled={busy}
+                  value={mode}
+                  onChange={(e) =>
+                    save(
+                      items.map((i) =>
+                        i.date === date ? adjust(i, e.target.value) : i,
+                      ),
+                      { ...data.modes, [date]: e.target.value },
+                    )
+                  }
+                >
+                  {["Normal", "Minimum", "Recovery"].map((m) => (
+                    <option value={m} key={m}>
+                      {m} day
+                    </option>
+                  ))}
+                </select>
+              </>
+            )}
+            <button
+              className="searchButton"
+              aria-expanded={searchOpen}
+              aria-label="Search"
+              onClick={() => {
+                showSearch(!searchOpen);
+                Q("");
+              }}
+            >
+              <Icon name="Search" />
+            </button>
+          </div>
+        )}
       </header>
+      {searchOpen && !edit && (
+        <Field label="Search">
+          <input
+            autoFocus
+            type="search"
+            value={search}
+            onChange={(e) => Q(e.target.value)}
+          />
+        </Field>
+      )}
       <Feedback error={error} status={status} />
       <div className="workspace">
         <div className="content">
@@ -355,11 +439,7 @@ function App() {
                       {done} of {visible.length} complete
                     </small>
                   </div>
-                  <button
-                    id="new-entry"
-                    className="outline"
-                    onClick={() => openEditor(blank)}
-                  >
+                  <button id="new-entry" onClick={() => openEditor(blank)}>
                     + New entry
                   </button>
                 </div>
@@ -389,55 +469,6 @@ function App() {
                 ))}
               </section>
             </>
-          )}
-        </div>
-        <div className="tools">
-          <Capture
-            busy={busy}
-            text={text}
-            change={T}
-            submit={() =>
-              save(
-                [
-                  ...items,
-                  { ...blank, date: "", title: text.trim(), area: "Inbox" },
-                ],
-                data.modes,
-                true,
-              )
-            }
-          />
-          {today && !edit && (
-            <section className="settings">
-              <h2>Day settings</h2>
-              <Field label="Day">
-                <input
-                  type="date"
-                  aria-label="Day"
-                  value={date}
-                  onChange={(e) => e.target.value && D(e.target.value)}
-                />
-              </Field>
-              <Field label="Day mode">
-                <select
-                  aria-label="Day mode"
-                  disabled={busy}
-                  value={mode}
-                  onChange={(e) =>
-                    save(
-                      items.map((i) =>
-                        i.date === date ? adjust(i, e.target.value) : i,
-                      ),
-                      { ...data.modes, [date]: e.target.value },
-                    )
-                  }
-                >
-                  {["Normal", "Minimum", "Recovery"].map((m) => (
-                    <option key={m}>{m}</option>
-                  ))}
-                </select>
-              </Field>
-            </section>
           )}
         </div>
       </div>

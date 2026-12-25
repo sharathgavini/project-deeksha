@@ -67,7 +67,7 @@ button {
   cursor: pointer;
 }
 button:hover,
-[aria-current="page"] {
+dialog [aria-current="page"] {
   background: var(--wash);
 }
 button:disabled {
@@ -86,9 +86,6 @@ button:disabled {
 .primary:hover:not(:disabled) {
   filter: brightness(1.08);
 }
-.outline {
-  border-color: var(--edge);
-}
 .auth {
   max-width: 460px;
   margin: 9vh auto;
@@ -101,72 +98,174 @@ button:disabled {
   display: block;
   margin-bottom: 16px;
 }
+
 .layout {
-  display: grid;
-  grid-template-columns: clamp(190px, 17vw, 245px) minmax(0, 1fr);
+  max-width: 1240px;
+  margin: auto;
+  padding: 0 5% 56px;
+  box-sizing: content-box;
 }
-aside {
-  position: sticky;
-  top: 0;
-  height: 100dvh;
-  overflow: auto;
-  background: var(--rail);
-  padding: 38px 20px 20px;
-  display: flex;
-  flex-direction: column;
-  border-right: 1px solid var(--line);
-}
-.brand,
+.topbar,
+.topbar nav,
 nav button,
-.search {
+.utilities,
+.theme,
+.datePicker,
+.searchButton,
+.heading > div,
+.capturePanel,
+.capture {
   display: flex;
   align-items: center;
-  gap: 12px;
+}
+.topbar {
+  border-bottom: 1px solid var(--line);
+  gap: 14px;
 }
 .brand {
-  font-size: 26px;
-  padding-left: 10px;
-  margin-bottom: 38px;
+  text-transform: uppercase;
+  letter-spacing: 0.24em;
+  font: inherit;
+  font-weight: 650;
+  font-size: 18px;
+  margin-right: 22px;
 }
-.brand svg {
-  color: var(--ink);
-  width: 28px;
-  height: 28px;
+.topbar nav {
+  margin-right: auto;
+  gap: 14px;
 }
-nav button {
-  width: 100%;
-  margin-bottom: 4px;
+.topbar nav button {
+  height: 84px;
   color: var(--muted);
+  font-weight: 400;
+  border-radius: 0;
+  border-bottom: 3px solid transparent;
 }
-nav button[aria-current] {
-  color: var(--accent);
+.topbar nav svg {
+  display: none;
 }
-nav:not(.mobile) button:nth-child(4),
-nav:not(.mobile) button:last-child {
-  margin-top: 22px;
+.topbar nav button[aria-current] {
+  border-bottom-color: var(--accent);
+  color: var(--ink);
+  font-weight: 600;
 }
-footer {
-  margin-top: auto;
-  display: grid;
-  padding-top: 28px;
+.topbar nav span {
+  margin-left: 8px;
 }
-footer button {
-  text-align: left;
-}
-footer small {
-  padding: 12px;
-  overflow-wrap: anywhere;
-  border-top: 1px solid var(--line);
+.quick {
+  border-color: var(--edge);
+  color: var(--ink);
+  padding-inline: 18px;
 }
 .mobile {
   display: none;
 }
-main {
-  width: min(100%, 1200px);
-  margin: auto;
-  padding: 40px var(--gap);
-  align-self: start;
-  margin-block: 0;
+nav button {
+  gap: 10px;
+}
+dialog {
+  width: min(92%, 380px);
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 16px;
+}
+dialog::backdrop {
+  background: #0009;
+}
+dialog nav button {
+  width: 100%;
+  color: var(--ink);
+}
+footer {
+  display: grid;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+footer small {
+  overflow-wrap: anywhere;
+  padding: 0 12px;
+}
+footer button {
+  text-align: left;
+}
+.theme,
+.datePicker,
+.searchButton {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  justify-content: center;
+  color: var(--muted);
+}
+.auth .theme {
+  float: right;
+}
+.datePicker {
+  position: relative;
+  border-radius: var(--radius);
+}
+.datePicker:focus-within {
+  outline: 3px solid var(--accent);
+}
+.datePicker input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.datePicker input:focus-visible {
+  opacity: 1;
+  width: 165px;
+  inset: 0 auto auto 0;
+  z-index: 1;
+}
+.datePicker input:not(:focus-visible)::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.utilities {
+  flex-wrap: wrap;
+}
+.utilities select {
+  width: auto;
+  margin: 0;
+  background: var(--paper);
+  border: 0;
+  color: var(--muted);
+  cursor: pointer;
+}
+.capturePanel,
+.capture {
+  gap: 12px;
+  align-items: flex-end;
+}
+.capturePanel {
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
+}
+.capture,
+.capture label,
+.editor label {
+  flex: 1;
+  min-width: 0;
+}
+.capture label {
+  font: 14px/1.5 system-ui;
+  letter-spacing: 0;
+}
+.capture input {
+  margin-top: 6px;
+}
+.editor label {
+  min-width: 140px;
+}
+.editor {
+  max-width: 760px;
 }
 main:focus {
   outline: none;
@@ -175,93 +274,53 @@ header,
 .heading,
 .editor section {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  justify-content: space-between;
   flex-wrap: wrap;
+  gap: 12px;
 }
 header {
-  margin-bottom: 30px;
+  padding: clamp(24px, 3vw, 44px) 0;
 }
-.search {
-  gap: 6px;
-}
-.search input {
-  width: 150px;
+h1 {
   margin: 0;
+  font-size: clamp(30px, 4vw, 50px);
+  letter-spacing: -0.045em;
 }
-.workspace {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(248px, 22vw, 310px);
-  gap: var(--gap);
-}
-.tools {
-  border-left: 1px solid var(--line);
-  padding-left: calc(var(--gap) * 0.7);
-}
-.capture label {
-  display: block;
-  color: var(--ink);
-}
-.capture input,
-.settings label {
-  display: block;
-  margin-top: 16px;
-}
-.capture button {
-  margin-top: 10px;
-  width: 100%;
-}
-.settings {
-  margin-top: 30px;
-  padding-top: 26px;
-  border-top: 1px solid var(--line);
-}
-.editor label {
-  flex: 1;
-  min-width: 140px;
+h1 span {
+  font-weight: 300;
+  color: var(--muted);
 }
 .next {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 24px 28px;
-  margin-bottom: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  border-block: 1px solid var(--line);
+  padding: clamp(30px, 4vw, 52px) 0;
+  margin-bottom: 32px;
+}
+.summary {
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 .next small {
   color: var(--accent);
-}
-.next div {
-  color: var(--muted);
-}
-.utilities,
-.theme {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.theme {
-  justify-content: center;
-  width: 44px;
-  padding: 0;
-  color: var(--ink);
-}
-.auth .theme {
-  float: right;
-}
-.search {
-  min-width: 0;
+  letter-spacing: 0.14em;
+  font-weight: 700;
+  font-size: clamp(13px, 1.26vw, 16px);
 }
 .nextTitle,
 .next h2 {
   display: block;
-  color: var(--ink);
-  font-size: clamp(28px, 2.5vw, 40px);
+  font-size: clamp(28px, 4vw, 50px);
+  font-weight: 400;
   text-align: left;
   padding: 0;
-  margin: 6px 0;
+  margin: 12px 0;
   max-width: 100%;
+  color: var(--ink);
+  letter-spacing: -0.045em;
 }
 .nextTitle:hover {
   background: none;
@@ -269,20 +328,50 @@ header {
   text-decoration-thickness: 1px;
   text-underline-offset: 5px;
 }
+.area {
+  color: var(--muted);
+  font-size: 18px;
+}
+.area:before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  background: var(--accent);
+  border-radius: 50%;
+  margin-right: 12px;
+}
+.next time {
+  font-size: clamp(46px, 7.6vw, 94px);
+  line-height: 1;
+  letter-spacing: -0.065em;
+  font-weight: 300;
+  white-space: nowrap;
+}
+.next time span {
+  color: var(--accent);
+}
+.heading > div {
+  gap: 16px;
+}
+.heading h2 {
+  font-size: 26px;
+}
+.heading button {
+  padding-right: 6px;
+}
 .heading {
   padding-bottom: 14px;
-  border-bottom: 1px solid var(--line);
 }
 article {
   display: flex;
   align-items: center;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--line);
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
 }
-time {
-  font-size: 14px;
+article time {
+  width: 80px;
   color: var(--muted);
-  width: 60px;
 }
 .toggle {
   padding: 0;
@@ -298,8 +387,8 @@ time {
   line-height: 19px;
 }
 .toggle[aria-pressed="true"] span {
-  background: var(--action);
-  color: var(--on-action);
+  background: var(--ink);
+  color: var(--paper);
 }
 .toggle[aria-pressed="true"] + button span {
   text-decoration: line-through;
@@ -311,16 +400,18 @@ time {
   text-align: left;
   color: var(--ink);
   font-size: 17px;
-  padding: 6px 10px;
+  padding: 6px 0 6px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 .entry small {
   display: block;
   font-weight: 400;
-  font-size: 13px;
-}
-.edit {
   font-size: 14px;
-  color: var(--muted);
+  text-align: right;
+  flex-shrink: 0;
 }
 .feedback {
   position: sticky;
@@ -342,124 +433,92 @@ time {
   background: var(--error-bg);
 }
 
-@media (max-width: 1050px) {
-  .workspace {
-    display: flex;
-    flex-direction: column;
-  }
-  .content {
-    display: contents;
-  }
-  .tools {
-    order: -1;
-    border: 0;
-    padding: 0;
-  }
-  .next {
-    order: -2;
-    margin: 0;
-  }
-  .capture,
-  .settings {
-    display: flex;
-    align-items: end;
-    gap: 10px;
-  }
-  .capture label,
-  .settings label {
-    flex: 1;
-    min-width: 0;
-    margin: 0;
-    font: 14px/1.5 system-ui;
-    letter-spacing: 0;
-  }
-  .capture input {
-    margin-top: 6px;
-  }
-  .capture button {
-    width: auto;
-  }
-  .settings {
-    margin: 12px 0 0;
-    border: 0;
-    padding: 0;
-  }
-  .settings h2 {
-    display: none;
-  }
-}
-@media (max-width: 760px) {
+@media (max-width: 850px) {
   .layout {
-    display: block;
+    padding: 0 5% calc(100px + env(safe-area-inset-bottom));
   }
-  aside {
+  .topbar {
+    height: 68px;
+    justify-content: space-between;
+  }
+  .topbar nav,
+  .quick {
     display: none;
   }
-  main {
-    padding: 22px 16px calc(110px + env(safe-area-inset-bottom));
+  .brand {
+    font-size: 16px;
   }
   .mobile {
     display: flex;
     position: fixed;
-    bottom: 0;
-    width: 100%;
+    inset: auto 0 0;
     background: var(--paper);
     border-top: 1px solid var(--line);
     padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
     z-index: 3;
   }
   .mobile button {
-    margin: 0;
     flex: 1;
     flex-direction: column;
     font-size: 13px;
     gap: 3px;
     padding: 6px;
+    color: var(--muted);
   }
-  dialog {
-    border: 0;
-    border-radius: 16px;
-    background: var(--paper);
-    width: min(92%, 380px);
-    color: var(--ink);
-  }
-  dialog::backdrop {
-    background: #0008;
-  }
-  header {
-    display: block;
-  }
-  .search {
-    flex: 1;
-  }
-  .utilities {
-    margin-top: 14px;
-  }
-  .search input {
-    flex: 1;
-  }
-  .next {
-    padding: 18px 20px;
-  }
-  .entry {
-    padding: 6px 4px;
-    font-size: 16px;
-  }
-  time {
-    width: 54px;
-    font-size: 13px;
-  }
-  .edit {
-    padding: 6px;
-    min-width: 44px;
-  }
-  .settings {
-    flex-wrap: wrap;
-  }
-  .settings label {
-    min-width: 135px;
+  .mobile button[aria-current] {
+    color: var(--accent);
   }
   html {
     scroll-padding-bottom: 90px;
+  }
+  .entry {
+    display: block;
+    padding: 6px 0;
+  }
+  .entry small {
+    text-align: left;
+    font-size: 13px;
+  }
+  article time {
+    width: 56px;
+    font-size: 14px;
+  }
+  article {
+    padding: 5px 0;
+  }
+  .next {
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .next time {
+    font-size: clamp(40px, 11vw, 70px);
+  }
+  .nextTitle {
+    font-size: clamp(23px, 5.6vw, 36px);
+  }
+  .area {
+    font-size: 15px;
+  }
+  .heading > div {
+    display: block;
+  }
+  .heading h2 {
+    font-size: 22px;
+  }
+  .capturePanel,
+  .capture {
+    gap: 4px;
+  }
+  .capturePanel button {
+    padding-inline: 8px;
+  }
+  .utilities {
+    margin-left: auto;
+  }
+  header {
+    gap: 8px;
+  }
+  .auth {
+    padding: 18px;
   }
 }
