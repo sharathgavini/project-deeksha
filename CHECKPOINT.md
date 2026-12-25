@@ -2,16 +2,15 @@
 
 Slices 01, 02, 03 and UI-01 to UI-04 complete and reviewed. Patterns frozen in docs/DESIGN.md. No hosted UI allowance.
 
-Slice 02A complete, awaiting review. src/trackTypes.ts and src/track.ts add library items, routines, dated plans, step progress and links to topics and rounds, all in the existing records table. src/server.ts rejects links to blocks, items or records the account does not own. web/track.ts copies plans, counts progress and lists interviews in IST. New web/BlockDetails.tsx, web/Routines.tsx and web/Recall.tsx (moved out of web/Learn.tsx). Changed web/main.tsx, web/Planner.tsx, web/ui/Agenda.tsx, web/career.css, scripts/sample.ts and scripts/demo.mjs.
+02A review requires fixes. src/trackTypes.ts and src/track.ts add library items, routines, dated plans, step progress and links to topics and rounds, all in the existing records table. src/server.ts rejects links to blocks, items or records the account does not own. web/track.ts copies plans, counts progress and lists interviews in IST. New web/BlockDetails.tsx, web/Routines.tsx and web/Recall.tsx (moved out of web/Learn.tsx). Changed web/main.tsx, web/Planner.tsx, web/ui/Agenda.tsx, web/career.css, scripts/sample.ts and scripts/demo.mjs.
 
-Decisions: a block has one plan in use. Attaching copies the routine and library text, so later edits never change it, and replacing keeps the earlier plan and log. Progress is separate from block status, and finishing every step does not complete the block. Rows in Today and Planner open details first, then Edit block. Scheduled interviews appear on their IST day until linked to a block. Recalls due appear in Today only.
+Reviewed 2d6a099..4af5998. Only CHECKPOINT.md and CLAUDE.md changed for review. npm run checkpoint, build, npm test, BROWSER_TEST=1 npm test (Windows Edge, 12/12 both), git diff --check passed. Inspected Edge screenshots and read port 3010 sample via API. No NAS, production PostgreSQL or calendar import verification.
 
-Tests: tests/agenda.ts covers dated copies, partial progress, source edits, a moved block, replacement, cross-owner links and IST days. tests/main.ts repeats the flow in the browser, with a failed save and reloads. Build, npm test and the browser run passed on Linux Chromium, Node 22. The same run passed on Windows with Edge, Node 24.
+Next: hold 02B. Write regression tests and fix 02A before review.
 
-Not tested: live NAS, production PostgreSQL, calendar file import.
+1. web/track.ts appointments suppresses every linked round. In memory, linking Dec 26 Northstar to Dec 25 study reduced scheduled rows from one to zero. Keep the interview at its own IST time across moves and reschedules. Revise tests/agenda.ts:208. In web/BlockDetails.tsx show cancelled/archived status and hide Join for inactive rounds.
+2. web/Routines.tsx drops item IDs, matches by active title. Archive a referenced item, edit only the objective, then attach again. The step gets a blank replacement or a namesake. Preserve IDs unless explicitly changed.
+3. web/main.tsx passes no due recalls to NextAction. Avoid Day complete or No entries when recalls remain.
+4. Legacy New York 2027-03-14 02:30 causes Invalid time value in web/Career.tsx. Allow correction without crashing or exporting.
 
-Remaining risks: large reads include all records and plans copy their text, a conflict asks for a reload that loses the open draft, templates do not attach routines automatically, interviews cannot be marked done from the agenda. A round saved before e973d0e at a skipped clock time still breaks Career, though not the agenda. Older URL keys may need migration before deployment.
-
-After every iteration update this file first, then the CLAUDE.md handoff line.
-
-Next: stop for review of 02A. After user approval start 02B Weekly planning (scope 2, 2A, 2B).
+Keep block completion explicit. Conflicts still lose drafts on reload. Protect drafts before large weekly edits. Update both handoffs after each iteration.

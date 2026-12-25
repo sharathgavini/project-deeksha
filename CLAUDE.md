@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: Functional 02A Agenda details complete, build, tests and Edge run passed. Stopped for review. Hold 02B Weekly planning for approval.
+Handoff: 02A review found scheduling, routine identity, recall summary and legacy time issues. Add regression tests and fix before 02B. See CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including
