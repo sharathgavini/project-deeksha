@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: 02A follow-up pending. Fix the four review findings and implement the inline Seated row animation per SCOPE.md and docs/BUILD.md. Stop before 02B.
+Handoff: 02A follow-up complete, build, tests and Edge run passed. Stopped for review. Hold 02B Weekly planning for approval.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

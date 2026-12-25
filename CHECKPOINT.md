@@ -2,15 +2,22 @@
 
 Slices 01, 02, 03 and UI-01 to UI-04 complete and reviewed. Patterns frozen in docs/DESIGN.md. No hosted UI allowance.
 
-02A review requires fixes. Added a requirement in SCOPE.md and docs/BUILD.md for Claude to implement in 02A. A compact looping exercise icon goes immediately after the Seated row step title only. Keep the drawer layout and text, respect reduced motion. Broader exercise media remains in 04. Updated CHECKPOINT.md and CLAUDE.md. Documentation only, ran npm run checkpoint and git diff --check. No app tests rerun.
+02A follow-up complete, awaiting review. All four findings and the Seated row icon are done.
 
-Reviewed 2d6a099..4af5998. Only CHECKPOINT.md and CLAUDE.md changed for review. npm run checkpoint, build, npm test, BROWSER_TEST=1 npm test (Windows Edge, 12/12 both), git diff --check passed. Inspected Edge screenshots and read port 3010 sample via API. No NAS, production PostgreSQL or calendar import verification.
+1. web/track.ts appointments keeps every scheduled interview at its own IST time, linked or not. web/BlockDetails.tsx shows Cancelled, Archived or another outcome and offers Join only while the round is scheduled.
+2. stepsFrom in web/track.ts keeps the library item ID unless the step name changes, including archived items and namesakes. web/Routines.tsx uses it.
+3. web/main.tsx and web/ui/Agenda.tsx offer due recalls as the next action before optional blocks and on empty days. The completion line counts recalls left.
+4. settled in src/trackTypes.ts finds rounds saved with a skipped or unconfirmed clock time. Career, details and the agenda show "Check time" and allow Edit. Calendar export and Archive wait until the time is corrected.
+5. web/ui/StepIcon.tsx draws the loop, styled in web/career.css. Static with reduced motion.
 
-Next: hold 02B. Write regression tests and fix 02A before review.
+Blocks are still completed explicitly.
 
-1. web/track.ts appointments suppresses every linked round. In memory, linking Dec 26 Northstar to Dec 25 study reduced scheduled rows from one to zero. Keep the interview at its own IST time across moves and reschedules. Revise tests/agenda.ts:208. In web/BlockDetails.tsx show cancelled/archived status and hide Join for inactive rounds.
-2. web/Routines.tsx drops item IDs, matches by active title. Archive a referenced item, edit only the objective, then attach again. The step gets a blank replacement or a namesake. Preserve IDs unless explicitly changed.
-3. web/main.tsx passes no due recalls to NextAction. Avoid Day complete or No entries when recalls remain.
-4. Legacy New York 2027-03-14 02:30 causes Invalid time value in web/Career.tsx. Allow correction without crashing or exporting.
+Tests: tests/agenda.ts and tests/main.ts cover each item, written first and seen failing. Build, npm test and the browser run passed on Linux Chromium, Node 22. The same run passed 14 of 14 on Windows with Edge, Node 24.
 
-Keep block completion explicit. Conflicts still lose drafts on reload. Protect drafts before large weekly edits. Update both handoffs after each iteration.
+Not tested: live NAS, production PostgreSQL, calendar file import.
+
+Remaining risks: conflicts still lose drafts on reload, so protect drafts before large weekly edits in 02B. A scheduled interview stays pending in Today until its outcome is set in Career. Large reads include all records. Templates do not attach routines automatically. The icon matches the exact step title "Seated row". Older URL keys may need migration before deployment.
+
+After every iteration update this file first, then the CLAUDE.md handoff line.
+
+Next: stop for review of 02A. After user approval start 02B Weekly planning (scope 2, 2A, 2B).
