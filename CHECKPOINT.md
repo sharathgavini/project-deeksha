@@ -20,6 +20,6 @@ Remaining risks: conflicts still lose drafts on reload, so protect drafts before
 
 After every iteration update this file first, then the CLAUDE.md handoff line.
 
-Updated SCOPE.md, docs/BUILD.md, docs/DESIGN.md, CHECKPOINT.md and CLAUDE.md only. Ran npm run checkpoint and git diff --check. No app tests rerun.
+Docs only. Updated SCOPE.md, docs/BUILD.md, docs/DESIGN.md, CHECKPOINT.md and CLAUDE.md. Ran npm run checkpoint and git diff --check. No app tests rerun.
 
-Next: Claude to extend 02A to every Gym and Rehab exercise with its own inline movement loop, including renamed exercises. Stop for review before 02B.
+Next: Claude to implement the approved 02A demonstration selector for every Gym and Rehab exercise. Suggest locally, preview, choose, upload privately or skip. Persist by ID and preserve dated plans. Test owner isolation and reduced motion. Stop before 02B.
