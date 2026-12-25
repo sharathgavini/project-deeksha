@@ -443,7 +443,10 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
         await act("Edit application").waitFor();
         await page.keyboard.press("Escape");
         await act("Compare offers").click();
-        for (const name of [/Forma Labs, Direct/, /Forma Labs, Recruiter/])
+        for (const name of [
+          /Forma Labs, Staff Backend Engineer.*Application 1 of 2 · Direct/,
+          /Forma Labs, Staff Backend Engineer.*Application 2 of 2 · Recruiter/,
+        ])
           assert.equal(await offers.getByRole("region", { name }).count(), 1);
         await snapshot("same-company");
         await page.keyboard.press("Escape");

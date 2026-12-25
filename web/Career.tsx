@@ -907,12 +907,20 @@ function ImportJobs({ records, busy, error, importJobs }: Track) {
 }
 
 // Tells apart several applications to one company.
-function sourceOf(records: Rec[], a: Rec<"application">) {
+function sourceOf(
+  records: Rec[],
+  posting: Rec<"posting">,
+  a: Rec<"application">,
+) {
+  const all = children(records, "application", posting.id);
   const first = children(records, "stage", a.id)
     .filter(active)
     .map((s) => s.body.day)
     .sort()[0];
   return [
+    posting.body.externalId && "Job " + posting.body.externalId,
+    all.length > 1 &&
+      `Application ${all.findIndex((x) => x.id === a.id) + 1} of ${all.length}`,
     a.body.channel,
     first && "started " + shortDate(first),
     a.body.cv && "CV " + a.body.cv,
@@ -937,7 +945,14 @@ function Offers({ offers }: { offers: Offered[] }) {
   return (
     <div className="offers">
       {offers.map((o, i) => (
-        <section key={i} aria-label={o.posting.body.company + ", " + o.source}>
+        <section
+          key={i}
+          aria-label={[
+            o.posting.body.company,
+            o.posting.body.role,
+            o.source,
+          ].join(", ")}
+        >
           <h3>{o.posting.body.company}</h3>
           <p>
             {o.posting.body.role}
@@ -1010,7 +1025,7 @@ export default function Career(track: Track) {
       ? [
           {
             posting,
-            source: sourceOf(records, application),
+            source: sourceOf(records, posting, application),
             offer: application.body.offer,
           },
         ]
