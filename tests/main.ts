@@ -196,7 +196,15 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
         await page.getByLabel("Username").fill("user1");
         await page.getByLabel(/Password/).fill(password);
         await page.getByText("Sign in").click();
-        await page.getByText("No entries for this day.").waitFor();
+        // Nothing planned, but the recall sent earlier is still due.
+        await page
+          .getByRole("region", { name: "Next action" })
+          .getByRole("button", { name: /recalls? due/ })
+          .waitFor();
+        assert.equal(
+          await page.getByText("No entries for this day.").count(),
+          0,
+        );
         const theme = () =>
           page.evaluate(
             () => getComputedStyle(document.documentElement).colorScheme,
@@ -564,6 +572,8 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
         const button = (name: string) =>
           page.getByRole("button", { name, exact: true });
         const navigate = async (name: string) => {
+          // A page that is still loading shows no buttons yet.
+          await button("More").waitFor();
           if (!(await button(name).isVisible())) await button("More").click();
           await button(name).click();
         };
@@ -705,6 +715,28 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
         await gym.getByText(/Save failed/).waitFor();
         await button("Save").click();
         await gym.getByText("Partly done · 2 of 3 sets").waitFor();
+        // A small loop follows the Seated row title only.
+        const icon = gym.locator("li svg");
+        const rowStep = gym
+          .getByRole("listitem")
+          .filter({ hasText: "Seated row" });
+        const motion = () =>
+          icon.evaluate(
+            (el) =>
+              el.getAnimations({ subtree: true }).filter((a) => {
+                const { iterations } = a.effect!.getTiming();
+                return a.playState === "running" && iterations === Infinity;
+              }).length,
+          );
+        assert.equal(await icon.count(), 1);
+        const heading = (await rowStep.locator("b").boundingBox())!;
+        const drawn = (await rowStep.locator("svg").boundingBox())!;
+        assert(drawn.x > heading.x && drawn.height <= heading.height + 1);
+        await page.emulateMedia({ reducedMotion: "no-preference" });
+        assert((await motion()) > 0);
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        assert.equal(await motion(), 0);
+        await page.emulateMedia({ reducedMotion: null });
         await snapshot("block");
         await page.keyboard.press("Escape");
         assert(await openGym.evaluate((el) => document.activeElement === el));
@@ -732,6 +764,7 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
         await planned.getByText(/2035-04-02/).waitFor();
         await planned.getByRole("button", { name: /^Gym with wife/ }).click();
         await gym.getByText("Pause at the top").waitFor();
+        assert.equal(await icon.count(), 1);
         await gym.getByText("Partly done · 2 of 3 sets").waitFor();
         assert.equal(await gym.getByText("Rewritten later").count(), 0);
         await page.keyboard.press("Escape");
@@ -748,6 +781,109 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
         await snapshot("prep");
         await page.keyboard.press("Escape");
         assert.equal(await agenda.getByText(/recalls? due/).count(), 0);
+        // A linked preparation block keeps the interview, also once it moves.
+        const reschedule = async (from: string, to: string) => {
+          await navigate("Career");
+          await referral.click();
+          await button("Edit round: System design").click();
+          await page.getByLabel("Date", { exact: true }).fill(to);
+          await button("Save").click();
+          await button("Edit round: System design").waitFor();
+          await page.keyboard.press("Escape");
+          await navigate("Today");
+          await dayInput.fill(from);
+          await agenda.getByText("Prepare design").waitFor();
+          assert.equal(await interview.count(), from === to ? 1 : 0);
+          await dayInput.fill(to);
+          await interview.waitFor();
+        };
+        await button("+ New entry").click();
+        await page.getByLabel("Title").fill("Prepare design");
+        await page.getByLabel("Date", { exact: true }).fill(day(1));
+        await save.click();
+        await agenda.getByRole("button", { name: /^Prepare design/ }).click();
+        const block = page.getByRole("dialog", { name: "Prepare design" });
+        await block
+          .getByLabel("Topic or interview")
+          .selectOption("prep/northstar-design");
+        await button("Link").click();
+        await block.getByText(/queue that handles duplicate/).waitFor();
+        await page.keyboard.press("Escape");
+        await interview.waitFor();
+        await reschedule(day(1), day(2));
+        await reschedule(day(1), day(1));
+        // A cancelled round leaves the agenda and offers no way to join.
+        const outcome = async (value: string) => {
+          await navigate("Career");
+          await referral.click();
+          await button("Edit round: System design").click();
+          await page.getByLabel("Outcome").selectOption(value);
+          await button("Save").click();
+          await button("Edit round: System design").waitFor();
+          await page.keyboard.press("Escape");
+          await navigate("Today");
+        };
+        const openBlock = agenda.getByRole("button", {
+          name: /^Prepare design/,
+        });
+        const join = block.getByText("Join interview");
+        await openBlock.click();
+        await join.waitFor();
+        await page.keyboard.press("Escape");
+        await outcome("Cancelled");
+        assert.equal(await interview.count(), 0);
+        await openBlock.click();
+        await block.getByText("Cancelled", { exact: true }).waitFor();
+        assert.equal(await join.count(), 0);
+        await page.keyboard.press("Escape");
+        await outcome("Scheduled");
+        await interview.waitFor();
+        // Outstanding recalls are part of finishing the day.
+        await dayInput.fill(day());
+        const nextUp = page.getByRole("region", { name: "Next action" });
+        await page.route("**/read", async (route) => {
+          const response = await route.fetch();
+          const body = await response.json();
+          for (const i of body.data.items)
+            if (i.date === day()) i.status = "Done";
+          for (const r of body.records) {
+            if (r.kind === "topic") r.body.learned = day(-1);
+            if (r.kind === "log") r.archived = true;
+            // Saved before clock changes were checked.
+            if (r.id === "northstar-design")
+              Object.assign(r.body, {
+                day: "2026-03-08",
+                time: "02:30",
+                zone: "America/New_York",
+              });
+          }
+          await route.fulfill({ response, json: body });
+        });
+        await page.reload();
+        await nextUp.getByRole("button", { name: /recalls? due/ }).waitFor();
+        await agenda.getByText(/complete · \d recalls? left/).waitFor();
+        assert.equal(await page.getByText("Minimum plan complete").count(), 0);
+        await snapshot("recalls-left");
+        await nextUp.getByRole("button", { name: /recalls? due/ }).click();
+        await page.getByRole("dialog", { name: "Recalls due" }).waitFor();
+        await page.keyboard.press("Escape");
+        await navigate("Career");
+        await button("Check time: System design · Northstar").click();
+        await page.getByText(/02:30 does not exist/).waitFor();
+        assert.equal(await button("Calendar file").count(), 0);
+        await snapshot("old-time");
+        await button("Edit round: System design").click();
+        await button("Cancel").click();
+        await page.keyboard.press("Escape");
+        await navigate("Today");
+        await dayInput.fill("2026-03-08");
+        await agenda
+          .getByRole("button", { name: /^Check time: System design/ })
+          .click();
+        await prep.getByText(/02:30 does not exist/).waitFor();
+        await page.keyboard.press("Escape");
+        await page.unroute("**/read");
+        await page.reload();
         await dayInput.fill(day());
         // A study block opens its topic, and recall works in place.
         await agenda.getByRole("button", { name: /^Study/ }).click();

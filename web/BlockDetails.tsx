@@ -2,15 +2,18 @@ import { useState } from "react";
 import { day, endTime, type Item } from "./plan";
 import { Drawer } from "./ui/Drawer";
 import { Field } from "./ui/Controls";
+import { StepIcon } from "./ui/StepIcon";
 import { Long, Notes, Pick, RecordForm, Text, shortDate } from "./ui/Records";
 import { Recall, dueTopics, newLog } from "./Recall";
 import {
   active,
+  appointments,
   children,
   planFrom,
   progressStates,
   starts,
   stepProgress,
+  timeIssue,
   type Bodies,
   type PlanStep,
   type Rec,
@@ -73,7 +76,10 @@ function Plan({
                 <span>{done ? "✓" : ""}</span>
               </button>
               <div>
-                <b>{step.title}</b>
+                <b>
+                  {step.title}
+                  <StepIcon title={step.title} />
+                </b>
                 {size(step) && <small>{size(step)}</small>}
                 {step.instructions && (
                   <p className="note">{step.instructions}</p>
@@ -176,23 +182,35 @@ function RoundPrep({
   const application = children(records, "application").find(
     (a) => a.id === round.parent,
   );
-  const job = children(records, "posting").find(
+  const posting = children(records, "posting").find(
     (p) => p.id === application?.parent,
-  )?.body;
+  );
+  const job = posting?.body;
   const b = round.body;
+  const status = [round, application, posting].every((r) => r && active(r))
+    ? b.outcome
+    : "Archived";
   return (
     <section aria-label={"Interview: " + b.title}>
       <h3>{b.title}</h3>
+      {status !== "Scheduled" && (
+        <p>
+          <b>{status}</b>
+        </p>
+      )}
       <p>
-        {new Date(starts(round)).toLocaleString("en-IN", {
-          timeZone: "Asia/Kolkata",
-          day: "numeric",
-          month: "short",
-          hour: "2-digit",
-          minute: "2-digit",
-          hourCycle: "h23",
-        })}{" "}
-        IST · {b.minutes} min
+        {timeIssue(round) ||
+          new Date(starts(round)).toLocaleString("en-IN", {
+            timeZone: "Asia/Kolkata",
+            day: "numeric",
+            month: "short",
+            hour: "2-digit",
+            minute: "2-digit",
+            hourCycle: "h23",
+          }) +
+            " IST · " +
+            b.minutes +
+            " min"}
         <br />
         {[job?.role, job?.company, b.interviewer].filter(Boolean).join(" · ")}
       </p>
@@ -203,7 +221,7 @@ function RoundPrep({
           ["Questions", b.questions],
         ]}
       />
-      {b.link && (
+      {b.link && status === "Scheduled" && (
         <p>
           <a href={b.link} target="_blank" rel="noreferrer">
             Join interview
@@ -297,9 +315,9 @@ function Attach({ item, records, busy, save }: Track & { item: Item }) {
   const free = (kind: "study" | "prep") => (r: Rec) =>
     active(r) && !(linked(kind, r.id)?.archived === false);
   const topics = children(records, "topic").filter(free("study"));
-  const rounds = children(records, "round").filter(
-    (r) => free("prep")(r) && r.body.outcome === "Scheduled",
-  );
+  const rounds = appointments(records)
+    .map((a) => a.round)
+    .filter(free("prep"));
   return (
     <details open={fresh}>
       <summary>{plan ? "Change plan or links" : "Add a plan or link"}</summary>
