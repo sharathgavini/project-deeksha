@@ -1,0 +1,192 @@
+import { createServer } from "node:http";
+import { randomBytes, createHash, scrypt, timingSafeEqual } from "node:crypto";
+import { promisify } from "node:util";
+import { readFile } from "node:fs/promises";
+import pg from "pg";
+const { DATABASE_URL, INVITE, ORIGIN, DEMO, LOCAL_MODEL_URL, LOCAL_MODEL } =
+  process.env;
+if (!INVITE || INVITE.length < 16 || !ORIGIN || (!DEMO && !DATABASE_URL))
+  throw Error("Set INVITE, ORIGIN and DATABASE_URL");
+const demo = DEMO === "1";
+if (!demo && !ORIGIN.startsWith("https://"))
+  throw Error("Require HTTPS through your reverse proxy");
+if (demo && !ORIGIN.startsWith("http://127.0.0.1:"))
+  throw Error("Demo is loopback only");
+const db = demo
+  ? new (await import("@electric-sql/pglite")).PGlite()
+  : new pg.Pool({ connectionString: DATABASE_URL });
+const query = async (sql: string, args: string[] = []) =>
+  (demo
+    ? await (db as import("@electric-sql/pglite").PGlite).query(sql, args)
+    : await (db as pg.Pool).query(sql, args)
+  ).rows as Record<string, any>[];
+for (const sql of [
+  "CREATE TABLE IF NOT EXISTS users(id serial primary key, name text unique, salt text, digest text, rev int default 0, data jsonb)",
+  "CREATE TABLE IF NOT EXISTS sessions(token text primary key, owner int references users(id), expires timestamptz)",
+])
+  await query(sql);
+const token = () => randomBytes(32).toString("hex");
+const hash = (x: string) => createHash("sha256").update(x).digest("hex");
+const derive = async (x: string, s: string) =>
+  ((await promisify(scrypt)(x, s, 64)) as Buffer).toString("hex");
+const tries = new Map<string, number[]>();
+const server = createServer(async (req, res) => {
+  const path = req.url || "/";
+  const reply = (code: number, data: unknown = {}) => {
+    res.writeHead(code, { "Content-Type": "application/json" });
+    res.end(JSON.stringify(data));
+  };
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader(
+    "Content-Security-Policy",
+    "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+  );
+  try {
+    if (
+      req.method === "GET" &&
+      (path === "/" || /^\/assets\/[\w.-]+\.(js|css)$/.test(path))
+    ) {
+      const file = await readFile(
+        "web/dist" + (path === "/" ? "/index.html" : path),
+      );
+      res.setHeader(
+        "Content-Type",
+        path === "/"
+          ? "text/html"
+          : path.endsWith(".js")
+            ? "text/javascript"
+            : "text/css",
+      );
+      return res.end(file);
+    }
+    if (
+      req.method !== "POST" ||
+      req.headers.origin !== ORIGIN ||
+      req.headers["content-type"] !== "application/json"
+    )
+      return reply(403);
+    let raw = "";
+    req.setEncoding("utf8");
+    for await (const part of req) {
+      raw += part;
+      if (raw.length > 2000000) return reply(413);
+    }
+    const b = JSON.parse(raw);
+    const cookie = (v: string) =>
+      res.setHeader(
+        "Set-Cookie",
+        "today=" +
+          v +
+          "; Path=/; HttpOnly; SameSite=Strict; Max-Age=" +
+          (v ? 604800 : 0) +
+          (demo ? "" : "; Secure"),
+      );
+    if (path === "/login" || path === "/join") {
+      const name = String(b.name).trim().toLowerCase();
+      if (
+        !/^[a-z0-9._-]{2,50}$/.test(name) ||
+        typeof b.password !== "string" ||
+        b.password.length < 12 ||
+        b.password.length > 150
+      )
+        return reply(400);
+      const now = Date.now(),
+        recent = (tries.get(name) || []).filter((t) => now - t < 60000);
+      if (recent.length >= 6) return reply(429);
+      tries.set(name, [...recent, now]);
+      if (path === "/join") {
+        if (
+          !timingSafeEqual(
+            Buffer.from(hash(String(b.invite))),
+            Buffer.from(hash(INVITE)),
+          )
+        )
+          return reply(403);
+        const salt = token();
+        if (
+          !(
+            await query(
+              "INSERT INTO users(name,salt,digest) VALUES($1,$2,$3) ON CONFLICT DO NOTHING RETURNING id",
+              [name, salt, await derive(b.password, salt)],
+            )
+          ).length
+        )
+          return reply(409);
+      }
+      const [u] = await query(
+        "SELECT id,salt,digest FROM users WHERE name=$1",
+        [name],
+      );
+      const digest = await derive(b.password, u?.salt || token());
+      if (!u || !timingSafeEqual(Buffer.from(u.digest), Buffer.from(digest)))
+        return reply(401);
+      const t = token();
+      await query(
+        "INSERT INTO sessions VALUES($1,$2,now()+interval '7 days')",
+        [hash(t), String(u.id)],
+      );
+      cookie(t);
+      return reply(200);
+    }
+    const key = hash(
+      req.headers.cookie?.match(/(?:^|; )today=([a-f0-9]{64})/)?.[1] || "",
+    );
+    if (path === "/logout") {
+      await query("DELETE FROM sessions WHERE token=$1", [key]);
+      cookie("");
+      return reply(200);
+    }
+    const [u] = await query(
+      "SELECT id,name,rev,data FROM users JOIN sessions ON owner=id WHERE token=$1 AND expires>now()",
+      [key],
+    );
+    if (!u) return reply(401);
+    if (path === "/read")
+      return reply(200, {
+        ...u,
+        model: !!(LOCAL_MODEL_URL && LOCAL_MODEL),
+        demo,
+      });
+    if (path === "/classify" && LOCAL_MODEL_URL && LOCAL_MODEL) {
+      const r = await fetch(LOCAL_MODEL_URL + "/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(15000),
+        body: JSON.stringify({
+          model: LOCAL_MODEL,
+          max_tokens: 12,
+          messages: [
+            {
+              role: "system",
+              content:
+                "Reply with one category only: Inbox, Planner, Learn, Career, Health, Create, Life.",
+            },
+            { role: "user", content: String(b.text).slice(0, 500) },
+          ],
+        }),
+      });
+      if (!r.ok) return reply(503);
+      return reply(200, {
+        category: (await r.json()).choices[0].message.content.trim(),
+      });
+    }
+    if (
+      path === "/save" &&
+      Array.isArray(b.data?.items) &&
+      Number.isInteger(b.rev)
+    ) {
+      const [updated] = await query(
+        "UPDATE users SET data=$1, rev=rev+1 WHERE id=$2 AND rev=$3 RETURNING rev",
+        [JSON.stringify(b.data), String(u.id), String(b.rev)],
+      );
+      return updated ? reply(200, updated) : reply(409);
+    }
+    return reply(400);
+  } catch {
+    return reply(500);
+  }
+});
+server.listen(3000, demo ? "127.0.0.1" : "0.0.0.0", () =>
+  console.log("Ready on 3000"),
+);

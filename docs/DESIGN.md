@@ -1,0 +1,5 @@
+# Interaction contract
+- Quiet editorial layout. Warm white canvas, dark ink, one forest accent, subtle dividers, aligned times, generous whitespace. System fonts and tabular figures. No gradients, motivational greetings, emoji navigation, filler stats, decorative charts, ornamental badges or grids of equal cards.
+- Desktop has a slim navigation column, central chronological workspace and optional details. On mobile put Today, Planner, Capture and More within thumb reach. Keep all other destinations one menu away. No horizontal scrolling at 375px.
+- Lead with the next action. One main action per view. Secondary fields expand in context. Preserve keyboard focus, visible input labels, touch targets of at least 44px, reduced motion and text status alongside colour. Confirm destructive changes. Save feedback must distinguish saving, conflict and failure.
+- Test empty account, full day, late meeting, minimum day, failed save and long names. Never treat an unimplemented control as functioning. No auto-created calendar events from template changes.

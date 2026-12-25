@@ -1,0 +1,175 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  color: #1e3531;
+  background: #faf9f5;
+  font: 16px/1.5 system-ui;
+  font-variant-numeric: tabular-nums;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid #d2d8d1;
+  border-radius: 8px;
+  background: #fff;
+  min-width: 0;
+  max-width: 100%;
+}
+button {
+  background: none;
+  border-color: transparent;
+  font-weight: 550;
+  cursor: pointer;
+  color: #245345;
+}
+button:hover,
+[aria-current="true"] {
+  background: #deebe1;
+}
+.primary,
+.primary:hover {
+  background: #145345;
+  color: white;
+}
+button:disabled {
+  opacity: 0.6;
+}
+small,
+label {
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: #50675f;
+}
+h1,
+b {
+  font: normal clamp(34px, 5vw, 54px)/1.1 Georgia;
+  letter-spacing: -0.04em;
+}
+b {
+  font-size: 36px;
+}
+span,
+[role="alert"] {
+  color: #af4923;
+}
+.layout {
+  display: grid;
+  grid-template-columns: 230px 1fr;
+  min-height: 100vh;
+}
+aside {
+  background: #efefe8;
+  padding: 40px 24px;
+}
+nav {
+  display: grid;
+  gap: 3px;
+  margin: 32px 0;
+}
+nav button {
+  text-align: left;
+}
+main {
+  width: min(100%, 820px);
+  margin: 0 auto;
+  padding: 36px min(5vw, 48px);
+  min-width: 0;
+}
+.auth {
+  max-width: 470px;
+  margin: 10vh auto;
+}
+label {
+  display: block;
+  flex: 1;
+}
+label input,
+textarea,
+label select {
+  width: 100%;
+  display: block;
+  margin: 6px 0 14px;
+  font-size: 16px;
+}
+header,
+section,
+.row,
+article {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+header,
+section {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+section,
+.row {
+  margin: 18px 0;
+}
+.row input,
+.entry {
+  flex: 1;
+}
+.entry {
+  text-align: left;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+}
+.entry div {
+  font-size: 18px;
+}
+article {
+  border-bottom: 1px solid #d8ddd7;
+  padding: 7px 0;
+}
+article > button:first-child {
+  font-size: 24px;
+}
+.editor {
+  border-top: 1px solid #d8ddd7;
+  padding: 18px 0;
+}
+section label {
+  min-width: 135px;
+}
+@media (max-width: 760px) {
+  .layout {
+    display: block;
+  }
+  aside {
+    padding: 10px 16px;
+  }
+  aside > button {
+    float: right;
+    margin-top: -100px;
+  }
+  nav {
+    display: flex;
+    overflow: auto;
+    margin: 8px 0 0;
+  }
+  nav button {
+    white-space: nowrap;
+  }
+  main {
+    padding-top: 12px;
+  }
+  section {
+    gap: 4px;
+  }
+  input[type="search"] {
+    width: 55%;
+  }
+  article {
+    gap: 0;
+  }
+}

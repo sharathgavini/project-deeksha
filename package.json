@@ -1,0 +1,29 @@
+{
+  "name": "today",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.ts",
+    "build": "tsc --noEmit && vite build web",
+    "start": "node src/server.ts",
+    "checkpoint": "node scripts/checkpoint.mjs",
+    "demo": "node scripts/demo.mjs"
+  },
+  "dependencies": {
+    "pg": "^8.16.3",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.3.14",
+    "@playwright/test": "^1.56.0",
+    "@sparticuz/chromium": "^143",
+    "@types/node": "^24",
+    "@types/pg": "^8",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.0"
+  }
+}

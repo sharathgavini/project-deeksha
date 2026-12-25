@@ -1,0 +1,17 @@
+# Today
+A private household planner. Scope locked. **Working first slice, not the full release.** See SCOPE.md for commitments, CHECKPOINT.md for evidence and docs/BUILD.md for sequencing. Standalone Git repo, no Iksha dependency. The archive includes Git history.
+
+## Run locally
+Use Node 24 and npm. In the extracted repo run npm ci, npm run build and npm test. Start a disposable demo using npm run demo. Open http://127.0.0.1:3000 and choose Use invitation. The one-run invitation is printed in the terminal. Use synthetic records, as closing the server erases demo data. On x64 Linux run BROWSER_TEST=1 npm test after building for the browser checks.
+
+## Switch coding models
+Open the same folder with a local or hosted coding assistant. Paste this once:
+
+> Read AGENTS.md and run npm run checkpoint. Finish only the next slice in docs/BUILD.md. Verify, update CHECKPOINT.md and commit before stopping. Report remaining gaps.
+
+No AI is needed to build, run, test or checkpoint. A model switch transfers files and test evidence, never hidden model state. To experiment with an optional local model, configure LOCAL_MODEL_URL as a trusted local OpenAI-compatible base URL ending in /v1 and LOCAL_MODEL as its model ID. Docker localhost points inside the app container. Use a reachable private LAN endpoint. Only an explicit title suggestion makes a request. Inspect the suggested category and save manually. No automatic provider fallback.
+
+## NAS staging after the build
+Use a separate folder on a Docker Compose host. This compose.yaml uses a relative build context. Run it from the extracted repo, do not paste it alone into the TrueNAS YAML editor. Copy .env.example to .env. Generate independent random alphanumeric DB_PASSWORD and INVITE values of 32+ characters. Set ORIGIN to the exact private HTTPS origin without a trailing slash. Configure private DNS and HTTPS reverse proxy to 127.0.0.1:8787 on the host. No public forwarding. Run docker compose config --quiet, docker compose up -d --build and docker compose ps. PostgreSQL persists on the named records volume. Keep the project folder name stable. Never use down -v on real data.
+
+Create two test accounts, verify each cannot access the other, edit and reload on a second device, restart and verify persistence. Before use, test a database backup with docker compose exec -T db pg_dump -U today -Fc today > today.dump and restore to a separate empty test database with pg_restore. Protect dumps and keep outside Git. JSON export currently includes this account's planner document only. Production restore automation is pending. Use docs/BUILD.md gates before cutover.
