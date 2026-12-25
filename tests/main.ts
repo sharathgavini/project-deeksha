@@ -148,6 +148,46 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
           .click();
         await page.getByRole("button", { name: "Inbox 1" }).click();
         await page.getByText("Film idea").waitFor();
+        await page.getByRole("button", { name: "Career" }).click();
+        const referral = page.getByRole("button", {
+          name: /Northstar, Referral/,
+        });
+        const direct = page.getByRole("button", { name: /Northstar, Direct/ });
+        const drawer = page.getByRole("dialog", {
+          name: "Senior Platform Engineer",
+        });
+        const query = page.getByRole("searchbox");
+        const stage = page.getByRole("combobox", { name: "Stage" });
+        for (const width of [1320, 375]) {
+          await page.setViewportSize({ width, height: 900 });
+          await referral.waitFor();
+          await snapshot("career-" + width);
+          await query.fill("northstar");
+          await stage.selectOption("Offer");
+          await page.getByText("No matching roles").waitFor();
+          await stage.selectOption({ label: "All stages" });
+          assert.equal(await page.locator("tbody tr").count(), 2);
+          await referral.press("Enter");
+          await drawer.getByText("System design", { exact: true }).waitFor();
+          await snapshot("rounds-" + width);
+          await drawer.getByRole("button", { name: /Direct/ }).press("Enter");
+          await drawer.getByText("Portfolio review").waitFor();
+          assert.equal(
+            await drawer.getByText("Technical screening").count(),
+            0,
+          );
+          await page.keyboard.press("Escape");
+          await drawer.waitFor({ state: "hidden" });
+          assert(
+            await referral.evaluate((el) => document.activeElement === el),
+          );
+          await direct.click();
+          await drawer.getByText("Portfolio review").waitFor();
+          await drawer.getByRole("button", { name: "Close details" }).click();
+          await query.fill("");
+        }
+        await page.getByRole("button", { name: "Career entries" }).click();
+        await page.getByText("+ New entry").waitFor();
       } finally {
         await browser.close();
       }

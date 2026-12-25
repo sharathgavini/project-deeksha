@@ -8,9 +8,12 @@
 
 | ID | Reference | Components to check | Status |
 |---|---|---|---|
-| UI-01 | Today | Shell, spacing, agenda, capture, save feedback | Original 01 Ember selected by user. Implementation ready for review |
-| UI-02 | Career | Filter, table, responsive list, drawer, timeline | Pending |
+| UI-01 | Today | Shell, spacing, agenda, capture, save feedback | Original 01 Ember selected by user. Implemented in 270dec8 |
+| UI-02 | Career | Filter, table, responsive list, drawer, timeline | Ember mock approved. Implementation ready for review |
 | UI-03 | Health | Metric, trend, units, logging form | Pending |
 | UI-04 | Combined review | Shared patterns and exceptions | Pending |
 
 For each review record the commit, viewport, synthetic scenario, evidence location, decision and specific follow-ups. A passing test alone does not imply design approval. Reopen only the affected pattern when a defect is found.
+
+
+UI-02 review: see the commit introducing web/Career.tsx (`git log -1 --diff-filter=A -- web/Career.tsx`). The approved mock uses the UI-01 Ember shell. Six demo applications include two for Northstar with different rounds. Local evidence: `.git/ui-02/live/` career and rounds screenshots at 375x900 and 1320x900. Review the compact list, application switcher and drawer focus before UI-03.

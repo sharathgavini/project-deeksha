@@ -1,11 +1,11 @@
-# Deeksha handoff - UI-01 Ember
+# Deeksha handoff - UI-02 Career
 
-User selected original 01 Ember as final. UI-01 implemented. Stop for visual review of Today. Next requested slice would be UI-02, Career. Manual optional hosted design allowance remains 2 of 2 used, zero remaining. Local checks only, no hosted fallback.
+Active UI-02. User approved the Ember Career mock. Implemented in the shared shell. Stop for visual review before UI-03 Health. Optional hosted design requests 2 of 2 used, zero remaining. No hosted fallback.
 
-Changed docs/DESIGN.md, web/main.tsx, web/style.css, web/ui/{Agenda.tsx,Shell.tsx,Controls.tsx,tokens.css}, tests/main.ts. Top navigation, expandable capture and search, unboxed Next up with neutral scheduled time and burnt-orange colon, responsive agenda. Dark default, persisted light option. No dependencies, server, planner, database or NAS settings changed.
+Changed web/main.tsx, web/ui/Shell.tsx, web/Career.tsx, web/career.css, web/careerDemo.ts, tests/main.ts and docs/DESIGN.md. Demo Career loads six synthetic applications on demand. Search and stage filters, compact mobile rows, detail drawer and interview timelines. Career entries opens the existing planner list. Non-demo users retain the existing list. No server, schema, dependency or NAS changes.
 
-Passed npm run checkpoint, targeted minimum day, npm run build, npm test (3) and BROWSER_TEST=1 npm test (3, Windows Edge). Test copy used port 3101 instead of 3000 to preserve the open demo. No Linux Chromium (no WSL distribution), NAS or production database verification.
+Local checks passed: npm run checkpoint, targeted browser tests/main.ts after fixing the Stage selector, npm run build, npm test and BROWSER_TEST=1 npm test (3 each, Windows Edge). Used a test copy with server and test port 3101 to preserve the live demo on 3000. Verified no horizontal overflow, empty filters, direct and referral rounds for one Northstar posting, keyboard switching and Escape focus restoration. Linux Chromium unavailable (no WSL distribution). NAS and production database untested.
 
-Review evidence for this commit (git log -1 -- CHECKPOINT.md): .git/ui-01/ember/{empty,mobile}.png at 375x800, {desktop,light}.png at 1320x900. Synthetic workday, completed first item advancing Next up, Minimum mode, failed edit and retry, late meeting with long title, reload, capture conflict and retry. Review live implementation against 01 in .git/ui-01/accents/orange.png.
+Review this commit (git log -1 -- CHECKPOINT.md). Evidence: .git/ui-02/live/{career,rounds}-{375,1320}.png at 900px height. Open Career in the local demo and inspect Northstar, including the separate Direct and Referral timelines. Next action after review: start UI-03 from docs/BUILD.md.
 
-Open risks: draft conflict recovery, invitation revocation, large reads, NAS latency and deployment hardening. Demo resets on stop. Specialized modules pending. After UI-04 start slice 02 with moved workday regression. Never shift appointments automatically.
+Applications are read-only samples using a fixed December scenario. Career persistence belongs to functional slice 03. Demo resets on stop. After UI-04 start slice 02 with the moved workday regression. Open risks include conflict recovery, invitation revocation, pagination, NAS latency and deployment hardening.

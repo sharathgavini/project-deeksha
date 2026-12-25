@@ -1,0 +1,359 @@
+body:has(.career dialog[open]) {
+  overflow: hidden;
+}
+.career {
+  overflow-wrap: anywhere;
+  .next {
+    padding: 34px 0;
+    margin-bottom: 30px;
+  }
+  .nextTitle {
+    font-size: clamp(25px, 3.35vw, 43px);
+    margin: 8px 0;
+  }
+  .area {
+    font-size: 16px;
+  }
+  .next time {
+    font-size: clamp(44px, 6.5vw, 84px);
+  }
+  .when {
+    text-align: right;
+  }
+  .when div {
+    color: var(--muted);
+    font-size: 14px;
+    margin-top: 5px;
+  }
+  .filters,
+  .bar,
+  .drawerhead,
+  .switcher {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+  }
+  .bar,
+  .drawerhead {
+    justify-content: space-between;
+  }
+  .bar {
+    margin-bottom: 18px;
+  }
+  .bar h2 {
+    font-size: 25px;
+  }
+  .bar h2 span {
+    font-size: 16px;
+    color: var(--muted);
+    font-weight: 400;
+    letter-spacing: 0;
+    margin-left: 8px;
+  }
+  .filters label {
+    position: relative;
+    display: grid;
+    gap: 5px;
+  }
+  .filters input,
+  .filters select {
+    margin: 0;
+    background: var(--paper);
+    border: 1px solid var(--edge);
+    font-size: 16px;
+  }
+  .filters input {
+    padding-left: 40px;
+    width: 230px;
+  }
+  .filters svg {
+    position: absolute;
+    left: 13px;
+    bottom: 13px;
+  }
+  .filters select {
+    width: 152px;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    text-align: left;
+  }
+  td,
+  th {
+    border-bottom: 1px solid var(--line);
+    padding: 14px 12px 14px 0;
+  }
+  th {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+  tr {
+    position: relative;
+  }
+  tbody tr {
+    cursor: pointer;
+  }
+  tbody tr:hover,
+  tbody tr:focus-within {
+    background: var(--rail);
+  }
+  td {
+    font-size: 15px;
+  }
+  td button {
+    padding: 0;
+    color: var(--ink);
+    text-align: left;
+    display: block;
+    border: 0;
+    font-size: 17px;
+  }
+  td button:after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  td button:hover {
+    background: none;
+  }
+  td small,
+  .drawerhead small {
+    display: block;
+    margin-top: 4px;
+    font-weight: 400;
+    color: var(--muted);
+  }
+  td:last-child {
+    text-align: right;
+    color: var(--muted);
+    font-size: 24px;
+  }
+  td:nth-child(3),
+  td:nth-child(4) {
+    color: var(--muted);
+  }
+  td .soon {
+    color: var(--accent);
+  }
+  dialog {
+    position: fixed;
+    inset: 0 0 0 auto;
+    width: min(540px, 100%);
+    max-width: 100%;
+    max-height: 100dvh;
+    height: 100dvh;
+    margin: 0;
+    padding: 32px 36px;
+    border: 0;
+    border-left: 1px solid var(--line);
+    background: var(--rail);
+    border-radius: 0;
+  }
+  dialog::backdrop {
+    background: #000a;
+  }
+
+  .drawerhead {
+    align-items: flex-start;
+  }
+  .drawerhead h2 {
+    font-size: 30px;
+    margin-top: 6px;
+    letter-spacing: -0.04em;
+  }
+  .drawerhead button {
+    font-size: 26px;
+    color: var(--ink);
+    line-height: 1;
+  }
+  .switcher {
+    border-bottom: 1px solid var(--line);
+    margin: 26px 0 20px;
+    gap: 18px;
+    flex-wrap: wrap;
+  }
+  .switcher button {
+    color: var(--muted);
+    border-radius: 0;
+    padding: 8px 0;
+  }
+  .switcher [aria-pressed="true"] {
+    color: var(--ink);
+    border-bottom: 2px solid var(--accent);
+  }
+  dl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    margin: 24px 0 30px;
+  }
+  dt,
+  .round p,
+  .round time,
+  summary {
+    color: var(--muted);
+    font-size: 14px;
+  }
+  dd {
+    margin: 4px 0 0;
+  }
+  h3 {
+    font-size: 20px;
+    font-weight: 550;
+    letter-spacing: -0.03em;
+    margin: 0 0 22px;
+  }
+  .round {
+    padding: 0 0 26px 24px;
+    margin-left: 6px;
+    border-left: 1px solid var(--edge);
+    position: relative;
+  }
+  .round:last-child {
+    border-color: transparent;
+  }
+  .round:before {
+    content: "";
+    position: absolute;
+    left: -6px;
+    top: 5px;
+    width: 9px;
+    height: 9px;
+    background: var(--rail);
+    border: 1px solid var(--muted);
+    border-radius: 100%;
+  }
+  .round.up:before {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .round.up time {
+    color: var(--accent);
+  }
+  .round b {
+    display: block;
+    font-weight: 550;
+    font-size: 18px;
+    margin: 4px 0;
+  }
+  .round p {
+    margin: 4px 0;
+    line-height: 1.6;
+  }
+  summary {
+    padding: 12px 0;
+    cursor: pointer;
+    color: var(--accent);
+  }
+  details {
+    border-top: 1px solid var(--line);
+  }
+  .empty {
+    text-align: center;
+    padding: 36px 0;
+  }
+  @media (max-width: 850px) {
+    .bar {
+      align-items: stretch;
+      flex-direction: column;
+    }
+    .filters {
+      gap: 10px;
+    }
+    .filters label {
+      flex: 1;
+      min-width: 0;
+    }
+    .filters input {
+      width: 100%;
+    }
+    .filters select {
+      width: 100%;
+    }
+    .role,
+    thead {
+      display: none;
+    }
+    tbody,
+    table {
+      display: block;
+    }
+    tbody tr {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 4px 12px;
+      border-top: 1px solid var(--line);
+      padding: 16px 0;
+    }
+    td {
+      padding: 0;
+      border: 0;
+      font-size: 13px;
+    }
+    td:first-child {
+      grid-column: 1/-1;
+    }
+    td button {
+      font-size: 16px;
+    }
+    td:nth-child(2) {
+      grid-column: 1;
+      grid-row: 2;
+      color: var(--muted);
+    }
+    td:last-child {
+      display: none;
+    }
+    td:nth-child(3) {
+      grid-row: 3;
+      grid-column: 1/-1;
+    }
+    td:nth-child(3) small {
+      display: inline;
+      margin-left: 6px;
+    }
+    td:nth-child(4) {
+      grid-row: 2;
+      grid-column: 2;
+      text-align: right;
+    }
+    td:nth-child(4) small {
+      font-size: 12px;
+    }
+    td small {
+      font-size: 13px;
+    }
+    .next {
+      gap: 10px;
+      padding: 26px 0;
+      margin-bottom: 24px;
+    }
+    .nextTitle {
+      font-size: 24px;
+      line-height: 1.2;
+    }
+    .area {
+      font-size: 14px;
+    }
+    .when div {
+      font-size: 12px;
+    }
+    .bar h2 {
+      font-size: 21px;
+    }
+    dialog {
+      padding: 22px 20px;
+    }
+    .drawerhead h2 {
+      font-size: 26px;
+    }
+    .switcher {
+      gap: 16px;
+    }
+    .switcher button {
+      font-size: 14px;
+    }
+  }
+}
