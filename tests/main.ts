@@ -42,7 +42,9 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
       const browser = await (
         await import("@playwright/test")
       ).chromium.launch({
-        executablePath: await chromium.executablePath(),
+        ...(process.platform === "win32"
+          ? { channel: "msedge" }
+          : { executablePath: await chromium.executablePath() }),
         args: ["--no-sandbox", "--disable-gpu"],
       });
       try {
@@ -51,25 +53,72 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
         });
         page.setDefaultTimeout(3500);
         page.on("pageerror", console.error);
-        page.on("response", (r) => console.log(r.url(), r.status()));
+        const snapshot = async (name: string) => {
+          assert(
+            await page.evaluate(
+              () => document.documentElement.scrollWidth <= innerWidth,
+            ),
+          );
+          if (process.env.UI_EVIDENCE)
+            await page.screenshot({
+              path: process.env.UI_EVIDENCE + "/" + name + ".png",
+              fullPage: name === "desktop",
+            });
+        };
         await page.goto(origin);
         assert.equal(await page.title(), "Deeksha");
         await page.getByLabel("Username").fill("user1");
         await page.getByLabel(/Password/).fill(password);
         await page.getByText("Sign in").click();
+        await page.getByText("No entries for this day.").waitFor();
+        await snapshot("empty");
+        await page.getByRole("button", { name: "More" }).click();
+        await page.getByRole("dialog").getByText("Inbox 0").waitFor();
+        await page.keyboard.press("Escape");
         await page.getByText("+ Add workday").click();
-        await page.getByText("Study · 90 min", { exact: true }).waitFor();
+        const agenda = page.getByRole("region", { name: "Agenda" });
+        await agenda.getByText("Study · 90 min", { exact: true }).waitFor();
         await page.getByLabel("Day mode").selectOption("Minimum");
-        await page.getByText("Study · 20 min", { exact: true }).waitFor();
+        await agenda.getByText("Study · 20 min", { exact: true }).waitFor();
+        await agenda.getByText("Family time").click();
+        const title = "Late meeting " + "A".repeat(70);
+        await page.getByLabel("Title", { exact: true }).fill(title);
+        await page.getByLabel("Time", { exact: true }).fill("23:45");
+        await page.route("**/save", (route) => route.fulfill({ status: 503 }), {
+          times: 1,
+        });
+        const save = page.getByRole("button", { name: "Save", exact: true });
+        await save.click();
+        await page
+          .getByRole("alert")
+          .getByText(/Save failed/)
+          .waitFor();
+        await save.click();
+        await agenda.getByText(title).waitFor();
         await page.reload();
-        await page.getByText("Study · 20 min", { exact: true }).waitFor();
+        await agenda.getByText("Study · 20 min", { exact: true }).waitFor();
+        await agenda.locator("article").last().getByText(title).waitFor();
+        await snapshot("mobile");
         assert(
           await page.evaluate(() => document.body.scrollWidth <= innerWidth),
         );
         await page.setViewportSize({ width: 1320, height: 900 });
+        await snapshot("desktop");
         await page.getByLabel("Quick capture").fill("Film idea");
-        await page.getByText("Capture", { exact: true }).click();
-        await page.getByText("Inbox 1").click();
+        await page.route("**/save", (route) => route.fulfill({ status: 409 }), {
+          times: 1,
+        });
+        await page
+          .getByRole("button", { name: "Capture", exact: true })
+          .click();
+        await page
+          .getByRole("alert")
+          .getByText(/Conflict/)
+          .waitFor();
+        await page
+          .getByRole("button", { name: "Capture", exact: true })
+          .click();
+        await page.getByRole("button", { name: "Inbox 1" }).click();
         await page.getByText("Film idea").waitFor();
       } finally {
         await browser.close();

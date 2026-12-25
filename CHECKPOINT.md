@@ -1,15 +1,11 @@
-# Deeksha handoff 01 • buildable foundation, no deployment
-Branding checkpoint — web, package, session cookie, Compose and docs renamed. Today remains the day view. Browser title test passed.
-Working: src/server.ts, web/main.tsx, web/plan.ts. Invite-code registration, sessions, indexed per-owner planner rows with revision checks, manual workday and three modes, quick capture, category lists, manual editing, text search, simple week counts, JSON export. Optional local title-to-category suggestion. No hosted model or scheduler.
+# Deeksha handoff - UI-01 visual review pending
 
-Evidence: npm run build, BROWSER_TEST=1 npm test. Embedded PostgreSQL (PGlite) smoke test with synthetic accounts, stale writes, 375px mobile, 1320px desktop and reload. No Docker daemon, production database, NAS, third-party account, real LLM or backup restore tested.
+Active ID UI-01. Stop for human review of Today before UI-02. One candidate, no approved decisions yet. Manual UI budget counts this requested design pass as 1 of 2, with 1 remaining. No hosted fallback or additional model calls.
 
-Active ID — UI-01 in docs/BUILD.md. Extract the existing Today shell and tokens from web/main.tsx and web/style.css. Keep web/plan.ts behaviour intact. Start with tests/main.ts. UI-02 through UI-04 are pending. No reference screen approved yet.
+Changed web/main.tsx, web/style.css and web/ui/{tokens.css,Shell.tsx,Agenda.tsx,Controls.tsx} for shared layout, navigation, fields, capture, feedback, next pending item and agenda. Extended tests/main.ts. No planner, server, database, dependency or NAS limit changes.
 
-UI budget — 0 of 2 optional hosted design requests logged since this plan revision. Manual log only. Earlier credit usage unknown. No paid fallback.
+Local checks passed on Windows with Node 24.14: npm run checkpoint, targeted minimum day, npm run build, npm test (3), BROWSER_TEST=1 npm test (3, headless Edge). Fixed ambiguous browser selectors, separator encoding and More alignment during review. Linux Chromium skipped because no WSL distribution is installed. No live NAS, production database, model, or deployment tested.
 
-NAS revision — compose.yaml, src, web, tests, scripts, docs/NAS.md and README. Build and three tests passed including Chromium, migration, isolated updates and stale-write checks. Verify live limits and shared disk latency on the NAS. Full reads still need pagination before large imports.
+Review evidence for this commit (git log -1 -- CHECKPOINT.md): local .git/ui-01/empty.png and mobile.png at 375x800, desktop.png at 1320x900 full page. Regenerate with UI_EVIDENCE and BROWSER_TEST=1 after building. Synthetic empty account, full workday, Minimum mode, late meeting with long title, edit failure and retry, reload, capture conflict and Inbox. Next action: review spacing, first pending item semantics, capture placement, agenda and mobile navigation. Record decision in docs/DESIGN.md.
 
-Queued planner regression after UI-04 — slice 02. Start in web/plan.ts and tests/main.ts with a failing test for preserving an explicitly moved workday item when regenerating its original date. Add a stable occurrence key. Never shift appointments automatically.
-
-Open: personal-session isolation beyond two-account smoke test, reusable invitation code needs revocation and per-user invitations, draft conflict recovery, deployment hardening. Categories currently use generic entries. Specialized modules and external integrations remain pending. Demo resets on stop. Do not move real family data yet.
+Open risks: draft recovery after conflicts, invitation revocation, large-read pagination, NAS disk latency and deployment hardening. Demo resets on stop. Specialized modules pending. After UI-04, slice 02 needs a failing test for moved workday entries before adding stable occurrence keys. Never shift appointments automatically.

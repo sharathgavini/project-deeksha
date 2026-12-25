@@ -1,3 +1,6 @@
+import { Shell, Icon } from "./ui/Shell";
+import { AgendaRow, NextAction } from "./ui/Agenda";
+import { Feedback, Capture, Field } from "./ui/Controls";
 import React, { useState as state } from "react";
 import { createRoot } from "react-dom/client";
 import { areas, routine, adjust, day, type Item, type Data } from "./plan";
@@ -28,14 +31,38 @@ function App() {
     [search, Q] = state(""),
     [edit, E] = state<Item>(),
     [text, T] = state("");
-  async function run(cb: () => Promise<void>) {
+  const [status, feedback] = state("");
+  const opener = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    if (edit) return;
+    if (opener.current)
+      (
+        document.getElementById(opener.current) ??
+        document.querySelector("main")
+      )?.focus();
+    opener.current = null;
+  }, [!!edit]);
+  function openEditor(item: Item) {
+    opener.current = document.activeElement?.id || "entry-" + item.id;
+    E(item);
+  }
+  async function run(cb: () => Promise<void>, saving = false) {
     if (busy) return;
     wait(true);
+    feedback(saving ? "Saving…" : "");
     err("");
     try {
       await cb();
+      feedback(saving ? "Saved" : "");
     } catch (e: any) {
-      err(e.message);
+      feedback("");
+      err(
+        !saving
+          ? e.message
+          : e.message.startsWith("Conflict")
+            ? "Conflict. Reload to see the latest changes."
+            : "Save failed. " + e.message,
+      );
     } finally {
       wait(false);
     }
@@ -98,13 +125,14 @@ function App() {
       ),
     };
   }
-  function save(list: Item[], modes = data.modes) {
+  function save(list: Item[], modes = data.modes, capture = false) {
     run(async () => {
       const next = { items: list, modes };
       const r = await api("save", { rev: user.rev, data: delta(next) });
       set({ ...user, ...r, data: next });
-      E(undefined);
-    });
+      if (capture) T("");
+      else E(undefined);
+    }, true);
   }
   function put(i: Item) {
     save(
@@ -137,291 +165,279 @@ function App() {
     time: "",
     area: areas.includes(view) ? view : "Planner",
   };
+
+  const today = view === "Today" && !search;
+  const actions = {
+    busy,
+    edit: openEditor,
+    toggle: (i: Item) =>
+      put({ ...i, status: i.status === "Done" ? "Pending" : "Done" }),
+  };
   return (
-    <div className="layout">
-      <aside>
-        <b>
-          Deeksha<span>.</span>
-        </b>
-        <nav>
-          {["Today", ...areas, "Review"].map((a) => (
-            <button
-              key={a}
-              aria-current={view === a}
-              onClick={() => {
-                V(a);
-                Q("");
-                E(undefined);
+    <Shell
+      view={view}
+      inbox={
+        items.filter((i) => i.area === "Inbox" && i.status === "Pending").length
+      }
+      account={user.name + " · " + (user.demo ? "Temporary demo" : "IST")}
+      navigate={(a) => {
+        opener.current = null;
+        V(a);
+        Q("");
+        E(undefined);
+        feedback("");
+        err("");
+      }}
+      logout={() =>
+        run(async () => {
+          await api("logout");
+          location.reload();
+        })
+      }
+      download={() => {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([JSON.stringify(data)]));
+        a.download = "deeksha-" + day() + ".json";
+        a.click();
+        URL.revokeObjectURL(a.href);
+      }}
+    >
+      <header>
+        <div>
+          <small>
+            {today
+              ? (date === day() ? "Today" : "Day view") + " · IST"
+              : "Deeksha"}
+          </small>
+          <h1>
+            {search
+              ? "Search"
+              : today
+                ? new Date(date).toLocaleDateString("en-IN", {
+                    weekday: "long",
+                    month: "long",
+                    day: "numeric",
+                    timeZone: "UTC",
+                  })
+                : view}
+          </h1>
+        </div>
+        {!edit && (
+          <label className="search">
+            <Icon name="Search" />
+            Search
+            <input
+              type="search"
+              aria-label="Search"
+              value={search}
+              onChange={(e) => Q(e.target.value)}
+            />
+          </label>
+        )}
+      </header>
+      <Feedback error={error} status={status} />
+      <div className="workspace">
+        <div className="content">
+          {view === "Review" && !search && (
+            <p>
+              Since {week} ·{" "}
+              {visible.filter((i) => i.status === "Skipped").length} skipped ·{" "}
+              {visible.filter((i) => i.status === "Pending").length} pending
+            </p>
+          )}
+          {edit && (
+            <form
+              className="editor"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (edit.title.trim()) put(edit);
               }}
             >
-              {a}
-              {a === "Inbox"
-                ? "  " +
-                  items.filter(
-                    (i) => i.area === "Inbox" && i.status === "Pending",
-                  ).length
-                : ""}
-            </button>
-          ))}
-        </nav>
-        <button
-          onClick={() =>
-            run(async () => {
-              await api("logout");
-              location.reload();
-            })
-          }
-        >
-          Sign out
-        </button>
-      </aside>
-      <main>
-        <header>
-          <small>
-            {user.name} / {user.demo ? "TEMPORARY DEMO" : "IST"}
-          </small>
-          <button
-            onClick={() => {
-              const a = document.createElement("a");
-              a.href = URL.createObjectURL(new Blob([JSON.stringify(data)]));
-              a.download = "deeksha-" + day() + ".json";
-              a.click();
-            }}
-          >
-            Export JSON
-          </button>
-        </header>
-        <h1>
-          {search
-            ? "Search"
-            : view === "Today"
-              ? new Date(date).toLocaleDateString("en-IN", {
-                  weekday: "long",
-                  month: "short",
-                  day: "numeric",
-                  timeZone: "UTC",
-                })
-              : view}
-        </h1>
-        <form
-          className="row"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (text.trim())
-              run(async () => {
-                const next = {
-                  ...data,
-                  items: [
-                    ...items,
-                    { ...blank, date: "", title: text.trim(), area: "Inbox" },
-                  ],
-                };
-                const r = await api("save", {
-                  rev: user.rev,
-                  data: delta(next),
-                });
-                set({ ...user, ...r, data: next });
-                T("");
-              });
-          }}
-        >
-          <input
-            placeholder="Quick capture to Inbox"
-            aria-label="Quick capture"
-            value={text}
-            onChange={(e) => T(e.target.value)}
-          />
-          <button disabled={busy} className="primary">
-            Capture
-          </button>
-        </form>
-        {view === "Today" && !search && (
-          <section>
-            <input
-              type="date"
-              aria-label="Day"
-              value={date}
-              onChange={(e) => e.target.value && D(e.target.value)}
-            />
-            <select
-              aria-label="Day mode"
-              disabled={busy}
-              value={mode}
-              onChange={(e) =>
-                save(
-                  items.map((i) =>
-                    i.date === date ? adjust(i, e.target.value) : i,
-                  ),
-                  { ...data.modes, [date]: e.target.value },
-                )
-              }
-            >
-              {["Normal", "Minimum", "Recovery"].map((m) => (
-                <option key={m}>{m}</option>
-              ))}
-            </select>
-            {!items.some((i) => i.id.startsWith(date + "-") && i.kind) && (
-              <button
-                disabled={busy}
-                onClick={() => save([...items, ...routine(date, mode)])}
-              >
-                + Add workday
-              </button>
-            )}
-          </section>
-        )}
-        {view === "Review" && !search && (
-          <p>
-            Since {week} ·{" "}
-            {visible.filter((i) => i.status === "Skipped").length} skipped ·{" "}
-            {visible.filter((i) => i.status === "Pending").length} pending
-          </p>
-        )}
-        {alert}
-        {edit ? (
-          <form
-            className="editor"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (edit.title.trim()) put(edit);
-            }}
-          >
-            <label>
-              Title
-              <input
-                required
-                value={edit.title}
-                onChange={(e) =>
-                  E({
-                    ...edit,
-                    title: e.target.value,
-                    kind: edit.kind ? "custom" : undefined,
-                  })
-                }
-              />
-            </label>
-            <section>
-              <label>
-                Area
-                <select
-                  value={edit.area}
-                  onChange={(e) => E({ ...edit, area: e.target.value })}
-                >
-                  {areas.map((m) => (
-                    <option key={m}>{m}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                State
-                <select
-                  value={edit.status}
-                  onChange={(e) => E({ ...edit, status: e.target.value })}
-                >
-                  {["Pending", "Done", "Skipped"].map((m) => (
-                    <option key={m}>{m}</option>
-                  ))}
-                </select>
-              </label>
-            </section>
-            <section>
-              <label>
-                Date
+              <Field label="Title">
                 <input
-                  type="date"
-                  value={edit.date}
-                  onChange={(e) => E({ ...edit, date: e.target.value })}
+                  autoFocus
+                  required
+                  value={edit.title}
+                  onChange={(e) =>
+                    E({
+                      ...edit,
+                      title: e.target.value,
+                      kind: edit.kind ? "custom" : undefined,
+                    })
+                  }
+                />
+              </Field>
+              <section>
+                <label>
+                  Area
+                  <select
+                    value={edit.area}
+                    onChange={(e) => E({ ...edit, area: e.target.value })}
+                  >
+                    {areas.map((m) => (
+                      <option key={m}>{m}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  State
+                  <select
+                    value={edit.status}
+                    onChange={(e) => E({ ...edit, status: e.target.value })}
+                  >
+                    {["Pending", "Done", "Skipped"].map((m) => (
+                      <option key={m}>{m}</option>
+                    ))}
+                  </select>
+                </label>
+              </section>
+              <section>
+                <label>
+                  Date
+                  <input
+                    type="date"
+                    value={edit.date}
+                    onChange={(e) => E({ ...edit, date: e.target.value })}
+                  />
+                </label>
+                <label>
+                  Time
+                  <input
+                    type="time"
+                    value={edit.time}
+                    onChange={(e) => E({ ...edit, time: e.target.value })}
+                  />
+                </label>
+              </section>
+              <label>
+                Notes
+                <textarea
+                  rows={4}
+                  value={edit.note}
+                  onChange={(e) => E({ ...edit, note: e.target.value })}
                 />
               </label>
-              <label>
-                Time
-                <input
-                  type="time"
-                  value={edit.time}
-                  onChange={(e) => E({ ...edit, time: e.target.value })}
-                />
-              </label>
-            </section>
-            <label>
-              Notes
-              <textarea
-                rows={4}
-                value={edit.note}
-                onChange={(e) => E({ ...edit, note: e.target.value })}
-              />
-            </label>
-            <button className="primary" disabled={busy}>
-              Save
-            </button>
-            <button type="button" onClick={() => E(undefined)}>
-              Cancel
-            </button>
-            {user.model && (
-              <button
-                type="button"
-                onClick={() =>
-                  run(async () => {
-                    const r = await api("classify", { text: edit.title });
-                    if (areas.includes(r.category))
-                      E({ ...edit, area: r.category });
-                    else err("No category suggested.");
-                  })
-                }
-              >
-                Suggest area from title locally
+              <button className="primary" disabled={busy}>
+                Save
               </button>
-            )}
-          </form>
-        ) : (
-          <>
-            <section>
-              <input
-                type="search"
-                placeholder="Search all records"
-                aria-label="Search"
-                value={search}
-                onChange={(e) => Q(e.target.value)}
-              />
-              <button onClick={() => E(blank)}>+ New entry</button>
-            </section>
-            <small>
-              {done} OF {visible.length} COMPLETE
-            </small>
-            {!visible.length && (
-              <p>
-                {search
-                  ? "No matching entries."
-                  : "Nothing here yet. Add an entry or capture an idea."}
-              </p>
-            )}
-            {visible.map((i) => (
-              <article key={i.id}>
+              <button type="button" onClick={() => E(undefined)}>
+                Cancel
+              </button>
+              {user.model && (
                 <button
-                  aria-label={"Toggle " + i.title}
-                  disabled={busy}
+                  type="button"
                   onClick={() =>
-                    put({
-                      ...i,
-                      status: i.status === "Done" ? "Pending" : "Done",
+                    run(async () => {
+                      const r = await api("classify", { text: edit.title });
+                      if (areas.includes(r.category))
+                        E({ ...edit, area: r.category });
+                      else err("No category suggested.");
                     })
                   }
                 >
-                  {i.status === "Done" ? "✓" : "○"}
+                  Suggest area from title locally
                 </button>
-                <button className="entry" onClick={() => E(i)}>
-                  <small>
-                    {(view !== "Today" || search) && i.date} {i.time} · {i.area}{" "}
-                    · {i.status}
-                  </small>
-                  <div>{i.title}</div>
-                </button>
-                <button onClick={() => E(i)}>Edit</button>
-              </article>
-            ))}
-          </>
-        )}
-      </main>
-    </div>
+              )}
+            </form>
+          )}
+          {!edit && (
+            <>
+              {today && <NextAction items={visible} {...actions} />}
+              <section aria-label="Agenda">
+                <div className="heading">
+                  <div>
+                    <h2>{today ? "Agenda" : "Entries"}</h2>
+                    <small>
+                      {done} of {visible.length} complete
+                    </small>
+                  </div>
+                  <button
+                    id="new-entry"
+                    className="outline"
+                    onClick={() => openEditor(blank)}
+                  >
+                    + New entry
+                  </button>
+                </div>
+                {today &&
+                  !items.some((i) => i.id.startsWith(date + "-") && i.kind) && (
+                    <button
+                      disabled={busy}
+                      onClick={() => save([...items, ...routine(date, mode)])}
+                    >
+                      + Add workday
+                    </button>
+                  )}
+                {!today && !visible.length && (
+                  <p>
+                    {search
+                      ? "No matching entries."
+                      : "Nothing here yet. Add an entry or capture an idea."}
+                  </p>
+                )}
+                {visible.map((i) => (
+                  <AgendaRow
+                    key={i.id}
+                    item={i}
+                    showDate={!today}
+                    {...actions}
+                  />
+                ))}
+              </section>
+            </>
+          )}
+        </div>
+        <div className="tools">
+          <Capture
+            busy={busy}
+            text={text}
+            change={T}
+            submit={() =>
+              save(
+                [
+                  ...items,
+                  { ...blank, date: "", title: text.trim(), area: "Inbox" },
+                ],
+                data.modes,
+                true,
+              )
+            }
+          />
+          {today && !edit && (
+            <section className="settings">
+              <h2>Day settings</h2>
+              <Field label="Day">
+                <input
+                  type="date"
+                  aria-label="Day"
+                  value={date}
+                  onChange={(e) => e.target.value && D(e.target.value)}
+                />
+              </Field>
+              <Field label="Day mode">
+                <select
+                  aria-label="Day mode"
+                  disabled={busy}
+                  value={mode}
+                  onChange={(e) =>
+                    save(
+                      items.map((i) =>
+                        i.date === date ? adjust(i, e.target.value) : i,
+                      ),
+                      { ...data.modes, [date]: e.target.value },
+                    )
+                  }
+                >
+                  {["Normal", "Minimum", "Recovery"].map((m) => (
+                    <option key={m}>{m}</option>
+                  ))}
+                </select>
+              </Field>
+            </section>
+          )}
+        </div>
+      </div>
+    </Shell>
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);
