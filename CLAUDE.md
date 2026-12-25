@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: 02A review found scheduling, routine identity, recall summary and legacy time issues. Add regression tests and fix before 02B. See CHECKPOINT.md.
+Handoff: 02A follow-up pending. Fix the four review findings and implement the inline Seated row animation per SCOPE.md and docs/BUILD.md. Stop before 02B.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

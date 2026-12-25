@@ -2,7 +2,7 @@
 
 Slices 01, 02, 03 and UI-01 to UI-04 complete and reviewed. Patterns frozen in docs/DESIGN.md. No hosted UI allowance.
 
-02A review requires fixes. src/trackTypes.ts and src/track.ts add library items, routines, dated plans, step progress and links to topics and rounds, all in the existing records table. src/server.ts rejects links to blocks, items or records the account does not own. web/track.ts copies plans, counts progress and lists interviews in IST. New web/BlockDetails.tsx, web/Routines.tsx and web/Recall.tsx (moved out of web/Learn.tsx). Changed web/main.tsx, web/Planner.tsx, web/ui/Agenda.tsx, web/career.css, scripts/sample.ts and scripts/demo.mjs.
+02A review requires fixes. Added a requirement in SCOPE.md and docs/BUILD.md for Claude to implement in 02A. A compact looping exercise icon goes immediately after the Seated row step title only. Keep the drawer layout and text, respect reduced motion. Broader exercise media remains in 04. Updated CHECKPOINT.md and CLAUDE.md. Documentation only, ran npm run checkpoint and git diff --check. No app tests rerun.
 
 Reviewed 2d6a099..4af5998. Only CHECKPOINT.md and CLAUDE.md changed for review. npm run checkpoint, build, npm test, BROWSER_TEST=1 npm test (Windows Edge, 12/12 both), git diff --check passed. Inspected Edge screenshots and read port 3010 sample via API. No NAS, production PostgreSQL or calendar import verification.
 
