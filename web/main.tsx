@@ -198,6 +198,27 @@ function App() {
   const records: Rec[] = user.records ?? [];
   const track: Track = {
     records,
+    media: user.media ?? [],
+    upload: async (file) => {
+      if (file.size > 5 * 1024 * 1024)
+        throw Error("Keep the file to 5 MB or less.");
+      const r = await fetch("/media?name=" + encodeURIComponent(file.name), {
+        method: "POST",
+        headers: { "Content-Type": "application/octet-stream" },
+        body: file,
+      }).catch(() => null);
+      const saved = await r?.json().catch(() => null);
+      if (!r?.ok)
+        throw Error(saved?.error ?? "Upload failed. Check the file and retry.");
+      set((now: any) => ({
+        ...now,
+        media: [
+          ...(now.media ?? []).filter((m: { id: string }) => m.id !== saved.id),
+          saved,
+        ],
+      }));
+      return saved;
+    },
     busy,
     error,
     save: (changes, after) =>

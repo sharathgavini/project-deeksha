@@ -2,15 +2,24 @@ import { useState } from "react";
 import { areas } from "./plan";
 import { Drawer } from "./ui/Drawer";
 import { Field } from "./ui/Controls";
+import { Long, RecordForm, Removed, Text, numberOrNull } from "./ui/Records";
 import {
-  Long,
-  Pick,
-  RecordForm,
-  Removed,
-  Text,
-  numberOrNull,
-} from "./ui/Records";
-import { active, children, stepsFrom, type Rec, type Track } from "./track";
+  active,
+  children,
+  itemOf,
+  stepsFrom,
+  type Category,
+  type Demo,
+  type Rec,
+  type Track,
+} from "./track";
+import { movements, suggest } from "./moves";
+import {
+  CategoryPick,
+  DemoPick,
+  candidate,
+  type Answer,
+} from "./ui/Demonstration";
 import "./career.css";
 
 type Row = {
@@ -19,6 +28,13 @@ type Row = {
   source?: { id: string; title: string };
   amount: string;
   minutes: string;
+  category?: Category | "";
+  picked?: Demo;
+};
+// A known name fills in the category, which stays visible and editable.
+const categoryFor = (title: string) => {
+  const [match] = suggest(title);
+  return match && movements[match].group;
 };
 const newRow = (): Row => ({
   key: crypto.randomUUID(),
@@ -30,6 +46,8 @@ const newRow = (): Row => ({
 function RoutineForm({
   routine,
   records,
+  media,
+  upload,
   busy,
   error,
   save,
@@ -49,6 +67,18 @@ function RoutineForm({
         };
       }) ?? [newRow()],
   );
+  const [area, setArea] = useState(routine?.body.area ?? "Health");
+  // Health steps say whether they are exercises. Once a library item has its
+  // answers they are changed there, not in every routine that uses it.
+  const ask = (row: Row) => {
+    const saved: Answer = itemOf(row, library)?.body ?? {};
+    const category = row.category ?? saved.category ?? categoryFor(row.title);
+    const open =
+      area === "Health" &&
+      (saved.category === undefined ||
+        (!!saved.category && saved.demo === undefined));
+    return { saved, category, open };
+  };
   const update = (key: string, patch: Partial<Row>) =>
     set(rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   function move(i: number, by: number) {
@@ -63,18 +93,23 @@ function RoutineForm({
       error={error}
       cancel={back}
       submit={(v) => {
-        const { steps, added } = stepsFrom(
+        const { steps, items } = stepsFrom(
           rows.map((r) => ({
             title: r.title,
             source: r.source,
             amount: r.amount.trim(),
             minutes: numberOrNull(r.minutes),
+            ...(ask(r).open && {
+              category: ask(r).category,
+              // An unconfirmed suggestion is left for later, not saved.
+              demo: ask(r).category ? r.picked : undefined,
+            }),
           })),
           records,
         );
         save(
           [
-            ...added,
+            ...items,
             {
               kind: "routine",
               id: routine?.id ?? crypto.randomUUID(),
@@ -99,12 +134,17 @@ function RoutineForm({
         required
         pattern=".*\S.*"
       />
-      <Pick
-        label="Area"
-        name="area"
-        value={routine?.body.area ?? "Health"}
-        options={areas}
-      />
+      <Field label="Area">
+        <select
+          name="area"
+          value={area}
+          onChange={(e) => setArea(e.target.value)}
+        >
+          {areas.map((a) => (
+            <option key={a}>{a}</option>
+          ))}
+        </select>
+      </Field>
       <Long
         label="Objective"
         name="objective"
@@ -123,6 +163,25 @@ function RoutineForm({
               onChange={(e) => update(row.key, { title: e.target.value })}
             />
           </Field>
+          {ask(row).open && (
+            <CategoryPick
+              value={ask(row).category}
+              change={(category) => update(row.key, { category })}
+            />
+          )}
+          {ask(row).open && ask(row).category && (
+            <DemoPick
+              title={row.title}
+              saved={ask(row).saved}
+              picked={row.picked}
+              pick={(picked) =>
+                update(row.key, { picked, category: ask(row).category })
+              }
+              confirm
+              media={media}
+              upload={upload}
+            />
+          )}
           <Field label="Quantity">
             <input
               maxLength={200}
@@ -186,19 +245,35 @@ function RoutineForm({
 
 function LibraryForm({
   item,
+  media,
+  upload,
   busy,
   error,
   save,
   back,
 }: Track & { item?: Rec<"library">; back: () => void }) {
   const b = item?.body;
+  const [title, setTitle] = useState(b?.title ?? "");
+  const [chosen, setCategory] = useState(b?.category);
+  const [picked, pick] = useState<Demo>();
+  const category = chosen ?? categoryFor(title);
+  const demo = category ? candidate(title, b ?? {}, picked) : "";
+  const unsaved = !!demo && demo !== b?.demo;
   return (
     <RecordForm
       title={item ? "Edit library item" : "New library item"}
       busy={busy}
       error={error}
       cancel={back}
-      submit={(v) =>
+      action={unsaved ? "Use animation & save" : "Save"}
+      extra={
+        unsaved && (
+          <button name="without" value="1" disabled={busy}>
+            Save without animation
+          </button>
+        )
+      }
+      submit={(v) => {
         save(
           [
             {
@@ -212,20 +287,38 @@ function LibraryForm({
                 link: v("link"),
                 amount: v("amount"),
                 minutes: numberOrNull(v("minutes")),
+                category,
+                demo: !category ? b?.demo : v("without") ? "" : demo,
               },
             },
           ],
           back,
-        )
-      }
+        );
+      }}
     >
       <Text
         label="Name"
         name="title"
         value={b?.title}
+        onChange={(e) => setTitle(e.target.value)}
         required
         pattern=".*\S.*"
       />
+      <CategoryPick value={category} change={setCategory} />
+      {category && (
+        <DemoPick
+          title={title}
+          saved={b ?? {}}
+          picked={picked}
+          pick={(next) => {
+            pick(next);
+            // Keep the category that offered it if the name changes.
+            setCategory(category);
+          }}
+          media={media}
+          upload={upload}
+        />
+      )}
       <Text label="Usual quantity" name="amount" value={b?.amount} />
       <Text
         label="Usual minutes"

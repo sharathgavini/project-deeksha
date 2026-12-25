@@ -299,7 +299,7 @@
     flex-basis: 100%;
   }
   .recordSave .primary {
-    flex: 1;
+    flex: 1 0 auto;
   }
   .offers p {
     margin: 0;
@@ -337,35 +337,6 @@
   .steps b {
     display: block;
     font-weight: 550;
-  }
-  .stepIcon {
-    width: 32px;
-    height: 24px;
-    margin: -4px 0 -4px 8px;
-    vertical-align: middle;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.8;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-  .stepIcon .pull {
-    stroke: var(--accent);
-    animation: rowPull 3s linear infinite;
-  }
-  .stepIcon .upperArm {
-    transform: rotate(11.5deg);
-    transform-origin: 11px 9px;
-    animation: rowUpper 3s linear infinite;
-  }
-  .stepIcon .forearm {
-    transform-origin: 16px 9px;
-    animation: rowForearm 3s linear infinite;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .stepIcon :is(.pull, .upperArm, .forearm) {
-      animation: none;
-    }
   }
   .steps .note,
   .logged {
@@ -539,51 +510,5 @@
     .switcher button {
       font-size: 14px;
     }
-  }
-}
-/* The return takes longer than the pull. */
-@keyframes rowPull {
-  16% {
-    transform: translate(-3.9px, 1px);
-  }
-  32%,
-  42% {
-    transform: translate(-7.8px, 2px);
-  }
-  68% {
-    transform: translate(-3.9px, 1px);
-  }
-  94% {
-    transform: none;
-  }
-}
-@keyframes rowUpper {
-  16% {
-    transform: rotate(75.5deg);
-  }
-  32%,
-  42% {
-    transform: rotate(127deg);
-  }
-  68% {
-    transform: rotate(75.5deg);
-  }
-  94% {
-    transform: rotate(11.5deg);
-  }
-}
-@keyframes rowForearm {
-  16% {
-    transform: rotate(-97deg);
-  }
-  32%,
-  42% {
-    transform: rotate(-127deg);
-  }
-  68% {
-    transform: rotate(-97deg);
-  }
-  94% {
-    transform: none;
   }
 }

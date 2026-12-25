@@ -1,0 +1,70 @@
+.stepIcon {
+  margin: -8px 0 -8px 8px;
+  vertical-align: middle;
+  fill: none;
+  stroke: currentColor;
+  overflow: visible;
+  stroke-width: 1.7px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.stepIcon path,
+.stepIcon circle {
+  vector-effect: non-scaling-stroke;
+}
+.stepIcon .prop,
+.stepIcon .far {
+  opacity: 0.45;
+}
+.stepIcon .load {
+  fill: var(--accent);
+  stroke: none;
+}
+/* Without motion the figure holds the working end of the repetition. */
+.stepIcon .body {
+  transform: translate(var(--x-to), var(--y-to));
+}
+.stepIcon .joint {
+  transform: rotate(var(--to));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stepIcon:not(.still) .body {
+    animation: stepMove 1.6s linear infinite alternate;
+  }
+  .stepIcon:not(.still) .joint {
+    animation: stepTurn 1.6s linear infinite alternate;
+  }
+}
+.stepIcon.paused :is(.body, .joint) {
+  animation-play-state: paused;
+}
+@keyframes stepMove {
+  0%,
+  8% {
+    transform: translate(var(--x-from), var(--y-from));
+    animation-timing-function: ease-in;
+  }
+  50% {
+    transform: translate(var(--x-half), var(--y-half));
+    animation-timing-function: ease-out;
+  }
+  92%,
+  100% {
+    transform: translate(var(--x-to), var(--y-to));
+  }
+}
+@keyframes stepTurn {
+  0%,
+  8% {
+    transform: rotate(var(--from));
+    animation-timing-function: ease-in;
+  }
+  50% {
+    transform: rotate(var(--half));
+    animation-timing-function: ease-out;
+  }
+  92%,
+  100% {
+    transform: rotate(var(--to));
+  }
+}

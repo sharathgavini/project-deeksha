@@ -10,7 +10,12 @@ import {
 } from "../web/plan.ts";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { sampleChanges, sampleJobs } from "../scripts/sample.ts";
+import {
+  sampleChanges,
+  sampleGif,
+  sampleJobs,
+  sampleMp4,
+} from "../scripts/sample.ts";
 test("regenerating a workday preserves a manual move and a completed log", () => {
   const date = "2026-12-25";
   const first = routine(date, "Normal");
@@ -163,6 +168,98 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
     assert.deepEqual((await read(b)).records, imported.added);
     assert.equal((await read(b)).rev, 2);
     assert.deepEqual((await read(a)).records, changes);
+    // Uploads are private to the account, and only their own links are kept.
+    const upload = (body: Buffer, cookie = "", headers = {}) =>
+      fetch(origin + "/media?name=" + encodeURIComponent("<b>drill.gif"), {
+        method: "POST",
+        headers: {
+          origin,
+          "Content-Type": "application/octet-stream",
+          cookie,
+          ...headers,
+        },
+        body: new Uint8Array(body),
+      });
+    const gif = sampleGif(40, 4);
+    assert.equal((await upload(gif)).status, 401);
+    assert.equal(
+      (await upload(gif, a, { origin: "https://x.example" })).status,
+      403,
+    );
+    assert.equal(
+      (await upload(gif, a, { "Content-Type": "image/gif" })).status,
+      403,
+    );
+    const large = await upload(Buffer.alloc(5242881), a);
+    assert.equal(large.status, 413);
+    assert.match((await large.json()).error, /5 MB/);
+    for (const bad of [Buffer.from("<svg/>"), sampleGif(1), sampleMp4(16)]) {
+      const refused = await upload(bad, a);
+      assert.equal(refused.status, 400);
+      assert((await refused.json()).error);
+    }
+    const saved = await (await upload(gif, a)).json();
+    assert.deepEqual([saved.name, saved.type], ["<b>drill.gif", "image/gif"]);
+    // The same file is kept once per account.
+    assert.equal((await (await upload(gif, a)).json()).id, saved.id);
+    assert.deepEqual((await read(a)).media, [saved]);
+    assert.deepEqual((await read(b)).media, []);
+    const media = (cookie: string, headers = {}) =>
+      fetch(origin + "/media/" + saved.id, { headers: { cookie, ...headers } });
+    const got = await media(a);
+    assert.equal(got.headers.get("content-type"), "image/gif");
+    assert.equal(got.headers.get("x-content-type-options"), "nosniff");
+    assert.match(got.headers.get("cache-control")!, /private/);
+    assert(gif.equals(Buffer.from(await got.arrayBuffer())));
+    for (const [range, from, to] of [
+      ["bytes=0-1", 0, 1],
+      ["bytes=10-", 10, gif.length - 1],
+      ["bytes=-5", gif.length - 5, gif.length - 1],
+    ] as const) {
+      const part = await media(a, { range });
+      assert.equal(part.status, 206);
+      assert.equal(
+        part.headers.get("content-range"),
+        `bytes ${from}-${to}/${gif.length}`,
+      );
+      assert(
+        gif
+          .subarray(from, to + 1)
+          .equals(Buffer.from(await part.arrayBuffer())),
+      );
+    }
+    assert.equal((await media(a, { range: "bytes=99999-" })).status, 416);
+    const etag = got.headers.get("etag")!;
+    assert.equal((await media(a, { "if-none-match": etag })).status, 304);
+    assert.equal((await media(b, { "if-none-match": etag })).status, 404);
+    assert.equal((await media(b)).status, 404);
+    assert.equal((await media("")).status, 404);
+    const using = {
+      kind: "library",
+      id: "drill",
+      parent: null,
+      archived: false,
+      body: {
+        title: "Drill",
+        instructions: "",
+        link: "",
+        amount: "",
+        minutes: null,
+        category: "Rehab",
+        demo: "file:" + saved.id,
+      },
+    };
+    assert.equal(
+      (await call("track", { rev: 2, changes: [using] }, b)).status,
+      400,
+    );
+    const own = await (await upload(gif, b)).json();
+    assert.notEqual(own.id, saved.id);
+    using.body.demo = "file:" + own.id;
+    assert.equal(
+      (await call("track", { rev: 2, changes: [using] }, b)).status,
+      200,
+    );
     if (process.env.BROWSER_TEST) {
       const chromium = (await import("@sparticuz/chromium")).default;
       const browser = await (
@@ -678,9 +775,17 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
         await routines.getByLabel("Objective").fill("Keep sets controlled");
         const steps = routines.getByLabel("Step", { exact: true });
         await steps.fill("Warm up");
+        // A name that says nothing about an exercise needs an answer.
+        const category = routines.getByLabel("Category");
+        assert.equal(await category.inputValue(), "");
+        await category.selectOption("Not an exercise");
         await routines.getByLabel("Minutes").fill("10");
         await button("+ Add step").click();
         await steps.nth(1).fill("Seated row");
+        assert.equal(await category.nth(1).inputValue(), "Gym");
+        await routines.getByText("Suggested match").waitFor();
+        await button("Use animation: Seated or cable row").click();
+        await routines.getByText("Selected").waitFor();
         await routines.getByLabel("Quantity").nth(1).fill("3 × 10");
         await snapshot("routine-form");
         await button("Save").click();
@@ -715,7 +820,7 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
         await gym.getByText(/Save failed/).waitFor();
         await button("Save").click();
         await gym.getByText("Partly done · 2 of 3 sets").waitFor();
-        // A small loop follows the Seated row title only.
+        // A small loop follows the exercise title. Other steps have none.
         const icon = gym.locator("li svg");
         const rowStep = gym
           .getByRole("listitem")
@@ -731,7 +836,13 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
         assert.equal(await icon.count(), 1);
         const heading = (await rowStep.locator("b").boundingBox())!;
         const drawn = (await rowStep.locator("svg").boundingBox())!;
-        assert(drawn.x > heading.x && drawn.height <= heading.height + 1);
+        const plain = (await gym
+          .getByRole("listitem")
+          .filter({ hasText: "Warm up" })
+          .locator("b")
+          .boundingBox())!;
+        assert(drawn.x > heading.x && drawn.x + drawn.width < 375);
+        assert(Math.abs(heading.height - plain.height) <= 1);
         await page.emulateMedia({ reducedMotion: "no-preference" });
         assert((await motion()) > 0);
         await page.emulateMedia({ reducedMotion: "reduce" });
@@ -767,6 +878,187 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
         assert.equal(await icon.count(), 1);
         await gym.getByText("Partly done · 2 of 3 sets").waitFor();
         assert.equal(await gym.getByText("Rewritten later").count(), 0);
+        await page.keyboard.press("Escape");
+        // Demonstrations: suggested by name, and used only once confirmed.
+        const demos = routines.getByRole("group", { name: "Demonstration" });
+        const choose = async (at: number, query: string, name: RegExp) => {
+          const demo = demos.nth(at);
+          await demo.getByRole("button", { name: /^(Change|Choose)$/ }).click();
+          await demo.getByLabel("Search demonstrations").fill(query);
+          await demo
+            .getByRole("listitem")
+            .getByRole("button", { name })
+            .click();
+          await demo.getByRole("button", { name: "Done" }).click();
+        };
+        const file = (buffer: Buffer, name = "drill.gif") => ({
+          name,
+          mimeType: "image/gif",
+          buffer,
+        });
+        const loops = (inside: ReturnType<typeof page.getByRole>) =>
+          inside
+            .locator("li b [data-demo]")
+            .evaluateAll((all) =>
+              all.map((el) => el.getAttribute("data-demo")),
+            );
+        // Gym: an alias, a changed mind, then no animation at all.
+        await button("Routines").click();
+        await button("+ New item").click();
+        const name = routines.getByLabel("Name", { exact: true });
+        await name.fill("RDL");
+        await demos.getByText("Deadlift or hip hinge").waitFor();
+        await demos.getByText("Suggested match").waitFor();
+        assert.equal(await category.inputValue(), "Gym");
+        const bar = await button("Use animation & save").boundingBox();
+        assert(bar!.height < 60 && bar!.width > 150);
+        await snapshot("demo-suggested");
+        await button("Pause").click();
+        await button("Replay").click();
+        await choose(0, "lunge", /^Lunge/);
+        await button("Use animation & save").waitFor();
+        await button("Change").click();
+        await snapshot("demo-change");
+        await button("Clear selection").click();
+        await button("Done").click();
+        await button("Save").waitFor();
+        await choose(0, "hinge", /^Deadlift/);
+        // A refused form does not carry the choice over to the next button.
+        await name.fill("");
+        await button("Save without animation").click();
+        await name.fill("RDL");
+        await choose(0, "squat", /^Squat/);
+        await button("Use animation & save").click();
+        await button("Edit item: RDL").click();
+        await demos.getByText("Squat", { exact: true }).waitFor();
+        await button("Change").click();
+        assert(!(await demos.getByLabel("Demonstration file").isVisible()));
+        await button("Done").click();
+        await choose(0, "hinge", /^Deadlift/);
+        await button("Save without animation").click();
+        await button("Edit item: RDL").click();
+        await demos.getByText("None", { exact: true }).waitFor();
+        await button("Cancel").click();
+        // Gym: a custom exercise with nothing to suggest and its own file.
+        await button("+ New item").click();
+        await name.fill("Sled shove");
+        await category.selectOption("Gym exercise");
+        await demos.getByText("No match for this name").waitFor();
+        await button("Choose").click();
+        const picker = demos.getByLabel("Demonstration file");
+        await picker.setInputFiles(file(Buffer.from("not a picture")));
+        await demos
+          .getByRole("alert")
+          .getByText(/Choose a GIF/)
+          .waitFor();
+        await picker.setInputFiles(file(Buffer.alloc(5242881)));
+        await demos.getByRole("alert").getByText(/5 MB/).waitFor();
+        await picker.setInputFiles(file(sampleGif(), "sled.gif"));
+        await demos.locator(".demoNow").getByText("sled.gif").waitFor();
+        await button("Done").click();
+        await page.emulateMedia({ reducedMotion: "no-preference" });
+        const moving = demos.locator(".demoStage img");
+        await moving.waitFor();
+        assert(
+          await moving.evaluate((el: HTMLImageElement) =>
+            el.decode().then(() => el.naturalWidth === 1),
+          ),
+        );
+        // Without motion an upload is one still frame.
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await demos.locator(".demoStage canvas").waitFor();
+        assert.equal(await moving.count(), 0);
+        assert.equal(await button("Pause").count(), 0);
+        await page.emulateMedia({ reducedMotion: null });
+        await snapshot("demo-upload");
+        await button("Use animation & save").click();
+        await button("Edit item: Sled shove").waitFor();
+        // Rehab: confirmed, left unconfirmed, custom choice, custom file and a
+        // step that is not an exercise.
+        await button("+ New routine").click();
+        await routines.getByLabel("Routine name").fill("Knee rehab");
+        const rehabSteps = [
+          "Glute bridge",
+          "Bird dogs",
+          "Flamingo drill",
+          "Towel scrunch",
+          "Notes",
+        ];
+        for (const [i, title] of rehabSteps.entries()) {
+          if (i) await button("+ Add step").click();
+          await steps.nth(i).fill(title);
+        }
+        await button("Use animation: Glute bridge").click();
+        await category.nth(2).selectOption("Rehab exercise");
+        await choose(2, "balance", /^Single-leg balance/);
+        await category.nth(3).selectOption("Rehab exercise");
+        await demos
+          .nth(3)
+          .getByLabel("Demonstration file")
+          .waitFor({ state: "detached" });
+        await demos.nth(3).getByRole("button", { name: "Choose" }).click();
+        await demos
+          .nth(3)
+          .getByLabel("Demonstration file")
+          .setInputFiles(file(sampleGif(3), "towel.gif"));
+        await demos.nth(3).getByText("towel.gif").first().waitFor();
+        await category.nth(4).selectOption("Not an exercise");
+        await snapshot("demo-routine");
+        await button("Save").click();
+        await button("Edit item: Bird dogs").waitFor();
+        await page.keyboard.press("Escape");
+        await navigate("Today");
+        await dayInput.fill(day());
+        const openRehab = agenda.getByRole("button", { name: /^Rehab/ });
+        const rehab = page.getByRole("dialog", { name: /^Rehab/ });
+        await openRehab.click();
+        await rehab.getByLabel("Routine").selectOption("Knee rehab");
+        await button("Attach routine").click();
+        await rehab.getByText("Flamingo drill").waitFor();
+        const planned1 = await loops(rehab);
+        assert.deepEqual(planned1.slice(0, 2), ["move:bridge", "move:balance"]);
+        assert.match(planned1[2]!, /^file:/);
+        assert.equal(planned1.length, 3);
+        await rehab.locator("li img").waitFor();
+        await snapshot("rehab");
+        await page.keyboard.press("Escape");
+        // Rename one, change another and confirm the one left open. The plan
+        // already saved keeps what it had. A new one gets the new choices.
+        await navigate("Planner");
+        await button("Routines").click();
+        await button("Edit item: Glute bridge").click();
+        await name.fill("Evening lift");
+        await button("Save").click();
+        await button("Edit item: Flamingo drill").click();
+        await choose(0, "wall", /^Wall sit/);
+        await button("Use animation & save").click();
+        await button("Edit item: Bird dogs").click();
+        await demos.getByText("Suggested match").waitFor();
+        await button("Use animation & save").click();
+        await button("Edit item: Evening lift").waitFor();
+        await page.keyboard.press("Escape");
+        await page.reload();
+        await navigate("Planner");
+        await page
+          .getByRole("article")
+          .filter({ hasText: "0 of 5 steps" })
+          .getByRole("button", { name: /^Rehab/ })
+          .click();
+        await rehab.getByText("Glute bridge").waitFor();
+        assert.deepEqual(await loops(rehab), planned1);
+        await rehab.getByText("Change plan or links").click();
+        await rehab.getByLabel("Routine").selectOption("Knee rehab");
+        await button("Replace plan").click();
+        await rehab
+          .getByRole("listitem")
+          .filter({ hasText: "Evening lift" })
+          .waitFor();
+        assert.deepEqual(await loops(rehab), [
+          "move:bridge",
+          "move:birdDog",
+          "move:wallSit",
+          planned1[2],
+        ]);
         await page.keyboard.press("Escape");
         // Interviews show on their day and open their own preparation.
         await dayInput.fill(day(1));

@@ -3,6 +3,9 @@ import {
   instants,
   settled,
   type Bodies,
+  type Category,
+  type Demo,
+  type Media,
   type Rec,
 } from "../src/trackTypes.ts";
 import type { Item } from "../src/planTypes.ts";
@@ -10,6 +13,9 @@ export * from "../src/trackTypes.ts";
 
 export type Track = {
   records: Rec[];
+  // Uploaded demonstrations by name and type. The files load when shown.
+  media: Media[];
+  upload: (file: File) => Promise<Media>;
   busy: boolean;
   error: string;
   save: (changes: Rec[], after?: () => void) => void;
@@ -144,6 +150,8 @@ export function planFrom(
           minutes: step.minutes ?? source.minutes,
           instructions: source.instructions,
           link: source.link,
+          // The plan keeps this one, whatever the exercise uses later.
+          demo: (source.category && source.demo) || "",
         };
       }),
     },
@@ -156,18 +164,27 @@ type StepRow = {
   source?: { id: string; title: string };
   amount: string;
   minutes: number | null;
+  // Answers given in the form, saved with the library item.
+  category?: Category | "";
+  demo?: Demo;
 };
-// A step keeps its library item unless its name was changed. A new name reuses
-// the active item called that, or adds one.
+// A step keeps its library item unless its name was changed. A new name means
+// the active item called that.
+const same = (a: string, b: string) =>
+  a.trim().toLowerCase() === b.trim().toLowerCase();
+export const itemOf = (
+  { title, source }: Pick<StepRow, "title" | "source">,
+  library: Rec<"library">[],
+) =>
+  source && same(source.title, title)
+    ? library.find((l) => l.id === source.id)
+    : library.find((l) => active(l) && same(l.body.title, title));
+// Also returns the library items to save with the steps.
 export function stepsFrom(rows: StepRow[], records: Rec[]) {
-  const same = (a: string, b: string) =>
-    a.trim().toLowerCase() === b.trim().toLowerCase();
-  const library = children(records, "library").filter(active);
-  const added: Rec<"library">[] = [];
-  const steps = rows.map(({ title, source, amount, minutes }) => {
-    if (source && same(source.title, title))
-      return { item: source.id, amount, minutes };
-    let item = [...library, ...added].find((l) => same(l.body.title, title));
+  const library = new Map(children(records, "library").map((r) => [r.id, r]));
+  const changed = new Set<string>();
+  const steps = rows.map(({ amount, minutes, category, demo, ...row }) => {
+    let item = itemOf(row, [...library.values()]);
     if (!item) {
       item = {
         kind: "library",
@@ -175,18 +192,30 @@ export function stepsFrom(rows: StepRow[], records: Rec[]) {
         parent: null,
         archived: false,
         body: {
-          title: title.trim(),
+          title: row.title.trim(),
           instructions: "",
           link: "",
           amount: "",
           minutes: null,
         },
       };
-      added.push(item);
+      changed.add(item.id);
     }
+    const answers = {
+      ...(category !== undefined && { category }),
+      ...(demo !== undefined && { demo }),
+    };
+    if (
+      (category ?? item.body.category) !== item.body.category ||
+      (demo ?? item.body.demo) !== item.body.demo
+    ) {
+      item = { ...item, body: { ...item.body, ...answers } };
+      changed.add(item.id);
+    }
+    library.set(item.id, item);
     return { item: item.id, amount, minutes };
   });
-  return { steps, added };
+  return { steps, items: [...changed].map((id) => library.get(id)!) };
 }
 
 // Short progress text for each block that has a plan.

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { day, endTime, type Item } from "./plan";
 import { Drawer } from "./ui/Drawer";
 import { Field } from "./ui/Controls";
-import { StepIcon } from "./ui/StepIcon";
+import { DemoIcon } from "./ui/Demonstration";
 import { Long, Notes, Pick, RecordForm, Text, shortDate } from "./ui/Records";
 import { Recall, dueTopics, newLog } from "./Recall";
 import {
@@ -43,6 +43,7 @@ function Plan({
   plan,
   log,
   records,
+  media,
   busy,
   save,
 }: Track & { plan: Rec<"plan">; log: (step: PlanStep) => void }) {
@@ -78,7 +79,7 @@ function Plan({
               <div>
                 <b>
                   {step.title}
-                  <StepIcon title={step.title} />
+                  <DemoIcon demo={step.demo} media={media} />
                 </b>
                 {size(step) && <small>{size(step)}</small>}
                 {step.instructions && (

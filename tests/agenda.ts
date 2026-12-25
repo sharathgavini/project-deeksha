@@ -8,14 +8,25 @@ import {
   readRecords,
   writeRecords,
 } from "../src/track.ts";
-import { refsOf, validChanges, type Rec } from "../src/trackTypes.ts";
+import { moves, refsOf, validChanges, type Rec } from "../src/trackTypes.ts";
 import {
   appointments,
   planFrom,
   stepProgress,
   stepsFrom,
 } from "../web/track.ts";
-import { sampleChanges, sampleRoutine } from "../scripts/sample.ts";
+import {
+  sampleChanges,
+  sampleGif,
+  sampleGym,
+  sampleMp4,
+  sampleRehab,
+  sampleRoutine,
+  sampleWebm,
+  sampleWebp,
+} from "../scripts/sample.ts";
+import { inspect, mediaSchema } from "../src/media.ts";
+import { extent, frames, movements, search, suggest } from "../web/moves.ts";
 
 const date = "2026-12-25";
 const entry = {
@@ -33,7 +44,8 @@ async function database() {
     "CREATE TABLE users(id serial primary key,name text,rev int default 0,data jsonb);CREATE TABLE sessions(owner int,token text,expires timestamptz);INSERT INTO users(name) VALUES('a'),('b')",
   );
   for (let i = 0; i < 2; i++)
-    for (const sql of [...schema, ...trackSchema]) await db.query(sql);
+    for (const sql of [...schema, ...trackSchema, ...mediaSchema])
+      await db.query(sql);
   const rev = async (owner: number) =>
     (await db.query<any>("SELECT rev FROM users WHERE id=$1", [owner])).rows[0]
       .rev;
@@ -262,8 +274,8 @@ test("editing a routine keeps the library item behind each step", () => {
     minutes: null,
   });
   const ids = (...rows: ReturnType<typeof step>[]) => {
-    const { steps, added } = stepsFrom(rows, records);
-    return [steps.map((s) => s.item), added.map((r) => r.body.title)];
+    const { steps, items } = stepsFrom(rows, records);
+    return [steps.map((s) => s.item), items.map((r) => r.body.title)];
   };
   // Two items share a name, and one step uses an archived item.
   assert.deepEqual(
@@ -280,12 +292,175 @@ test("editing a routine keeps the library item behind each step", () => {
     [],
   ]);
   // Typing another name picks or adds that item, once.
-  const { steps, added } = stepsFrom(
+  const { steps, items } = stepsFrom(
     [step("stretch ", { id: "b", title: "Row" }), step("Plank"), step("plank")],
     records,
   );
   assert.equal(steps[0].item, "new");
-  assert.equal(added.length, 1);
-  assert.equal(steps[1].item, added[0].id);
-  assert.equal(steps[2].item, added[0].id);
+  assert.equal(items.length, 1);
+  assert.equal(steps[1].item, items[0].id);
+  assert.equal(steps[2].item, items[0].id);
+});
+
+test("a confirmed demonstration follows the exercise, and dated plans keep theirs", () => {
+  for (const records of [sampleGym, sampleRehab]) {
+    assert(validChanges(records));
+    const routine = pick(records, "routine");
+    const shown = (all: Rec[]) =>
+      planFrom(routine, all, entry).body.steps.map((s) => s.demo);
+    const plan = planFrom(routine, records, entry);
+    assert(validChanges([plan]));
+    const before = plan.body.steps.map((s) => s.demo);
+    // Several exercises, each with its own movement, and one plain step.
+    const drawn = before.filter(Boolean);
+    assert(drawn.length >= 6);
+    assert.equal(new Set(drawn).size, drawn.length);
+    assert.equal(before.length - drawn.length, 1);
+    const edit = (body: object) =>
+      records.map((r) =>
+        r.kind === "library"
+          ? ({ ...r, body: { ...r.body, ...body } } as Rec)
+          : r,
+      );
+    // A new name, even one that means another movement, changes nothing.
+    assert.deepEqual(shown(edit({ title: "Bench press" })), before);
+    // A new choice reaches later plans. It cannot reach the one already saved,
+    // which holds its own reference.
+    assert(
+      shown(edit({ demo: "move:dip", category: "Gym" })).every(
+        (d) => d === "move:dip",
+      ),
+    );
+    assert.deepEqual(
+      shown(edit({ demo: "" })),
+      before.map(() => ""),
+    );
+    assert.deepEqual(
+      shown(edit({ category: "" })),
+      before.map(() => ""),
+    );
+  }
+});
+
+test("a matching name is only a suggestion until someone confirms it", () => {
+  // Names and aliases, for both kinds of exercise.
+  for (const [name, move] of [
+    ["Goblet squat", "squat"],
+    ["RDL", "deadlift"],
+    ["Bulgarian split squats", "lunge"],
+    ["Chin-ups", "pullUp"],
+    ["Clams", "clamshell"],
+    ["Banded side-lying leg raise", "sideLegRaise"],
+    ["One leg stand", "balance"],
+  ])
+    assert.equal(suggest(name)[0], move, name);
+  for (const name of ["Flamingo drill", "Towel scrunch", "Warm up", "Rest", ""])
+    assert.deepEqual(suggest(name), [], name);
+  assert.equal(search("").length, moves.length);
+  assert.deepEqual(search("rdl"), ["deadlift"]);
+  assert(search("rehab").includes("birdDog"));
+  assert.deepEqual(search("zumba"), []);
+
+  const item = pick(sampleGym, "library");
+  const { demo: _, category: __, ...body } = item.body;
+  const old = { ...item, body: { ...body, title: "Seated row" } };
+  const routine = {
+    ...pick(sampleGym, "routine"),
+    body: {
+      ...pick(sampleGym, "routine").body,
+      steps: [{ item: item.id, amount: "", minutes: null }],
+    },
+  };
+  // Saved before exercises had one, or left unconfirmed: no animation.
+  assert(validChanges([old]));
+  assert.equal(planFrom(routine, [old], entry).body.steps[0].demo, "");
+  const row = { amount: "", minutes: null, category: "Gym" as const };
+  const { items } = stepsFrom(
+    [
+      { ...row, title: "Bench press" },
+      { ...row, title: "Flamingo drill", demo: "move:balance" },
+      { ...row, title: "Seated row", demo: "" },
+    ],
+    [old],
+  );
+  assert(validChanges(items));
+  assert.deepEqual(
+    items.map((r) => r.body.demo),
+    [undefined, "move:balance", ""],
+  );
+  assert.equal(items[2].id, item.id);
+  for (const demo of ["move:moonwalk", "file:../x", "https://x.example/a.gif"])
+    assert(!validChanges([{ ...item, body: { ...body, demo } }]), demo);
+});
+
+test("uploads are judged by their content, movement and length", () => {
+  const error = (bytes: Buffer) => {
+    const result = inspect(bytes);
+    return "error" in result ? result.error : result.type;
+  };
+  assert.equal(error(sampleGif()), "image/gif");
+  assert.equal(error(sampleWebp(3, 2)), "image/webp");
+  assert.equal(error(sampleMp4(15)), "video/mp4");
+  assert.equal(error(sampleWebm(4)), "video/webm");
+  for (const long of [
+    sampleGif(4, 16),
+    sampleWebp(2, 16),
+    sampleMp4(16),
+    sampleWebm(16),
+  ])
+    assert.match(error(long), /15 seconds/);
+  assert.match(error(sampleGif(1)), /no movement/);
+  assert.match(error(sampleWebp(1, 1)), /no movement/);
+  assert.match(error(sampleMp4(0)), /how long/);
+  for (const other of [
+    Buffer.from("<svg onload='alert(1)'/>"),
+    Buffer.from("<script>GIF89a</script>"),
+    sampleMp4(2, "qt  "),
+    Buffer.alloc(0),
+  ])
+    assert.match(error(other), /Choose a GIF/);
+  // Cut short at any point, or made of noise, it is refused without hanging.
+  for (const whole of [
+    sampleGif(),
+    sampleMp4(2),
+    sampleWebm(2),
+    sampleWebp(2, 1),
+  ])
+    for (let length = 0; length < whole.length; length++)
+      assert.notEqual(
+        /^(image|video)/.test(error(whole.subarray(0, length))),
+        true,
+        `${length} of ${whole.length}`,
+      );
+  assert.match(error(sampleWebm(2, "matroska")), /damaged/);
+  const noise = Buffer.concat([
+    sampleGif().subarray(0, 13),
+    Buffer.alloc(5000, 0x21),
+  ]);
+  assert.match(error(noise), /damaged/);
+});
+
+test("every movement is a distinct, complete figure above the floor", () => {
+  const seen = new Set<string>();
+  for (const move of moves) {
+    const { hip, turns } = frames(movements[move]);
+    seen.add(JSON.stringify([hip, turns]));
+    const angles = [...hip.flat(), ...Object.values(turns).flat()];
+    assert(angles.every(Number.isFinite), move);
+    const box = extent(movements[move]);
+    assert(box.width > 4 && box.width < 31, move);
+    // Nothing sinks into the floor.
+    assert(box.height > 6 && box.y + box.height < 25.6, move);
+    // Moves or, for a hold, breathes, and never spins a joint right round.
+    const travel = Object.values(turns).map((t) => Math.abs(t![2] - t![0]));
+    assert(Math.max(...travel) > 0.5, move);
+    assert(Math.max(...travel) < 200, move);
+    // Its own name finds it.
+    const names = movements[move].label.split(" or ");
+    assert(
+      names.some((name) => suggest(name).includes(move)),
+      move,
+    );
+  }
+  assert.equal(seen.size, moves.length);
 });

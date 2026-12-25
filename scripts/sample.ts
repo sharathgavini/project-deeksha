@@ -4,6 +4,8 @@ import {
   type Bodies,
   type Rec,
   type Kind,
+  type Category,
+  type Demo,
 } from "../src/trackTypes.ts";
 
 export const sampleJobs = {
@@ -285,6 +287,8 @@ export const sampleRoutine: Rec[] = [
       link: "",
       amount: "",
       minutes: 10,
+      category: "",
+      demo: "",
     },
   },
   {
@@ -298,6 +302,8 @@ export const sampleRoutine: Rec[] = [
       link: "https://exercises.example/seated-row",
       amount: "3 × 10",
       minutes: null,
+      category: "Gym",
+      demo: "move:row",
     },
   },
   {
@@ -316,3 +322,196 @@ export const sampleRoutine: Rec[] = [
     },
   },
 ];
+
+// Synthetic Gym and Rehab routines for reviewing the movement icons. The names
+// marked custom are not in the movement list and were given one by hand.
+const exercise = (
+  id: string,
+  title: string,
+  category: Category | "",
+  demo: Demo,
+  amount: string,
+  instructions = "",
+): Rec => ({
+  kind: "library",
+  id,
+  parent: null,
+  archived: false,
+  body: {
+    title,
+    instructions,
+    link: "",
+    amount,
+    minutes: null,
+    category,
+    demo,
+  },
+});
+const exerciseRoutine = (
+  id: string,
+  title: string,
+  objective: string,
+  items: Rec[],
+): Rec[] => [
+  ...items,
+  {
+    kind: "routine",
+    id,
+    parent: null,
+    archived: false,
+    body: {
+      title,
+      area: "Health",
+      objective,
+      steps: items.map((r) => ({ item: r.id, amount: "", minutes: null })),
+    },
+  },
+];
+export const sampleGym = exerciseRoutine(
+  "sample-gym",
+  "Full body strength",
+  "Keep every repetition controlled.",
+  [
+    exercise("gym-setup", "Set up the rack", "", "", "5 min"),
+    exercise(
+      "gym-squat",
+      "Goblet squat",
+      "Gym",
+      "move:squat",
+      "3 × 8",
+      "Sit between the hips.",
+    ),
+    exercise(
+      "gym-deadlift",
+      "Romanian deadlift",
+      "Gym",
+      "move:deadlift",
+      "3 × 8",
+    ),
+    exercise("gym-bench", "Bench press", "Gym", "move:benchPress", "3 × 8"),
+    exercise(
+      "gym-row",
+      "Seated row",
+      "Gym",
+      "move:row",
+      "3 × 10",
+      "Pause with the elbows back.",
+    ),
+    exercise(
+      "gym-press",
+      "Overhead press",
+      "Gym",
+      "move:overheadPress",
+      "3 × 8",
+    ),
+    exercise("gym-pulldown", "Lat pulldown", "Gym", "move:pulldown", "3 × 10"),
+    exercise("gym-lunge", "Split squat", "Gym", "move:lunge", "2 × 10"),
+    // Custom.
+    exercise("gym-custom", "Suitcase laps", "Gym", "move:carry", "4 × 20 m"),
+  ],
+);
+export const sampleRehab = exerciseRoutine(
+  "sample-rehab",
+  "Rehab as prescribed",
+  "Synthetic example. Follow your own prescription.",
+  [
+    exercise("rehab-bridge", "Glute bridge", "Rehab", "move:bridge", "2 × 12"),
+    exercise("rehab-clam", "Clamshell", "Rehab", "move:clamshell", "2 × 12"),
+    exercise("rehab-bird", "Bird dog", "Rehab", "move:birdDog", "2 × 8"),
+    exercise(
+      "rehab-plank",
+      "Side plank",
+      "Rehab",
+      "move:sidePlank",
+      "3 × 20 s",
+    ),
+    exercise(
+      "rehab-raise",
+      "Straight leg raise",
+      "Rehab",
+      "move:straightLegRaise",
+      "2 × 10",
+    ),
+    exercise(
+      "rehab-rotation",
+      "External rotation",
+      "Rehab",
+      "move:externalRotation",
+      "2 × 12",
+    ),
+    // Custom.
+    exercise(
+      "rehab-custom",
+      "Flamingo drill",
+      "Rehab",
+      "move:balance",
+      "3 × 30 s",
+    ),
+    exercise("rehab-notes", "Note how it felt", "", "", ""),
+  ],
+);
+
+// Tiny synthetic uploads. Only the GIF holds a picture that can be shown: one
+// pixel that changes colour.
+const u32 = (n: number) => {
+  const b = Buffer.alloc(4);
+  b.writeUInt32BE(n);
+  return b;
+};
+const box = (type: string, ...parts: (Buffer | string)[]) => {
+  const body = Buffer.concat(parts.map((p) => Buffer.from(p as string)));
+  return Buffer.concat([u32(body.length + 8), Buffer.from(type), body]);
+};
+export function sampleGif(frames = 2, seconds = 1) {
+  const delay = Math.round((seconds * 100) / frames);
+  const frame = (i: number) =>
+    Buffer.from([
+      ...[0x21, 0xf9, 4, 0, delay & 255, delay >> 8, 0, 0],
+      ...[0x2c, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 2, i % 2 ? 0x4c : 0x44, 1, 0],
+    ]);
+  return Buffer.concat([
+    Buffer.from("GIF89a"),
+    Buffer.from([1, 0, 1, 0, 0x80, 0, 0, 255, 140, 60, 60, 140, 255]),
+    ...Array.from({ length: frames }, (_, i) => frame(i)),
+    Buffer.from([0x3b]),
+  ]);
+}
+export const sampleMp4 = (seconds: number, brand = "isom") =>
+  Buffer.concat([
+    box("ftyp", brand, u32(0)),
+    box(
+      "moov",
+      box("mvhd", u32(0), u32(0), u32(0), u32(1000), u32(seconds * 1000)),
+      box("trak", box("mdia", box("hdlr", u32(0), u32(0), "vide"))),
+    ),
+  ]);
+export function sampleWebp(frames: number, seconds: number) {
+  const chunk = (type: string, body: Buffer) => {
+    const size = Buffer.alloc(4);
+    size.writeUInt32LE(body.length);
+    return Buffer.concat([Buffer.from(type), size, body]);
+  };
+  const parts = Array.from({ length: frames }, () => {
+    const body = Buffer.alloc(16);
+    body.writeUIntLE(Math.round((seconds * 1000) / frames), 12, 3);
+    return chunk("ANMF", body);
+  });
+  return chunk("RIFF", Buffer.concat([Buffer.from("WEBP"), ...parts]));
+}
+export function sampleWebm(seconds: number, type = "webm") {
+  const part = (id: number[], body: Buffer) =>
+    Buffer.concat([Buffer.from([...id, 0x80 | body.length]), body]);
+  const length = Buffer.alloc(8);
+  length.writeDoubleBE(seconds * 1000);
+  const track = part([0xae], part([0x83], Buffer.from([1])));
+  return Buffer.concat([
+    part([0x1a, 0x45, 0xdf, 0xa3], part([0x42, 0x82], Buffer.from(type))),
+    part(
+      [0x18, 0x53, 0x80, 0x67],
+      Buffer.concat([
+        part([0x15, 0x49, 0xa9, 0x66], part([0x44, 0x89], length)),
+        part([0x16, 0x54, 0xae, 0x6b], track),
+      ]),
+    ),
+  ]);
+}

@@ -72,6 +72,7 @@ export function RecordForm({
   title,
   heading = true,
   action = "Save",
+  extra,
   busy,
   error,
   submit,
@@ -81,6 +82,8 @@ export function RecordForm({
   title: string;
   heading?: boolean;
   action?: string;
+  // Another way to submit the same fields.
+  extra?: ReactNode;
   busy: boolean;
   error: string;
   submit: (values: Values) => void;
@@ -108,6 +111,10 @@ export function RecordForm({
       onSubmit={(e) => {
         e.preventDefault();
         const fields = new FormData(e.currentTarget);
+        // A named button adds its own value, so submit knows which was used.
+        const { submitter } = e.nativeEvent as SubmitEvent;
+        if (submitter instanceof HTMLButtonElement && submitter.name)
+          fields.set(submitter.name, submitter.value);
         try {
           submit((name) => String(fields.get(name) ?? "").trim());
         } catch (reason: any) {
@@ -122,6 +129,7 @@ export function RecordForm({
         <button className="primary" disabled={busy}>
           {busy ? "Saving…" : action}
         </button>
+        {extra}
         <button type="button" onClick={cancel}>
           Cancel
         </button>
