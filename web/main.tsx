@@ -17,8 +17,10 @@ import {
 } from "./plan";
 import "./style.css";
 import type { Meal } from "./Health";
+import type { Rec, Track } from "./track";
 const Health = React.lazy(() => import("./Health"));
 const Career = React.lazy(() => import("./Career"));
+const Learn = React.lazy(() => import("./Learn"));
 async function api(path: string, b: any = {}) {
   const r = await fetch("/" + path, {
     method: "POST",
@@ -29,9 +31,11 @@ async function api(path: string, b: any = {}) {
     throw Error(
       r.status === 409
         ? "Conflict. Reload before editing, or choose another username."
-        : r.status === 429
-          ? "Wait one minute and retry."
-          : "Could not complete request. Check your details or sign in again.",
+        : r.status === 422
+          ? "This job is already saved. Search for it, including under Archived."
+          : r.status === 429
+            ? "Wait one minute and retry."
+            : "Could not complete request. Check your details or sign in again.",
     );
   return r.json();
 }
@@ -185,6 +189,30 @@ function App() {
         : [...items, i],
     );
   }
+  const records: Rec[] = user.records ?? [];
+  const track: Track = {
+    records,
+    busy,
+    error,
+    save: (changes, after) =>
+      run(async () => {
+        const r = await api("track", { rev: user.rev, changes });
+        const changed = new Map(changes.map((c) => [c.kind + "/" + c.id, c]));
+        const kept = records.map((old) => {
+          const next = changed.get(old.kind + "/" + old.id);
+          changed.delete(old.kind + "/" + old.id);
+          return next ?? old;
+        });
+        set({ ...user, ...r, records: [...kept, ...changed.values()] });
+        after?.();
+      }, true),
+    importJobs: (jobs, after) =>
+      run(async () => {
+        const { rev, added } = await api("import", { rev: user.rev, jobs });
+        set({ ...user, rev, records: [...records, ...added] });
+        after(added.length);
+      }, true),
+  };
   const week = day(-((new Date(day()).getUTCDay() + 6) % 7));
   const visible = items
     .filter((i) =>
@@ -210,9 +238,12 @@ function App() {
     area: areas.includes(view) ? view : "Planner",
   };
 
-  const demoScreen =
-    user.demo === true && (view === "Career" || view === "Health");
-  const demoVisible = demoScreen && !entriesOpen;
+  // Health still shows demo fixtures until its own slice.
+  const screen =
+    view === "Career" ||
+    view === "Learn" ||
+    (user.demo === true && view === "Health");
+  const screenVisible = screen && !entriesOpen;
   const planner = view === "Planner" && !search;
   const today = view === "Today" && !search;
   const workday =
@@ -253,7 +284,9 @@ function App() {
       }
       download={() => {
         const a = document.createElement("a");
-        a.href = URL.createObjectURL(new Blob([JSON.stringify(data)]));
+        a.href = URL.createObjectURL(
+          new Blob([JSON.stringify({ ...data, records })]),
+        );
         a.download = "deeksha-" + day() + ".json";
         a.click();
         URL.revokeObjectURL(a.href);
@@ -309,7 +342,7 @@ function App() {
         </h1>
         {!edit && (
           <div className="utilities">
-            {demoScreen && (
+            {screen && (
               <button
                 onClick={() => {
                   showEntries(!entriesOpen);
@@ -320,7 +353,9 @@ function App() {
                 {entriesOpen
                   ? view === "Career"
                     ? "Applications"
-                    : "Health overview"
+                    : view === "Learn"
+                      ? "Topics"
+                      : "Health overview"
                   : view + " entries"}
               </button>
             )}
@@ -365,7 +400,7 @@ function App() {
                 </select>
               </>
             )}
-            {!demoVisible && (
+            {!screenVisible && (
               <button
                 className="searchButton"
                 aria-expanded={searchOpen}
@@ -392,10 +427,12 @@ function App() {
         </Field>
       )}
       <Feedback error={error} status={status} />
-      {demoVisible ? (
+      {screenVisible ? (
         <React.Suspense fallback={<p role="status">Loading…</p>}>
           {view === "Career" ? (
-            <Career />
+            <Career {...track} />
+          ) : view === "Learn" ? (
+            <Learn {...track} />
           ) : (
             <Health
               meals={meals}

@@ -1,7 +1,20 @@
 import { validMutation } from "./planTypes.ts";
 import { schema, read, write } from "./planner.ts";
+import { previewJobs, validChanges } from "./trackTypes.ts";
+import {
+  trackSchema,
+  readRecords,
+  writeRecords,
+  importRecords,
+} from "./track.ts";
 import { createServer } from "node:http";
-import { randomBytes, createHash, scrypt, timingSafeEqual } from "node:crypto";
+import {
+  randomBytes,
+  randomUUID,
+  createHash,
+  scrypt,
+  timingSafeEqual,
+} from "node:crypto";
 import { promisify } from "node:util";
 import { readFile } from "node:fs/promises";
 import pg from "pg";
@@ -31,6 +44,7 @@ for (const sql of [
   "CREATE TABLE IF NOT EXISTS users(id serial primary key, name text unique, salt text, digest text, rev int default 0, data jsonb)",
   "CREATE TABLE IF NOT EXISTS sessions(token text primary key, owner int references users(id), expires timestamptz)",
   ...schema,
+  ...trackSchema,
 ])
   await query(sql);
 const token = () => randomBytes(32).toString("hex");
@@ -162,6 +176,7 @@ const server = createServer(async (req, res) => {
     if (path === "/read")
       return reply(200, {
         ...u,
+        ...(await query(readRecords, [String(u.id)]))[0],
         model: !!(LOCAL_MODEL_URL && LOCAL_MODEL),
         demo,
       });
@@ -197,8 +212,38 @@ const server = createServer(async (req, res) => {
       ]);
       return updated ? reply(200, updated) : reply(409);
     }
+    if (path === "/track") {
+      if (!Number.isSafeInteger(b.rev) || !validChanges(b.changes))
+        return reply(400);
+      const [updated] = await query(writeRecords, [
+        JSON.stringify(b.changes),
+        String(u.id),
+        String(b.rev),
+      ]);
+      return updated ? reply(200, updated) : reply(409);
+    }
+    if (path === "/import") {
+      if (!Number.isSafeInteger(b.rev) || !Array.isArray(b.jobs))
+        return reply(400);
+      if (!b.jobs.length || b.jobs.length > 500) return reply(400);
+      const rows = previewJobs(b.jobs, []);
+      if (rows.some((row) => row.state === "Invalid")) return reply(400);
+      const [updated] = await query(importRecords, [
+        JSON.stringify(
+          rows
+            .filter((row) => row.state === "New")
+            .map(({ body }) => ({ id: randomUUID(), body })),
+        ),
+        String(u.id),
+        String(b.rev),
+      ]);
+      return updated ? reply(200, updated) : reply(409);
+    }
     return reply(400);
-  } catch {
+  } catch (e: any) {
+    // The posting is already saved, or the parent record does not exist.
+    if (e?.code === "23505") return reply(422);
+    if (e?.code === "23503") return reply(400);
     return reply(500);
   }
 });

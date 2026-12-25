@@ -15,6 +15,7 @@ Freeze these shared patterns for subsequent screens. Reopen only the affected pa
 | Forms and feedback | Field, Capture, Feedback | Visible labels and focus, 44px minimum targets. Keep primary action contrast on hover. Put errors in the layout so wrapped messages leave the next label visible. Keep draft text on failure. |
 | Next action and agenda | NextAction, AgendaRow, shared .next styles | Use the same title, spacing and clock scale for Today and Career. Career adds interview day and zone. Today supports untimed entries. Reuse date controls and agenda rows in Planner. |
 | Lists and details | Career, ApplicationDetails, Drawer | Labelled filters, table to compact list, dated timeline per application. Native dialog closes with Escape and returns focus. Reuse the drawer header and close control for meal logging. |
+| Record forms and history | RecordForm, Removed, TopicForm | Edit inside the drawer with a sticky Save. Keep the draft and show the error beside Save on failure. Archive with a visible Restore. Never delete. Return focus to the drawer. Learn reuses the Career table, filters and timeline. |
 | Measurements and portions | Health, DistanceTrend, MealForm | Pair quantities with units. Keep daily text alongside the seven-day plot. A missing day stays distinct from a recorded zero. Reuse for Review. |
 
 ## Reference review log
@@ -22,7 +23,7 @@ Freeze these shared patterns for subsequent screens. Reopen only the affected pa
 | ID | Revision | Decision and follow-up |
 |---|---|---|
 | UI-01 Today | 270dec8 | Original Ember selected. Keep the neutral clock digits and burnt-orange separator. |
-| UI-02 Career | 2498f2f | Ember mock approved and implementation reviewed. Stage editing and persistence stay in functional slice 03. |
+| UI-02 Career | 2498f2f | Ember mock approved and implementation reviewed. Stage editing and persistence delivered in functional slice 03. |
 | UI-03 Health | 1abdd45 | User approved the implementation. Production logging stays in functional slice 04. |
 | UI-04 Combined | c6ca18c | User approved Ember across Today, Career and Health. Shared patterns frozen. |
 

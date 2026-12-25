@@ -1,0 +1,124 @@
+import { day } from "./plan";
+import type { Rec, Track } from "./track";
+import { Long, RecordForm, Text, numberOrNull } from "./ui/Records";
+
+export function TopicForm({
+  topic,
+  draft,
+  records,
+  busy,
+  error,
+  save,
+  done,
+  cancel,
+}: Omit<Track, "importJobs"> & {
+  topic?: Rec<"topic">;
+  // Starting values and origin for a mistake carried over from an interview.
+  draft?: { round: string; title: string; mistakes: string };
+  done: (id: string) => void;
+  cancel: () => void;
+}) {
+  const b = topic?.body;
+  const subjects = new Set(
+    records.map((r) => (r.kind === "topic" ? r.body.subject : "")),
+  );
+  subjects.delete("");
+  return (
+    <RecordForm
+      title={topic ? "Edit topic" : draft ? "Review this mistake" : "New topic"}
+      heading={!!topic || !!draft}
+      busy={busy}
+      error={error}
+      cancel={cancel}
+      submit={(v) => {
+        const id = topic?.id ?? crypto.randomUUID();
+        save(
+          [
+            {
+              kind: "topic",
+              id,
+              parent: topic ? topic.parent : (draft?.round ?? null),
+              archived: topic?.archived ?? false,
+              body: {
+                subject: v("subject"),
+                title: v("title"),
+                cue: v("cue"),
+                learned: v("learned"),
+                minutes: numberOrNull(v("minutes")),
+                confidence: numberOrNull(v("confidence")),
+                notebook: v("notebook"),
+                link: v("link"),
+                mistakes: v("mistakes"),
+              },
+            },
+          ],
+          () => done(id),
+        );
+      }}
+    >
+      <Text
+        label="Subject"
+        name="subject"
+        value={b?.subject ?? (draft && "Interview")}
+        list="subjects"
+        required
+        pattern=".*\S.*"
+      />
+      <datalist id="subjects">
+        {[...subjects].map((s) => (
+          <option key={s} value={s} />
+        ))}
+      </datalist>
+      <Text
+        label="Term or topic"
+        name="title"
+        value={b?.title ?? draft?.title}
+        required
+        pattern=".*\S.*"
+      />
+      <Long label="Cue" name="cue" value={b?.cue} />
+      <Text
+        label="Learned on (starts recall)"
+        name="learned"
+        type="date"
+        max="9999-12-25"
+        value={b?.learned ?? day()}
+      />
+      <Text
+        label="Planned minutes"
+        name="minutes"
+        type="number"
+        min="1"
+        max="1440"
+        value={b?.minutes}
+      />
+      <Text
+        label="Confidence (1 to 5)"
+        name="confidence"
+        type="number"
+        min="1"
+        max="5"
+        value={b?.confidence}
+      />
+      <Text
+        label="Goodnotes reference"
+        name="notebook"
+        placeholder="System Design / T001"
+        value={b?.notebook}
+      />
+      <Text
+        label="Problem link"
+        name="link"
+        type="url"
+        pattern="https?://.+"
+        maxLength={2000}
+        value={b?.link}
+      />
+      <Long
+        label="Mistakes"
+        name="mistakes"
+        value={b?.mistakes ?? draft?.mistakes}
+      />
+    </RecordForm>
+  );
+}

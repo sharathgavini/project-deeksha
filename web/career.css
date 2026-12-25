@@ -200,8 +200,114 @@
     text-align: center;
     padding: 36px 0;
   }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 18px;
+    margin-bottom: 12px;
+  }
+  .actions button:not(.primary) {
+    padding-inline: 0;
+  }
+  .actions a,
+  p a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--accent);
+    font-size: 15px;
+    font-weight: 550;
+  }
+  .drawer .actions {
+    margin: 12px 0 24px;
+  }
+  .drawer .bar h3 {
+    margin: 0;
+  }
+  .drawer details {
+    margin-bottom: 18px;
+  }
+  .answer {
+    font-size: 20px;
+  }
+  .drawer .round .actions {
+    margin: 4px 0 0;
+  }
+  .note {
+    white-space: pre-wrap;
+    line-height: 1.6;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .note b,
+  .round .note b {
+    display: block;
+    font-size: 14px;
+    font-weight: 550;
+    color: var(--ink);
+    margin: 0;
+  }
+  .recordForm,
+  .fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 12px;
+    align-items: end;
+  }
+  .recordForm {
+    margin-top: 24px;
+  }
+  .recordForm > :is(h3, details, div, p, ul),
+  .recordForm label:has(textarea, [type="file"], [type="url"]) {
+    grid-column: 1/-1;
+  }
+  .recordForm h3,
+  .recordForm p {
+    margin: 0;
+  }
+  .recordForm ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .recordForm li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 0;
+    border-top: 1px solid var(--line);
+    font-size: 15px;
+  }
+  .recordForm :is(input, select, textarea) {
+    scroll-margin-bottom: 100px;
+  }
+  .recordSave {
+    position: sticky;
+    bottom: -32px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 12px 0;
+    background: var(--rail);
+    border-top: 1px solid var(--line);
+  }
+  .recordSave [role="alert"] {
+    flex-basis: 100%;
+  }
+  .recordSave .primary {
+    flex: 1;
+  }
+  .offers section {
+    border-top: 1px solid var(--line);
+    padding-top: 20px;
+    margin-top: 20px;
+  }
   @media (max-width: 850px) {
-    .bar {
+    .recordSave {
+      bottom: -22px;
+    }
+    > .bar {
       align-items: stretch;
       flex-direction: column;
     }

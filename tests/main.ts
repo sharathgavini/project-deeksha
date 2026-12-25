@@ -1,8 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { routine, adjust, defaults, templates, endTime } from "../web/plan.ts";
+import {
+  routine,
+  adjust,
+  day,
+  defaults,
+  templates,
+  endTime,
+} from "../web/plan.ts";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
+import { sampleChanges, sampleJobs } from "../scripts/sample.ts";
 test("regenerating a workday preserves a manual move and a completed log", () => {
   const date = "2026-12-25";
   const first = routine(date, "Normal");
@@ -112,6 +120,37 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
     assert.equal((await call("save", payload, a)).status, 409);
     assert.equal((await (await call("read", {}, b)).json()).data, null);
     assert.equal((await call("read")).status, 401);
+    const read = async (cookie: string) =>
+      (await call("read", {}, cookie)).json();
+    const changes = sampleChanges(day());
+    assert.equal((await call("track", { rev: 0, changes })).status, 401);
+    for (const bad of [
+      { rev: 1, changes: [] },
+      { rev: "1", changes },
+      { rev: 1, changes: [{ ...changes[0], owner: 2 }, { kind: "posting" }] },
+    ])
+      assert.equal((await call("track", bad, a)).status, 400);
+    assert.equal((await call("track", { rev: 1, changes }, a)).status, 200);
+    assert.equal((await call("track", { rev: 1, changes }, a)).status, 409);
+    const { jobs } = sampleJobs;
+    const imported = await (await call("import", { rev: 0, jobs }, b)).json();
+    assert.equal(imported.added.length, jobs.length);
+    const again = await (await call("import", { rev: 1, jobs }, b)).json();
+    assert.deepEqual(again, { rev: 2, added: [] });
+    // The same job entered by hand is refused without losing the first one.
+    const copy = { ...imported.added[0], id: "by-hand" };
+    assert.equal(
+      (await call("track", { rev: 2, changes: [copy] }, b)).status,
+      422,
+    );
+    const orphan = { ...changes.find((c) => c.kind === "round")!, id: "x" };
+    assert.equal(
+      (await call("track", { rev: 2, changes: [orphan] }, b)).status,
+      400,
+    );
+    assert.deepEqual((await read(b)).records, imported.added);
+    assert.equal((await read(b)).rev, 2);
+    assert.deepEqual((await read(a)).records, changes);
     if (process.env.BROWSER_TEST) {
       const chromium = (await import("@sparticuz/chromium")).default;
       const browser = await (
@@ -253,7 +292,7 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
           await stage.selectOption({ label: "All stages" });
           assert.equal(await page.locator("tbody tr").count(), 2);
           await referral.press("Enter");
-          await drawer.getByText("System design", { exact: true }).waitFor();
+          await drawer.getByText(/Rohan Das/).waitFor();
           await snapshot("rounds-" + width);
           await drawer.getByRole("button", { name: /Direct/ }).press("Enter");
           await drawer.getByText("Portfolio review").waitFor();
@@ -271,6 +310,145 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
           await drawer.getByRole("button", { name: "Close details" }).click();
           await query.fill("");
         }
+        // Learn and Career workflows, each checked again after a reload.
+        const open = async (area: string) => {
+          await page.reload();
+          await agenda.waitFor();
+          await page.getByRole("button", { name: "More", exact: true }).click();
+          await page
+            .getByRole("dialog")
+            .getByRole("button", { name: area, exact: true })
+            .click();
+        };
+        const act = (name: string | RegExp) =>
+          page.getByRole("button", { name, exact: true });
+        await act("Import jobs").click();
+        const importer = page.getByRole("dialog", { name: "Import jobs" });
+        const paste = importer.getByLabel("Or paste JSON");
+        await paste.fill("{");
+        await importer.getByText("This is not valid JSON.").waitFor();
+        await paste.fill(JSON.stringify(sampleJobs));
+        await importer.getByRole("button", { name: "Import 2 new" }).click();
+        await importer.getByText("2 jobs added.").waitFor();
+        await paste.fill(" " + JSON.stringify(sampleJobs));
+        assert.equal(await importer.getByText("Already saved").count(), 2);
+        assert(
+          await importer
+            .getByRole("button", { name: "No new jobs" })
+            .isDisabled(),
+        );
+        await snapshot("import");
+        await page.keyboard.press("Escape");
+        await page
+          .getByRole("button", { name: /Keystone, not applied/ })
+          .click();
+        const keystone = page.getByRole("dialog", {
+          name: "Senior Platform Engineer",
+        });
+        await act("+ New application").click();
+        await keystone.getByLabel("CV version").fill("Platform v4");
+        await page.route(
+          "**/track",
+          (route) => route.fulfill({ status: 409 }),
+          { times: 1 },
+        );
+        await act("Save").click();
+        await keystone.getByText(/Conflict/).waitFor();
+        await snapshot("application-form");
+        await act("Save").click();
+        await keystone.getByText("Platform v4").waitFor();
+        assert(
+          await keystone.evaluate((el) => el.contains(document.activeElement)),
+        );
+        await act("+ Add round").click();
+        await keystone
+          .getByLabel("Round", { exact: true })
+          .fill("Coding round");
+        await keystone.getByLabel("Date", { exact: true }).fill("2035-07-01");
+        await keystone.getByLabel("Time", { exact: true }).fill("09:00");
+        await keystone.getByLabel("Time zone").fill("Mars/Base");
+        await act("Save").click();
+        await keystone.getByText(/Enter a time zone/).waitFor();
+        await keystone.getByLabel("Time zone").fill("America/New_York");
+        await keystone.getByLabel("Mistakes").fill("Missed the empty input");
+        await snapshot("round-form");
+        await act("Save").click();
+        await keystone.getByText(/18:30 IST/).waitFor();
+        const download = page.waitForEvent("download");
+        await act("Calendar file").click();
+        assert.equal(
+          (await download).suggestedFilename(),
+          "interview-2035-07-01.ics",
+        );
+        await act("Review this mistake").click();
+        assert.equal(
+          await keystone.getByLabel("Mistakes").inputValue(),
+          "Missed the empty input",
+        );
+        await keystone.getByLabel("Term or topic").fill("Empty input");
+        await act("Save").click();
+        await keystone.getByText("In Learn as “Empty input”").waitFor();
+        await act("+ Add stage").click();
+        await keystone
+          .getByRole("combobox", { name: "Stage" })
+          .selectOption("Interviewing");
+        await act("Save").click();
+        await act("Edit stage: Interviewing").waitFor();
+        await act("Archive round: Coding round").click();
+        await keystone.getByText("Archived (1)").click();
+        await act("Restore Coding round").click();
+        await act("Edit round: Coding round").waitFor();
+        await snapshot("application");
+        await open("Career");
+        await page.getByRole("button", { name: /Keystone, Direct/ }).click();
+        await keystone.getByText("Coding round").waitFor();
+        await page.keyboard.press("Escape");
+        await act("Compare offers").click();
+        const offers = page.getByRole("dialog", { name: "Compare offers" });
+        await offers.getByText("₹56,00,000 + unknown").waitFor();
+        assert.equal(await offers.getByText("Not given").count(), 2);
+        await snapshot("offers");
+        await page.keyboard.press("Escape");
+
+        await open("Learn");
+        await act("What lets a server recognise a repeated request?").click();
+        const recall = page.getByRole("dialog", { name: "Recall" });
+        assert.equal(await recall.getByText("Idempotency key").count(), 0);
+        await snapshot("recall");
+        await recall.getByRole("button", { name: "Show answer" }).click();
+        await recall.getByText("Idempotency key").waitFor();
+        await act("Missed, retry tomorrow").click();
+        const topic = page.getByRole("dialog", { name: "Idempotency key" });
+        await topic.getByText("Missed · Cue to term").waitFor();
+        await act("Log attempt").click();
+        await topic.getByLabel("Minutes spent").fill("25");
+        await topic.getByLabel("Result").selectOption("Not solved");
+        await topic.getByLabel("Help").selectOption("With help");
+        await act("Save").click();
+        await topic.getByText("Not solved with help · 25 min").waitFor();
+        await topic.getByText("25 logged · 30 planned").waitFor();
+        await snapshot("topic");
+        await open("Learn");
+        await page.getByText("Nothing due today.").waitFor();
+        await act(/^Empty input/).waitFor();
+        await act("+ New topic").click();
+        const added = page.getByRole("dialog", { name: "New topic" });
+        await added.getByLabel("Subject").fill("DSA");
+        await added.getByLabel("Term or topic").fill("Binary search");
+        await added
+          .getByLabel("Problem link")
+          .fill("https://problems.example/1");
+        await snapshot("topic-form");
+        await act("Save").click();
+        await act(/^Binary search/).click();
+        await act("Archive topic").click();
+        await act("Restore topic").waitFor();
+        await page.keyboard.press("Escape");
+        assert.equal(await act(/^Binary search/).count(), 0);
+        await page.getByLabel("Subject").selectOption("Archived topics");
+        await act(/^Binary search/).waitFor();
+        await snapshot("learn");
+        await open("Career");
         await page.getByRole("button", { name: "Career entries" }).click();
         await page.getByText("+ New entry").waitFor();
         await page.getByRole("button", { name: "More" }).click();
@@ -337,15 +515,18 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
         };
         for (const width of [375, 768, 1320]) {
           await page.setViewportSize({ width, height: 900 });
-          for (const screen of ["Today", "Career", "Health"]) {
+          for (const screen of ["Today", "Career", "Learn", "Health"]) {
             await navigate(screen);
             if (screen === "Today") await agenda.getByText(title).waitFor();
             if (screen === "Career") await referral.waitFor();
+            if (screen === "Learn") await button("+ New topic").waitFor();
             if (screen === "Health") await portion.waitFor();
             const active = page.locator("nav:visible [aria-current]");
+            const inMenu =
+              screen === "Learn" || (width <= 850 && screen !== "Today");
             assert.equal(
-              (await active.innerText()).trim(),
-              width <= 850 && screen !== "Today" ? "More" : screen,
+              (await active.innerText()).replace("⌄", "").trim(),
+              inMenu ? "More" : screen,
             );
             await page.mouse.move(0, 0);
             await page.evaluate(() => window.scrollTo(0, 0));
@@ -435,16 +616,12 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
         });
         await page.reload();
         await agenda.getByText(title).waitFor();
-        for (const area of ["Career", "Health"]) {
-          assert.equal(await button(area).count(), 0);
-          await navigate(area);
-          await button("+ New entry").waitFor();
-          assert.equal(await button(area + " entries").count(), 0);
-          assert.equal(
-            await page.getByText(/Northstar|Cycling distance/).count(),
-            0,
-          );
-        }
+        await navigate("Health");
+        await button("+ New entry").waitFor();
+        assert.equal(await button("Health entries").count(), 0);
+        assert.equal(await page.getByText("Cycling distance").count(), 0);
+        await navigate("Career");
+        await referral.waitFor();
       } finally {
         await browser.close();
       }

@@ -2,7 +2,7 @@
 A private household planner. Scope locked. **Working first slice, not the full release.** See SCOPE.md for commitments, CHECKPOINT.md for evidence and docs/BUILD.md for sequencing. Standalone Git repo, no Iksha dependency. The archive includes Git history.
 
 ## Run locally
-Use Node 24 and npm. In the extracted repo run npm ci, npm run build and npm test. Start a disposable demo using npm run demo. Open http://127.0.0.1:3000 and choose Use invitation. The one-run invitation is printed in the terminal. Use synthetic records, as closing the server erases demo data. On x64 Linux run BROWSER_TEST=1 npm test after building for the browser checks.
+Use Node 24 and npm. In the extracted repo run npm ci, npm run build and npm test. Start a disposable demo using npm run demo. Open http://127.0.0.1:3000 and choose Use invitation. The one-run invitation is printed in the terminal. npm run demo -- --sample also creates one account filled with synthetic records and prints its password. Use synthetic records, as closing the server erases demo data. On x64 Linux run BROWSER_TEST=1 npm test after building for the browser checks.
 
 ## Switch coding models
 Open the same folder with a local or hosted coding assistant. Paste this once:
