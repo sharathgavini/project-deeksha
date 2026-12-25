@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: 02A demonstration selector complete with private uploads, build, tests and Edge run passed. Stopped for review. Hold 02B Weekly planning for approval.
+Handoff: 02A demonstrations complete: 57 movements in the approved style, thumbnails with YouTube search and pause, build, tests and Edge run passed. Stopped for review. Hold 02B Weekly planning for approval.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including
