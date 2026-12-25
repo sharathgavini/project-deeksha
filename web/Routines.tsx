@@ -10,12 +10,16 @@ import {
   Text,
   numberOrNull,
 } from "./ui/Records";
-import { active, children, type Rec, type Track } from "./track";
+import { active, children, stepsFrom, type Rec, type Track } from "./track";
 import "./career.css";
 
-type Row = { key: string; title: string; amount: string; minutes: string };
-const same = (a: string, b: string) =>
-  a.trim().toLowerCase() === b.trim().toLowerCase();
+type Row = {
+  key: string;
+  title: string;
+  source?: { id: string; title: string };
+  amount: string;
+  minutes: string;
+};
 const newRow = (): Row => ({
   key: crypto.randomUUID(),
   title: "",
@@ -34,12 +38,16 @@ function RoutineForm({
   const library = children(records, "library");
   const [rows, set] = useState<Row[]>(
     () =>
-      routine?.body.steps.map((s) => ({
-        key: crypto.randomUUID(),
-        title: library.find((l) => l.id === s.item)?.body.title ?? "",
-        amount: s.amount,
-        minutes: s.minutes === null ? "" : String(s.minutes),
-      })) ?? [newRow()],
+      routine?.body.steps.map((s) => {
+        const title = library.find((l) => l.id === s.item)?.body.title ?? "";
+        return {
+          key: crypto.randomUUID(),
+          title,
+          source: { id: s.item, title },
+          amount: s.amount,
+          minutes: s.minutes === null ? "" : String(s.minutes),
+        };
+      }) ?? [newRow()],
   );
   const update = (key: string, patch: Partial<Row>) =>
     set(rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));
@@ -55,34 +63,15 @@ function RoutineForm({
       error={error}
       cancel={back}
       submit={(v) => {
-        // A step reuses the library item with its name, or adds a new one.
-        const added: Rec<"library">[] = [];
-        const steps = rows.map((r) => {
-          let item = [...library.filter(active), ...added].find((l) =>
-            same(l.body.title, r.title),
-          );
-          if (!item) {
-            item = {
-              kind: "library",
-              id: crypto.randomUUID(),
-              parent: null,
-              archived: false,
-              body: {
-                title: r.title.trim(),
-                instructions: "",
-                link: "",
-                amount: "",
-                minutes: null,
-              },
-            };
-            added.push(item);
-          }
-          return {
-            item: item.id,
+        const { steps, added } = stepsFrom(
+          rows.map((r) => ({
+            title: r.title,
+            source: r.source,
             amount: r.amount.trim(),
             minutes: numberOrNull(r.minutes),
-          };
-        });
+          })),
+          records,
+        );
         save(
           [
             ...added,

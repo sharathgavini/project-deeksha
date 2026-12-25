@@ -9,7 +9,12 @@ import {
   writeRecords,
 } from "../src/track.ts";
 import { refsOf, validChanges, type Rec } from "../src/trackTypes.ts";
-import { appointments, planFrom, stepProgress } from "../web/track.ts";
+import {
+  appointments,
+  planFrom,
+  stepProgress,
+  stepsFrom,
+} from "../web/track.ts";
 import { sampleChanges, sampleRoutine } from "../scripts/sample.ts";
 
 const date = "2026-12-25";
@@ -193,7 +198,8 @@ test("agenda records are validated and interviews appear on their local day", ()
       : r,
   );
   assert.equal(appointments(moved)[0].item.date, "2026-12-27");
-  // Archived applications and linked blocks do not add a second row.
+  // Archived applications drop out. A linked preparation block does not
+  // replace the interview, whose time can change on its own.
   const archived = all.map((r) =>
     r.id === "northstar-referral" ? { ...r, archived: true } : r,
   );
@@ -205,6 +211,81 @@ test("agenda records are validated and interviews appear on their local day", ()
     archived: false,
     body: { entry: "gym" },
   };
-  assert.equal(appointments([...all, linked]).length, 0);
-  assert.equal(appointments([...all, { ...linked, archived: true }]).length, 1);
+  assert.deepEqual(appointments([...all, linked]), appointments(all));
+  assert.equal(appointments([...moved, linked])[0].item.date, "2026-12-27");
+});
+
+test("interviews saved with a skipped or unconfirmed clock time stay visible", () => {
+  const all = sampleChanges(date);
+  const at = (day: string, time: string) =>
+    all.map((r) =>
+      r.id === "northstar-design"
+        ? ({
+            ...r,
+            body: { ...r.body, day, time, zone: "America/New_York" },
+          } as Rec)
+        : r,
+    );
+  for (const old of [
+    at("2026-03-08", "02:30"), // Clocks go forward over it.
+    at("2026-11-01", "01:30"), // It happens twice and neither was chosen.
+  ]) {
+    assert(!validChanges(old.filter((r) => r.kind === "round")));
+    const [{ item }] = appointments(old);
+    const { body } = old.find(
+      (r) => r.id === "northstar-design",
+    ) as Rec<"round">;
+    assert.equal(item.date, body.day);
+    assert.equal(item.time, "");
+    assert.match(item.title, /^Check time: System design · Northstar/);
+  }
+});
+
+test("editing a routine keeps the library item behind each step", () => {
+  const item = (id: string, title: string, archived = false): Rec => ({
+    kind: "library",
+    id,
+    parent: null,
+    archived,
+    body: { title, instructions: id, link: "", amount: "", minutes: null },
+  });
+  const records = [
+    item("a", "Row"),
+    item("b", "Row"),
+    item("old", "Stretch", true),
+    item("new", "Stretch"),
+  ];
+  const step = (title: string, source?: { id: string; title: string }) => ({
+    title,
+    source,
+    amount: "",
+    minutes: null,
+  });
+  const ids = (...rows: ReturnType<typeof step>[]) => {
+    const { steps, added } = stepsFrom(rows, records);
+    return [steps.map((s) => s.item), added.map((r) => r.body.title)];
+  };
+  // Two items share a name, and one step uses an archived item.
+  assert.deepEqual(
+    ids(
+      step("Row", { id: "b", title: "Row" }),
+      step("Stretch", { id: "old", title: "Stretch" }),
+      step("Row"),
+    ),
+    [["b", "old", "a"], []],
+  );
+  // The item was renamed elsewhere while the form was open.
+  assert.deepEqual(ids(step("Rowing", { id: "a", title: "Rowing" })), [
+    ["a"],
+    [],
+  ]);
+  // Typing another name picks or adds that item, once.
+  const { steps, added } = stepsFrom(
+    [step("stretch ", { id: "b", title: "Row" }), step("Plank"), step("plank")],
+    records,
+  );
+  assert.equal(steps[0].item, "new");
+  assert.equal(added.length, 1);
+  assert.equal(steps[1].item, added[0].id);
+  assert.equal(steps[2].item, added[0].id);
 });

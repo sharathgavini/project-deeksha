@@ -70,9 +70,18 @@ export function AgendaRow({
     </article>
   );
 }
-export function NextAction({ items, ...actions }: Actions & { items: Item[] }) {
+export function NextAction({
+  items,
+  due,
+  ...actions
+}: Actions & {
+  items: Item[];
+  // Due recalls come after the day's blocks, before optional ones.
+  due?: Item;
+}) {
   const next =
     items.find((i) => i.status === "Pending" && !i.timing?.optional) ??
+    due ??
     items.find((i) => i.status === "Pending");
   return (
     <section className="next" aria-label="Next action">

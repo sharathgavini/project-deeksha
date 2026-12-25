@@ -1,4 +1,10 @@
-import { instant, type Bodies, type Rec } from "../src/trackTypes.ts";
+import {
+  instant,
+  instants,
+  settled,
+  type Bodies,
+  type Rec,
+} from "../src/trackTypes.ts";
 import type { Item } from "../src/planTypes.ts";
 export * from "../src/trackTypes.ts";
 
@@ -55,6 +61,15 @@ export function nextRecall(learned: string, logs: Bodies["log"][]) {
 
 export const starts = (r: Rec<"round">) =>
   instant(r.body.day, r.body.time, r.body.zone, r.body.fold);
+// Rounds with a time to check have no exact moment, so sort by the saved clock.
+export const roundOrder = (r: Rec<"round">) =>
+  settled(r.body)
+    ? starts(r)
+    : Date.parse(r.body.day + "T" + r.body.time + ":00Z");
+export const timeIssue = ({ body: b }: Rec<"round">) =>
+  settled(b)
+    ? ""
+    : `${b.time} ${instants(b.day, b.time, b.zone).length === 2 ? "happens twice" : "does not exist"} in ${b.zone} that day. Edit the round to check the time.`;
 
 export function calendar(round: Rec<"round">, company: string) {
   const b = round.body;
@@ -135,6 +150,45 @@ export function planFrom(
   };
 }
 
+type StepRow = {
+  title: string;
+  // The library item this step already used, with its name when loaded.
+  source?: { id: string; title: string };
+  amount: string;
+  minutes: number | null;
+};
+// A step keeps its library item unless its name was changed. A new name reuses
+// the active item called that, or adds one.
+export function stepsFrom(rows: StepRow[], records: Rec[]) {
+  const same = (a: string, b: string) =>
+    a.trim().toLowerCase() === b.trim().toLowerCase();
+  const library = children(records, "library").filter(active);
+  const added: Rec<"library">[] = [];
+  const steps = rows.map(({ title, source, amount, minutes }) => {
+    if (source && same(source.title, title))
+      return { item: source.id, amount, minutes };
+    let item = [...library, ...added].find((l) => same(l.body.title, title));
+    if (!item) {
+      item = {
+        kind: "library",
+        id: crypto.randomUUID(),
+        parent: null,
+        archived: false,
+        body: {
+          title: title.trim(),
+          instructions: "",
+          link: "",
+          amount: "",
+          minutes: null,
+        },
+      };
+      added.push(item);
+    }
+    return { item: item.id, amount, minutes };
+  });
+  return { steps, added };
+}
+
 // Short progress text for each block that has a plan.
 export function stepProgress(records: Rec[]) {
   const logs = new Map(
@@ -160,13 +214,9 @@ export function stepProgress(records: Rec[]) {
 }
 
 export type Appointment = { round: Rec<"round">; item: Item };
-// Scheduled interviews in IST. A block linked to a round already stands for it.
+// Scheduled interviews in IST, with or without a linked preparation block. One
+// whose time needs checking stays on its saved day.
 export function appointments(records: Rec[]): Appointment[] {
-  const linked = new Set(
-    children(records, "prep")
-      .filter(active)
-      .map((r) => r.parent),
-  );
   const applications = new Map(
     children(records, "application").map((r) => [r.id, r]),
   );
@@ -174,26 +224,25 @@ export function appointments(records: Rec[]): Appointment[] {
   return children(records, "round").flatMap((round) => {
     const application = applications.get(round.parent!);
     const posting = postings.get(application?.parent ?? "");
-    const at = starts(round);
     if (
       !application ||
       !posting ||
       ![round, application, posting].every(active) ||
-      round.body.outcome !== "Scheduled" ||
-      linked.has(round.id) ||
-      !Number.isFinite(at)
+      round.body.outcome !== "Scheduled"
     )
       return [];
-    const local = new Date(at + 19800000).toISOString();
+    const name = round.body.title + " · " + posting.body.company;
+    const local =
+      settled(round.body) && new Date(starts(round) + 19800000).toISOString();
     return [
       {
         round,
         item: {
           id: "round-" + round.id,
-          title: round.body.title + " · " + posting.body.company,
+          title: local ? name : "Check time: " + name,
           area: "Career",
-          date: local.slice(0, 10),
-          time: local.slice(11, 16),
+          date: local ? local.slice(0, 10) : round.body.day,
+          time: local ? local.slice(11, 16) : "",
           status: "Pending",
           note: "",
           timing: { minutes: round.body.minutes },

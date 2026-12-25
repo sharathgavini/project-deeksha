@@ -268,6 +268,14 @@ function App() {
   const screenVisible = screen && !entriesOpen;
   const planner = view === "Planner" && !search;
   const today = view === "Today" && !search;
+  const due: Item | undefined = recalls
+    ? {
+        ...blank,
+        id: "recalls",
+        title: `${recalls} ${recalls === 1 ? "recall" : "recalls"} due`,
+        area: "Learn",
+      }
+    : undefined;
   const workday =
     today && !edit && !items.some((i) => i.id.startsWith(date + "-") && i.kind)
       ? routine(date, mode, items, data.templates?.Work)
@@ -277,9 +285,11 @@ function App() {
     edit: (i: Item) =>
       agendaView
         ? openDetails(
-            fixed.has(i.id)
-              ? { kind: "round", id: i.id.slice("round-".length) }
-              : { kind: "block", id: i.id },
+            i === due
+              ? { kind: "recalls" }
+              : fixed.has(i.id)
+                ? { kind: "round", id: i.id.slice("round-".length) }
+                : { kind: "block", id: i.id },
           )
         : openEditor(i),
     toggle: (i: Item) =>
@@ -656,7 +666,7 @@ function App() {
                     routines={() => showRoutines(true)}
                   />
                 )}
-                {today && <NextAction items={visible} {...actions} />}
+                {today && <NextAction items={visible} due={due} {...actions} />}
                 <section aria-label="Agenda">
                   <div className="heading">
                     <div>
@@ -664,10 +674,11 @@ function App() {
                       <small>
                         {done} of {own.length} complete
                         {today &&
-                          mode === "Minimum" &&
                           own.length > 0 &&
                           done === own.length &&
-                          " · Minimum plan complete"}
+                          (due
+                            ? ` · ${recalls} ${recalls === 1 ? "recall" : "recalls"} left`
+                            : mode === "Minimum" && " · Minimum plan complete")}
                       </small>
                     </div>
                     <button id="new-entry" onClick={() => openEditor(blank)}>
@@ -686,22 +697,8 @@ function App() {
                         : "Nothing here yet. Add an entry or capture an idea."}
                     </p>
                   )}
-                  {recalls > 0 && (
-                    <AgendaRow
-                      item={{
-                        ...blank,
-                        id: "recalls",
-                        title:
-                          recalls +
-                          (recalls === 1 ? " recall" : " recalls") +
-                          " due",
-                        area: "Learn",
-                      }}
-                      showDate={false}
-                      fixed
-                      {...actions}
-                      edit={() => openDetails({ kind: "recalls" })}
-                    />
+                  {due && (
+                    <AgendaRow item={due} showDate={false} fixed {...actions} />
                   )}
                   {visible.map((i) => (
                     <AgendaRow

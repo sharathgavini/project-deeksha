@@ -229,6 +229,16 @@ export function instant(day: string, time: string, zone: string, fold?: Fold) {
   const [first, second] = instants(day, time, zone);
   return fold === "Second" ? second : first;
 }
+// Rounds saved before clock changes were checked can name a skipped time, or a
+// repeated one without saying which.
+export function settled(
+  b: Pick<Bodies["round"], "day" | "time" | "zone" | "fold">,
+) {
+  const count = instants(b.day, b.time, b.zone).length;
+  return count === 2
+    ? folds.some((f) => f === b.fold)
+    : count === 1 && b.fold === undefined;
+}
 const plain = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === "object" && !Array.isArray(v);
 const shape =
@@ -301,9 +311,7 @@ const bodies: Record<Kind, Check> = {
   round: (c) => {
     if (!plain(c)) return false;
     const { fold, ...v } = c as Bodies["round"];
-    if (!round(v)) return false;
-    const count = instants(v.day, v.time, v.zone).length;
-    return count === 2 ? oneOf(folds)(fold) : count === 1 && fold === undefined;
+    return round(v) && settled({ ...v, fold });
   },
   topic: shape({
     subject: named,

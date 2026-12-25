@@ -27,7 +27,10 @@ import {
   previewJobs,
   stageOf,
   stages,
+  roundOrder,
+  settled,
   starts,
+  timeIssue,
   type Bodies,
   type JobRow,
   type Offer,
@@ -65,9 +68,14 @@ const indiaDay = (r: Rec<"round">) =>
   new Date(starts(r) + 19800000).toISOString().slice(0, 10);
 const ends = (r: Rec<"round">) => starts(r) + r.body.minutes * 60000;
 const upcoming = (r: Rec<"round">) =>
-  active(r) && r.body.outcome === "Scheduled" && ends(r) > Date.now();
+  active(r) &&
+  r.body.outcome === "Scheduled" &&
+  settled(r.body) &&
+  ends(r) > Date.now();
 function when(r: Rec<"round">) {
   const b = r.body;
+  if (!settled(b))
+    return shortDate(b.day) + " · " + b.time + " " + b.zone + " · Check time";
   const local = indiaDay(r) === b.day && clock(r) === b.time;
   return (
     shortDate(b.day) +
@@ -503,13 +511,15 @@ function RoundEntry({
 }) {
   const b = round.body;
   const topic = children(track.records, "topic", round.id)[0];
+  const issue = timeIssue(round);
   return (
     <div className={upcoming(round) ? "round up" : "round"}>
-      <time dateTime={new Date(starts(round)).toISOString()}>
+      <time dateTime={issue ? b.day : new Date(starts(round)).toISOString()}>
         {when(round)}
       </time>
       <b>{b.title}</b>
       <p>{[b.outcome, b.interviewer].filter(Boolean).join(" · ")}</p>
+      {issue && <p>{issue}</p>}
       <Notes
         items={[
           ["Prepare", b.prep],
@@ -551,13 +561,15 @@ function RoundEntry({
         >
           Edit
         </button>
-        <button
-          disabled={track.busy}
-          aria-label={"Archive round: " + b.title}
-          onClick={() => track.save([{ ...round, archived: true }])}
-        >
-          Archive
-        </button>
+        {!issue && (
+          <button
+            disabled={track.busy}
+            aria-label={"Archive round: " + b.title}
+            onClick={() => track.save([{ ...round, archived: true }])}
+          >
+            Archive
+          </button>
+        )}
       </div>
     </div>
   );
@@ -631,7 +643,7 @@ function ApplicationDetails({
       {!rounds.some(active) && <p>No interviews scheduled.</p>}
       {rounds
         .filter(active)
-        .sort((x, y) => starts(y) - starts(x))
+        .sort((x, y) => roundOrder(y) - roundOrder(x))
         .map((r) => (
           <RoundEntry
             key={r.id}
@@ -1020,6 +1032,13 @@ export default function Career(track: Track) {
   const next = inUse
     .flatMap((row) => rounds(row).map((round) => ({ row, round })))
     .sort((a, b) => starts(a.round) - starts(b.round))[0];
+  const unsettled = inUse.flatMap((row) =>
+    children(records, "round", row.application?.id ?? "")
+      .filter(
+        (r) => active(r) && r.body.outcome === "Scheduled" && !settled(r.body),
+      )
+      .map((round) => ({ row, round })),
+  );
   const offers = inUse.flatMap(({ posting, application }) =>
     application?.body.offer
       ? [
@@ -1079,6 +1098,11 @@ export default function Career(track: Track) {
           </div>
         )}
       </section>
+      {unsettled.map(({ row, round }) => (
+        <button key={round.id} onClick={() => select(row)}>
+          Check time: {round.body.title} · {row.posting.body.company}
+        </button>
+      ))}
       <div className="bar">
         <h2>
           Applications <span aria-live="polite">{matches.length}</span>
