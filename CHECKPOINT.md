@@ -6,6 +6,8 @@ Slice 02 complete. src/planTypes.ts, src/planner.ts and src/server.ts share vali
 
 Tests: tests/main.ts and tests/planner.ts. Ran npm run checkpoint. Reproduced moved ride regression before fixing. Targeted generation, reduced-mode and migration tests passed. npm run build, npm test and BROWSER_TEST=1 npm test passed in checkout (4 each, Windows Edge, synthetic PGlite, test port 3101). Covered invalid writes, isolation, stale revisions, saved template reload, repeat generation, manual move, office start and mixed modes across a week. Local screenshots .git/slice02/{planner,template}.png at 375x900. Linux Chromium unavailable (no WSL distribution). No live NAS or production PostgreSQL migration tested.
 
-Restart the previous demo before using the new persistence fields. Restart clears disposable demo data. Remaining risks: large reads, draft conflict recovery, invitation revocation and deployment hardening.
+Restarted the disposable demo and verified 49 saved synthetic Planner entries over seven days. Restart clears demo data. Remaining risks: large reads, draft conflict recovery, invitation revocation and deployment hardening.
+
+Added CLAUDE.md for Claude Code handoff. Documentation only. Ran npm run checkpoint and git diff --cached --check. No app tests rerun for this change.
 
 Next: functional slice 03 Learn and Career in docs/BUILD.md. Start with synthetic acceptance coverage for repeat job import, two applications for one posting and independent rounds. Read the relevant scope rows. Career and Health reference screens still use demo fixtures. Health persistence belongs to 04.
