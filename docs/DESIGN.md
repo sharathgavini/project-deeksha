@@ -4,19 +4,38 @@
 - Lead with the next action. One main action per view. Secondary fields expand in context. Preserve keyboard focus, visible input labels, touch targets of at least 44px, reduced motion and text status alongside colour. Confirm destructive changes. Save feedback must distinguish saving, conflict and failure.
 - Test empty account, full day, late meeting, minimum day, failed save and long names. Never treat an unimplemented control as functioning. No auto-created calendar events from template changes.
 
+## UI-04 · Ember component inventory
+
+Freeze these shared patterns for subsequent screens. Reopen only the affected pattern for a reproducible defect or an explicit design change.
+
+| Pattern | Reference | Reuse rule |
+|---|---|---|
+| Palette and type | web/ui/tokens.css, web/style.css | System type, tabular figures, shared surface, text, action, focus and error colours in both themes. Section headings are 26px on desktop and 22px through 850px. |
+| Navigation | Shell, Icon, ThemeToggle | Desktop active underline, mobile bottom navigation through 850px. More marks the current group when its destination is outside the bar. Only explicit demo sessions get Career and Health preview shortcuts. Ordinary entries stay under More. |
+| Forms and feedback | Field, Capture, Feedback | Visible labels and focus, 44px minimum targets. Keep primary action contrast on hover. Put errors in the layout so wrapped messages leave the next label visible. Keep draft text on failure. |
+| Next action and agenda | NextAction, AgendaRow, shared .next styles | Use the same title, spacing and clock scale for Today and Career. Career adds interview day and zone. Today supports untimed entries. Reuse date controls and agenda rows in Planner. |
+| Lists and details | Career, ApplicationDetails, Drawer | Labelled filters, table to compact list, dated timeline per application. Native dialog closes with Escape and returns focus. Reuse the drawer header and close control for meal logging. |
+| Measurements and portions | Health, DistanceTrend, MealForm | Pair quantities with units. Keep daily text alongside the seven-day plot. A missing day stays distinct from a recorded zero. Reuse for Review. |
+
 ## Reference review log
 
-| ID | Reference | Components to check | Status |
-|---|---|---|---|
-| UI-01 | Today | Shell, spacing, agenda, capture, save feedback | Original 01 Ember selected by user. Implemented in 270dec8 |
-| UI-02 | Career | Filter, table, responsive list, drawer, timeline | Ember mock approved. Implemented in 2498f2f |
-| UI-03 | Health | Metric, trend, units, logging form | Ready for visual review |
-| UI-04 | Combined review | Shared patterns and exceptions | Pending |
+| ID | Revision | Decision and follow-up |
+|---|---|---|
+| UI-01 Today | 270dec8 | Original Ember selected. Keep the neutral clock digits and burnt-orange separator. |
+| UI-02 Career | 2498f2f | Ember mock approved and implementation reviewed. Stage editing and persistence stay in functional slice 03. |
+| UI-03 Health | 1abdd45 | User approved the implementation. Production logging stays in functional slice 04. |
+| UI-04 Combined | First commit containing this inventory, based on 1abdd45 | Local review complete. Shared patterns frozen. Combined user sign-off pending. |
 
-For each review record the commit, viewport, synthetic scenario, evidence location, decision and specific follow-ups. A passing test alone does not imply design approval. Reopen only the affected pattern when a defect is found.
+UI-04 corrected low-contrast hovered save buttons, a mobile save error covering Title, inconsistent drawer and section headings, mismatched Next up sizes and missing navigation context. Production navigation was checked with a simulated non-demo read response. The preview data is isolated from planner entries.
 
+### Local screenshot references
 
-UI-02 review: see the commit introducing web/Career.tsx (`git log -1 --diff-filter=A -- web/Career.tsx`). The approved mock uses the UI-01 Ember shell. Six demo applications include two for Northstar with different rounds. Local evidence: `.git/ui-02/live/` career and rounds screenshots at 375x900 and 1320x900. Review the compact list, application switcher and drawer focus before UI-03.
+Run the browser suite after building, with BROWSER_TEST=1 and UI_EVIDENCE=.git/ui-04. Captures are local to the checkout. Use the same synthetic account across all three widths. The comparison uses 375×900, 768×900 and 1320×900. Replace WIDTH with 375, 768 or 1320.
 
+| Screen | Screenshot files in .git/ui-04/ | Synthetic scenario |
+|---|---|---|
+| Today | Today-WIDTH.png, empty.png, save-error.png, desktop.png, light.png | Empty day, Minimum workday, first item done, long late meeting, failed save and retry. |
+| Career | Career-WIDTH.png, rounds-375.png, rounds-1320.png | Six applications, two Northstar histories, empty filter results and keyboard return. |
+| Health | Health-WIDTH.png, health-form.png | Missing ride, zero distance, meal with a 125.5 ml portion and validation retry. |
 
-UI-03 review: see the commit adding web/Health.tsx (`git log -1 --diff-filter=A -- web/Health.tsx`). Local evidence in .git/ui-03/health-{desktop,mobile,form}.png at 1320x900 and 375x900. Review the missing day versus zero distance, portion readability and shared drawer. Decision pending.
+The local index.html comparison groups the nine screen captures plus the error and drawer states. The browser test regenerates the PNGs. Identify this review revision with `git log -1 -S "Ember component inventory" -- docs/DESIGN.md`.

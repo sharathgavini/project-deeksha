@@ -183,7 +183,8 @@ function App() {
     area: areas.includes(view) ? view : "Planner",
   };
 
-  const demoScreen = user.demo && (view === "Career" || view === "Health");
+  const demoScreen =
+    user.demo === true && (view === "Career" || view === "Health");
   const demoVisible = demoScreen && !entriesOpen;
   const today = view === "Today" && !search;
   const actions = {
@@ -194,6 +195,7 @@ function App() {
   };
   return (
     <Shell
+      demo={user.demo === true}
       captureOpen={captureOpen}
       toggleCapture={toggleCapture}
       view={view}

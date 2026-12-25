@@ -114,6 +114,16 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
           .getByRole("alert")
           .getByText(/Save failed/)
           .waitFor();
+        await snapshot("save-error");
+        const errorBox = await page.getByRole("alert").boundingBox();
+        const titleLabel = await page
+          .getByText("Title", { exact: true })
+          .boundingBox();
+        assert(
+          errorBox &&
+            titleLabel &&
+            errorBox.y + errorBox.height <= titleLabel.y,
+        );
         await save.click();
         await agenda.getByText(title).waitFor();
         await page.reload();
@@ -208,6 +218,23 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
         await meal.getByRole("alert").waitFor();
         await meal.getByLabel("Quantity").fill("125.5");
         assert.equal(await meal.getByRole("alert").count(), 0);
+        await saveMeal.hover();
+        const contrast = await saveMeal.evaluate((el) => {
+          function luminance(rgb: string) {
+            const [r, g, b] = rgb
+              .match(/\d+/g)!
+              .map((n) => Number(n) / 255)
+              .map((c) =>
+                c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4,
+              );
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          }
+          const style = getComputedStyle(el);
+          const a = luminance(style.color),
+            b = luminance(style.backgroundColor);
+          return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+        });
+        assert(contrast >= 4.5, "Hovered meal action must remain readable");
         await snapshot("health-form");
         await saveMeal.click();
         const portion = page.getByText("125.5 ml", { exact: true });
@@ -226,6 +253,63 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
         await page.getByText("+ New entry").waitFor();
         await page.getByRole("button", { name: "Health overview" }).click();
         await portion.waitFor();
+
+        const button = (name: string) =>
+          page.getByRole("button", { name, exact: true });
+        const navigate = async (name: string) => {
+          if (!(await button(name).isVisible())) await button("More").click();
+          await button(name).click();
+        };
+        for (const width of [375, 768, 1320]) {
+          await page.setViewportSize({ width, height: 900 });
+          for (const screen of ["Today", "Career", "Health"]) {
+            await navigate(screen);
+            if (screen === "Today") await agenda.getByText(title).waitFor();
+            if (screen === "Career") await referral.waitFor();
+            if (screen === "Health") await portion.waitFor();
+            const active = page.locator("nav:visible [aria-current]");
+            assert.equal(
+              (await active.innerText()).trim(),
+              width <= 850 && screen !== "Today" ? "More" : screen,
+            );
+            await page.mouse.move(0, 0);
+            await page.evaluate(() => window.scrollTo(0, 0));
+            await snapshot(screen + "-" + width);
+            const smallTargets = await page
+              .locator("button, input, select, summary")
+              .evaluateAll((elements) =>
+                elements
+                  .filter((el) => {
+                    const { width, height } = el.getBoundingClientRect();
+                    return (
+                      width > 0 && height > 0 && (width < 44 || height < 44)
+                    );
+                  })
+                  .map((el) => el.getAttribute("aria-label") || el.textContent),
+              );
+            assert.deepEqual(smallTargets, [], screen + " at " + width);
+          }
+        }
+        // Simulate the non-demo read contract without touching a production DB.
+        await page.route("**/read", async (route) => {
+          const response = await route.fetch();
+          await route.fulfill({
+            response,
+            json: { ...(await response.json()), demo: false },
+          });
+        });
+        await page.reload();
+        await agenda.getByText(title).waitFor();
+        for (const area of ["Career", "Health"]) {
+          assert.equal(await button(area).count(), 0);
+          await navigate(area);
+          await button("+ New entry").waitFor();
+          assert.equal(await button(area + " entries").count(), 0);
+          assert.equal(
+            await page.getByText(/Northstar|Cycling distance/).count(),
+            0,
+          );
+        }
       } finally {
         await browser.close();
       }

@@ -66,7 +66,7 @@ button {
   font-weight: 550;
   cursor: pointer;
 }
-button:hover,
+button:where(:hover),
 dialog [aria-current="page"] {
   background: var(--wash);
 }
@@ -84,7 +84,8 @@ button:disabled {
   color: var(--on-action);
 }
 .primary:hover:not(:disabled) {
-  filter: brightness(1.08);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .auth {
   max-width: 460px;
@@ -354,7 +355,7 @@ h1 span {
 .heading > div {
   gap: 16px;
 }
-.heading h2 {
+h2 {
   font-size: 26px;
 }
 .heading button {
@@ -415,17 +416,23 @@ article time {
 }
 .feedback {
   position: sticky;
-  top: 30px;
+  top: 32px;
   z-index: 2;
 }
 .feedback > *:not(:empty) {
-  position: absolute;
-  right: 0;
-  top: -26px;
+  display: block;
+  width: fit-content;
+  margin: 0 0 12px auto;
   background: var(--wash);
   padding: 3px 12px;
   border-radius: 6px;
   font-size: 14px;
+}
+.feedback [role="status"]:not(:empty) {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  margin-bottom: 4px;
 }
 [role="alert"],
 .feedback [role="alert"]:not(:empty) {
@@ -517,7 +524,7 @@ article time {
   .heading > div {
     display: block;
   }
-  .heading h2 {
+  h2 {
     font-size: 22px;
   }
   .capturePanel,

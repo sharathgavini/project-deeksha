@@ -68,6 +68,7 @@ export function ThemeToggle() {
 }
 
 export function Shell({
+  demo,
   children,
   captureOpen,
   toggleCapture,
@@ -78,6 +79,7 @@ export function Shell({
   logout,
   download,
 }: {
+  demo: boolean;
   children: ReactNode;
   captureOpen: boolean;
   toggleCapture: () => void;
@@ -89,6 +91,12 @@ export function Shell({
   download: () => void;
 }) {
   const menu = useRef<HTMLDialogElement>(null);
+  const primary = [
+    "Today",
+    "Planner",
+    "Inbox",
+    ...(demo ? ["Career", "Health"] : []),
+  ];
   const link = (name: string) => (
     <button
       key={name}
@@ -120,12 +128,9 @@ export function Shell({
       <div className="topbar">
         <div className="brand">Deeksha</div>
         <nav aria-label="Primary">
-          {link("Today")}
-          {link("Planner")}
-          {link("Inbox")}
-          {link("Career")}
-          {link("Health")}
+          {primary.map(link)}
           <button
+            aria-current={!primary.includes(view) ? "true" : undefined}
             aria-haspopup="dialog"
             onClick={() => menu.current?.showModal()}
           >
@@ -150,6 +155,9 @@ export function Shell({
           Capture
         </button>
         <button
+          aria-current={
+            view !== "Today" && view !== "Planner" ? "true" : undefined
+          }
           aria-haspopup="dialog"
           onClick={() => menu.current?.showModal()}
         >
