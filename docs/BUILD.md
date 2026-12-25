@@ -51,8 +51,13 @@ Reuse the agenda and date controls for Planner. Use table and drawer patterns fo
 |---|---|---|
 | 01 | Foundation | See checkpoint. Demo only. |
 | 02 | Planner | Edit templates, generate occurrences twice without duplicates, move one manually, preserve completed logs and protect reduced days. Mutations typed and validated. |
-| 03 | Learn and career | Goodnotes reference, date-based recall, job import twice, two applications to one posting, timeline, calendar-ready interview, mistake to review. |
-| 04 | Health and nutrition | Record ride, gym sets, rehab and symptoms, plan meals, log portions, compare week with missing values. |
+| 02A | Agenda details (scope 1, 2, 2A) | Attach a two-step routine, complete one step in Today, reload Planner and verify progress. Edit the source, move the block and verify the dated instructions and log survive. Reject cross-owner links. |
+| 02B | Weekly planning (scope 2, 2A, 2B) | Preview and cancel a week copy, swap a block and confirm twice. No duplicate blocks or copied logs. Keep reduced days, exceptions and appointments intact on mobile and desktop. |
+| 03 | Learn and career (scope 3, 4) | Goodnotes reference, date-based recall, job import twice, two applications to one posting, timeline, calendar-ready interview, mistake to review. Open study, recall and round-specific prep from the agenda. |
+| 04 | Training and rehab (scope 5) | Record ride, sleep, gym sets, prescribed rehab and symptoms. Run a routine from Today, replay a private demo, verify text fallback and compare prior performance. |
+| 04A | Recipes and nutrition (scope 5) | Scale one recipe to two portions. Check macros, fibre and missing inputs. Log a substitution, hydration, electrolytes and supplements. Verify original plan and recipe remain intact. |
+| 04B | Weekly household meals (scope 5) | Share a seven-day plan, swap one meal and verify grocery totals for two portions without double counting. Check the list together. Verify private logs and targets stay isolated. |
+| 04C | Weekly measurements and progress (scope 5, 8) | Compare two dated check-ins across a missed week with mixed units and a missing measurement. Verify corrected deltas, aligned habit summaries, owner isolation, animation controls and equivalent static values with reduced motion. |
 | 05 | Life and create | Move wheelset, retain service history, attach receipt privately, link decision, publish film record, retrieve by search. |
 | 06 | Reporting and data | Aggregate per-user weekly targets, import preview, restore and migration from legacy export, archived data recovery. |
 | 07 | Access and integrations | Expiring invitations, permissions and revocation. Google personal calendar adapter with fixtures and scoped sync tests. MCP read/write contracts, controlled local-model test. |

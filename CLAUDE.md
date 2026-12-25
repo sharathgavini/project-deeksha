@@ -2,20 +2,12 @@
 
 @AGENTS.md
 
-Handoff: Functional 02 complete, build and Edge tests passed. Start functional 03 Learn and Career with tests for repeat job import, two applications per posting and independent rounds.
+Handoff: Functional 02 complete. Start functional 02A Agenda details with a two-step routine and partial completion across Today and Planner. Stop before 02B.
 
-When asked to resume, run `npm run checkpoint` once. Its output includes
-`CHECKPOINT.md`. Check `git status --short` for unfinished work. If the
-heading names a completed slice, follow the next action at the end.
+Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
+Follow the next action and the matching row in docs/BUILD.md, including
+lettered slices. Read only its scope sections and relevant files.
 
-Read only the matching row of `docs/BUILD.md`, the relevant numbered
-sections of `SCOPE.md` and the files needed for that work. Functional
-03 (Learn and Career) maps to scope sections 3 and 4. UI-03 is separate.
-
-Preserve NAS resource limits. For UI work, follow `docs/DESIGN.md` and
-reuse approved Ember components. Keep command output focused on failures.
-
-Finish one slice using the test and commit protocol above. For functional
-03, restart the disposable local demo with synthetic records, open Learn
-and Career for review and stop before 04. Report the commit, checks run
-or skipped and remaining risks briefly.
+Preserve NAS limits and approved Ember patterns in docs/DESIGN.md.
+Verify and commit one slice per AGENTS.md. For UI changes, open the
+local demo with synthetic records for review. Report checks, gaps and commit.
