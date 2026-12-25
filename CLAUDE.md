@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: Functional 03 review follow-up complete, build, tests and Edge run passed. Stopped for Codex review. Hold 02A for approval.
+Handoff: Functional 03 passed Codex review. On approval start 02A Agenda details with partial progress across Today and Planner. Stop before 02B.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including
