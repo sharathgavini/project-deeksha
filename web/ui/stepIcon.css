@@ -1,24 +1,32 @@
 .stepIcon {
-  margin: -8px 0 -8px 8px;
-  vertical-align: middle;
+  display: block;
   fill: none;
-  stroke: currentColor;
-  overflow: visible;
-  stroke-width: 1.7px;
+  stroke: var(--ink);
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.stepIcon path,
 .stepIcon circle {
-  vector-effect: non-scaling-stroke;
+  fill: var(--ink);
+  stroke: none;
 }
-.stepIcon .prop,
 .stepIcon .far {
-  opacity: 0.45;
+  stroke: var(--edge);
+}
+.stepIcon .prop {
+  stroke: var(--muted);
+}
+.stepIcon .floor {
+  stroke: var(--edge);
+  opacity: 0.6;
+}
+.stepIcon .gap {
+  stroke: var(--surface);
 }
 .stepIcon .load {
   fill: var(--accent);
-  stroke: none;
+}
+.stepIcon :is(.band, .grip) {
+  stroke: var(--accent);
 }
 /* Without motion the figure holds the working end of the repetition. */
 .stepIcon .body {
@@ -27,20 +35,26 @@
 .stepIcon .joint {
   transform: rotate(var(--to));
 }
+.stepIcon .band {
+  stroke-linecap: butt;
+  transform: var(--b8);
+}
 @media (prefers-reduced-motion: no-preference) {
   .stepIcon:not(.still) .body {
-    animation: stepMove 1.6s linear infinite alternate;
+    animation: stepMove 1.28s linear infinite alternate;
   }
   .stepIcon:not(.still) .joint {
-    animation: stepTurn 1.6s linear infinite alternate;
+    animation: stepTurn 1.28s linear infinite alternate;
+  }
+  .stepIcon:not(.still) .band {
+    animation: stepBand 1.28s linear infinite alternate;
   }
 }
-.stepIcon.paused :is(.body, .joint) {
+.stepIcon.paused :is(.body, .joint, .band) {
   animation-play-state: paused;
 }
 @keyframes stepMove {
-  0%,
-  8% {
+  0% {
     transform: translate(var(--x-from), var(--y-from));
     animation-timing-function: ease-in;
   }
@@ -48,14 +62,12 @@
     transform: translate(var(--x-half), var(--y-half));
     animation-timing-function: ease-out;
   }
-  92%,
   100% {
     transform: translate(var(--x-to), var(--y-to));
   }
 }
 @keyframes stepTurn {
-  0%,
-  8% {
+  0% {
     transform: rotate(var(--from));
     animation-timing-function: ease-in;
   }
@@ -63,8 +75,37 @@
     transform: rotate(var(--half));
     animation-timing-function: ease-out;
   }
-  92%,
   100% {
     transform: rotate(var(--to));
+  }
+}
+/* A band changes length, so it follows the hand through nine moments. */
+@keyframes stepBand {
+  0% {
+    transform: var(--b0);
+  }
+  12.5% {
+    transform: var(--b1);
+  }
+  25% {
+    transform: var(--b2);
+  }
+  37.5% {
+    transform: var(--b3);
+  }
+  50% {
+    transform: var(--b4);
+  }
+  62.5% {
+    transform: var(--b5);
+  }
+  75% {
+    transform: var(--b6);
+  }
+  87.5% {
+    transform: var(--b7);
+  }
+  100% {
+    transform: var(--b8);
   }
 }

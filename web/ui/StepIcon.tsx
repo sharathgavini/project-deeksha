@@ -1,12 +1,21 @@
 import type { CSSProperties, ReactNode } from "react";
-import { extent, frames, movements, size, type Joint } from "../moves";
+import {
+  bandFrames,
+  extent,
+  frames,
+  movements,
+  size,
+  type Joint,
+} from "../moves";
 import type { Move } from "../track";
 import "./stepIcon.css";
 
-// The space a demonstration may take, in pixels.
-export const inline = [44, 28] as const;
-export const preview = [104, 66] as const;
-export type Fit = typeof inline | typeof preview;
+// The space a demonstration may take, in pixels: in the selector's list, beside
+// an exercise title and as the preview to confirm.
+export const small = [52, 36] as const;
+export const thumb = [84, 60] as const;
+export const preview = [118, 82] as const;
+export type Fit = typeof small | typeof thumb | typeof preview;
 // Paused stops where it is. Still shows the working end of the movement.
 export type Playing = "playing" | "paused" | "still";
 
@@ -18,24 +27,23 @@ const vars = (name: string, values: readonly number[], unit: string) =>
     ]),
   );
 
-// One repetition of an exercise, looping beside its title. Every joint turns
-// inside the one above it, so limbs stay attached at any point of the loop.
+// One repetition of an exercise by a solid figure, looping beside its title.
+// Every joint turns inside the one above it, so limbs stay attached at any
+// point of the loop.
 export function StepIcon({
   move,
-  fit = inline,
+  fit = thumb,
   state = "playing",
 }: {
   move: Move;
   fit?: Fit;
   state?: Playing;
 }) {
-  const { load, prop, front } = movements[move];
+  const { load, prop, front, band } = movements[move];
   const box = extent(movements[move]);
-  // Leaves a pixel around the figure for the line itself.
-  const scale = Math.min((fit[0] - 2) / box.width, (fit[1] - 2) / box.height);
-  const edge = 1 / scale;
-  const far = front ? undefined : "far";
+  const scale = Math.min(fit[0] / box.width, fit[1] / box.height);
   const { hip, turns } = frames(movements[move]);
+  const rope = bandFrames(movements[move]);
   const joint = (name: Joint, x: number, children: ReactNode) =>
     turns[name] && (
       <g transform={`translate(${x})`}>
@@ -47,21 +55,32 @@ export function StepIcon({
         </g>
       </g>
     );
-  const line = (length: number) => <path d={`M0 0H${length}`} />;
+  const line = (length: number, width: number) => (
+    <path d={`M0 0H${length}`} strokeWidth={width} />
+  );
   const weight = (part: string, x: number) =>
     load === part && <circle className="load" cx={x} r={size.load} />;
-  const arm = (upper: Joint, lower: Joint) =>
+  // The gap is a wider arm in the background colour, which keeps the arm
+  // readable in front of the body.
+  const arm = (upper: Joint, lower: Joint, gap = 0) =>
     joint(
       upper,
       size.torso,
       <>
-        {line(size.arm)}
+        {line(size.arm, size.armWidth + gap)}
         {joint(
           lower,
           size.arm,
           <>
-            {line(size.arm)}
-            {weight("hand", size.arm)}
+            {!gap && weight("hand", size.arm)}
+            {!gap && band && upper === "armUpper" && (
+              <path
+                className="grip"
+                d={`M${size.arm} -1V1`}
+                strokeWidth={size.prop}
+              />
+            )}
+            {line(size.arm, size.armWidth + gap)}
           </>,
         )}
       </>,
@@ -71,36 +90,39 @@ export function StepIcon({
       upper,
       0,
       <>
-        {line(size.leg)}
+        {line(size.leg, size.legWidth)}
         {joint(
           lower,
           size.leg,
           <>
-            {line(size.leg)}
-            {joint(foot, size.leg, line(size.foot))}
+            {line(size.leg, size.legWidth)}
+            {joint(foot, size.leg, line(size.foot, size.legWidth))}
             {weight("foot", size.leg)}
           </>,
         )}
       </>,
     );
+  const near = leg("legUpper", "legLower", "foot");
   return (
     <svg
       className={"stepIcon " + state}
-      viewBox={[
-        box.x - edge,
-        box.y - edge,
-        box.width + 2 * edge,
-        box.height + 2 * edge,
-      ].join(" ")}
-      width={box.width * scale + 2}
-      height={box.height * scale + 2}
-      data-demo={"move:" + move}
+      viewBox={[box.x, box.y, box.width, box.height].join(" ")}
+      width={box.width * scale}
+      height={box.height * scale}
       aria-hidden="true"
     >
+      {box.y + box.height >= size.floor && (
+        <path
+          className="floor"
+          d={`M${box.x} ${size.floor - 0.1}H${box.x + box.width}`}
+          strokeWidth={0.2}
+        />
+      )}
       {prop && (
         <path
           className="prop"
           d={"M" + prop.map((line) => line.join("L")).join("M")}
+          strokeWidth={size.prop}
         />
       )}
       <g
@@ -120,19 +142,59 @@ export function StepIcon({
           } as CSSProperties
         }
       >
-        <g className={far}>{leg("leg2Upper", "leg2Lower", "foot2")}</g>
+        {/* The far leg stands just behind the near one unless it moves too. */}
+        <g className={front ? undefined : "far"}>
+          {turns.leg2Upper ? (
+            leg("leg2Upper", "leg2Lower", "foot2")
+          ) : (
+            <g transform={`translate(${-size.behind})`}>{near}</g>
+          )}
+        </g>
         {joint(
           "torso",
           0,
           <>
-            <g className={far}>{arm("arm2Upper", "arm2Lower")}</g>
-            {line(size.torso)}
-            {joint("head", size.torso, <circle cx={size.neck} r={size.head} />)}
+            <g className={front ? undefined : "far"}>
+              {arm("arm2Upper", "arm2Lower")}
+            </g>
+            {line(size.torso, size.torsoWidth)}
+            {joint(
+              "head",
+              size.torso,
+              <>
+                {line(size.neck, size.armWidth)}
+                <circle cx={size.neck} r={size.head} />
+              </>,
+            )}
+          </>,
+        )}
+        {near}
+        {joint(
+          "torso",
+          0,
+          <>
+            <g className="gap">{arm("armUpper", "armLower", 0.45)}</g>
             {arm("armUpper", "armLower")}
           </>,
         )}
-        {leg("legUpper", "legLower", "foot")}
       </g>
+      {band && (
+        <g transform={`translate(${band.join(" ")})`}>
+          <path
+            className="band"
+            d="M0 0H1"
+            strokeWidth={0.36}
+            style={
+              Object.fromEntries(
+                rope.map(({ angle, length }, i) => [
+                  "--b" + i,
+                  `rotate(${angle.toFixed(2)}deg) scaleX(${length.toFixed(2)})`,
+                ]),
+              ) as CSSProperties
+            }
+          />
+        </g>
+      )}
     </svg>
   );
 }

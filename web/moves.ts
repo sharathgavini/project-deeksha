@@ -19,6 +19,7 @@ type Pose = {
   arm2?: Limb;
   leg2?: Limb;
   toe?: number;
+  toe2?: number;
   // Where the head points, when the neck bends.
   head?: number;
 };
@@ -35,6 +36,8 @@ export type Movement = {
   front?: true;
   // What carries the weight.
   load?: "hand" | "foot";
+  // Where a band or cable is fixed. It runs from there to the hand.
+  band?: Point;
 };
 
 const reach = (x: number, y: number, bend: 1 | -1 = 1): Limb => ({
@@ -68,18 +71,27 @@ const front: Pose = {
   leg2: step(14, 23, 1),
 };
 const plank: Pose = {
-  hip: [18.2, 20.6],
-  torso: -170,
+  hip: [18.2, 20],
+  torso: -174,
   arm: at(90, 180),
-  leg: at(14, 14),
-  toe: 80,
+  leg: at(6, 6),
+  toe: 85,
+};
+const allFours: Pose = {
+  hip: [18, 17.9],
+  torso: -165,
+  arm: reach(11.7, 23.3, -1),
+  arm2: reach(11.7, 23.3, -1),
+  leg: at(90, 0),
+  leg2: at(90, 0),
+  toe: 5,
 };
 
 export const movements: Record<Move, Movement> = {
   squat: {
     label: "Squat",
     group: "Gym",
-    names: /(?<!split |wall )squats?$|sit to stand|box sit/,
+    names: /(?<!split |wall )squats?$/,
     from: { ...stand, arm: reach(18, 9.5) },
     to: {
       hip: [10.5, 19],
@@ -105,7 +117,7 @@ export const movements: Record<Move, Movement> = {
   lunge: {
     label: "Lunge or split squat",
     group: "Gym",
-    names: /lunge|split squat/,
+    names: /(?<!side |lateral )lunge|split squat/,
     from: {
       hip: [15, 14],
       torso: -90,
@@ -209,7 +221,7 @@ export const movements: Record<Move, Movement> = {
   legCurl: {
     label: "Leg curl",
     group: "Gym",
-    names: /(leg|hamstring|nordic) curl/,
+    names: /(leg|hamstring) curl/,
     from: {
       hip: [16, 16.5],
       torso: 180,
@@ -301,20 +313,20 @@ export const movements: Record<Move, Movement> = {
   pushUp: {
     label: "Push-up",
     group: "Gym",
-    names: /(push|press)[ -]?ups?$/,
+    names: /(?<!wall )(push|press)[ -]?ups?$/,
     from: {
-      hip: [17.6, 18.8],
-      torso: -158,
-      arm: reach(11.5, 23.3),
-      leg: at(24, 24),
-      toe: 80,
+      hip: [17.6, 17.6],
+      torso: -160,
+      arm: reach(11.5, 23.3, -1),
+      leg: at(20, 20),
+      toe: 85,
     },
     to: {
-      hip: [17.2, 21.4],
-      torso: -175,
-      arm: reach(11.5, 23.3),
-      leg: at(9, 9),
-      toe: 80,
+      hip: [17.4, 20.8],
+      torso: -178,
+      arm: reach(11.5, 23.3, -1),
+      leg: at(2, 2),
+      toe: 85,
     },
   },
   overheadPress: {
@@ -346,7 +358,7 @@ export const movements: Record<Move, Movement> = {
         [12, 24],
       ],
     ],
-    load: "hand",
+    band: [14.5, 1],
   },
   pullUp: {
     label: "Pull-up or chin-up",
@@ -355,21 +367,21 @@ export const movements: Record<Move, Movement> = {
     from: {
       hip: [14, 15],
       torso: -90,
-      arm: reach(14.5, 1.8),
-      leg: at(80, 140),
-      toe: 80,
+      arm: reach(14.5, 0.6),
+      leg: at(80, 165),
+      toe: 100,
     },
     to: {
-      hip: [13, 10.8],
+      hip: [13, 9.4],
       torso: -95,
-      arm: reach(14.5, 1.8),
-      leg: at(80, 140),
-      toe: 80,
+      arm: reach(14.5, 0.6),
+      leg: at(80, 165),
+      toe: 100,
     },
     prop: [
       [
-        [8, 1.2],
-        [21, 1.2],
+        [8, 0],
+        [21, 0],
       ],
     ],
   },
@@ -382,14 +394,14 @@ export const movements: Record<Move, Movement> = {
       torso: -85,
       arm: reach(14, 13.6),
       leg: at(65, 165),
-      toe: 90,
+      toe: 120,
     },
     to: {
-      hip: [12, 16.6],
+      hip: [12, 15.8],
       torso: -65,
       arm: reach(14, 13.6),
       leg: at(65, 165),
-      toe: 90,
+      toe: 120,
     },
     prop: [
       [
@@ -409,32 +421,30 @@ export const movements: Record<Move, Movement> = {
     from: {
       hip: [9, 18.5],
       torso: -78,
-      arm: at(12, 8),
-      leg: step(18.5, 20.5),
-      toe: -70,
+      arm: at(28, -4),
+      leg: step(16.6, 23),
     },
     to: {
       hip: [9, 18.5],
       torso: -96,
       arm: at(125, 0),
-      leg: step(18.5, 20.5),
-      toe: -70,
+      leg: step(16.6, 23),
     },
     prop: [
       [
-        [5, 20.5],
-        [13, 20.5],
+        [5, 19.9],
+        [13, 19.9],
       ],
       [
-        [9, 20.5],
+        [9, 19.9],
         [9, 24],
       ],
       [
-        [20.5, 16.5],
+        [20.5, 12],
         [20.5, 24],
       ],
     ],
-    load: "hand",
+    band: [20.5, 14.5],
   },
   bentRow: {
     label: "Bent-over row",
@@ -447,7 +457,7 @@ export const movements: Record<Move, Movement> = {
   facePull: {
     label: "Face pull or band pull-apart",
     group: "Gym",
-    names: /face pulls?$|pull[ -]?aparts?$|rear delt/,
+    names: /face pulls?$|pull[ -]?aparts?$/,
     from: { ...stand, arm: at(0, -5) },
     to: { ...stand, torso: -95, arm: at(160, -15) },
     prop: [
@@ -456,12 +466,12 @@ export const movements: Record<Move, Movement> = {
         [27, 24],
       ],
     ],
-    load: "hand",
+    band: [27, 6.5],
   },
   lateralRaise: {
     label: "Lateral raise",
     group: "Gym",
-    names: /(lateral|side) raises?$/,
+    names: /(lateral|side) raises?$|shoulder abduction/,
     front: true,
     from: front,
     to: { ...front, arm: at(-5, 0), arm2: at(185, 180) },
@@ -478,7 +488,7 @@ export const movements: Record<Move, Movement> = {
   tricepsExtension: {
     label: "Triceps pushdown or extension",
     group: "Gym",
-    names: /tricep|push ?downs?$/,
+    names: /triceps? (push|ext|press)|push ?downs?$/,
     from: { ...stand, torso: -80, arm: at(98, -40) },
     to: { ...stand, torso: -80, arm: at(98, 82) },
     prop: [
@@ -491,7 +501,7 @@ export const movements: Record<Move, Movement> = {
         [24, 2],
       ],
     ],
-    load: "hand",
+    band: [18.5, 2],
   },
   calfRaise: {
     label: "Calf or heel raise",
@@ -558,7 +568,8 @@ export const movements: Record<Move, Movement> = {
   march: {
     label: "Walk or march",
     group: "Gym",
-    names: /\bmarch|\bwalk(ing)?$|treadmill|high knees/,
+    names:
+      /(?<!glute |supine |bridge )\bmarch|(?<!band |side |lateral |monster )\bwalk(ing)?$|high knees/,
     from: {
       ...stand,
       arm: at(55, 0),
@@ -579,7 +590,7 @@ export const movements: Record<Move, Movement> = {
     group: "Rehab",
     names: /^(front |forearm )?planks?( hold)?$/,
     from: plank,
-    to: { ...plank, hip: [18.2, 20], torso: -167 },
+    to: { ...plank, hip: [18.2, 19.6], torso: -177.4, leg: at(8, 8) },
   },
   sidePlank: {
     label: "Side plank hold",
@@ -587,18 +598,18 @@ export const movements: Record<Move, Movement> = {
     names: /side planks?/,
     from: {
       ...plank,
-      hip: [18, 19.6],
-      torso: -163,
+      hip: [18, 20.8],
+      torso: -166,
       arm2: at(-85, -90),
-      leg: at(19, 19),
+      leg: at(14, 14),
       toe: 0,
     },
     to: {
       ...plank,
-      hip: [18, 18.8],
-      torso: -160,
+      hip: [18, 20.2],
+      torso: -172,
       arm2: at(-85, -90),
-      leg: at(24, 24),
+      leg: at(17.5, 17.5),
       toe: 0,
     },
   },
@@ -632,24 +643,8 @@ export const movements: Record<Move, Movement> = {
     label: "Bird dog",
     group: "Rehab",
     names: /bird[ -]?dogs?$/,
-    from: {
-      hip: [18, 18.3],
-      torso: -175,
-      arm: at(90, 90),
-      arm2: at(90, 90),
-      leg: at(90, 5),
-      leg2: at(90, 5),
-      toe: 20,
-    },
-    to: {
-      hip: [18, 18.3],
-      torso: -175,
-      arm: at(185, 185),
-      arm2: at(90, 90),
-      leg: at(-5, -5),
-      leg2: at(90, 5),
-      toe: 40,
-    },
+    from: allFours,
+    to: { ...allFours, arm: at(192, 188), leg: at(-8, -8), toe: 60 },
   },
   bridge: {
     label: "Glute bridge",
@@ -669,24 +664,27 @@ export const movements: Record<Move, Movement> = {
     group: "Rehab",
     names: /clam ?shells?$|^clams?$/,
     from: {
-      hip: [14, 21.5],
-      torso: 178,
-      arm: at(100, 180),
-      leg: at(-15, 60),
-      leg2: at(5, 40),
+      hip: [14, 21.8],
+      torso: 179,
+      arm: at(15, 5),
+      arm2: at(180, 180),
+      leg: step(22, 22.4),
+      leg2: step(22, 23),
     },
     to: {
-      hip: [14, 21.5],
-      torso: 178,
-      arm: at(100, 180),
-      leg: at(-65, 55),
-      leg2: at(5, 40),
+      hip: [14, 21.8],
+      torso: 179,
+      arm: at(15, 5),
+      arm2: at(180, 180),
+      leg: at(-58, 62),
+      leg2: step(22, 23),
     },
   },
   sideLegRaise: {
-    label: "Side leg raise",
+    label: "Standing side leg raise",
     group: "Rehab",
-    names: /(side|side[ -]lying|lateral) leg (raise|lift)s?$|abduction/,
+    names:
+      /(?<!lying )(side|lateral) leg (raise|lift)s?$|(?<!lying )(hip|leg) abduction/,
     front: true,
     from: front,
     to: { ...front, leg: at(38, 38), arm: at(60, 110), arm2: at(120, 70) },
@@ -694,7 +692,7 @@ export const movements: Record<Move, Movement> = {
   straightLegRaise: {
     label: "Straight leg raise",
     group: "Rehab",
-    names: /(straight leg|leg) raises?$/,
+    names: /(straight leg|(?<!hanging |side |lying |lateral )leg) raises?$/,
     from: { ...supine, leg: at(2, 2), leg2: step(20, 23), toe: -80 },
     to: { ...supine, leg: at(-48, -48), leg2: step(20, 23), toe: -130 },
   },
@@ -708,7 +706,7 @@ export const movements: Record<Move, Movement> = {
   anklePump: {
     label: "Ankle pump",
     group: "Rehab",
-    names: /ankle|foot flex/,
+    names: /ankle (pump|flex|dorsi|plantar)|foot flex/,
     from: {
       hip: [9, 22],
       torso: -85,
@@ -748,7 +746,7 @@ export const movements: Record<Move, Movement> = {
   wallSit: {
     label: "Wall sit hold",
     group: "Rehab",
-    names: /wall (sit|squat|slide)s?( hold)?$/,
+    names: /wall (sit|squat)s?( hold)?$/,
     from: { hip: [10, 17.5], torso: -90, arm: at(80, 30), leg: at(2, 90) },
     to: { hip: [10, 18.1], torso: -90, arm: at(80, 30), leg: step(15, 23) },
     prop: [
@@ -761,16 +759,16 @@ export const movements: Record<Move, Movement> = {
   externalRotation: {
     label: "Shoulder rotation",
     group: "Rehab",
-    names: /(external|internal|shoulder) rotations?$/,
+    names: /(?<!hip )(external|internal|shoulder) rotations?$/,
     front: true,
     from: { ...front, arm: at(80, 165), arm2: at(105, 95) },
     to: { ...front, arm: at(80, -5), arm2: at(105, 95) },
-    load: "hand",
+    band: [27, 11],
   },
   shoulderFlexion: {
     label: "Front or overhead arm raise",
     group: "Rehab",
-    names: /(front|arm) raises?$|flexion$/,
+    names: /(front|arm) raises?$|shoulder flexion$/,
     from: { ...stand, arm: at(88, 86) },
     to: { ...stand, arm: at(-66, -72) },
   },
@@ -821,7 +819,7 @@ export const movements: Record<Move, Movement> = {
   hipFlexorStretch: {
     label: "Hip flexor stretch",
     group: "Rehab",
-    names: /hip flexor|couch stretch|kneeling stretch/,
+    names: /hip flexor stretch|couch stretch|kneeling stretch/,
     from: {
       hip: [12.5, 18],
       torso: -90,
@@ -837,13 +835,310 @@ export const movements: Record<Move, Movement> = {
       leg2: at(130, 178),
     },
   },
+  sitToStand: {
+    label: "Sit to stand",
+    group: "Rehab",
+    names: /(sit|chair)[ -]to[ -]stand|box sit|chair (squat|stand|rise)/,
+    from: { hip: [10, 17.6], torso: -72, arm: at(35, 5), leg: step(15, 23) },
+    to: { hip: [14.6, 13], torso: -90, arm: at(80, 40), leg: step(15, 23) },
+    prop: [
+      [
+        [7, 11],
+        [7, 24],
+      ],
+      [
+        [7, 19.2],
+        [12, 19.2],
+        [12, 24],
+      ],
+    ],
+  },
+  kettlebellSwing: {
+    label: "Kettlebell swing",
+    group: "Gym",
+    names: /(kettlebell|kb) swings?$/,
+    from: { hip: [9.5, 15], torso: -28, arm: at(118, 118), leg: step(14, 23) },
+    to: { ...stand, torso: -93, arm: at(5, 0) },
+    load: "hand",
+  },
+  mountainClimber: {
+    label: "Mountain climber",
+    group: "Gym",
+    names: /mountain climbers?$/,
+    from: {
+      hip: [17.6, 17.6],
+      torso: -160,
+      arm: reach(11.5, 23.3, -1),
+      leg: at(150, -30),
+      leg2: at(20, 20),
+      toe: 15,
+      toe2: 85,
+    },
+    to: {
+      hip: [17.6, 17.6],
+      torso: -160,
+      arm: reach(11.5, 23.3, -1),
+      leg: at(20, 20),
+      leg2: at(150, -30),
+      toe: 85,
+      toe2: 15,
+    },
+  },
+  jumpingJack: {
+    label: "Jumping jack",
+    group: "Gym",
+    names: /(jumping|star) jacks?$/,
+    front: true,
+    from: front,
+    to: {
+      ...front,
+      hip: [16, 13.8],
+      arm: at(-50, -75),
+      arm2: at(-130, -105),
+      leg: step(20.5, 23),
+      leg2: step(11.5, 23, 1),
+    },
+  },
+  run: {
+    label: "Running",
+    group: "Gym",
+    names: /\brun(ning)?$|\bjog(ging)?$|\bsprints?$/,
+    from: {
+      ...stand,
+      torso: -80,
+      arm: at(35, -50),
+      arm2: at(140, 60),
+      leg: at(110, 170),
+      leg2: at(35, 100),
+    },
+    to: {
+      ...stand,
+      torso: -80,
+      arm: at(140, 60),
+      arm2: at(35, -50),
+      leg: at(35, 100),
+      leg2: at(110, 170),
+    },
+  },
+  hangingLegRaise: {
+    label: "Hanging leg raise",
+    group: "Gym",
+    names: /hanging (leg|knee) raises?$/,
+    from: {
+      hip: [14, 11.7],
+      torso: -90,
+      arm: reach(14.5, -2.6),
+      leg: at(88, 92),
+      toe: 60,
+    },
+    to: {
+      hip: [13.6, 11.6],
+      torso: -92,
+      arm: reach(14.5, -2.6),
+      leg: at(2, 6),
+      toe: -50,
+    },
+    prop: [
+      [
+        [8, -3],
+        [21, -3],
+      ],
+    ],
+  },
+  wallPushUp: {
+    label: "Wall push-up",
+    group: "Rehab",
+    names: /wall (push|press)[ -]?ups?$/,
+    from: {
+      hip: [12.6, 13.4],
+      torso: -72,
+      arm: reach(22.3, 8),
+      leg: step(9.5, 23),
+    },
+    to: {
+      hip: [14.4, 14.2],
+      torso: -62,
+      arm: reach(22.3, 8),
+      leg: step(9.5, 23),
+    },
+    prop: [
+      [
+        [23, 2],
+        [23, 24],
+      ],
+    ],
+  },
+  hipExtension: {
+    label: "Standing hip extension",
+    group: "Rehab",
+    names: /(?<!prone )hip extensions?$|(glute|standing) kick ?backs?$/,
+    from: {
+      hip: [13, 13],
+      torso: -84,
+      arm: reach(20, 11.5),
+      leg: at(88, 92),
+      leg2: step(13.4, 23),
+    },
+    to: {
+      hip: [13, 13],
+      torso: -78,
+      arm: reach(20, 11.5),
+      leg: at(122, 128),
+      leg2: step(13.4, 23),
+      toe: 40,
+    },
+    prop: [
+      [
+        [20, 12.5],
+        [20, 24],
+      ],
+    ],
+  },
+  donkeyKick: {
+    label: "Donkey kick",
+    group: "Rehab",
+    names: /donkey kicks?$|quadruped hip extensions?$/,
+    from: allFours,
+    to: { ...allFours, leg: at(-8, -90), toe: 0 },
+  },
+  kneeToChest: {
+    label: "Knee to chest",
+    group: "Rehab",
+    names: /knees?[ -]to[ -]chest/,
+    from: {
+      ...supine,
+      arm: at(-20, 0),
+      leg: at(-60, 60),
+      leg2: at(2, 2),
+      toe: 0,
+    },
+    to: {
+      ...supine,
+      arm: at(-50, 10),
+      leg: at(-125, 25),
+      leg2: at(2, 2),
+      toe: 0,
+    },
+  },
+  superman: {
+    label: "Superman or prone back extension",
+    group: "Rehab",
+    names: /supermans?$|prone (back )?extensions?$/,
+    from: {
+      hip: [15, 22.6],
+      torso: 180,
+      arm: at(178, 178),
+      leg: at(0, 0),
+      toe: 5,
+    },
+    to: {
+      hip: [15, 22.6],
+      torso: 194,
+      arm: at(202, 202),
+      leg: at(-13, -13),
+      toe: -10,
+    },
+  },
+  pendulum: {
+    label: "Shoulder pendulum",
+    group: "Rehab",
+    names: /pendulums?|codman/,
+    from: {
+      hip: [10, 14],
+      torso: -28,
+      arm: at(108, 110),
+      arm2: reach(21.5, 14.8),
+      leg: step(12, 23),
+    },
+    to: {
+      hip: [10, 14],
+      torso: -28,
+      arm: at(72, 70),
+      arm2: reach(21.5, 14.8),
+      leg: step(12, 23),
+    },
+    prop: [
+      [
+        [19.5, 15.8],
+        [26, 15.8],
+      ],
+      [
+        [24.5, 15.8],
+        [24.5, 24],
+      ],
+    ],
+  },
+  quadStretch: {
+    label: "Standing quad stretch",
+    group: "Rehab",
+    names: /quad(riceps?)? stretch/,
+    from: {
+      ...stand,
+      arm: reach(9.6, 13.6),
+      leg: at(88, 206),
+      leg2: step(14.4, 23),
+      toe: 250,
+    },
+    to: {
+      ...stand,
+      arm: reach(9.8, 12.8),
+      leg: at(94, 216),
+      leg2: step(14.4, 23),
+      toe: 260,
+    },
+  },
+  sideLyingLegRaise: {
+    label: "Side-lying leg raise",
+    group: "Rehab",
+    names: /(side|side[ -]lying) (leg|hip) (raise|lift|abduction)s?$/,
+    from: {
+      hip: [14, 21.8],
+      torso: 179,
+      arm: at(15, 5),
+      arm2: at(180, 180),
+      leg: at(2, 2),
+      leg2: at(7, 7),
+      toe: -20,
+    },
+    to: {
+      hip: [14, 21.8],
+      torso: 179,
+      arm: at(15, 5),
+      arm2: at(180, 180),
+      leg: at(-36, -36),
+      leg2: at(7, 7),
+      toe: -58,
+    },
+  },
+  sideStep: {
+    label: "Side step or band walk",
+    group: "Rehab",
+    names: /(side|lateral) steps?$|(band|side|lateral|monster) walks?$/,
+    front: true,
+    from: {
+      ...front,
+      hip: [14, 14],
+      leg: step(15.8, 23),
+      leg2: step(12, 23, 1),
+    },
+    to: {
+      ...front,
+      hip: [16, 14.4],
+      leg: step(20.5, 23),
+      leg2: step(12, 23, 1),
+    },
+  },
 };
 
 const lower = (text: string) => text.trim().toLowerCase();
+// Only a movement on one leg may stand for a single-leg exercise.
+const oneSided: Move[] = ["balance"];
 // Movements whose name or alias fits, best first. Only ever a suggestion.
 export const suggest = (title: string) =>
-  (Object.keys(movements) as Move[]).filter((m) =>
-    movements[m].names.test(lower(title)),
+  (Object.keys(movements) as Move[]).filter(
+    (m) =>
+      movements[m].names.test(lower(title)) &&
+      (oneSided.includes(m) || !/\b(single|one)[ -]leg/.test(lower(title))),
   );
 // Every movement that a search could mean, by label, group or alias.
 export function search(query: string) {
@@ -858,13 +1153,21 @@ export function search(query: string) {
 }
 
 export const size = {
-  head: 1.9,
-  neck: 2.8,
-  load: 1.7,
+  head: 1.35,
+  neck: 2.7,
+  load: 1.3,
   torso: 6.5,
-  arm: 3.5,
+  arm: 4,
   leg: 5,
-  foot: 2.2,
+  foot: 2.4,
+  // Thickness of the solid parts.
+  torsoWidth: 1.8,
+  armWidth: 0.95,
+  legWidth: 1.15,
+  prop: 0.55,
+  floor: 24.2,
+  // How far behind the near leg an unmoving far leg stands.
+  behind: 0.9,
 };
 const rad = Math.PI / 180;
 const along = ([x, y]: Point, angle: number, length: number): Point => [
@@ -919,7 +1222,7 @@ function joints(p: Pose) {
     foot: toe - leg.end,
     leg2Upper: leg2?.upper,
     leg2Lower: leg2?.lower,
-    foot2: leg2 && -leg2.end,
+    foot2: leg2 && (p.toe2 ?? 0) - leg2.end,
   };
 }
 export type Joint = keyof ReturnType<typeof joints>;
@@ -938,6 +1241,7 @@ export function frames({ from, to }: Movement) {
     leg: halfLimb(from.leg, to.leg) ?? from.leg,
     leg2: halfLimb(from.leg2, to.leg2) ?? from.leg2,
     toe: mix(from.toe ?? 0, to.toe ?? 0),
+    toe2: mix(from.toe2 ?? 0, to.toe2 ?? 0),
   });
   // A limb given by angles at either end turns evenly between them.
   const solved = (l?: Limb, m?: Limb) => !!halfLimb(l, m);
@@ -968,6 +1272,41 @@ export function frames({ from, to }: Movement) {
     hip: [from.hip, mixPoint(from.hip, to.hip), to.hip] as const,
     turns,
   };
+}
+
+// How far a joint has turned at each quarter of either half, following the CSS
+// ease-in to the middle and ease-out after it.
+const eased = [0, 0.0935, 0.3154, 0.6219, 1];
+// The band or cable at nine even moments of the loop, as its angle and length
+// from where it is fixed to the hand.
+export function bandFrames(movement: Movement) {
+  const { band } = movement;
+  if (!band) return [];
+  const { hip, turns } = frames(movement);
+  const ends: Point[] = [];
+  for (let i = 0; i < 9; i++) {
+    const [part, moved] =
+      i < 4 ? [0, eased[i]] : [1, i === 4 ? 0 : 1 - eased[8 - i]];
+    const now = (v: readonly number[]) =>
+      v[part] + (v[part + 1] - v[part]) * moved;
+    let point: Point = [now(hip.map((p) => p[0])), now(hip.map((p) => p[1]))];
+    let angle = 0;
+    for (const [joint, length] of [
+      ["torso", size.torso],
+      ["armUpper", size.arm],
+      ["armLower", size.arm],
+    ] as const) {
+      angle += now(turns[joint]!);
+      point = along(point, angle, length);
+    }
+    ends.push(point);
+  }
+  let last = 0;
+  return ends.map(([x, y]) => {
+    const [dx, dy] = [x - band[0], y - band[1]];
+    last = near(Math.atan2(dy, dx) / rad, last);
+    return { angle: last, length: Math.hypot(dx, dy) };
+  });
 }
 
 // Every part from the hip outwards, as joint and length.
@@ -1001,10 +1340,13 @@ const parts: (readonly [Joint, number])[][] = [
 // as standing ones.
 export function extent(movement: Movement) {
   const { hip, turns } = frames(movement);
-  const points = movement.prop?.flat() ?? [];
+  const points: Point[] = [];
   const around = ([x, y]: Point, r: number) =>
     points.push([x - r, y - r], [x + r, y + r]);
-  for (const i of [0, 1, 2])
+  for (const point of movement.prop?.flat() ?? []) around(point, size.prop / 2);
+  if (movement.band) around(movement.band, size.prop / 2);
+  for (const i of [0, 1, 2]) {
+    around(hip[i], size.torsoWidth / 2);
     for (const chain of parts) {
       let point = hip[i],
         angle = 0;
@@ -1017,14 +1359,24 @@ export function extent(movement: Movement) {
           point,
           joint === "head"
             ? size.head
-            : joint.endsWith("Lower") && movement.load
-              ? size.load
-              : 0,
+            : joint === "torso"
+              ? size.torsoWidth / 2
+              : movement.load &&
+                  joint.startsWith(movement.load === "hand" ? "arm" : "leg") &&
+                  joint.endsWith("Lower")
+                ? size.load
+                : size.legWidth / 2,
         );
       }
     }
+  }
   const xs = points.map((p) => p[0]),
     ys = points.map((p) => p[1]);
   const [x, y] = [Math.min(...xs), Math.min(...ys)];
-  return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
+  // Reaches down to the floor unless the figure hangs above it.
+  const low = Math.max(...ys);
+  const bottom = low > 22 ? Math.max(low, size.floor) : low;
+  // Leaves room for the far leg behind the near one.
+  const left = movement.front ? x : x - size.behind;
+  return { x: left, y, width: Math.max(...xs) - left, height: bottom - y };
 }

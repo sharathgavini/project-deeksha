@@ -59,6 +59,21 @@ export const moves = [
   "hamstringStretch",
   "calfStretch",
   "hipFlexorStretch",
+  "sitToStand",
+  "kettlebellSwing",
+  "mountainClimber",
+  "jumpingJack",
+  "run",
+  "hangingLegRaise",
+  "wallPushUp",
+  "hipExtension",
+  "donkeyKick",
+  "kneeToChest",
+  "superman",
+  "pendulum",
+  "quadStretch",
+  "sideLyingLegRaise",
+  "sideStep",
 ] as const;
 export type Move = (typeof moves)[number];
 export const categories = ["Gym", "Rehab"] as const;
