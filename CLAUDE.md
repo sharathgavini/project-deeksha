@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: Functional 02 complete. Start functional 02A Agenda details with a two-step routine and partial completion across Today and Planner. Stop before 02B.
+Handoff: Functional 03 Learn and Career is in progress with Claude Code. Finish original 03 and stop for review. Defer agenda integration to 02A, followed by 02B.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including
