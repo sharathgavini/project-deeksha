@@ -28,6 +28,7 @@ export const writeRecords = `WITH ${gate}, r AS (
 // deleted, so a link that exists here still exists when the write runs.
 export const missingRefs = `SELECT r.kind FROM jsonb_to_recordset($1::jsonb) AS r(kind text,id text)
 WHERE NOT CASE WHEN r.kind='entry' THEN EXISTS(SELECT 1 FROM entries e WHERE e.owner=$2 AND e.id=r.id)
+WHEN r.kind='media' THEN EXISTS(SELECT 1 FROM media m WHERE m.owner=$2 AND m.id=r.id)
 ELSE EXISTS(SELECT 1 FROM records x WHERE x.owner=$2 AND x.kind=r.kind AND x.id=r.id) END LIMIT 1`;
 // Postings already saved, by provider ID or by link, are left untouched.
 export const importRecords = `WITH ${gate}, r AS (

@@ -15,6 +15,58 @@ export const stages = [
 ] as const;
 export const channels = ["Direct", "Referral", "Recruiter", "Other"] as const;
 export const outcomes = ["Scheduled", "Passed", "Failed", "Cancelled"] as const;
+// The movements an exercise can demonstrate, drawn in web/moves.ts.
+export const moves = [
+  "squat",
+  "deadlift",
+  "lunge",
+  "stepUp",
+  "legPress",
+  "legExtension",
+  "legCurl",
+  "hipThrust",
+  "benchPress",
+  "pushUp",
+  "overheadPress",
+  "pulldown",
+  "pullUp",
+  "dip",
+  "row",
+  "bentRow",
+  "facePull",
+  "lateralRaise",
+  "bicepsCurl",
+  "tricepsExtension",
+  "calfRaise",
+  "carry",
+  "cycle",
+  "march",
+  "plank",
+  "sidePlank",
+  "curlUp",
+  "deadBug",
+  "birdDog",
+  "bridge",
+  "clamshell",
+  "sideLegRaise",
+  "straightLegRaise",
+  "heelSlide",
+  "anklePump",
+  "balance",
+  "wallSit",
+  "externalRotation",
+  "shoulderFlexion",
+  "hamstringStretch",
+  "calfStretch",
+  "hipFlexorStretch",
+] as const;
+export type Move = (typeof moves)[number];
+export const categories = ["Gym", "Rehab"] as const;
+export type Category = (typeof categories)[number];
+// A confirmed demonstration: a built-in movement or an upload, by ID. Blank
+// means the choice was to have none.
+export type Demo = `move:${Move}` | `file:${string}` | "";
+export type Media = { id: string; name: string; type: string };
 // Which of two moments a repeated clock time means.
 export const folds = ["First", "Second"] as const;
 export type Fold = (typeof folds)[number];
@@ -103,6 +155,10 @@ export type Bodies = {
     link: string;
     amount: string;
     minutes: number | null;
+    // Gym or Rehab, or blank when it is not an exercise, and what shows how to
+    // do it. Neither is set until someone answers.
+    category?: Category | "";
+    demo?: Demo;
   };
   routine: {
     title: string;
@@ -138,6 +194,7 @@ export type PlanStep = {
   minutes: number | null;
   instructions: string;
   link: string;
+  demo?: Demo;
 };
 export type Kind = keyof Bodies;
 export type Rec<K extends Kind = Kind> = {
@@ -252,6 +309,22 @@ const shape =
 
 const id: Check = (v) =>
   typeof v === "string" && /^[A-Za-z0-9-]{1,64}$/.test(v);
+const demo: Check = (v) =>
+  typeof v === "string" &&
+  (v === "" ||
+    moves.some((m) => v === "move:" + m) ||
+    /^file:[a-f0-9-]{36}$/.test(v));
+// Fields that records saved earlier do not have.
+const withOptional =
+  (fields: Record<string, Check>, optional: Record<string, Check>): Check =>
+  (v) =>
+    plain(v) &&
+    shape({
+      ...fields,
+      ...Object.fromEntries(
+        Object.entries(optional).filter(([key]) => Object.hasOwn(v, key)),
+      ),
+    })(v);
 const stepKey: Check = (v) => typeof v === "string" && /^\d{1,2}$/.test(v);
 const entry: Check = (v) => text(500)(v) && !!v.trim();
 const listOf =
@@ -333,13 +406,16 @@ const bodies: Record<Kind, Check> = {
     minutes: orNull(minutes),
     note: long,
   }),
-  library: shape({
-    title: named,
-    instructions: long,
-    link: orBlank(web),
-    amount: line,
-    minutes: orNull(minutes),
-  }),
+  library: withOptional(
+    {
+      title: named,
+      instructions: long,
+      link: orBlank(web),
+      amount: line,
+      minutes: orNull(minutes),
+    },
+    { category: orBlank(oneOf(categories)), demo },
+  ),
   routine: shape({
     title: named,
     area: oneOf(areas),
@@ -353,15 +429,18 @@ const bodies: Record<Kind, Check> = {
       title: named,
       objective: long,
       steps: listOf(
-        shape({
-          key: stepKey,
-          item: id,
-          title: named,
-          amount: line,
-          minutes: orNull(minutes),
-          instructions: long,
-          link: orBlank(web),
-        }),
+        withOptional(
+          {
+            key: stepKey,
+            item: id,
+            title: named,
+            amount: line,
+            minutes: orNull(minutes),
+            instructions: long,
+            link: orBlank(web),
+          },
+          { demo },
+        ),
       ),
     })(v) &&
     new Set(v.steps.map((s: PlanStep) => s.key)).size === v.steps.length,
@@ -409,18 +488,25 @@ function validChange(c: unknown): c is Change {
 // Links held inside a body. Parents are enforced by the database.
 export function refsOf(changes: Change[]) {
   const own = new Set(changes.map((c) => c.kind + "/" + c.id));
+  const upload = (demo?: Demo) =>
+    demo?.startsWith("file:") ? [{ kind: "media", id: demo.slice(5) }] : [];
   return changes
     .flatMap((c) =>
-      c.kind === "routine"
-        ? c.body.steps.map((s) => ({ kind: "library", id: s.item }))
-        : c.kind === "plan"
-          ? [
-              { kind: "entry", id: c.body.entry },
-              ...c.body.steps.map((s) => ({ kind: "library", id: s.item })),
-            ]
-          : c.kind === "study" || c.kind === "prep"
-            ? [{ kind: "entry", id: c.body.entry }]
-            : [],
+      c.kind === "library"
+        ? upload(c.body.demo)
+        : c.kind === "routine"
+          ? c.body.steps.map((s) => ({ kind: "library", id: s.item }))
+          : c.kind === "plan"
+            ? [
+                { kind: "entry", id: c.body.entry },
+                ...c.body.steps.flatMap((s) => [
+                  { kind: "library", id: s.item },
+                  ...upload(s.demo),
+                ]),
+              ]
+            : c.kind === "study" || c.kind === "prep"
+              ? [{ kind: "entry", id: c.body.entry }]
+              : [],
     )
     .filter((r) => !own.has(r.kind + "/" + r.id));
 }

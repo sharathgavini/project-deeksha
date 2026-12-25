@@ -8,7 +8,17 @@ import {
   writeRecords,
   importRecords,
 } from "./track.ts";
-import { createServer } from "node:http";
+import {
+  addMedia,
+  findMedia,
+  inspect,
+  limits,
+  listMedia,
+  mediaRow,
+  mediaSchema,
+  readPart,
+} from "./media.ts";
+import { createServer, type IncomingMessage } from "node:http";
 import {
   randomBytes,
   randomUUID,
@@ -36,7 +46,7 @@ const db = demo
       connectionTimeoutMillis: 5000,
       idleTimeoutMillis: 30000,
     });
-const query = async (sql: string, args: string[] = []) =>
+const query = async (sql: string, args: (string | Buffer)[] = []) =>
   (demo
     ? await (db as import("@electric-sql/pglite").PGlite).query(sql, args)
     : await (db as pg.Pool).query(sql, args)
@@ -46,12 +56,17 @@ for (const sql of [
   "CREATE TABLE IF NOT EXISTS sessions(token text primary key, owner int references users(id), expires timestamptz)",
   ...schema,
   ...trackSchema,
+  ...mediaSchema,
 ])
   await query(sql);
 const token = () => randomBytes(32).toString("hex");
 const hash = (x: string) => createHash("sha256").update(x).digest("hex");
 const derive = async (x: string, s: string) =>
   ((await promisify(scrypt)(x, s, 64)) as Buffer).toString("hex");
+const session = (req: IncomingMessage) =>
+  hash(req.headers.cookie?.match(/(?:^|; )deeksha=([a-f0-9]{64})/)?.[1] || "");
+// Uploads are held in memory while they are checked, so take one at a time.
+let uploading = false;
 const tries = new Map<string, number[]>();
 const server = createServer(async (req, res) => {
   const path = req.url || "/";
@@ -85,12 +100,104 @@ const server = createServer(async (req, res) => {
       );
       return res.end(file);
     }
-    if (
-      req.method !== "POST" ||
-      req.headers.origin !== ORIGIN ||
-      req.headers["content-type"] !== "application/json"
-    )
+    const file = path.match(/^\/media\/([a-f0-9-]{36})$/)?.[1];
+    if (req.method === "GET" && file) {
+      const key = session(req);
+      const [found] = await query(findMedia, [key, file]);
+      // The same answer for a missing file and for someone else's.
+      if (!found) return reply(404);
+      const tag = `"${file}"`;
+      res.setHeader("Cache-Control", "private, no-cache");
+      res.setHeader("ETag", tag);
+      res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
+      res.setHeader("Content-Security-Policy", "default-src 'none'; sandbox");
+      if (req.headers["if-none-match"] === tag) {
+        res.writeHead(304);
+        return res.end();
+      }
+      // Safari plays video only from a server that answers ranges.
+      const range = req.headers.range?.match(/^bytes=(\d*)-(\d*)$/);
+      let from = 0,
+        to = found.size - 1;
+      if (range && (range[1] || range[2])) {
+        if (range[1]) {
+          from = Number(range[1]);
+          if (range[2]) to = Math.min(to, Number(range[2]));
+        } else from = Math.max(0, found.size - Number(range[2]));
+        if (from > to) {
+          res.setHeader("Content-Range", `bytes */${found.size}`);
+          return reply(416);
+        }
+        res.statusCode = 206;
+        res.setHeader("Content-Range", `bytes ${from}-${to}/${found.size}`);
+      }
+      res.setHeader("Accept-Ranges", "bytes");
+      res.setHeader("Content-Type", found.type);
+      res.setHeader("Content-Length", to - from + 1);
+      const part = 262144;
+      for (let at = from; at <= to && !res.destroyed; at += part) {
+        const [row] = await query(readPart, [
+          key,
+          file,
+          String(at + 1),
+          String(Math.min(part, to - at + 1)),
+        ]);
+        if (!row) return res.destroy();
+        if (!res.write(row.part) && !res.destroyed)
+          await new Promise<void>((next) => {
+            const go = () => {
+              res.off("drain", go).off("close", go);
+              next();
+            };
+            res.on("drain", go).on("close", go);
+          });
+      }
+      return res.end();
+    }
+    if (req.method !== "POST" || req.headers.origin !== ORIGIN)
       return reply(403);
+    if (path.startsWith("/media?")) {
+      if (req.headers["content-type"] !== "application/octet-stream")
+        return reply(403);
+      const [u] = await query(
+        "SELECT owner FROM sessions WHERE token=$1 AND expires>now()",
+        [session(req)],
+      );
+      if (!u) return reply(401);
+      if (uploading)
+        return reply(429, { error: "Another upload is running. Try again." });
+      uploading = true;
+      try {
+        const parts: Buffer[] = [];
+        let size = 0;
+        for await (const part of req) {
+          size += part.length;
+          // A browser reads the answer only once it has sent the file, so the
+          // rest is read and dropped, within reason.
+          if (size <= limits.size) parts.push(part);
+          else if (size > limits.size * 4) break;
+          else parts.length = 0;
+        }
+        if (size > limits.size)
+          return reply(413, { error: "Keep the file to 5 MB or less." });
+        const bytes = Buffer.concat(parts);
+        const checked = inspect(bytes);
+        if ("error" in checked) return reply(400, checked);
+        const name = new URLSearchParams(path.split("?")[1]).get("name") ?? "";
+        const [saved] = await query(addMedia, [
+          ...mediaRow(String(u.owner), name, bytes),
+          checked.type,
+          String(size),
+          bytes,
+        ]);
+        return saved
+          ? reply(200, saved)
+          : reply(400, { error: "Your uploads have reached 100 MB." });
+      } finally {
+        uploading = false;
+      }
+    }
+    if (req.headers["content-type"] !== "application/json") return reply(403);
     let raw = "";
     req.setEncoding("utf8");
     for await (const part of req) {
@@ -159,9 +266,7 @@ const server = createServer(async (req, res) => {
       cookie(t);
       return reply(200);
     }
-    const key = hash(
-      req.headers.cookie?.match(/(?:^|; )deeksha=([a-f0-9]{64})/)?.[1] || "",
-    );
+    const key = session(req);
     if (path === "/logout") {
       await query("DELETE FROM sessions WHERE token=$1", [key]);
       cookie("");
@@ -178,6 +283,7 @@ const server = createServer(async (req, res) => {
       return reply(200, {
         ...u,
         ...(await query(readRecords, [String(u.id)]))[0],
+        media: await query(listMedia, [String(u.id)]),
         model: !!(LOCAL_MODEL_URL && LOCAL_MODEL),
         demo,
       });
@@ -248,6 +354,7 @@ const server = createServer(async (req, res) => {
     }
     return reply(400);
   } catch (e: any) {
+    if (res.headersSent) return res.destroy();
     // The job, plan or link is already saved, or the parent record does not exist.
     if (e?.code === "23505") return reply(422);
     if (e?.code === "23503") return reply(400);
