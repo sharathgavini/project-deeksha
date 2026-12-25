@@ -2,7 +2,7 @@
 
 Slices 01, 02, 03 and UI-01 to UI-04 complete and reviewed. Patterns frozen in docs/DESIGN.md. No hosted UI allowance.
 
-02A follow-up complete, awaiting review. All four findings and the Seated row icon are done.
+02A follow-up awaiting review. Four fixes and one example icon implemented. Expanded requirement pending.
 
 1. web/track.ts appointments keeps every scheduled interview at its own IST time, linked or not. web/BlockDetails.tsx shows Cancelled, Archived or another outcome and offers Join only while the round is scheduled.
 2. stepsFrom in web/track.ts keeps the library item ID unless the step name changes, including archived items and namesakes. web/Routines.tsx uses it.
@@ -20,4 +20,6 @@ Remaining risks: conflicts still lose drafts on reload, so protect drafts before
 
 After every iteration update this file first, then the CLAUDE.md handoff line.
 
-Next: stop for review of 02A. After user approval start 02B Weekly planning (scope 2, 2A, 2B).
+Updated SCOPE.md, docs/BUILD.md, docs/DESIGN.md, CHECKPOINT.md and CLAUDE.md only. Ran npm run checkpoint and git diff --check. No app tests rerun.
+
+Next: Claude to extend 02A to every Gym and Rehab exercise with its own inline movement loop, including renamed exercises. Stop for review before 02B.

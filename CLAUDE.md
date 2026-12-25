@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: 02A follow-up complete, build, tests and Edge run passed. Stopped for review. Hold 02B Weekly planning for approval.
+Handoff: 02A requirement expanded. Claude to extend inline loops to every Gym and Rehab exercise, including custom exercises. Seated row is just an example. Stop for review before 02B.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including
