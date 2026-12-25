@@ -1,4 +1,5 @@
-# Handoff 01 • buildable foundation, no deployment
+# Deeksha handoff 01 • buildable foundation, no deployment
+Branding checkpoint — web, package, session cookie, Compose and docs renamed. Today remains the day view. Browser title test passed.
 Working: src/server.ts, web/main.tsx, web/plan.ts. Invite-code registration, sessions, isolated per-owner JSON documents with revision checks, manual workday and three modes, quick capture, category lists, manual editing, text search, simple week counts, JSON export. Optional local title-to-category suggestion. No hosted model or scheduler.
 
 Evidence: npm run build, BROWSER_TEST=1 npm test. Embedded PostgreSQL (PGlite) smoke test with synthetic accounts, stale writes, 375px mobile, 1320px desktop and reload. No Docker daemon, production database, NAS, third-party account, real LLM or backup restore tested.

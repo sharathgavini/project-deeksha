@@ -76,7 +76,7 @@ const server = createServer(async (req, res) => {
     const cookie = (v: string) =>
       res.setHeader(
         "Set-Cookie",
-        "today=" +
+        "deeksha=" +
           v +
           "; Path=/; HttpOnly; SameSite=Strict; Max-Age=" +
           (v ? 604800 : 0) +
@@ -130,7 +130,7 @@ const server = createServer(async (req, res) => {
       return reply(200);
     }
     const key = hash(
-      req.headers.cookie?.match(/(?:^|; )today=([a-f0-9]{64})/)?.[1] || "",
+      req.headers.cookie?.match(/(?:^|; )deeksha=([a-f0-9]{64})/)?.[1] || "",
     );
     if (path === "/logout") {
       await query("DELETE FROM sessions WHERE token=$1", [key]);

@@ -50,8 +50,8 @@ function App() {
   if (!user)
     return (
       <main className="auth">
-        <small>TODAY / PERSONAL PLANNER</small>
-        <h1>{join ? "Join Today" : "Welcome back"}</h1>
+        <small>DEEKSHA / PERSONAL PLANNER</small>
+        <h1>{join ? "Join Deeksha" : "Welcome back"}</h1>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -132,7 +132,7 @@ function App() {
     <div className="layout">
       <aside>
         <b>
-          Today<span>.</span>
+          Deeksha<span>.</span>
         </b>
         <nav>
           {["Today", ...areas, "Review"].map((a) => (
@@ -175,7 +175,7 @@ function App() {
             onClick={() => {
               const a = document.createElement("a");
               a.href = URL.createObjectURL(new Blob([JSON.stringify(data)]));
-              a.download = "today-" + day() + ".json";
+              a.download = "deeksha-" + day() + ".json";
               a.click();
             }}
           >

@@ -53,6 +53,7 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
         page.on("pageerror", console.error);
         page.on("response", (r) => console.log(r.url(), r.status()));
         await page.goto(origin);
+        assert.equal(await page.title(), "Deeksha");
         await page.getByLabel("Username").fill("user1");
         await page.getByLabel(/Password/).fill(password);
         await page.getByText("Sign in").click();

@@ -1,4 +1,4 @@
-# Today
+# Deeksha · దీక్ష
 A private household planner. Scope locked. **Working first slice, not the full release.** See SCOPE.md for commitments, CHECKPOINT.md for evidence and docs/BUILD.md for sequencing. Standalone Git repo, no Iksha dependency. The archive includes Git history.
 
 ## Run locally
@@ -14,4 +14,4 @@ No AI is needed to build, run, test or checkpoint. A model switch transfers file
 ## NAS staging after the build
 Use a separate folder on a Docker Compose host. This compose.yaml uses a relative build context. Run it from the extracted repo, do not paste it alone into the TrueNAS YAML editor. Copy .env.example to .env. Generate independent random alphanumeric DB_PASSWORD and INVITE values of 32+ characters. Set ORIGIN to the exact private HTTPS origin without a trailing slash. Configure private DNS and HTTPS reverse proxy to 127.0.0.1:8787 on the host. No public forwarding. Run docker compose config --quiet, docker compose up -d --build and docker compose ps. PostgreSQL persists on the named records volume. Keep the project folder name stable. Never use down -v on real data.
 
-Create two test accounts, verify each cannot access the other, edit and reload on a second device, restart and verify persistence. Before use, test a database backup with docker compose exec -T db pg_dump -U today -Fc today > today.dump and restore to a separate empty test database with pg_restore. Protect dumps and keep outside Git. JSON export currently includes this account's planner document only. Production restore automation is pending. Use docs/BUILD.md gates before cutover.
+Create two test accounts, verify each cannot access the other, edit and reload on a second device, restart and verify persistence. Before use, test a database backup with docker compose exec -T db pg_dump -U deeksha -Fc deeksha > deeksha.dump and restore to a separate empty test database with pg_restore. Protect dumps and keep outside Git. JSON export currently includes this account's planner document only. Production restore automation is pending. Use docs/BUILD.md gates before cutover.
