@@ -13,6 +13,7 @@ import {
   shortDate,
   type Values,
 } from "./ui/Records";
+import { Field } from "./ui/Controls";
 import { TopicForm } from "./TopicForm";
 import {
   active,
@@ -20,7 +21,8 @@ import {
   canonicalUrl,
   channels,
   children,
-  clockExists,
+  folds,
+  instants,
   outcomes,
   previewJobs,
   stageOf,
@@ -52,13 +54,13 @@ const money = (offer: Offer, value: number | null) =>
         currency: offer.currency,
         maximumFractionDigits: 0,
       }).format(value);
-const inIndia = (r: Rec<"round">, options: Intl.DateTimeFormatOptions) =>
-  new Date(starts(r)).toLocaleString("en-GB", {
+const indiaClock = (at: number) =>
+  new Date(at).toLocaleTimeString("en-GB", {
     timeZone: "Asia/Kolkata",
-    ...options,
+    hour: "2-digit",
+    minute: "2-digit",
   });
-const clock = (r: Rec<"round">) =>
-  inIndia(r, { hour: "2-digit", minute: "2-digit" });
+const clock = (r: Rec<"round">) => indiaClock(starts(r));
 const indiaDay = (r: Rec<"round">) =>
   new Date(starts(r) + 19800000).toISOString().slice(0, 10);
 const ends = (r: Rec<"round">) => starts(r) + r.body.minutes * 60000;
@@ -70,6 +72,7 @@ function when(r: Rec<"round">) {
   return (
     shortDate(b.day) +
     " · " +
+    (b.fold ? b.fold.toLowerCase() + " " : "") +
     b.time +
     (local
       ? " IST"
@@ -307,6 +310,14 @@ function RoundForm({
   back: () => void;
 }) {
   const b = edit?.body;
+  type Repeated = { key: string; time: string; moments: number[] };
+  const saved: Repeated | undefined = b?.fold && {
+    key: [b.day, b.time, b.zone].join(" "),
+    time: b.time,
+    moments: instants(b.day, b.time, b.zone),
+  };
+  // Set once the entered time turns out to happen twice.
+  const [repeated, setRepeated] = useState(saved);
   return (
     <RecordForm
       title={edit ? "Edit round" : "New round"}
@@ -320,7 +331,16 @@ function RoundForm({
         } catch {
           throw Error("Enter a time zone such as Asia/Kolkata.");
         }
-        if (!clockExists(v("day"), v("time"), zone))
+        const moments = instants(v("day"), v("time"), zone);
+        const fold = folds.find((f) => f === v("fold"));
+        const key = [v("day"), v("time"), zone].join(" ");
+        if (moments.length === 2 && (!fold || repeated?.key !== key)) {
+          setRepeated({ key, time: v("time"), moments });
+          throw Error(
+            `Clocks go back that day, so ${v("time")} happens twice in ${zone}. Choose which one.`,
+          );
+        }
+        if (!moments.length)
           throw Error(
             `Clocks change that day, so ${v("time")} does not exist in ${zone}. Check the interview time.`,
           );
@@ -336,6 +356,7 @@ function RoundForm({
                 day: v("day"),
                 time: v("time"),
                 zone,
+                ...(moments.length === 2 && { fold }),
                 minutes: Number(v("minutes")),
                 link: v("link"),
                 interviewer: v("interviewer"),
@@ -374,6 +395,22 @@ function RoundForm({
         value={b?.zone ?? "Asia/Kolkata"}
         {...required}
       />
+      {repeated && (
+        <Field label={`Which ${repeated.time}?`}>
+          <select
+            key={repeated.key}
+            name="fold"
+            defaultValue={repeated.key === saved?.key ? b?.fold : ""}
+          >
+            <option value="">Choose</option>
+            {folds.map((f, i) => (
+              <option key={f} value={f}>
+                {f}, {indiaClock(repeated.moments[i])} IST
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
       <datalist id="zones">
         {Intl.supportedValuesOf("timeZone").map((z) => (
           <option key={z} value={z} />

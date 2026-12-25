@@ -374,6 +374,21 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
         await keystone.getByLabel("Time", { exact: true }).fill("02:30");
         await act("Save").click();
         await keystone.getByText(/02:30 does not exist/).waitFor();
+        await keystone.getByLabel("Date", { exact: true }).fill("2035-11-04");
+        await keystone.getByLabel("Time", { exact: true }).fill("01:30");
+        await act("Save").click();
+        await keystone.getByText(/01:30 happens twice/).waitFor();
+        await keystone
+          .getByLabel("Which 01:30?")
+          .selectOption({ label: "Second, 12:00 IST" });
+        await snapshot("repeated-time");
+        await act("Save").click();
+        await keystone.getByText(/second 01:30.*12:00 IST/).waitFor();
+        await act("Edit round: Coding round").click();
+        assert.equal(
+          await keystone.getByLabel("Which 01:30?").inputValue(),
+          "Second",
+        );
         await keystone.getByLabel("Date", { exact: true }).fill("2035-07-01");
         await keystone.getByLabel("Time", { exact: true }).fill("09:00");
         await keystone.getByLabel("Mistakes").fill("Missed the empty input");

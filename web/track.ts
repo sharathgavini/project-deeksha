@@ -53,7 +53,7 @@ export function nextRecall(learned: string, logs: Bodies["log"][]) {
 }
 
 export const starts = (r: Rec<"round">) =>
-  instant(r.body.day, r.body.time, r.body.zone);
+  instant(r.body.day, r.body.time, r.body.zone, r.body.fold);
 
 export function calendar(round: Rec<"round">, company: string) {
   const b = round.body;

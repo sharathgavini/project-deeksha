@@ -15,7 +15,13 @@ import {
   type Change,
   type Rec,
 } from "../src/trackTypes.ts";
-import { calendar, instant, nextRecall, stageOf } from "../web/track.ts";
+import {
+  calendar,
+  instant,
+  instants,
+  nextRecall,
+  stageOf,
+} from "../web/track.ts";
 import { sampleChanges, sampleJobs } from "../scripts/sample.ts";
 
 async function database() {
@@ -81,6 +87,13 @@ test("importing the same jobs twice adds nothing and keeps edited notes", async 
       previewJobs(variants, after).map((row) => row.state),
       ["Already saved", "Already saved"],
     );
+    const routed = [1, 2].map((n) => ({
+      ...sampleJobs.jobs[0],
+      externalId: "R-" + n,
+      url: "https://jobs.example/#/jobs/" + n + "?utm_source=mail",
+    }));
+    assert.equal((await load(4, routed)).added.length, 2);
+    assert.equal((await load(5, routed)).added.length, 0);
     // Another account can import the same posting.
     assert.equal(
       (await load(0, sampleJobs, 2)).added.length,
@@ -157,6 +170,8 @@ test("tracked records reject unknown fields and unsafe values", () => {
     { ...posting, body: { ...posting.body, url: "javascript:alert(1)" } },
     { ...posting, body: { ...posting.body, canonical: "other" } },
     { ...round, parent: null },
+    { ...round, body: null },
+    { ...round, body: undefined },
     { ...round, body: { ...round.body, zone: "Mars/Base" } },
     { ...round, body: { ...round.body, time: "24:00" } },
     { ...round, body: { ...round.body, minutes: 0 } },
@@ -260,8 +275,66 @@ test("an interview exports to a calendar at the right moment", () => {
   assert(!at("2027-03-28", "02:00", "Europe/Berlin"));
   assert(at("2027-03-14", "01:59", "America/New_York"));
   assert(at("2027-03-14", "03:00", "America/New_York"));
-  // A repeated hour is a real time.
-  assert(at("2027-11-07", "01:30", "America/New_York"));
+  assert.deepEqual(instants("2027-03-14", "02:30", "America/New_York"), []);
+  // A repeated hour names two instants, so the choice must be explicit.
+  const repeated = (fold?: string) =>
+    validChanges([
+      {
+        ...round,
+        body: {
+          ...round.body,
+          day: "2027-11-07",
+          time: "01:30",
+          zone: "America/New_York",
+          ...(fold !== undefined && { fold }),
+        },
+      },
+    ]);
+  assert(!repeated());
+  assert(!repeated("Third"));
+  assert(repeated("First"));
+  assert(repeated("Second"));
+  // An ordinary time has nothing to choose between.
+  assert(!validChanges([{ ...round, body: { ...round.body, fold: "First" } }]));
+  for (const [fold, start] of [
+    ["First", "20271107T053000Z"],
+    ["Second", "20271107T063000Z"],
+  ] as const) {
+    const body = { ...round.body, day: "2027-11-07", time: "01:30", fold };
+    const file = calendar(
+      { ...round, body: { ...body, zone: "America/New_York" } },
+      "Northstar",
+    );
+    assert(file.includes("\r\nDTSTART:" + start + "\r\n"));
+  }
+  // Every quarter hour around both changes maps back to the time entered.
+  for (const [day, zone, skipped, twice] of [
+    ["2027-03-14", "America/New_York", 4, 0],
+    ["2027-11-07", "America/New_York", 0, 4],
+    ["2027-03-28", "Europe/Berlin", 4, 0],
+    ["2027-10-31", "Europe/Berlin", 0, 4],
+    ["2027-04-04", "Australia/Lord_Howe", 0, 2],
+  ] as const) {
+    const counts = [0, 0, 0];
+    for (let q = 0; q < 96; q++) {
+      const time =
+        String(Math.floor(q / 4)).padStart(2, "0") +
+        ":" +
+        String((q % 4) * 15).padStart(2, "0");
+      const found = instants(day, time, zone);
+      counts[found.length]++;
+      for (const t of found)
+        assert.equal(
+          new Date(t).toLocaleTimeString("en-GB", {
+            timeZone: zone,
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+          time,
+        );
+    }
+    assert.deepEqual(counts, [skipped, 96 - skipped - twice, twice], zone);
+  }
   assert(at("2027-03-14", "02:30", "Asia/Kolkata"));
   const text = calendar(
     {

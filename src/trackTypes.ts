@@ -14,6 +14,9 @@ export const stages = [
 ] as const;
 export const channels = ["Direct", "Referral", "Recruiter", "Other"] as const;
 export const outcomes = ["Scheduled", "Passed", "Failed", "Cancelled"] as const;
+// Which of two moments a repeated clock time means.
+export const folds = ["First", "Second"] as const;
+export type Fold = (typeof folds)[number];
 export const directions = ["Cue to term", "Term to cue"] as const;
 
 // Null means not given. It is never treated as zero.
@@ -56,6 +59,7 @@ export type Bodies = {
     day: string;
     time: string;
     zone: string;
+    fold?: Fold;
     minutes: number;
     link: string;
     interviewer: string;
@@ -162,15 +166,19 @@ function offset(at: number, zone: string) {
     ) - at
   );
 }
-export function instant(day: string, time: string, zone: string) {
+// Every moment a wall clock shows this time, earliest first. Usually one, but
+// none when a daylight saving change skips it and two when the hour repeats.
+export function instants(day: string, time: string, zone: string) {
   const wall = Date.parse(day + "T" + time + ":00Z");
-  // The second pass settles times close to a daylight saving change.
-  return wall - offset(wall - offset(wall, zone), zone);
+  const offsets = [-86400000, 86400000].map((ms) => offset(wall + ms, zone));
+  return [...new Set(offsets)]
+    .map((ms) => wall - ms)
+    .filter((at) => at + offset(at, zone) === wall)
+    .sort((a, b) => a - b);
 }
-// False for a wall clock time that a daylight saving change skips.
-export function clockExists(day: string, time: string, zone: string) {
-  const at = instant(day, time, zone);
-  return at + offset(at, zone) === Date.parse(day + "T" + time + ":00Z");
+export function instant(day: string, time: string, zone: string, fold?: Fold) {
+  const [first, second] = instants(day, time, zone);
+  return fold === "Second" ? second : first;
 }
 const plain = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === "object" && !Array.isArray(v);
@@ -183,6 +191,20 @@ const shape =
       ([key, check]) => Object.hasOwn(v, key) && check(v[key]),
     );
 
+const round = shape({
+  title: named,
+  day,
+  time: (v) => typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v),
+  zone,
+  minutes,
+  link: orBlank(web),
+  interviewer: line,
+  prep: long,
+  outcome: oneOf(outcomes),
+  questions: long,
+  feedback: long,
+  mistakes: long,
+});
 const bodies: Record<Kind, Check> = {
   posting: (v) =>
     shape({
@@ -219,21 +241,13 @@ const bodies: Record<Kind, Check> = {
     ),
   }),
   stage: shape({ stage: oneOf(stages), day, note: long }),
-  round: (v) =>
-    shape({
-      title: named,
-      day,
-      time: (v) => typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v),
-      zone,
-      minutes,
-      link: orBlank(web),
-      interviewer: line,
-      prep: long,
-      outcome: oneOf(outcomes),
-      questions: long,
-      feedback: long,
-      mistakes: long,
-    })(v) && clockExists(v.day, v.time, v.zone),
+  round: (c) => {
+    if (!plain(c)) return false;
+    const { fold, ...v } = c as Bodies["round"];
+    if (!round(v)) return false;
+    const count = instants(v.day, v.time, v.zone).length;
+    return count === 2 ? oneOf(folds)(fold) : count === 1 && fold === undefined;
+  },
   topic: shape({
     subject: named,
     title: named,
