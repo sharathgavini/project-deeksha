@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { Drawer } from "./ui/Drawer";
+import { useState } from "react";
 import {
   applications,
   featured,
@@ -21,17 +22,6 @@ function ApplicationDetails({
   const related = applications.filter((a) => a.posting === application.posting);
   return (
     <>
-      <div className="drawerhead">
-        <div>
-          <small>
-            {job.company} · {job.city} · {job.work}
-          </small>
-          <h2 id="job-title">{job.role}</h2>
-        </div>
-        <form method="dialog">
-          <button aria-label="Close details">×</button>
-        </form>
-      </div>
       <div
         className="switcher"
         role="group"
@@ -93,7 +83,7 @@ export default function Career() {
   const [query, setQuery] = useState("");
   const [stage, setStage] = useState("");
   const [selected, select] = useState<Application>();
-  const drawer = useRef<HTMLDialogElement>(null);
+  const selectedJob = selected && postings[selected.posting];
   const term = query.trim().toLowerCase();
   const matches = applications.filter((a) => {
     const job = postings[a.posting];
@@ -102,9 +92,6 @@ export default function Career() {
       (job.role + " " + job.company).toLowerCase().includes(term)
     );
   });
-  useLayoutEffect(() => {
-    if (selected && !drawer.current?.open) drawer.current?.showModal();
-  }, [selected]);
   const job = postings[featured.posting];
   const [hour, minute] = featured.time.split(":");
   return (
@@ -207,22 +194,19 @@ export default function Career() {
           No matching roles
         </p>
       )}
-      <dialog
-        ref={drawer}
-        aria-labelledby="job-title"
-        onClose={() => select(undefined)}
-        onClick={(e) => {
-          if (
-            e.target === e.currentTarget &&
-            e.clientX < e.currentTarget.getBoundingClientRect().left
-          )
-            e.currentTarget.close();
-        }}
-      >
-        {selected && (
+      {selected && selectedJob && (
+        <Drawer
+          title={selectedJob.role}
+          subtitle={[
+            selectedJob.company,
+            selectedJob.city,
+            selectedJob.work,
+          ].join(" · ")}
+          onClose={() => select(undefined)}
+        >
           <ApplicationDetails application={selected} select={select} />
-        )}
-      </dialog>
+        </Drawer>
+      )}
     </div>
   );
 }

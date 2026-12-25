@@ -188,6 +188,44 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
         }
         await page.getByRole("button", { name: "Career entries" }).click();
         await page.getByText("+ New entry").waitFor();
+        await page.getByRole("button", { name: "More" }).click();
+        await page
+          .getByRole("dialog")
+          .getByRole("button", { name: "Health" })
+          .click();
+        const trend = page.getByRole("region", { name: "Cycling distance" });
+        await trend.getByText("0 km", { exact: true }).waitFor();
+        await trend.getByText("Not logged", { exact: true }).waitFor();
+        await snapshot("health-mobile");
+        const addMeal = page.getByRole("button", { name: "Log meal" });
+        await addMeal.click();
+        const meal = page.getByRole("dialog", { name: "Log meal" });
+        await meal.getByLabel("Food").fill("Oat milk");
+        await meal.getByLabel("Quantity").fill("0");
+        await meal.getByRole("combobox", { name: "Unit" }).selectOption("ml");
+        const saveMeal = meal.getByRole("button", { name: "Save meal" });
+        await saveMeal.click();
+        await meal.getByRole("alert").waitFor();
+        await meal.getByLabel("Quantity").fill("125.5");
+        assert.equal(await meal.getByRole("alert").count(), 0);
+        await snapshot("health-form");
+        await saveMeal.click();
+        const portion = page.getByText("125.5 ml", { exact: true });
+        await portion.waitFor();
+        assert(
+          await portion.evaluate(
+            (el) =>
+              el.getBoundingClientRect().right <= innerWidth &&
+              el.scrollWidth <= el.clientWidth,
+          ),
+        );
+        assert(await addMeal.evaluate((el) => document.activeElement === el));
+        await page.setViewportSize({ width: 1320, height: 900 });
+        await snapshot("health-desktop");
+        await page.getByRole("button", { name: "Health entries" }).click();
+        await page.getByText("+ New entry").waitFor();
+        await page.getByRole("button", { name: "Health overview" }).click();
+        await portion.waitFor();
       } finally {
         await browser.close();
       }

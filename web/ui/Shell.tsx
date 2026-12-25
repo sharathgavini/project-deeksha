@@ -124,6 +124,7 @@ export function Shell({
           {link("Planner")}
           {link("Inbox")}
           {link("Career")}
+          {link("Health")}
           <button
             aria-haspopup="dialog"
             onClick={() => menu.current?.showModal()}

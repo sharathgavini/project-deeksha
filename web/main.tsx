@@ -5,6 +5,8 @@ import React, { useState as state } from "react";
 import { createRoot } from "react-dom/client";
 import { areas, routine, adjust, day, type Item, type Data } from "./plan";
 import "./style.css";
+import type { Meal } from "./Health";
+const Health = React.lazy(() => import("./Health"));
 const Career = React.lazy(() => import("./Career"));
 async function api(path: string, b: any = {}) {
   const r = await fetch("/" + path, {
@@ -33,7 +35,8 @@ function App() {
     [edit, E] = state<Item>(),
     [text, T] = state("");
   const [status, feedback] = state("");
-  const [careerEntries, showCareerEntries] = state(false);
+  const [meals, setMeals] = state<Meal[]>([]);
+  const [entriesOpen, showEntries] = state(false);
   const [captureOpen, showCapture] = state(false);
   const [searchOpen, showSearch] = state(false);
   const captureTrigger = React.useRef<HTMLElement | null>(null);
@@ -180,8 +183,8 @@ function App() {
     area: areas.includes(view) ? view : "Planner",
   };
 
-  const demoCareer = user.demo && view === "Career";
-  const applicationsVisible = demoCareer && !careerEntries;
+  const demoScreen = user.demo && (view === "Career" || view === "Health");
+  const demoVisible = demoScreen && !entriesOpen;
   const today = view === "Today" && !search;
   const actions = {
     busy,
@@ -200,7 +203,7 @@ function App() {
       account={user.name + " · " + (user.demo ? "Temporary demo" : "IST")}
       navigate={(a) => {
         opener.current = null;
-        showCareerEntries(false);
+        showEntries(false);
         showSearch(false);
         V(a);
         Q("");
@@ -272,15 +275,19 @@ function App() {
         </h1>
         {!edit && (
           <div className="utilities">
-            {demoCareer && (
+            {demoScreen && (
               <button
                 onClick={() => {
-                  showCareerEntries(!careerEntries);
+                  showEntries(!entriesOpen);
                   showSearch(false);
                   Q("");
                 }}
               >
-                {careerEntries ? "Applications" : "Career entries"}
+                {entriesOpen
+                  ? view === "Career"
+                    ? "Applications"
+                    : "Health overview"
+                  : view + " entries"}
               </button>
             )}
             {today && (
@@ -315,7 +322,7 @@ function App() {
                 </select>
               </>
             )}
-            {!applicationsVisible && (
+            {!demoVisible && (
               <button
                 className="searchButton"
                 aria-expanded={searchOpen}
@@ -342,9 +349,16 @@ function App() {
         </Field>
       )}
       <Feedback error={error} status={status} />
-      {applicationsVisible ? (
-        <React.Suspense fallback={<p role="status">Loading applications…</p>}>
-          <Career />
+      {demoVisible ? (
+        <React.Suspense fallback={<p role="status">Loading…</p>}>
+          {view === "Career" ? (
+            <Career />
+          ) : (
+            <Health
+              meals={meals}
+              onLog={(meal) => setMeals((previous) => [...previous, meal])}
+            />
+          )}
         </React.Suspense>
       ) : (
         <div className="workspace">

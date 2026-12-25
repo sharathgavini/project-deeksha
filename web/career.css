@@ -1,6 +1,3 @@
-body:has(.career dialog[open]) {
-  overflow: hidden;
-}
 .career {
   overflow-wrap: anywhere;
   .next {
@@ -27,14 +24,12 @@ body:has(.career dialog[open]) {
   }
   .filters,
   .bar,
-  .drawerhead,
   .switcher {
     display: flex;
     gap: 14px;
     align-items: center;
   }
-  .bar,
-  .drawerhead {
+  .bar {
     justify-content: space-between;
   }
   .bar {
@@ -118,8 +113,7 @@ body:has(.career dialog[open]) {
   td button:hover {
     background: none;
   }
-  td small,
-  .drawerhead small {
+  td small {
     display: block;
     margin-top: 4px;
     font-weight: 400;
@@ -136,37 +130,6 @@ body:has(.career dialog[open]) {
   }
   td .soon {
     color: var(--accent);
-  }
-  dialog {
-    position: fixed;
-    inset: 0 0 0 auto;
-    width: min(540px, 100%);
-    max-width: 100%;
-    max-height: 100dvh;
-    height: 100dvh;
-    margin: 0;
-    padding: 32px 36px;
-    border: 0;
-    border-left: 1px solid var(--line);
-    background: var(--rail);
-    border-radius: 0;
-  }
-  dialog::backdrop {
-    background: #000a;
-  }
-
-  .drawerhead {
-    align-items: flex-start;
-  }
-  .drawerhead h2 {
-    font-size: 30px;
-    margin-top: 6px;
-    letter-spacing: -0.04em;
-  }
-  .drawerhead button {
-    font-size: 26px;
-    color: var(--ink);
-    line-height: 1;
   }
   .switcher {
     border-bottom: 1px solid var(--line);
@@ -342,12 +305,6 @@ body:has(.career dialog[open]) {
     }
     .bar h2 {
       font-size: 21px;
-    }
-    dialog {
-      padding: 22px 20px;
-    }
-    .drawerhead h2 {
-      font-size: 26px;
     }
     .switcher {
       gap: 16px;
