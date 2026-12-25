@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: 02A demonstration selector pending. Implement local suggestions, preview, selection and private uploads for all Gym and Rehab exercises per SCOPE.md and docs/DESIGN.md. Stop for review before 02B.
+Handoff: 02A demonstration selector complete with private uploads, build, tests and Edge run passed. Stopped for review. Hold 02B Weekly planning for approval.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including
