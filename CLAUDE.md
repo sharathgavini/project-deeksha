@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: Functional 03 needs follow-up on job URL deduplication, daylight saving time and offer labels. See CHECKPOINT.md. Hold 02A for approval.
+Handoff: Functional 03 review fixes complete, build, tests and Edge run passed. Review 03 again. Hold 02A for approval.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

@@ -1,4 +1,4 @@
-import type { Bodies, Rec } from "../src/trackTypes.ts";
+import { instant, type Bodies, type Rec } from "../src/trackTypes.ts";
 export * from "../src/trackTypes.ts";
 
 export type Track = {
@@ -52,37 +52,6 @@ export function nextRecall(learned: string, logs: Bodies["log"][]) {
   );
 }
 
-function offset(at: number, zone: string) {
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat("en-CA", {
-      timeZone: zone,
-      hourCycle: "h23",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-    })
-      .formatToParts(at)
-      .map((p) => [p.type, Number(p.value)]),
-  );
-  return (
-    Date.UTC(
-      parts.year,
-      parts.month - 1,
-      parts.day,
-      parts.hour,
-      parts.minute,
-      parts.second,
-    ) - at
-  );
-}
-export function instant(day: string, time: string, zone: string) {
-  const wall = Date.parse(day + "T" + time + ":00Z");
-  // The second pass settles times close to a daylight saving change.
-  return wall - offset(wall - offset(wall, zone), zone);
-}
 export const starts = (r: Rec<"round">) =>
   instant(r.body.day, r.body.time, r.body.zone);
 

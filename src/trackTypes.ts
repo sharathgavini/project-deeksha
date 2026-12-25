@@ -136,6 +136,42 @@ const zone: Check = (v) => {
     return false;
   }
 };
+function offset(at: number, zone: string) {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone: zone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    })
+      .formatToParts(at)
+      .map((p) => [p.type, Number(p.value)]),
+  );
+  return (
+    Date.UTC(
+      parts.year,
+      parts.month - 1,
+      parts.day,
+      parts.hour,
+      parts.minute,
+      parts.second,
+    ) - at
+  );
+}
+export function instant(day: string, time: string, zone: string) {
+  const wall = Date.parse(day + "T" + time + ":00Z");
+  // The second pass settles times close to a daylight saving change.
+  return wall - offset(wall - offset(wall, zone), zone);
+}
+// False for a wall clock time that a daylight saving change skips.
+export function clockExists(day: string, time: string, zone: string) {
+  const at = instant(day, time, zone);
+  return at + offset(at, zone) === Date.parse(day + "T" + time + ":00Z");
+}
 const plain = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === "object" && !Array.isArray(v);
 const shape =
@@ -183,20 +219,21 @@ const bodies: Record<Kind, Check> = {
     ),
   }),
   stage: shape({ stage: oneOf(stages), day, note: long }),
-  round: shape({
-    title: named,
-    day,
-    time: (v) => typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v),
-    zone,
-    minutes,
-    link: orBlank(web),
-    interviewer: line,
-    prep: long,
-    outcome: oneOf(outcomes),
-    questions: long,
-    feedback: long,
-    mistakes: long,
-  }),
+  round: (v) =>
+    shape({
+      title: named,
+      day,
+      time: (v) => typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v),
+      zone,
+      minutes,
+      link: orBlank(web),
+      interviewer: line,
+      prep: long,
+      outcome: oneOf(outcomes),
+      questions: long,
+      feedback: long,
+      mistakes: long,
+    })(v) && clockExists(v.day, v.time, v.zone),
   topic: shape({
     subject: named,
     title: named,
@@ -254,18 +291,27 @@ export function validChanges(input: unknown): input is Change[] {
 }
 
 const tracking = /^(utm_.*|gclid|fbclid|trk|trackingid|refid)$/i;
+function cleanQuery(search: string) {
+  const params = new URLSearchParams(search);
+  for (const key of [...params.keys()])
+    if (tracking.test(key)) params.delete(key);
+  params.sort();
+  return params.size ? "?" + params : "";
+}
 // Used only to compare postings. The original link is what the user opens.
 export function canonicalUrl(url: string) {
   if (!web(url)) return "";
   const u = new URL(url);
-  for (const key of [...u.searchParams.keys()])
-    if (tracking.test(key)) u.searchParams.delete(key);
-  u.searchParams.sort();
-  const query = u.searchParams.toString();
+  const query = cleanQuery(u.search);
+  // "#/jobs/1" and "#!/jobs/1" name a page. Other fragments are anchors.
+  const route = /^#!?\//.test(u.hash)
+    ? u.hash.replace(/\?.*$/, cleanQuery).replace(/\/+(?=\?|$)/, "")
+    : "";
   return (
     u.host.replace(/^www\./, "") +
     u.pathname.replace(/\/+$/, "") +
-    (query ? "?" + query : "")
+    query +
+    route
   );
 }
 

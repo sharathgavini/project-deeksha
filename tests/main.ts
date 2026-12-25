@@ -370,6 +370,12 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
         await act("Save").click();
         await keystone.getByText(/Enter a time zone/).waitFor();
         await keystone.getByLabel("Time zone").fill("America/New_York");
+        await keystone.getByLabel("Date", { exact: true }).fill("2035-03-11");
+        await keystone.getByLabel("Time", { exact: true }).fill("02:30");
+        await act("Save").click();
+        await keystone.getByText(/02:30 does not exist/).waitFor();
+        await keystone.getByLabel("Date", { exact: true }).fill("2035-07-01");
+        await keystone.getByLabel("Time", { exact: true }).fill("09:00");
         await keystone.getByLabel("Mistakes").fill("Missed the empty input");
         await snapshot("round-form");
         await act("Save").click();
@@ -408,6 +414,23 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
         await offers.getByText("₹56,00,000 + unknown").waitFor();
         assert.equal(await offers.getByText("Not given").count(), 2);
         await snapshot("offers");
+        await page.keyboard.press("Escape");
+        // A second offer from the same company keeps its own label.
+        await page.getByRole("button", { name: /Forma Labs, Direct/ }).click();
+        await act("+ New application").click();
+        const forma = page.getByRole("dialog", {
+          name: "Staff Backend Engineer",
+        });
+        await forma.getByLabel("Channel").selectOption("Recruiter");
+        await forma.locator("summary").click();
+        await forma.getByLabel("Base per year").fill("5100000");
+        await act("Save").click();
+        await act("Edit application").waitFor();
+        await page.keyboard.press("Escape");
+        await act("Compare offers").click();
+        for (const name of [/Forma Labs, Direct/, /Forma Labs, Recruiter/])
+          assert.equal(await offers.getByRole("region", { name }).count(), 1);
+        await snapshot("same-company");
         await page.keyboard.press("Escape");
 
         await open("Learn");

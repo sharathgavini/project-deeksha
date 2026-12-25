@@ -20,6 +20,7 @@ import {
   canonicalUrl,
   channels,
   children,
+  clockExists,
   outcomes,
   previewJobs,
   stageOf,
@@ -319,6 +320,10 @@ function RoundForm({
         } catch {
           throw Error("Enter a time zone such as Asia/Kolkata.");
         }
+        if (!clockExists(v("day"), v("time"), zone))
+          throw Error(
+            `Clocks change that day, so ${v("time")} does not exist in ${zone}. Check the interview time.`,
+          );
         save(
           [
             {
@@ -864,7 +869,21 @@ function ImportJobs({ records, busy, error, importJobs }: Track) {
   );
 }
 
-type Offered = { posting: Rec<"posting">; offer: Offer };
+// Tells apart several applications to one company.
+function sourceOf(records: Rec[], a: Rec<"application">) {
+  const first = children(records, "stage", a.id)
+    .filter(active)
+    .map((s) => s.body.day)
+    .sort()[0];
+  return [
+    a.body.channel,
+    first && "started " + shortDate(first),
+    a.body.cv && "CV " + a.body.cv,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+type Offered = { posting: Rec<"posting">; source: string; offer: Offer };
 function Offers({ offers }: { offers: Offered[] }) {
   const total = ({ offer }: Offered) => {
     const known = offerFields
@@ -881,8 +900,13 @@ function Offers({ offers }: { offers: Offered[] }) {
   return (
     <div className="offers">
       {offers.map((o, i) => (
-        <section key={i} aria-label={o.posting.body.company}>
+        <section key={i} aria-label={o.posting.body.company + ", " + o.source}>
           <h3>{o.posting.body.company}</h3>
+          <p>
+            {o.posting.body.role}
+            <br />
+            {o.source}
+          </p>
           <dl>
             {offerFields.map(([key, label]) => (
               <div key={key}>
@@ -945,7 +969,15 @@ export default function Career(track: Track) {
     .flatMap((row) => rounds(row).map((round) => ({ row, round })))
     .sort((a, b) => starts(a.round) - starts(b.round))[0];
   const offers = inUse.flatMap(({ posting, application }) =>
-    application?.body.offer ? [{ posting, offer: application.body.offer }] : [],
+    application?.body.offer
+      ? [
+          {
+            posting,
+            source: sourceOf(records, application),
+            offer: application.body.offer,
+          },
+        ]
+      : [],
   );
   const select = (r: Row) =>
     setOpen({ posting: r.posting.id, application: r.application?.id });

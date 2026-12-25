@@ -175,6 +175,26 @@ test("tracked records reject unknown fields and unsafe values", () => {
     canonicalUrl("https://example.com/jobs?id=1"),
     canonicalUrl("https://example.com/jobs?id=2"),
   );
+  // Some job sites keep the job in the fragment. Plain anchors still match.
+  const routed = [1, 2].map((n) => ({
+    role: "Engineer",
+    company: "Hashtag",
+    provider: "routed",
+    externalId: "R-" + n,
+    url: "https://jobs.example/#/jobs/" + n,
+  }));
+  assert.deepEqual(
+    previewJobs(routed, []).map((row) => row.state),
+    ["New", "New"],
+  );
+  assert.notEqual(
+    canonicalUrl("https://jobs.example/#!/jobs/1"),
+    canonicalUrl("https://jobs.example/#!/jobs/2"),
+  );
+  assert.equal(
+    canonicalUrl("https://jobs.example/#/jobs/1/?utm_source=mail"),
+    canonicalUrl("https://jobs.example/#/jobs/1"),
+  );
   assert.throws(() => previewJobs({ version: 2, jobs: [] }, []));
   assert.deepEqual(
     previewJobs(
@@ -233,6 +253,16 @@ test("an interview exports to a calendar at the right moment", () => {
   const round = sampleChanges("2026-12-25").find(
     (c) => c.kind === "round",
   ) as Rec<"round">;
+  const at = (day: string, time: string, zone: string) =>
+    validChanges([{ ...round, body: { ...round.body, day, time, zone } }]);
+  // Clocks skip these times, so the interview could not happen then.
+  assert(!at("2027-03-14", "02:30", "America/New_York"));
+  assert(!at("2027-03-28", "02:00", "Europe/Berlin"));
+  assert(at("2027-03-14", "01:59", "America/New_York"));
+  assert(at("2027-03-14", "03:00", "America/New_York"));
+  // A repeated hour is a real time.
+  assert(at("2027-11-07", "01:30", "America/New_York"));
+  assert(at("2027-03-14", "02:30", "Asia/Kolkata"));
   const text = calendar(
     {
       ...round,
