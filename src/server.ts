@@ -1,3 +1,4 @@
+import { schema, read, write } from "./planner.ts";
 import { createServer } from "node:http";
 import { randomBytes, createHash, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
@@ -14,7 +15,12 @@ if (demo && !ORIGIN.startsWith("http://127.0.0.1:"))
   throw Error("Demo is loopback only");
 const db = demo
   ? new (await import("@electric-sql/pglite")).PGlite()
-  : new pg.Pool({ connectionString: DATABASE_URL });
+  : new pg.Pool({
+      connectionString: DATABASE_URL,
+      max: 4,
+      connectionTimeoutMillis: 5000,
+      idleTimeoutMillis: 30000,
+    });
 const query = async (sql: string, args: string[] = []) =>
   (demo
     ? await (db as import("@electric-sql/pglite").PGlite).query(sql, args)
@@ -23,6 +29,7 @@ const query = async (sql: string, args: string[] = []) =>
 for (const sql of [
   "CREATE TABLE IF NOT EXISTS users(id serial primary key, name text unique, salt text, digest text, rev int default 0, data jsonb)",
   "CREATE TABLE IF NOT EXISTS sessions(token text primary key, owner int references users(id), expires timestamptz)",
+  ...schema,
 ])
   await query(sql);
 const token = () => randomBytes(32).toString("hex");
@@ -47,6 +54,8 @@ const server = createServer(async (req, res) => {
       req.method === "GET" &&
       (path === "/" || /^\/assets\/[\w.-]+\.(js|css)$/.test(path))
     ) {
+      if (path !== "/")
+        res.setHeader("Cache-Control", "private, max-age=31536000, immutable");
       const file = await readFile(
         "web/dist" + (path === "/" ? "/index.html" : path),
       );
@@ -91,6 +100,11 @@ const server = createServer(async (req, res) => {
         b.password.length > 150
       )
         return reply(400);
+      if (tries.size >= 500) {
+        for (const [n, attempts] of tries)
+          if (Date.now() - attempts.at(-1)! > 60000) tries.delete(n);
+        if (tries.size >= 500 && !tries.has(name)) return reply(429);
+      }
       const now = Date.now(),
         recent = (tries.get(name) || []).filter((t) => now - t < 60000);
       if (recent.length >= 6) return reply(429);
@@ -123,7 +137,7 @@ const server = createServer(async (req, res) => {
         return reply(401);
       const t = token();
       await query(
-        "INSERT INTO sessions VALUES($1,$2,now()+interval '7 days')",
+        "WITH cleanup AS (DELETE FROM sessions WHERE expires<=now()) INSERT INTO sessions VALUES($1,$2,now()+interval '7 days')",
         [hash(t), String(u.id)],
       );
       cookie(t);
@@ -138,7 +152,9 @@ const server = createServer(async (req, res) => {
       return reply(200);
     }
     const [u] = await query(
-      "SELECT id,name,rev,data FROM users JOIN sessions ON owner=id WHERE token=$1 AND expires>now()",
+      path === "/read"
+        ? read
+        : "SELECT id,name,rev FROM users JOIN sessions ON owner=id WHERE token=$1 AND expires>now()",
       [key],
     );
     if (!u) return reply(401);
@@ -176,10 +192,26 @@ const server = createServer(async (req, res) => {
       Array.isArray(b.data?.items) &&
       Number.isInteger(b.rev)
     ) {
-      const [updated] = await query(
-        "UPDATE users SET data=$1, rev=rev+1 WHERE id=$2 AND rev=$3 RETURNING rev",
-        [JSON.stringify(b.data), String(u.id), String(b.rev)],
-      );
+      if (
+        !b.data.modes ||
+        typeof b.data.modes !== "object" ||
+        Array.isArray(b.data.modes) ||
+        Object.values(b.data.modes).some((x) => typeof x !== "string") ||
+        b.data.items.some(
+          (i: any) =>
+            !i ||
+            ["id", "title", "area", "date", "time", "status", "note"].some(
+              (k) => typeof i[k] !== "string",
+            ),
+        ) ||
+        new Set(b.data.items.map((i: any) => i.id)).size !== b.data.items.length
+      )
+        return reply(400);
+      const [updated] = await query(write, [
+        JSON.stringify(b.data),
+        String(u.id),
+        String(b.rev),
+      ]);
       return updated ? reply(200, updated) : reply(409);
     }
     return reply(400);

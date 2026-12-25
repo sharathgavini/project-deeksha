@@ -89,10 +89,19 @@ function App() {
   const data: Data = user.data || { items: [], modes: {} },
     items = data.items,
     mode = data.modes[date] || "Normal";
+  function delta(next: Data) {
+    const existing = new Set(items);
+    return {
+      items: next.items.filter((i) => !existing.has(i)),
+      modes: Object.fromEntries(
+        Object.entries(next.modes).filter(([d, m]) => data.modes[d] !== m),
+      ),
+    };
+  }
   function save(list: Item[], modes = data.modes) {
     run(async () => {
       const next = { items: list, modes };
-      const r = await api("save", { rev: user.rev, data: next });
+      const r = await api("save", { rev: user.rev, data: delta(next) });
       set({ ...user, ...r, data: next });
       E(undefined);
     });
@@ -207,7 +216,10 @@ function App() {
                     { ...blank, date: "", title: text.trim(), area: "Inbox" },
                   ],
                 };
-                const r = await api("save", { rev: user.rev, data: next });
+                const r = await api("save", {
+                  rev: user.rev,
+                  data: delta(next),
+                });
                 set({ ...user, ...r, data: next });
                 T("");
               });

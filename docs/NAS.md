@@ -1,0 +1,37 @@
+# Deeksha on a shared TrueNAS host
+
+For private staging on a Compose host with an existing HTTPS proxy on the same host. Use a separate Compose project, database, volume and secrets. Leave Immich and its datasets untouched. This is a source repository, not a YAML-only TrueNAS app. A proxy in another container cannot use host loopback directly. Establish a private proxy route before proceeding. Keep the service off the public internet.
+
+## Build off the NAS
+
+On a PC running Docker from the extracted repository:
+
+```sh
+docker buildx build --platform linux/amd64 --load -t deeksha:local .
+docker save -o deeksha-image.tar deeksha:local
+```
+
+Transfer compose.yaml, .env.example and the image tar to a separate folder on the Compose host. For updates, back up the existing database before starting. Preserve the original project and volume names. Stop if they differ. Verify the exact private HTTPS origin, random credentials and proxy settings described in README.md. Keep the transfer archive outside Git and remove redundant copies after validating a working backup.
+
+```sh
+docker load -i deeksha-image.tar
+docker compose config --quiet
+docker compose up -d --no-build
+docker compose ps
+docker compose stats --no-stream
+```
+
+## Limits and storage
+
+- Node has 256 MiB and half a logical CPU. PostgreSQL has 384 MiB and half a logical CPU. These are ceilings, not reservations. Check restarts and out-of-memory events before trusting them. Never run the demo as the production server.
+- Node has four pooled database connections. PostgreSQL uses 64 MiB shared buffers, 2 MiB work memory per operation and 16 connections. Docker local logs rotate at 5 MB with three files per service. Database WAL target is soft. No GPU or model container is requested.
+- Database files, images, logs, snapshots and backups consume separate space. The named volume has no hard disk quota. Track actual usage and investigate at 5 GiB of database data. Keep adequate pool free space and configure dataset alerts. Never cap a shared Immich dataset or delete WAL manually. An independent SSD-backed app pool is preferable if already available. Use references to existing media.
+- The migration moves legacy planner entries and day modes to separate indexed tables. Back up first. Older app versions cannot read the migrated state without restoring that backup. Test restoration separately. Single-entry edits are incremental. Full reads still load all entries. Implement paged history before large imports.
+- No new automated backup system in this revision. Schedule backups outside photo import windows, keep copies off-host, verify restores and define retention before real use.
+
+## Verify under normal and busy conditions
+
+1. After startup settles, compare Immich photo browsing and uploads before and after starting Deeksha. Repeat during a normal import or thumbnail run using the same client and albums. Record NAS CPU, available memory, pool latency, Immich responsiveness and background job progress. CPU limits do not constrain shared disk I/O.
+2. Run `docker compose stats --no-stream` several times. If Node 24 is already available on the Docker host, `node scripts/nas-check.mjs` also inspects live limits, rotation driver, restarts and database size. Do not install Node on the appliance for this. Alternatively use Docker inspect and TrueNAS reporting.
+3. On a LAN client with Node 24, set ORIGIN to the exact private HTTPS origin without a trailing slash. Set TEST_USER and TEST_PASSWORD for a synthetic Deeksha account in the current shell only. Run `node scripts/latency.mjs` from the repo. It logs in, samples 30 sequential planner reads and signs out. Remove credentials from the environment. Repeat with the same populated account under both conditions. Target a 95th percentile below 100 ms for a small household dataset. This does not measure rendering. Check Today visually on a phone too.
+4. If Immich slows materially, stop only this project with `docker compose stop` and repeat the comparison. Review storage contention before tuning memory. If memory limits cause restarts, stop the rollout. Never prune unrelated containers, volumes or images.

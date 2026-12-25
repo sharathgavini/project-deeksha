@@ -3,3 +3,6 @@ web/dist
 .git
 .env
 backups
+
+deeksha-image.tar
+*.dump
