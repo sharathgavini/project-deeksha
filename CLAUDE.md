@@ -2,6 +2,8 @@
 
 @AGENTS.md
 
+Handoff: Functional 02 complete. Start functional 03 Learn and Career with tests for repeat job import, two applications per posting and independent rounds.
+
 When asked to resume, run `npm run checkpoint` once. Its output includes
 `CHECKPOINT.md`. Check `git status --short` for unfinished work. If the
 heading names a completed slice, follow the next action at the end.

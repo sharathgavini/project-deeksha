@@ -8,6 +8,6 @@ Tests: tests/main.ts and tests/planner.ts. Ran npm run checkpoint. Reproduced mo
 
 Restarted the disposable demo and verified 49 saved synthetic Planner entries over seven days. Restart clears demo data. Remaining risks: large reads, draft conflict recovery, invitation revocation and deployment hardening.
 
-Added CLAUDE.md for Claude Code handoff. Documentation only. Ran npm run checkpoint and git diff --cached --check. No app tests rerun for this change.
+AGENTS.md requires both Codex and Claude Code to update CHECKPOINT.md and refresh the CLAUDE.md handoff line after every iteration, including interruptions. This checkpoint is authoritative. Documentation checks passed with npm run checkpoint and git diff --cached --check. No app tests rerun.
 
 Next: functional slice 03 Learn and Career in docs/BUILD.md. Start with synthetic acceptance coverage for repeat job import, two applications for one posting and independent rounds. Read the relevant scope rows. Career and Health reference screens still use demo fixtures. Health persistence belongs to 04.
