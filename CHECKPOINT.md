@@ -12,6 +12,6 @@ Not tested: live NAS, production PostgreSQL, importing the calendar file into Go
 
 Remaining risks: large reads now include all records, a conflict asks for a reload that loses the open draft, edits keep no field history beyond stage and study logs, Today does not show recalls or interviews until 02A. Invitation revocation and hardening remain.
 
-Codex verified e973d0e, dd02447 and cd26551. Hash routes stay distinct, skipped times rejected, repeated times require a choice and offers identify applications. Windows build and standard and Edge tests passed 9/9. Inspected Learn and Career at 375 and 1320 pixels plus offer comparison via synthetic Edge screenshots. Port 3010 reached sign-in only. Older stored URL keys may need migration before deployment. Updated CHECKPOINT.md and CLAUDE.md.
+Codex verified e973d0e, dd02447 and cd26551. Hash routes stay distinct, skipped times rejected, repeated times require a choice and offers identify applications. Windows build and standard and Edge tests passed 9/9. Reviewed 375px and 1320px screenshots and signed-in demo on port 3010. Checked recall, interview timeline, stage history and offers without changing records. Older stored URL keys may need migration before deployment. Updated CHECKPOINT.md and CLAUDE.md.
 
 Next: after user approval start 02A Agenda details (scope 1, 2, 2A). Test partial progress across Today and Planner. Stop before 02B.
