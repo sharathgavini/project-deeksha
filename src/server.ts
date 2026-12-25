@@ -1,3 +1,4 @@
+import { validMutation } from "./planTypes.ts";
 import { schema, read, write } from "./planner.ts";
 import { createServer } from "node:http";
 import { randomBytes, createHash, scrypt, timingSafeEqual } from "node:crypto";
@@ -187,26 +188,8 @@ const server = createServer(async (req, res) => {
         category: (await r.json()).choices[0].message.content.trim(),
       });
     }
-    if (
-      path === "/save" &&
-      Array.isArray(b.data?.items) &&
-      Number.isInteger(b.rev)
-    ) {
-      if (
-        !b.data.modes ||
-        typeof b.data.modes !== "object" ||
-        Array.isArray(b.data.modes) ||
-        Object.values(b.data.modes).some((x) => typeof x !== "string") ||
-        b.data.items.some(
-          (i: any) =>
-            !i ||
-            ["id", "title", "area", "date", "time", "status", "note"].some(
-              (k) => typeof i[k] !== "string",
-            ),
-        ) ||
-        new Set(b.data.items.map((i: any) => i.id)).size !== b.data.items.length
-      )
-        return reply(400);
+    if (path === "/save") {
+      if (!validMutation(b)) return reply(400);
       const [updated] = await query(write, [
         JSON.stringify(b.data),
         String(u.id),
@@ -219,6 +202,7 @@ const server = createServer(async (req, res) => {
     return reply(500);
   }
 });
-server.listen(3000, demo ? "127.0.0.1" : "0.0.0.0", () =>
-  console.log("Ready on 3000"),
+const port = demo ? Number(new URL(ORIGIN).port || 3000) : 3000;
+server.listen(port, demo ? "127.0.0.1" : "0.0.0.0", () =>
+  console.log("Ready on", port),
 );

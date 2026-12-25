@@ -1,9 +1,20 @@
+import type { Mutation } from "../src/planTypes";
 import { Shell, Icon, ThemeToggle } from "./ui/Shell";
 import { AgendaRow, NextAction } from "./ui/Agenda";
 import { Feedback, Capture, Field } from "./ui/Controls";
 import React, { useState as state } from "react";
 import { createRoot } from "react-dom/client";
-import { areas, routine, adjust, day, type Item, type Data } from "./plan";
+import { Planner } from "./Planner";
+import {
+  areas,
+  routine,
+  adjust,
+  day,
+  modes,
+  states,
+  type Item,
+  type Data,
+} from "./plan";
 import "./style.css";
 import type { Meal } from "./Health";
 const Health = React.lazy(() => import("./Health"));
@@ -139,16 +150,32 @@ function App() {
       ),
     };
   }
-  function save(list: Item[], modes = data.modes, capture = false) {
+  function save(
+    list: Item[],
+    modes = data.modes,
+    capture = false,
+    templates?: Data["templates"],
+    after?: () => void,
+  ) {
     run(async () => {
-      const next = { items: list, modes };
-      const r = await api("save", { rev: user.rev, data: delta(next) });
+      const next: Data = {
+        ...data,
+        items: list,
+        modes,
+        templates: { ...data.templates, ...templates },
+      };
+      const mutation: Mutation = {
+        rev: user.rev,
+        data: { ...delta(next), templates },
+      };
+      const r = await api("save", mutation);
       set({ ...user, ...r, data: next });
       if (capture) {
         T("");
         showCapture(false);
         captureTrigger.current?.focus();
       } else E(undefined);
+      after?.();
     }, true);
   }
   function put(i: Item) {
@@ -186,7 +213,12 @@ function App() {
   const demoScreen =
     user.demo === true && (view === "Career" || view === "Health");
   const demoVisible = demoScreen && !entriesOpen;
+  const planner = view === "Planner" && !search;
   const today = view === "Today" && !search;
+  const workday =
+    today && !edit && !items.some((i) => i.id.startsWith(date + "-") && i.kind)
+      ? routine(date, mode, items, data.templates?.Work)
+      : items;
   const actions = {
     busy,
     edit: openEditor,
@@ -292,31 +324,40 @@ function App() {
                   : view + " entries"}
               </button>
             )}
-            {today && (
+            {(today || planner) && (
               <>
-                <label className="datePicker" title="Choose day (IST)">
-                  <Icon name="Planner" />
+                <label
+                  className={planner ? "plannerDate" : "datePicker"}
+                  title="Choose day (IST)"
+                >
+                  {!planner && <Icon name="Planner" />}
                   <input
                     type="date"
+                    max="9999-12-25"
                     aria-label="Day"
                     value={date}
-                    onChange={(e) => e.target.value && D(e.target.value)}
+                    onChange={(e) =>
+                      e.target.validity.valid &&
+                      e.target.value &&
+                      D(e.target.value)
+                    }
                   />
                 </label>
                 <select
                   aria-label="Day mode"
                   disabled={busy}
                   value={mode}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    const picked = modes[e.target.selectedIndex];
                     save(
                       items.map((i) =>
-                        i.date === date ? adjust(i, e.target.value) : i,
+                        i.date === date ? adjust(i, picked) : i,
                       ),
-                      { ...data.modes, [date]: e.target.value },
-                    )
-                  }
+                      { ...data.modes, [date]: picked },
+                    );
+                  }}
                 >
-                  {["Normal", "Minimum", "Recovery"].map((m) => (
+                  {modes.map((m) => (
                     <option value={m} key={m}>
                       {m} day
                     </option>
@@ -377,7 +418,16 @@ function App() {
                 className="editor"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  if (edit.title.trim()) put(edit);
+                  if (edit.title.trim()) {
+                    const previous = items.find((i) => i.id === edit.id);
+                    const exception =
+                      edit.kind === "routine" &&
+                      previous &&
+                      (previous.time !== edit.time ||
+                        previous.date !== edit.date ||
+                        previous.area !== edit.area);
+                    put(exception ? { ...edit, kind: "custom" } : edit);
+                  }
                 }}
               >
                 <Field label="Title">
@@ -389,7 +439,7 @@ function App() {
                       E({
                         ...edit,
                         title: e.target.value,
-                        kind: edit.kind ? "custom" : undefined,
+                        kind: edit.kind === "routine" ? "custom" : edit.kind,
                       })
                     }
                   />
@@ -410,9 +460,11 @@ function App() {
                     State
                     <select
                       value={edit.status}
-                      onChange={(e) => E({ ...edit, status: e.target.value })}
+                      onChange={(e) =>
+                        E({ ...edit, status: states[e.target.selectedIndex] })
+                      }
                     >
-                      {["Pending", "Done", "Skipped"].map((m) => (
+                      {states.map((m) => (
                         <option key={m}>{m}</option>
                       ))}
                     </select>
@@ -423,6 +475,7 @@ function App() {
                     Date
                     <input
                       type="date"
+                      required={edit.kind === "block"}
                       value={edit.date}
                       onChange={(e) => E({ ...edit, date: e.target.value })}
                     />
@@ -431,10 +484,58 @@ function App() {
                     Time
                     <input
                       type="time"
+                      required={edit.kind === "block"}
                       value={edit.time}
                       onChange={(e) => E({ ...edit, time: e.target.value })}
                     />
                   </label>
+                </section>
+                <section>
+                  {edit.kind !== "routine" && edit.kind !== "custom" && (
+                    <Field label="Entry type">
+                      <select
+                        value={edit.kind ?? "task"}
+                        onChange={(e) =>
+                          E({
+                            ...edit,
+                            kind:
+                              e.target.value === "task"
+                                ? undefined
+                                : (e.target.value as "block" | "goal"),
+                          })
+                        }
+                      >
+                        <option value="task">Task</option>
+                        <option value="block">Time block</option>
+                        <option value="goal">Goal</option>
+                      </select>
+                    </Field>
+                  )}
+                  <Field label="Duration (minutes)">
+                    <input
+                      type="number"
+                      min="1"
+                      max="1440"
+                      required={edit.kind === "block"}
+                      value={edit.timing?.minutes ?? ""}
+                      onChange={(e) =>
+                        E({
+                          ...edit,
+                          kind: edit.kind === "routine" ? "custom" : edit.kind,
+                          timing: e.target.value
+                            ? { minutes: Number(e.target.value) }
+                            : undefined,
+                          title:
+                            edit.kind === "routine"
+                              ? edit.title.replace(
+                                  / · (?:optional|\d+ min)$/,
+                                  "",
+                                )
+                              : edit.title,
+                        })
+                      }
+                    />
+                  </Field>
                 </section>
                 <label>
                   Notes
@@ -469,6 +570,25 @@ function App() {
             )}
             {!edit && (
               <>
+                {planner && (
+                  <Planner
+                    date={date}
+                    data={data}
+                    busy={busy}
+                    error={error}
+                    save={(list, templates, after) =>
+                      save(list, data.modes, false, templates, after)
+                    }
+                    office={(time) =>
+                      openEditor({
+                        ...blank,
+                        kind: "block",
+                        title: "Office",
+                        time,
+                      })
+                    }
+                  />
+                )}
                 {today && <NextAction items={visible} {...actions} />}
                 <section aria-label="Agenda">
                   <div className="heading">
@@ -476,23 +596,22 @@ function App() {
                       <h2>{today ? "Agenda" : "Entries"}</h2>
                       <small>
                         {done} of {visible.length} complete
+                        {today &&
+                          mode === "Minimum" &&
+                          visible.length > 0 &&
+                          done === visible.length &&
+                          " · Minimum plan complete"}
                       </small>
                     </div>
                     <button id="new-entry" onClick={() => openEditor(blank)}>
                       + New entry
                     </button>
                   </div>
-                  {today &&
-                    !items.some(
-                      (i) => i.id.startsWith(date + "-") && i.kind,
-                    ) && (
-                      <button
-                        disabled={busy}
-                        onClick={() => save([...items, ...routine(date, mode)])}
-                      >
-                        + Add workday
-                      </button>
-                    )}
+                  {workday !== items && (
+                    <button disabled={busy} onClick={() => save(workday)}>
+                      + Add workday
+                    </button>
+                  )}
                   {!today && !visible.length && (
                     <p>
                       {search

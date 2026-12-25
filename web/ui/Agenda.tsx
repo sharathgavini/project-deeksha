@@ -1,4 +1,4 @@
-import type { Item } from "../plan";
+import { endTime, type Item } from "../plan";
 
 type Actions = {
   busy: boolean;
@@ -29,7 +29,12 @@ export function AgendaRow({
 }: Actions & { item: Item; showDate: boolean }) {
   return (
     <article>
-      <time>{item.time || "Anytime"}</time>
+      <time>
+        {item.time || "Anytime"}
+        {item.time && item.timing && !item.timing.optional && (
+          <small> – {endTime(item.time, item.timing.minutes)}</small>
+        )}
+      </time>
       <Toggle item={item} {...actions} />
       <button
         id={"entry-" + item.id}
@@ -39,14 +44,22 @@ export function AgendaRow({
         <span>{item.title}</span>
         <small>
           {showDate && item.date && item.date + " · "}
+          {item.kind === "goal"
+            ? "Goal · "
+            : item.kind === "block"
+              ? "Block · "
+              : ""}
           {item.area} · {item.status}
+          {!item.time && item.timing && " · " + item.timing.minutes + " min"}
         </small>
       </button>
     </article>
   );
 }
 export function NextAction({ items, ...actions }: Actions & { items: Item[] }) {
-  const next = items.find((i) => i.status === "Pending");
+  const next =
+    items.find((i) => i.status === "Pending" && !i.timing?.optional) ??
+    items.find((i) => i.status === "Pending");
   return (
     <section className="next" aria-label="Next action">
       <div className="summary">

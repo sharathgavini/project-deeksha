@@ -24,7 +24,7 @@ Freeze these shared patterns for subsequent screens. Reopen only the affected pa
 | UI-01 Today | 270dec8 | Original Ember selected. Keep the neutral clock digits and burnt-orange separator. |
 | UI-02 Career | 2498f2f | Ember mock approved and implementation reviewed. Stage editing and persistence stay in functional slice 03. |
 | UI-03 Health | 1abdd45 | User approved the implementation. Production logging stays in functional slice 04. |
-| UI-04 Combined | First commit containing this inventory, based on 1abdd45 | Local review complete. Shared patterns frozen. Combined user sign-off pending. |
+| UI-04 Combined | c6ca18c | User approved Ember across Today, Career and Health. Shared patterns frozen. |
 
 UI-04 corrected low-contrast hovered save buttons, a mobile save error covering Title, inconsistent drawer and section headings, mismatched Next up sizes and missing navigation context. Production navigation was checked with a simulated non-demo read response. The preview data is isolated from planner entries.
 

@@ -1,12 +1,70 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { routine } from "../web/plan.ts";
+import { routine, adjust, defaults, templates, endTime } from "../web/plan.ts";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-test("minimum day", () =>
-  assert.equal(routine("2026-12-25", "Minimum")[3].title, "Study · 20 min"));
+test("regenerating a workday preserves a manual move and a completed log", () => {
+  const date = "2026-12-25";
+  const first = routine(date, "Normal");
+  const moved = { ...first[0], date: "2026-12-26", time: "08:15" };
+  const done = {
+    ...first[1],
+    status: "Done" as const,
+    note: "Completed early",
+  };
+  const regenerated = routine(date, "Minimum", [moved, done]);
+  assert.equal(regenerated.length, first.length);
+  assert.deepEqual(
+    regenerated.filter((i) => i.id === moved.id),
+    [moved],
+  );
+  assert.deepEqual(
+    regenerated.filter((i) => i.id === done.id),
+    [done],
+  );
+  assert.deepEqual(routine(date, "Minimum", regenerated), regenerated);
+  assert(regenerated.some((i) => i.title === "Study · 20 min"));
+  assert(regenerated.some((i) => i.title === "Revision · 5 min"));
+});
+test("templates keep stable keys, reduced durations and explicit exceptions", () => {
+  const date = "2026-12-25";
+  const slots = defaults("Work");
+  const first = routine(date, "Normal");
+  assert(!first.some((i) => i.title.startsWith("Office")));
+  assert.equal(endTime(first[1].time, first[1].timing!.minutes), "10:30");
+  for (const name of templates) {
+    const rows = defaults(name);
+    const generated = routine(date, "Normal", [], rows);
+    assert.equal(routine(date, "Normal", generated, rows.reverse()), generated);
+  }
+  const edited = slots.map((s) =>
+    s.title === "Study" ? { ...s, title: "Reading", minutes: 45 } : s,
+  );
+  const reading = routine(date, "Normal", [], edited).find(
+    (i) => i.title === "Reading · 45 min",
+  )!;
+  assert.equal(adjust(reading, "Minimum").title, "Reading · 20 min");
+  const optional = adjust(reading, "Recovery");
+  assert(optional.timing?.optional);
+  assert.deepEqual(adjust(optional, "Normal"), reading);
+  const moved = { ...reading, date: "2026-12-27", kind: "custom" as const };
+  for (const item of [
+    moved,
+    { ...reading, status: "Done" as const },
+    { ...reading, status: "Skipped" as const },
+    { ...reading, kind: "block" as const },
+    first[0],
+    first[1],
+    ...first.filter((i) =>
+      ["Sleep", "Family time", "Rehab as prescribed"].includes(i.title),
+    ),
+  ]) {
+    assert.equal(adjust(item, "Minimum"), item);
+  }
+  assert.equal(routine(date, "Normal", first, edited), first);
+});
 test("accounts, conflict, mobile interaction and persistence within a session", async () => {
-  const origin = "http://127.0.0.1:3000",
+  const origin = "http://127.0.0.1:3101",
     invite = "demo-test-invitation",
     password = "Test-only-passphrase";
   const proc = spawn(process.execPath, ["src/server.ts"], {
@@ -33,6 +91,23 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
     const a = await join("user1"),
       b = await join("user2");
     const payload = { rev: 0, data: { items: [], modes: {} } };
+    const sample = routine("2026-12-25", "Normal")[0];
+    const slot = defaults("Work")[0];
+    for (const patch of [
+      { items: [{ ...sample, status: "Lost" }] },
+      { items: [{ ...sample, time: "25:00" }] },
+      { items: [{ ...sample, date: "2026-02-30" }] },
+      { items: [sample, sample] },
+      { modes: { "2026-12-25": "Extreme" } },
+      { templates: { Work: [slot, slot] } },
+      { templates: { Work: [{ ...slot, minutes: -1 }] } },
+    ]) {
+      assert.equal(
+        (await call("save", { rev: 0, data: { ...payload.data, ...patch } }, a))
+          .status,
+        400,
+      );
+    }
     assert.equal((await call("save", payload, a)).status, 200);
     assert.equal((await call("save", payload, a)).status, 409);
     assert.equal((await (await call("read", {}, b)).json()).data, null);
@@ -290,6 +365,66 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
             assert.deepEqual(smallTargets, [], screen + " at " + width);
           }
         }
+        await navigate("Planner");
+        await button("Edit template").click();
+        const template = page.getByRole("dialog", { name: "Work template" });
+        await template
+          .getByLabel("Routine", { exact: true })
+          .first()
+          .fill("Morning ride");
+        await button("Save template").click();
+        await template.waitFor({ state: "hidden" });
+        await page.reload();
+        await navigate("Planner");
+        await page.getByText(/Morning ride · Gym/).waitFor();
+        const dayInput = page.getByLabel("Day", { exact: true });
+        await dayInput.fill("2035-03-12");
+        await button("Apply template").click();
+        await page.getByText("Morning ride", { exact: true }).click();
+        await page.getByLabel("Date", { exact: true }).fill("2035-03-13");
+        await save.click();
+        await button("Apply template").waitFor();
+        assert(await button("Apply template").isDisabled());
+        await button("+ Office block").click();
+        assert.equal(
+          await page.getByLabel("Time", { exact: true }).inputValue(),
+          "10:30",
+        );
+        await page.getByLabel("Duration (minutes)").fill("360");
+        await save.click();
+        await page.getByText("Office", { exact: true }).waitFor();
+        await page.reload();
+        await navigate("Planner");
+        const ride = page
+          .getByRole("article")
+          .filter({ hasText: "Morning ride" });
+        await ride.getByText(/2035-03-13/).waitFor();
+        assert.equal(await ride.count(), 1);
+        await dayInput.fill("2035-03-12");
+        assert(await button("Apply template").isDisabled());
+        await page.setViewportSize({ width: 375, height: 900 });
+        await snapshot("planner");
+        await button("Edit template").click();
+        await snapshot("template");
+        await page.keyboard.press("Escape");
+        await dayInput.fill("2035-03-15");
+        await page.getByLabel("Day mode").selectOption("Minimum");
+        await page.getByText("Saved", { exact: true }).waitFor();
+        await dayInput.fill("2035-03-12");
+        await page.getByLabel("Repeat for 7 days").check();
+        await button("Apply template").click();
+        await page
+          .getByRole("article")
+          .filter({ hasText: "2035-03-15" })
+          .getByText("Study · 20 min")
+          .waitFor();
+        await page
+          .getByRole("article")
+          .filter({ hasText: "2035-03-16" })
+          .getByText("Study · 90 min")
+          .waitFor();
+        assert(await button("Apply template").isDisabled());
+        await page.setViewportSize({ width: 1320, height: 900 });
         // Simulate the non-demo read contract without touching a production DB.
         await page.route("**/read", async (route) => {
           const response = await route.fetch();
