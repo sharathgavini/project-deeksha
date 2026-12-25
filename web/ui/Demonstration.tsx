@@ -1,13 +1,26 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { movements, search, suggest } from "../moves";
-import { categories, type Category, type Demo, type Media } from "../track";
+import {
+  categories,
+  youtube,
+  type Category,
+  type Demo,
+  type Media,
+} from "../track";
 import type { Move, Track } from "../track";
 import { Field } from "./Controls";
-import { StepIcon, inline, preview, type Fit, type Playing } from "./StepIcon";
+import {
+  StepIcon,
+  preview,
+  small,
+  thumb,
+  type Fit,
+  type Playing,
+} from "./StepIcon";
 import "./demonstration.css";
 
 const quiet = matchMedia("(prefers-reduced-motion: reduce)");
-const useReducedMotion = () =>
+export const useReducedMotion = () =>
   useSyncExternalStore(
     (changed) => {
       quiet.addEventListener("change", changed);
@@ -16,31 +29,24 @@ const useReducedMotion = () =>
     () => quiet.matches,
   );
 
-// An upload, fetched only once it is on screen. Paused or with reduced motion
+// An upload, fetched only while it is on screen. Paused or with reduced motion
 // it is the first frame, since a browser cannot pause a GIF.
 function Upload({
   file,
   fit,
   state,
+  visible,
 }: {
   file: Media;
   fit: Fit;
   state: Playing;
+  visible: boolean;
 }) {
-  const place = useRef<HTMLSpanElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [visible, show] = useState(false);
   const [failed, fail] = useState(false);
   const still = useReducedMotion() || state !== "playing";
   const src = "/media/" + file.id;
   const video = file.type.startsWith("video/");
-  useEffect(() => {
-    const watch = new IntersectionObserver(([entry]) =>
-      show(entry.isIntersecting),
-    );
-    watch.observe(place.current!);
-    return () => watch.disconnect();
-  }, []);
   useEffect(() => {
     if (!visible || !still || video) return;
     const image = new Image();
@@ -56,9 +62,7 @@ function Upload({
   }, [visible, still, video, src]);
   return (
     <span
-      ref={place}
       className="upload"
-      data-demo={"file:" + file.id}
       data-still={still}
       style={{ width: fit[0], height: fit[1] }}
     >
@@ -85,23 +89,80 @@ function Upload({
   );
 }
 
-// The loop beside an exercise title, or nothing when none was chosen.
+// A chosen demonstration, which moves only while it is on screen.
 export function DemoIcon({
   demo,
   media,
-  fit = inline,
+  fit = thumb,
   state = "playing",
 }: {
-  demo?: Demo;
+  demo: Demo;
   media: Media[];
   fit?: Fit;
   state?: Playing;
 }) {
-  if (!demo) return null;
-  if (demo.startsWith("move:"))
-    return <StepIcon move={demo.slice(5) as Move} fit={fit} state={state} />;
+  const place = useRef<HTMLSpanElement>(null);
+  const [visible, show] = useState(false);
+  useEffect(() => {
+    const watch = new IntersectionObserver((entries) =>
+      show(entries.at(-1)!.isIntersecting),
+    );
+    watch.observe(place.current!);
+    return () => watch.disconnect();
+  }, []);
   const file = media.find((m) => "file:" + m.id === demo);
-  return file && <Upload key={file.id} file={file} fit={fit} state={state} />;
+  return (
+    <span ref={place} className="demoIcon" data-demo={demo}>
+      {demo.startsWith("move:") ? (
+        <StepIcon
+          move={demo.slice(5) as Move}
+          fit={fit}
+          state={state === "playing" && !visible ? "paused" : state}
+        />
+      ) : (
+        file && (
+          <Upload
+            key={file.id}
+            file={file}
+            fit={fit}
+            state={state}
+            visible={visible}
+          />
+        )
+      )}
+    </span>
+  );
+}
+
+// The loop beside an exercise title. Tapping it looks the exercise up.
+export function DemoLink({
+  title,
+  demo,
+  media,
+  paused,
+}: {
+  title: string;
+  demo?: Demo;
+  media: Media[];
+  paused: boolean;
+}) {
+  if (!demo) return null;
+  return (
+    <a
+      className="demoLink"
+      href={youtube(title)}
+      target="_blank"
+      rel="noreferrer"
+      aria-label={"Search YouTube: " + title}
+      title="Search YouTube"
+    >
+      <DemoIcon
+        demo={demo}
+        media={media}
+        state={paused ? "paused" : "playing"}
+      />
+    </a>
+  );
 }
 
 export type Answer = { category?: Category | ""; demo?: Demo };
@@ -218,17 +279,6 @@ export function DemoPick({
         </button>
       </div>
       <div className="demoNow">
-        {demo && (
-          <span className="demoStage">
-            <DemoIcon
-              key={demo + run}
-              demo={demo}
-              media={media}
-              fit={preview}
-              state={paused ? "paused" : "playing"}
-            />
-          </span>
-        )}
         <div aria-live="polite">
           <b>{demo ? nameOf(demo) : "None"}</b>
           <small>
@@ -266,7 +316,19 @@ export function DemoPick({
             )}
           </div>
         </div>
+        {demo && (
+          <span className="demoStage">
+            <DemoIcon
+              key={demo + run}
+              demo={demo}
+              media={media}
+              fit={preview}
+              state={paused ? "paused" : "playing"}
+            />
+          </span>
+        )}
       </div>
+      {demo && suggested && <small>Check the movement before saving.</small>}
       {open && (
         <div className="demoChange">
           <Field label="Search demonstrations">
@@ -287,7 +349,12 @@ export function DemoPick({
                   onClick={() => choose(d)}
                 >
                   <span className="demoThumb">
-                    <DemoIcon demo={d} media={media} state="still" />
+                    <DemoIcon
+                      demo={d}
+                      media={media}
+                      fit={small}
+                      state="still"
+                    />
                   </span>
                   <span>
                     {nameOf(d)}
@@ -298,36 +365,38 @@ export function DemoPick({
             ))}
           </ul>
           {!options.length && <p>Nothing found. Upload your own instead.</p>}
-          <div className="actions">
-            <button
-              type="button"
-              disabled={sending}
-              onClick={() => input.current?.click()}
-            >
-              {sending ? "Uploading…" : "Upload your own"}
-            </button>
-            {demo && (
-              <button type="button" onClick={() => choose("")}>
-                Clear selection
-              </button>
-            )}
-          </div>
-          <input
-            ref={input}
-            type="file"
-            hidden
-            aria-label="Demonstration file"
-            accept="image/gif,image/webp,video/mp4,video/webm"
-            onChange={(e) => {
-              send(e.target.files?.[0]);
-              e.target.value = "";
-            }}
-          />
-          <small>
-            GIF, animated WebP, MP4 or WebM, up to 5 MB and 15 seconds. Use your
-            own or licensed files. Only you can see them.
-          </small>
         </div>
+      )}
+      <div className="actions">
+        <button
+          type="button"
+          disabled={sending}
+          onClick={() => input.current?.click()}
+        >
+          {sending ? "Uploading…" : "Upload your own"}
+        </button>
+        {open && demo && (
+          <button type="button" onClick={() => choose("")}>
+            Clear selection
+          </button>
+        )}
+      </div>
+      <input
+        ref={input}
+        type="file"
+        hidden
+        aria-label="Demonstration file"
+        accept="image/gif,image/webp,video/mp4,video/webm"
+        onChange={(e) => {
+          send(e.target.files?.[0]);
+          e.target.value = "";
+        }}
+      />
+      {open && (
+        <small>
+          GIF, animated WebP, MP4 or WebM, up to 5 MB and 15 seconds. Use your
+          own or licensed files. Only you can see them.
+        </small>
       )}
       {problem && <p role="alert">{problem}</p>}
     </div>

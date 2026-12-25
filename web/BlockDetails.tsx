@@ -2,7 +2,7 @@ import { useState } from "react";
 import { day, endTime, type Item } from "./plan";
 import { Drawer } from "./ui/Drawer";
 import { Field } from "./ui/Controls";
-import { DemoIcon } from "./ui/Demonstration";
+import { DemoLink, useReducedMotion } from "./ui/Demonstration";
 import { Long, Notes, Pick, RecordForm, Text, shortDate } from "./ui/Records";
 import { Recall, dueTopics, newLog } from "./Recall";
 import {
@@ -48,10 +48,19 @@ function Plan({
   save,
 }: Track & { plan: Rec<"plan">; log: (step: PlanStep) => void }) {
   const { title, objective, steps, day: saved } = plan.body;
+  const [paused, pause] = useState(false);
+  const moving = !useReducedMotion() && steps.some((s) => s.demo);
   return (
     <section aria-label="Plan">
       <h3>{title}</h3>
       {objective && <p>{objective}</p>}
+      {moving && (
+        <div className="actions">
+          <button onClick={() => pause(!paused)}>
+            {paused ? "Play" : "Pause"} animations
+          </button>
+        </div>
+      )}
       <ol className="steps">
         {steps.map((step) => {
           const entry = logOf(records, plan, step.key)?.body;
@@ -77,10 +86,7 @@ function Plan({
                 <span>{done ? "✓" : ""}</span>
               </button>
               <div>
-                <b>
-                  {step.title}
-                  <DemoIcon demo={step.demo} media={media} />
-                </b>
+                <b>{step.title}</b>
                 {size(step) && <small>{size(step)}</small>}
                 {step.instructions && (
                   <p className="note">{step.instructions}</p>
@@ -107,6 +113,12 @@ function Plan({
                   )}
                 </div>
               </div>
+              <DemoLink
+                title={step.title}
+                demo={step.demo}
+                media={media}
+                paused={paused}
+              />
             </li>
           );
         })}

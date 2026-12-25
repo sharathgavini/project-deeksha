@@ -14,6 +14,7 @@ import {
   planFrom,
   stepProgress,
   stepsFrom,
+  youtube,
 } from "../web/track.ts";
 import {
   sampleChanges,
@@ -26,7 +27,14 @@ import {
   sampleWebp,
 } from "../scripts/sample.ts";
 import { inspect, mediaSchema } from "../src/media.ts";
-import { extent, frames, movements, search, suggest } from "../web/moves.ts";
+import {
+  bandFrames,
+  extent,
+  frames,
+  movements,
+  search,
+  suggest,
+} from "../web/moves.ts";
 
 const date = "2026-12-25";
 const entry = {
@@ -350,11 +358,31 @@ test("a matching name is only a suggestion until someone confirms it", () => {
     ["Bulgarian split squats", "lunge"],
     ["Chin-ups", "pullUp"],
     ["Clams", "clamshell"],
-    ["Banded side-lying leg raise", "sideLegRaise"],
+    ["Banded side-lying leg raise", "sideLyingLegRaise"],
+    ["Hip abduction", "sideLegRaise"],
+    ["Resistance band seated row", "row"],
+    ["Sit-to-stand", "sitToStand"],
+    ["Wall push-ups", "wallPushUp"],
+    ["Hanging leg raise", "hangingLegRaise"],
+    ["Monster walk", "sideStep"],
     ["One leg stand", "balance"],
   ])
     assert.equal(suggest(name)[0], move, name);
-  for (const name of ["Flamingo drill", "Towel scrunch", "Warm up", "Rest", ""])
+  // Close names that mean something else are left for the person to choose.
+  for (const name of [
+    "Flamingo drill",
+    "Towel scrunch",
+    "Warm up",
+    "Rest",
+    "",
+    "Knee flexion",
+    "Hip internal rotation",
+    "Wall slides",
+    "Single-leg deadlift",
+    "Side lunge",
+    "Supine march",
+    "Ankle eversion",
+  ])
     assert.deepEqual(suggest(name), [], name);
   assert.equal(search("").length, moves.length);
   assert.deepEqual(search("rdl"), ["deadlift"]);
@@ -449,8 +477,10 @@ test("every movement is a distinct, complete figure above the floor", () => {
     assert(angles.every(Number.isFinite), move);
     const box = extent(movements[move]);
     assert(box.width > 4 && box.width < 31, move);
+    // A band or cable ends at the hand throughout.
+    assert(!movements[move].band || bandFrames(movements[move]).length === 9);
     // Nothing sinks into the floor.
-    assert(box.height > 6 && box.y + box.height < 25.6, move);
+    assert(box.height > 6 && box.y + box.height < 24.7, move);
     // Moves or, for a hold, breathes, and never spins a joint right round.
     const travel = Object.values(turns).map((t) => Math.abs(t![2] - t![0]));
     assert(Math.max(...travel) > 0.5, move);
@@ -463,4 +493,16 @@ test("every movement is a distinct, complete figure above the floor", () => {
     );
   }
   assert.equal(seen.size, moves.length);
+});
+
+test("a tapped demonstration searches YouTube for that exercise only", () => {
+  const find = (title: string) => {
+    const url = new URL(youtube(title));
+    assert.equal(url.origin + url.pathname, "https://www.youtube.com/results");
+    assert.deepEqual([...url.searchParams.keys()], ["search_query"]);
+    return url.searchParams.get("search_query");
+  };
+  assert.equal(find("Seated row"), "Seated row exercise");
+  assert.equal(find(" Neck exercises "), "Neck exercises");
+  assert.equal(find("Clean & jerk #2?"), "Clean & jerk #2? exercise");
 });

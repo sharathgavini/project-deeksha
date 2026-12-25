@@ -10,13 +10,19 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  color: var(--muted);
-  font-size: 14px;
+  font-weight: 550;
 }
 .demoNow {
   display: flex;
   align-items: center;
-  gap: 16px;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 102px;
+  padding: 10px 12px 10px 16px;
+  margin-bottom: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
 }
 .demoNow b {
   font-weight: 550;
@@ -32,13 +38,20 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 124px;
-  height: 90px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  width: 118px;
+  height: 82px;
 }
-.demo :is(.stepIcon, .upload) {
-  margin: 0;
+.demoLink {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 96px;
+  height: 72px;
+  background: var(--surface);
+  border-radius: 10px;
+}
+.demoIcon {
+  display: block;
 }
 .demoChange ul {
   list-style: none;
@@ -64,15 +77,16 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 48px;
+  width: 60px;
+  height: 44px;
+  background: var(--surface);
+  border-radius: 8px;
 }
 .upload {
   display: inline-grid;
   grid-template: 100% / 100%;
   overflow: hidden;
   place-items: center;
-  margin: -8px 0 -8px 8px;
-  vertical-align: middle;
 }
 .upload > :not(small) {
   width: 100%;

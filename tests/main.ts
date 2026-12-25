@@ -898,7 +898,7 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
         });
         const loops = (inside: ReturnType<typeof page.getByRole>) =>
           inside
-            .locator("li b [data-demo]")
+            .locator("li [data-demo]")
             .evaluateAll((all) =>
               all.map((el) => el.getAttribute("data-demo")),
             );
@@ -944,7 +944,6 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
         await name.fill("Sled shove");
         await category.selectOption("Gym exercise");
         await demos.getByText("No match for this name").waitFor();
-        await button("Choose").click();
         const picker = demos.getByLabel("Demonstration file");
         await picker.setInputFiles(file(Buffer.from("not a picture")));
         await demos
@@ -955,7 +954,6 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
         await demos.getByRole("alert").getByText(/5 MB/).waitFor();
         await picker.setInputFiles(file(sampleGif(), "sled.gif"));
         await demos.locator(".demoNow").getByText("sled.gif").waitFor();
-        await button("Done").click();
         await page.emulateMedia({ reducedMotion: "no-preference" });
         const moving = demos.locator(".demoStage img");
         await moving.waitFor();
@@ -995,11 +993,6 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
         await demos
           .nth(3)
           .getByLabel("Demonstration file")
-          .waitFor({ state: "detached" });
-        await demos.nth(3).getByRole("button", { name: "Choose" }).click();
-        await demos
-          .nth(3)
-          .getByLabel("Demonstration file")
           .setInputFiles(file(sampleGif(3), "towel.gif"));
         await demos.nth(3).getByText("towel.gif").first().waitFor();
         await category.nth(4).selectOption("Not an exercise");
@@ -1021,6 +1014,58 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
         assert.equal(planned1.length, 3);
         await rehab.locator("li img").waitFor();
         await snapshot("rehab");
+        // The animation sits beside the title and opens a search when tapped.
+        const lookUp = rehab.getByRole("link", {
+          name: "Search YouTube: Flamingo drill",
+        });
+        const beside = await lookUp.boundingBox();
+        const titled = await rehab.getByText("Flamingo drill").boundingBox();
+        assert(Math.abs(beside!.y - titled!.y) < 24);
+        assert(beside!.x > titled!.x && beside!.width >= 44);
+        const asked: string[] = [];
+        await page.context().route("https://www.youtube.com/**", (route) => {
+          asked.push(route.request().url());
+          return route.fulfill({ body: "Search" });
+        });
+        const [tab] = await Promise.all([
+          page.waitForEvent("popup"),
+          lookUp.click(),
+        ]);
+        await tab.waitForLoadState();
+        assert.deepEqual(asked, [
+          "https://www.youtube.com/results?search_query=Flamingo%20drill%20exercise",
+        ]);
+        await tab.close();
+        // One control pauses all of them. Off screen they stop by themselves.
+        await page.emulateMedia({ reducedMotion: "no-preference" });
+        const figure = lookUp.locator("svg");
+        const playing = () =>
+          figure.evaluate(
+            (el) =>
+              getComputedStyle(el.querySelector(".joint")!).animationPlayState,
+          );
+        const settles = async (state: string) => {
+          for (let i = 0; i < 30 && (await playing()) !== state; i++)
+            await page.waitForTimeout(50);
+          assert.equal(await playing(), state);
+        };
+        await lookUp.scrollIntoViewIfNeeded();
+        await settles("running");
+        await button("Pause animations").click();
+        await settles("paused");
+        await rehab.locator("li canvas").waitFor();
+        await button("Play animations").click();
+        await settles("running");
+        const view = page.viewportSize()!;
+        await page.setViewportSize({ width: view.width, height: 320 });
+        await rehab.getByText("Change plan or links").scrollIntoViewIfNeeded();
+        await settles("paused");
+        await page.setViewportSize(view);
+        await lookUp.scrollIntoViewIfNeeded();
+        await settles("running");
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await button("Pause animations").waitFor({ state: "detached" });
+        await page.emulateMedia({ reducedMotion: null });
         await page.keyboard.press("Escape");
         // Rename one, change another and confirm the one left open. The plan
         // already saved keeps what it had. A new one gets the new choices.

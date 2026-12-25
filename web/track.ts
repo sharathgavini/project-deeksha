@@ -242,6 +242,13 @@ export function stepProgress(records: Rec[]) {
   );
 }
 
+// Opened only when tapped, so nothing is sent before that.
+export const youtube = (title: string) =>
+  "https://www.youtube.com/results?search_query=" +
+  encodeURIComponent(
+    title.trim() + (/exercises?$/i.test(title.trim()) ? "" : " exercise"),
+  );
+
 export type Appointment = { round: Rec<"round">; item: Item };
 // Scheduled interviews in IST, with or without a linked preparation block. One
 // whose time needs checking stays on its saved day.
