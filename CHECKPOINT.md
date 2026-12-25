@@ -6,12 +6,12 @@ Slice 03 under review. src/trackTypes.ts validates postings, applications, stage
 
 Decisions: imports match by provider ID or cleaned link and never overwrite a saved job. A recall satisfies every step up to its date. A miss in either direction is due next day. Archive replaces delete. Offer totals mark unknown parts and never convert currency.
 
-Tests: tests/track.ts and tests/main.ts cover repeat import, two applications to one posting, independent rounds, all-or-nothing writes, isolation, stale revisions, recall dates, time zones and calendar export. npm run build, npm test and BROWSER_TEST=1 on the accounts test passed on Linux Chromium, Node 22. Build, npm test and the Edge browser run also passed on Windows, Node v24.14.0.
+Tests: tests/track.ts and tests/main.ts cover repeat import, two applications to one posting, independent rounds, all-or-nothing writes, isolation, stale revisions, recall dates, time zones and calendar export. Everything passed on Linux Chromium, Node 22. Build, npm test and the Edge browser run also passed on Windows, Node v24.14.0.
 
 Not tested: live NAS, production PostgreSQL, importing the calendar file into Google or Apple Calendar.
 
-Remaining risks: large reads now include all records, a conflict asks for a reload that loses the open draft, edits keep no field history beyond stage and study logs, Today does not show recalls or interviews until 02A. Invitation revocation and deployment hardening remain.
+Remaining risks: large reads now include all records, a conflict asks for a reload that loses the open draft, edits keep no field history beyond stage and study logs, Today does not show recalls or interviews until 02A. Invitation revocation and hardening remain.
 
-Review of 1ed0353 found three gaps, now fixed and tested: jobs whose link differs only in a #/ route stay separate, interview times skipped by a clock change are rejected in the form and on the server, and offers show role, channel, start date and CV version. Build, npm test and the browser run passed on Linux Chromium, Node 22. Windows Edge passed 9/9 tests.
+Codex review of 1ed0353 found three gaps, fixed with tests that fail on that commit. #/ job routes stay separate. Skipped interview times are rejected, and repeated ones need First or Second, stored as fold and used in the calendar file. Offers show role, job ID, application number, channel, start date and CV. Build, npm test and the browser run passed on Linux Chromium. On Windows Edge, all 9 tests passed.
 
-Next: review 03 again. Hold 02A Agenda details (scope 1, 2, 2A) for approval, then 02B Week.
+Next: stop for Codex review of these fixes. Hold 02A Agenda details (scope 1, 2, 2A) for approval, then 02B Week.
