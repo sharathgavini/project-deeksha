@@ -7,7 +7,7 @@ Use Node 24 and npm. In the extracted repo run npm ci, npm run build and npm tes
 ## Switch coding models
 Open the same folder with a local or hosted coding assistant. Paste this once:
 
-> Read AGENTS.md and run npm run checkpoint. Finish only the next slice in docs/BUILD.md. Verify, update CHECKPOINT.md and commit before stopping. Report remaining gaps.
+> Read AGENTS.md and run npm run checkpoint. Finish only the active ID in docs/BUILD.md. Respect the manual UI development budget. Never switch to a paid model automatically. Verify, update CHECKPOINT.md and commit before stopping. Report remaining gaps.
 
 No AI is needed to build, run, test or checkpoint. A model switch transfers files and test evidence, never hidden model state. To experiment with an optional local model, configure LOCAL_MODEL_URL as a trusted local OpenAI-compatible base URL ending in /v1 and LOCAL_MODEL as its model ID. Docker localhost points inside the app container. Use a reachable private LAN endpoint. Only an explicit title suggestion makes a request. Inspect the suggested category and save manually. No automatic provider fallback.
 

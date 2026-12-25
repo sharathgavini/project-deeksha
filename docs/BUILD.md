@@ -1,5 +1,51 @@
-# Delivery board
-Build target Friday 25 Dec. Setup target Saturday 26 Dec. Lock scope, not an unverified promise. Work in order. Every slice includes persistence, visible controls, negative case and regression tests. On a model switch resume from CHECKPOINT.md. Time pressure never changes a failed gate to passed.
+# Deeksha · Development plan
+**Scope locked · 25 December 2026**
+Build target 25 December. Private setup target 26 December. These are targets, not evidence of release readiness. The current repo contains a working foundation. The three reference screens below are planned work.
+
+## Protect the UI development budget
+
+The budget covers coding assistant usage while designing, implementing and reviewing screens. App runtime settings are independent. Choosing a local model in Deeksha does not change which model your code editor uses.
+
+**Default to local execution.** Use your editor’s local coding model with this checked-out repository for routine changes. Run compilation, tests, formatting, previews and repeated scaffolding directly on the machine. Choose a hosted model only for a specific decision or reproducible blocker. Never automatically fall back to a paid model.
+
+| Development pass | Default owner | Deliverable and stop condition |
+|---|---|---|
+| Shared visual direction | One optional hosted design pass | Agree on structure, spacing, type and navigation using Today. Stop after one candidate. |
+| Career and Health | Local coding model | Reuse Today’s components. Submit only missing patterns for review. |
+| Design review | Human first, one optional hosted critique | Review three representative screens together. Record specific defects once. |
+| Remaining screens | Local coding model and scripts | Assemble existing components. Run regression tests locally. |
+| Integration and release | Local tests first | Reserve paid help for a narrow security, data integrity or integration problem. |
+
+**Suggested limit** — two hosted UI requests across the design cycle, with no automatic retries. This is a manual request budget. Actual credits vary with model and context. Record usage when visible. If credits are low, set the remaining allowance to zero and continue locally. Never spend the reserve fixing formatting or asking for a second aesthetic variation.
+
+## Reference screens before rollout
+
+| ID | Work and starting paths | Accept when |
+|---|---|---|
+| UI-01 | Today. Start in `web/main.tsx`, `web/style.css` and `tests/main.ts`. Extract shared tokens, shell, agenda row, form controls and status feedback into `web/ui/`. | Existing sign-in, quick capture, workday generation, editing, mode switch and reload pass. No new data contract. |
+| UI-02 | Career. Reuse the shell. Build a filterable job table, compact mobile list, detail drawer and interview timeline. | An isolated synthetic fixture with two applications for one posting opens the right rounds. Keyboard close restores focus. Production persistence belongs to 03. |
+| UI-03 | Health. Reuse forms and drawers. Add metric rows, a trend with text equivalent and a meal log. | Fixtures distinguish missing data from zero. Quantity and unit stay legible on a phone. Production persistence belongs to 04. |
+| UI-04 | Review the three screens together. Record the accepted component inventory and screenshot references in `docs/DESIGN.md`. | Resolve specific accessibility or layout failures, record approval status, freeze shared patterns and remove demo-only entry points from production. |
+
+Use the same synthetic records at 375, 768 and 1320 px. Check empty, populated, long text, error and reduced-day states where relevant. Keep main actions visible, touch targets at least 44 px, keyboard focus clear and the page free of horizontal overflow. Save screenshots locally. Send only changed regions to a model when useful. Use a quiet palette, subtle dividers, aligned numbers and one clear primary action. Avoid ornamental cards, gradients and filler text.
+
+Reuse the agenda and date controls for Planner. Use table and drawer patterns for Learn, inventory and projects. Use timelines for interviews, maintenance and decisions. Use metric and trend components for Review. Extract shared behaviour once. Add a new component only when an existing one cannot represent the interaction. Preserve approved screens during targeted fixes.
+
+## Checkpoint and resume
+
+1. In the same checkout, run `npm run checkpoint`. Use `AGENTS.md` and the active ID in `CHECKPOINT.md`. Read just its row and relevant source files. Do not paste the full chat, repository or logs.
+2. Work on one ID per pass. Add a small acceptance test first. Keep fixtures synthetic. Never expose personal records, tokens or database dumps to a coding model.
+3. Run `npm run build` and `npm test`. For browser changes also run `BROWSER_TEST=1 npm test` on supported Linux. Fix locally first. After two failed attempts with the same cause, save the reproduction and stop the retry loop.
+4. Update the checkpoint before switching models. Record ID, changed paths, checks and failures, approved UI decisions, hosted requests used, remaining allowance and the next smallest action. Commit reviewed work with the checkpoint. On abrupt interruption inspect the working tree first. Git stores code, not an assistant’s conversation.
+5. For a blocker, share only one failing case, expected result, short error and relevant files. Without paid credits, retain the blocker and proceed with an independent local task.
+
+**Resume prompt for any coding assistant**
+
+> Run npm run checkpoint. Read AGENTS.md and only the active task in docs/BUILD.md. Reuse existing UI patterns. Implement one bounded change, verify locally, update CHECKPOINT.md and commit reviewed work. No paid fallback or automatic retry loops.
+
+## Functional delivery board
+
+01 is the existing baseline. Complete UI-01 through UI-04 before rolling out more screens. Functional tasks keep their original IDs. Every slice needs persistence, usable controls, an error case and regression coverage. A fixture is never a completed feature.
 
 | Slice | Target | Proof |
 |---|---|---|
@@ -13,4 +59,4 @@ Build target Friday 25 Dec. Setup target Saturday 26 Dec. Lock scope, not an unv
 | 08 | Release | Validate Compose, migrations, backup and restore, session expiry, owner isolation and sharing, mobile accessibility, offline/failure states. |
 | 09 | Setup | NAS, private HTTPS, adapters approved by each user, real calendar round trip, backups and rollback. |
 
-If only a partial build is available tomorrow, stage it privately with synthetic data. Keep the old dashboard and export. No destructive migration. First goal is a usable evening study routine.
+If only a partial build is available on setup day, stage it privately with synthetic data. Keep the old dashboard and export. No destructive migration. First goal is a usable evening study routine.
