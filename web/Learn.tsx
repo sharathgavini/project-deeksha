@@ -13,27 +13,11 @@ import {
   shortDate,
 } from "./ui/Records";
 import { TopicForm } from "./TopicForm";
-import {
-  active,
-  children,
-  directions,
-  nextRecall,
-  type Bodies,
-  type Rec,
-  type Track,
-} from "./track";
+import { Recall, dueOf, logsOf, newLog } from "./Recall";
+import { active, children, type Bodies, type Rec, type Track } from "./track";
 import "./career.css";
 
 type Mode = "details" | "edit" | "attempt" | "recall";
-const logsOf = (records: Rec[], topic: string) =>
-  children(records, "log", topic);
-const dueOf = (records: Rec[], topic: Rec<"topic">) =>
-  nextRecall(
-    topic.body.learned,
-    logsOf(records, topic.id)
-      .filter(active)
-      .map((l) => l.body),
-  );
 const dueText = (due: string) =>
   !due
     ? "Not scheduled"
@@ -42,82 +26,6 @@ const dueText = (due: string) =>
       : due === day()
         ? "Today"
         : shortDate(due);
-
-function Recall({
-  topic,
-  busy,
-  error,
-  log,
-  cancel,
-}: {
-  topic: Rec<"topic">;
-  busy: boolean;
-  error: string;
-  log: (body: Partial<Bodies["log"]>) => void;
-  cancel: () => void;
-}) {
-  const [direction, choose] = useState<(typeof directions)[number]>(
-    topic.body.cue ? "Cue to term" : "Term to cue",
-  );
-  const [shown, show] = useState(false);
-  const { title, cue } = topic.body;
-  const [question, answer] =
-    direction === "Cue to term" ? [cue, title] : [title, cue];
-  return (
-    <section aria-label="Recall">
-      {cue && (
-        <div className="switcher" role="group" aria-label="Recall direction">
-          {directions.map((d) => (
-            <button
-              key={d}
-              aria-pressed={d === direction}
-              onClick={() => {
-                choose(d);
-                show(false);
-              }}
-            >
-              {d}
-            </button>
-          ))}
-        </div>
-      )}
-      <h3>{question}</h3>
-      <div aria-live="polite">
-        {shown && (
-          <p className="answer">
-            {answer || "No cue saved. Check your notes: "}
-            {!answer && topic.body.notebook}
-          </p>
-        )}
-      </div>
-      {error && <p role="alert">{error}</p>}
-      <div className="actions">
-        {shown ? (
-          <>
-            <button
-              className="primary"
-              disabled={busy}
-              onClick={() => log({ type: "Recall", passed: true, direction })}
-            >
-              Got it
-            </button>
-            <button
-              disabled={busy}
-              onClick={() => log({ type: "Recall", passed: false, direction })}
-            >
-              Missed, retry tomorrow
-            </button>
-          </>
-        ) : (
-          <button autoFocus className="primary" onClick={() => show(true)}>
-            Show answer
-          </button>
-        )}
-        <button onClick={cancel}>Cancel</button>
-      </div>
-    </section>
-  );
-}
 
 function TopicDetails({
   topic,
@@ -131,27 +39,7 @@ function TopicDetails({
   const origin = children(records, "round").find((r) => r.id === topic.parent);
   const back = () => go("details");
   function log(patch: Partial<Bodies["log"]>) {
-    save(
-      [
-        {
-          kind: "log",
-          id: crypto.randomUUID(),
-          parent: topic.id,
-          archived: false,
-          body: {
-            type: "Attempt",
-            day: day(),
-            passed: true,
-            independent: true,
-            direction: "",
-            minutes: null,
-            note: "",
-            ...patch,
-          },
-        },
-      ],
-      back,
-    );
+    save([newLog(topic.id, patch)], back);
   }
   if (mode === "edit")
     return <TopicForm {...track} topic={topic} done={back} cancel={back} />;

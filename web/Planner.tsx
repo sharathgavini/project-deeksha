@@ -150,6 +150,7 @@ export function Planner({
   busy,
   save,
   office,
+  routines,
   error,
 }: {
   data: Data;
@@ -161,6 +162,7 @@ export function Planner({
     after?: () => void,
   ) => void;
   office: (time: string) => void;
+  routines: () => void;
   error: string;
 }) {
   const [name, choose] = useState<Template>("Work");
@@ -200,6 +202,9 @@ export function Planner({
         </Field>
         <button onClick={() => edit(true)}>Edit template</button>
         <button onClick={() => office(officeStart)}>+ Office block</button>
+        <button aria-haspopup="dialog" onClick={routines}>
+          Routines
+        </button>
       </div>
       <p>
         {slots

@@ -148,6 +148,18 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
       (await call("track", { rev: 2, changes: [orphan] }, b)).status,
       400,
     );
+    // A link to a block the account does not own is refused.
+    const link = {
+      kind: "study",
+      id: "link",
+      parent: "idempotency",
+      archived: false,
+      body: { entry: "not-mine" },
+    };
+    assert.equal(
+      (await call("track", { rev: 2, changes: [link] }, a)).status,
+      400,
+    );
     assert.deepEqual((await read(b)).records, imported.added);
     assert.equal((await read(b)).rev, 2);
     assert.deepEqual((await read(a)).records, changes);
@@ -216,6 +228,7 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
         await page.getByLabel("Day mode").selectOption("Minimum");
         await agenda.getByText("Study · 20 min", { exact: true }).waitFor();
         await agenda.getByText("Family time").click();
+        await page.getByRole("button", { name: "Edit block" }).click();
         const title = "Late meeting " + "A".repeat(70);
         await page.getByLabel("Title", { exact: true }).fill(title);
         await page.getByLabel("Time", { exact: true }).fill("23:45");
@@ -603,6 +616,7 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
         await dayInput.fill("2035-03-12");
         await button("Apply template").click();
         await page.getByText("Morning ride", { exact: true }).click();
+        await button("Edit block").click();
         await page.getByLabel("Date", { exact: true }).fill("2035-03-13");
         await save.click();
         await button("Apply template").waitFor();
@@ -646,6 +660,119 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
           .getByText("Study · 90 min")
           .waitFor();
         assert(await button("Apply template").isDisabled());
+        // Agenda details: one plan, seen and logged from Today and Planner.
+        await button("Routines").click();
+        const routines = page.getByRole("dialog", { name: "Routines" });
+        await button("+ New routine").click();
+        await routines.getByLabel("Routine name").fill("Upper body");
+        await routines.getByLabel("Objective").fill("Keep sets controlled");
+        const steps = routines.getByLabel("Step", { exact: true });
+        await steps.fill("Warm up");
+        await routines.getByLabel("Minutes").fill("10");
+        await button("+ Add step").click();
+        await steps.nth(1).fill("Seated row");
+        await routines.getByLabel("Quantity").nth(1).fill("3 × 10");
+        await snapshot("routine-form");
+        await button("Save").click();
+        await button("Edit item: Seated row").click();
+        await routines.getByLabel("Instructions").fill("Pause at the top");
+        await button("Save").click();
+        await button("Edit item: Seated row").waitFor();
+        await snapshot("routines");
+        await page.keyboard.press("Escape");
+        await navigate("Today");
+        const gymRow = agenda
+          .getByRole("article")
+          .filter({ hasText: "Gym with wife" });
+        const openGym = gymRow.getByRole("button", { name: /^Gym with wife/ });
+        await openGym.click();
+        const gym = page.getByRole("dialog", { name: "Gym with wife" });
+        await gym.getByLabel("Routine").selectOption("Upper body");
+        await button("Attach routine").click();
+        await gym.getByText("Keep sets controlled").waitFor();
+        await button("Step done: Warm up").click();
+        await gym.getByText(/1 of 2 steps/).waitFor();
+        await button("Log step: Seated row").click();
+        await gym.getByLabel(/^Actual/).fill("2 of 3 sets");
+        await page.route(
+          "**/track",
+          (route) => route.fulfill({ status: 503 }),
+          {
+            times: 1,
+          },
+        );
+        await button("Save").click();
+        await gym.getByText(/Save failed/).waitFor();
+        await button("Save").click();
+        await gym.getByText("Partly done · 2 of 3 sets").waitFor();
+        await snapshot("block");
+        await page.keyboard.press("Escape");
+        assert(await openGym.evaluate((el) => document.activeElement === el));
+        await gymRow.getByText(/1 of 2 steps, 1 partly done/).waitFor();
+        await snapshot("today-progress");
+        // Change the source, then move the block. The dated copy stays.
+        await page.reload();
+        await navigate("Planner");
+        await button("Routines").click();
+        await button("Edit item: Seated row").click();
+        await routines.getByLabel("Instructions").fill("Rewritten later");
+        await button("Save").click();
+        await button("Archive routine: Upper body").click();
+        await routines.getByText("Archived (1)").waitFor();
+        await page.keyboard.press("Escape");
+        const planned = page
+          .getByRole("article")
+          .filter({ hasText: "1 of 2 steps, 1 partly done" });
+        await planned.getByRole("button", { name: /^Gym with wife/ }).click();
+        await button("Edit block").click();
+        await page.getByLabel("Date", { exact: true }).fill("2035-04-02");
+        await save.click();
+        await page.reload();
+        await navigate("Planner");
+        await planned.getByText(/2035-04-02/).waitFor();
+        await planned.getByRole("button", { name: /^Gym with wife/ }).click();
+        await gym.getByText("Pause at the top").waitFor();
+        await gym.getByText("Partly done · 2 of 3 sets").waitFor();
+        assert.equal(await gym.getByText("Rewritten later").count(), 0);
+        await page.keyboard.press("Escape");
+        // Interviews show on their day and open their own preparation.
+        await dayInput.fill(day(1));
+        await navigate("Today");
+        const interview = agenda.getByRole("button", {
+          name: /^System design · Northstar/,
+        });
+        await interview.click();
+        const prep = page.getByRole("dialog", { name: "Interview" });
+        await prep.getByText(/queue that handles duplicate/).waitFor();
+        await prep.getByText(/14:30 IST · 60 min/).waitFor();
+        await snapshot("prep");
+        await page.keyboard.press("Escape");
+        assert.equal(await agenda.getByText(/recalls? due/).count(), 0);
+        await dayInput.fill(day());
+        // A study block opens its topic, and recall works in place.
+        await agenda.getByRole("button", { name: /^Study/ }).click();
+        const study = page.getByRole("dialog", { name: /^Study/ });
+        await study
+          .getByLabel("Topic or interview")
+          .selectOption("Two pointers");
+        await button("Link").click();
+        await study
+          .getByRole("region", { name: "Topic: Two pointers" })
+          .waitFor();
+        await study.getByRole("region", { name: "Recalls due" }).waitFor();
+        await snapshot("study");
+        await button("Start recall: Two pointers").click();
+        await recall.getByText(/finds a pair in a sorted array/).waitFor();
+        await button("Show answer").click();
+        await button("Got it").click();
+        await study
+          .getByRole("region", { name: "Topic: Two pointers" })
+          .waitFor();
+        await button("Remove link: Two pointers").click();
+        await study
+          .getByRole("region", { name: "Topic: Two pointers" })
+          .waitFor({ state: "hidden" });
+        await page.keyboard.press("Escape");
         await page.setViewportSize({ width: 1320, height: 900 });
         // Simulate the non-demo read contract without touching a production DB.
         await page.route("**/read", async (route) => {

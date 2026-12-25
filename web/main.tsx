@@ -17,9 +17,13 @@ import {
 } from "./plan";
 import "./style.css";
 import type { Meal } from "./Health";
-import type { Rec, Track } from "./track";
+import type { Opened } from "./BlockDetails";
+import { dueTopics } from "./Recall";
+import { appointments, stepProgress, type Rec, type Track } from "./track";
 const Health = React.lazy(() => import("./Health"));
 const Career = React.lazy(() => import("./Career"));
+const BlockDetails = React.lazy(() => import("./BlockDetails"));
+const Routines = React.lazy(() => import("./Routines"));
 const Learn = React.lazy(() => import("./Learn"));
 async function api(path: string, b: any = {}) {
   const r = await fetch("/" + path, {
@@ -32,7 +36,7 @@ async function api(path: string, b: any = {}) {
       r.status === 409
         ? "Conflict. Reload before editing, or choose another username."
         : r.status === 422
-          ? "This job is already saved. Search for it, including under Archived."
+          ? "Already saved. Look for it, including under Archived."
           : r.status === 429
             ? "Wait one minute and retry."
             : "Could not complete request. Check your details or sign in again.",
@@ -53,6 +57,8 @@ function App() {
   const [meals, setMeals] = state<Meal[]>([]);
   const [entriesOpen, showEntries] = state(false);
   const [captureOpen, showCapture] = state(false);
+  const [opened, openDetails] = state<Opened>();
+  const [routinesOpen, showRoutines] = state(false);
   const [searchOpen, showSearch] = state(false);
   const captureTrigger = React.useRef<HTMLElement | null>(null);
   function toggleCapture() {
@@ -214,6 +220,20 @@ function App() {
       }, true),
   };
   const week = day(-((new Date(day()).getUTCDay() + 6) % 7));
+  const agendaView = !search && (view === "Today" || view === "Planner");
+  const interviews = agendaView
+    ? appointments(records)
+        .map((a) => a.item)
+        .filter((i) => view === "Planner" || i.date === date)
+    : [];
+  const fixed = new Set(interviews.map((i) => i.id));
+  const progress = agendaView
+    ? stepProgress(records)
+    : new Map<string, string>();
+  const recalls =
+    view === "Today" && !search && date === day()
+      ? dueTopics(records).length
+      : 0;
   const visible = items
     .filter((i) =>
       search
@@ -226,7 +246,9 @@ function App() {
               ? !!i.date
               : i.area === view,
     )
+    .concat(interviews)
     .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  const own = visible.filter((i) => !fixed.has(i.id));
   const done = visible.filter((i) => i.status === "Done").length;
   const blank: Item = {
     id: crypto.randomUUID(),
@@ -252,7 +274,14 @@ function App() {
       : items;
   const actions = {
     busy,
-    edit: openEditor,
+    edit: (i: Item) =>
+      agendaView
+        ? openDetails(
+            fixed.has(i.id)
+              ? { kind: "round", id: i.id.slice("round-".length) }
+              : { kind: "block", id: i.id },
+          )
+        : openEditor(i),
     toggle: (i: Item) =>
       put({ ...i, status: i.status === "Done" ? "Pending" : "Done" }),
   };
@@ -624,6 +653,7 @@ function App() {
                         time,
                       })
                     }
+                    routines={() => showRoutines(true)}
                   />
                 )}
                 {today && <NextAction items={visible} {...actions} />}
@@ -632,11 +662,11 @@ function App() {
                     <div>
                       <h2>{today ? "Agenda" : "Entries"}</h2>
                       <small>
-                        {done} of {visible.length} complete
+                        {done} of {own.length} complete
                         {today &&
                           mode === "Minimum" &&
-                          visible.length > 0 &&
-                          done === visible.length &&
+                          own.length > 0 &&
+                          done === own.length &&
                           " · Minimum plan complete"}
                       </small>
                     </div>
@@ -656,11 +686,30 @@ function App() {
                         : "Nothing here yet. Add an entry or capture an idea."}
                     </p>
                   )}
+                  {recalls > 0 && (
+                    <AgendaRow
+                      item={{
+                        ...blank,
+                        id: "recalls",
+                        title:
+                          recalls +
+                          (recalls === 1 ? " recall" : " recalls") +
+                          " due",
+                        area: "Learn",
+                      }}
+                      showDate={false}
+                      fixed
+                      {...actions}
+                      edit={() => openDetails({ kind: "recalls" })}
+                    />
+                  )}
                   {visible.map((i) => (
                     <AgendaRow
                       key={i.id}
                       item={i}
                       showDate={!today}
+                      progress={progress.get(i.id)}
+                      fixed={fixed.has(i.id)}
                       {...actions}
                     />
                   ))}
@@ -670,6 +719,29 @@ function App() {
           </div>
         </div>
       )}
+      <React.Suspense fallback={null}>
+        {opened && (
+          <BlockDetails
+            {...track}
+            opened={opened}
+            items={items}
+            toggle={actions.toggle}
+            close={() => openDetails(undefined)}
+            edit={(item) => {
+              openDetails(undefined);
+              openEditor(item);
+              opener.current = "entry-" + item.id;
+            }}
+            go={(area) => {
+              openDetails(undefined);
+              V(area);
+            }}
+          />
+        )}
+        {routinesOpen && (
+          <Routines {...track} close={() => showRoutines(false)} />
+        )}
+      </React.Suspense>
     </Shell>
   );
 }

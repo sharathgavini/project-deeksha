@@ -25,8 +25,16 @@ function Toggle({
 export function AgendaRow({
   item,
   showDate,
+  progress,
+  fixed = false,
   ...actions
-}: Actions & { item: Item; showDate: boolean }) {
+}: Actions & {
+  item: Item;
+  showDate: boolean;
+  progress?: string;
+  // Interviews and due recalls are completed where they are kept.
+  fixed?: boolean;
+}) {
   return (
     <article>
       <time>
@@ -35,7 +43,11 @@ export function AgendaRow({
           <small> – {endTime(item.time, item.timing.minutes)}</small>
         )}
       </time>
-      <Toggle item={item} {...actions} />
+      {fixed ? (
+        <span className="toggle" aria-hidden="true" />
+      ) : (
+        <Toggle item={item} {...actions} />
+      )}
       <button
         id={"entry-" + item.id}
         className="entry"
@@ -49,7 +61,9 @@ export function AgendaRow({
             : item.kind === "block"
               ? "Block · "
               : ""}
-          {item.area} · {item.status}
+          {item.area}
+          {!fixed && " · " + item.status}
+          {progress && " · " + progress}
           {!item.time && item.timing && " · " + item.timing.minutes + " min"}
         </small>
       </button>
