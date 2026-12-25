@@ -16,6 +16,7 @@ Freeze these shared patterns for subsequent screens. Reopen only the affected pa
 | Next action and agenda | NextAction, AgendaRow, shared .next styles | Use the same title, spacing and clock scale for Today and Career. Career adds interview day and zone. Today supports untimed entries. Reuse date controls and agenda rows in Planner. |
 | Lists and details | Career, ApplicationDetails, Drawer | Labelled filters, table to compact list, dated timeline per application. Native dialog closes with Escape and returns focus. Reuse the drawer header and close control for meal logging. |
 | Record forms and history | RecordForm, Removed, TopicForm | Edit inside the drawer with a sticky Save. Keep the draft and show the error beside Save on failure. Archive with a visible Restore. Never delete. Return focus to the drawer. Learn reuses the Career table, filters and timeline. |
+| Block details | BlockDetails, Routines, Recall | Rows in Today and Planner open one drawer with objective, ordered steps, links and progress. Edit the block from there. Interviews and due recalls are rows without a toggle. New domains add a section here. |
 | Measurements and portions | Health, DistanceTrend, MealForm | Pair quantities with units. Keep daily text alongside the seven-day plot. A missing day stays distinct from a recorded zero. Reuse for Review. |
 
 ## Reference review log

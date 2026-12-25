@@ -1,17 +1,17 @@
-# Deeksha handoff - functional slice 03 Learn and Career
+# Deeksha handoff - functional slice 02A Agenda details
 
-Slices 01, 02 and UI-01 to UI-04 complete. Patterns frozen in docs/DESIGN.md. No hosted UI allowance.
+Slices 01, 02, 03 and UI-01 to UI-04 complete and reviewed. Patterns frozen in docs/DESIGN.md. No hosted UI allowance.
 
-Slice 03 reviewed. src/trackTypes.ts validates postings, applications, stages, rounds, topics and logs. src/track.ts stores them in one records table with owner-scoped parents, gated by the account revision so a change set lands completely or not at all. src/server.ts adds /track and /import and returns records from /read. web/track.ts holds recall dates, time zones and calendar files. web/Career.tsx, web/Learn.tsx, web/TopicForm.tsx, web/ui/Records.tsx, web/main.tsx and web/career.css replace the Career fixtures with saved data. scripts/sample.ts feeds tests and npm run demo -- --sample.
+Slice 02A complete, awaiting review. src/trackTypes.ts and src/track.ts add library items, routines, dated plans, step progress and links to topics and rounds, all in the existing records table. src/server.ts rejects links to blocks, items or records the account does not own. web/track.ts copies plans, counts progress and lists interviews in IST. New web/BlockDetails.tsx, web/Routines.tsx and web/Recall.tsx (moved out of web/Learn.tsx). Changed web/main.tsx, web/Planner.tsx, web/ui/Agenda.tsx, web/career.css, scripts/sample.ts and scripts/demo.mjs.
 
-Decisions: imports match by provider ID or cleaned link and never overwrite a saved job. A recall satisfies every step up to its date. A miss in either direction is due next day. Archive replaces delete. Offer totals mark unknown parts and never convert currency.
+Decisions: a block has one plan in use. Attaching copies the routine and library text, so later edits never change it, and replacing keeps the earlier plan and log. Progress is separate from block status, and finishing every step does not complete the block. Rows in Today and Planner open details first, then Edit block. Scheduled interviews appear on their IST day until linked to a block. Recalls due appear in Today only.
 
-Tests: tests/track.ts and tests/main.ts cover repeat import, two applications to one posting, independent rounds, all-or-nothing writes, isolation, stale revisions, recall dates, time zones and calendar export. Everything passed on Linux Chromium, Node 22. Build, npm test and the Edge browser run also passed on Windows, Node v24.14.0.
+Tests: tests/agenda.ts covers dated copies, partial progress, source edits, a moved block, replacement, cross-owner links and IST days. tests/main.ts repeats the flow in the browser, with a failed save and reloads. Build, npm test and the browser run passed on Linux Chromium, Node 22. The same run passed on Windows with Edge, Node 24.
 
-Not tested: live NAS, production PostgreSQL, importing the calendar file into Google or Apple Calendar.
+Not tested: live NAS, production PostgreSQL, calendar file import.
 
-Remaining risks: large reads now include all records, a conflict asks for a reload that loses the open draft, edits keep no field history beyond stage and study logs, Today does not show recalls or interviews until 02A. Invitation revocation and hardening remain.
+Remaining risks: large reads include all records and plans copy their text, a conflict asks for a reload that loses the open draft, templates do not attach routines automatically, interviews cannot be marked done from the agenda. A round saved before e973d0e at a skipped clock time still breaks Career, though not the agenda. Older URL keys may need migration before deployment.
 
-Codex verified e973d0e, dd02447 and cd26551. Hash routes stay distinct, skipped times rejected, repeated times require a choice and offers identify applications. Windows build and standard and Edge tests passed 9/9. Reviewed 375px and 1320px screenshots and signed-in demo on port 3010. Checked recall, interview timeline, stage history and offers without changing records. Older stored URL keys may need migration before deployment. Updated CHECKPOINT.md and CLAUDE.md.
+After every iteration update this file first, then the CLAUDE.md handoff line.
 
-Next: after user approval start 02A Agenda details (scope 1, 2, 2A). Test partial progress across Today and Planner. Stop before 02B.
+Next: stop for review of 02A. After user approval start 02B Weekly planning (scope 2, 2A, 2B).
