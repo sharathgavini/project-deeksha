@@ -1,4 +1,4 @@
-import { Shell, Icon } from "./ui/Shell";
+import { Shell, Icon, ThemeToggle } from "./ui/Shell";
 import { AgendaRow, NextAction } from "./ui/Agenda";
 import { Feedback, Capture, Field } from "./ui/Controls";
 import React, { useState as state } from "react";
@@ -77,6 +77,7 @@ function App() {
   if (!user)
     return (
       <main className="auth">
+        <ThemeToggle />
         <small>DEEKSHA / PERSONAL PLANNER</small>
         <h1>{join ? "Join Deeksha" : "Welcome back"}</h1>
         <form
@@ -222,18 +223,21 @@ function App() {
                 : view}
           </h1>
         </div>
-        {!edit && (
-          <label className="search">
-            <Icon name="Search" />
-            Search
-            <input
-              type="search"
-              aria-label="Search"
-              value={search}
-              onChange={(e) => Q(e.target.value)}
-            />
-          </label>
-        )}
+        <div className="utilities">
+          {!edit && (
+            <label className="search">
+              <Icon name="Search" />
+              Search
+              <input
+                type="search"
+                aria-label="Search"
+                value={search}
+                onChange={(e) => Q(e.target.value)}
+              />
+            </label>
+          )}
+          <ThemeToggle />
+        </div>
       </header>
       <Feedback error={error} status={status} />
       <div className="workspace">

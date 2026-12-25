@@ -1,11 +1,11 @@
-# Deeksha handoff - UI-01 visual review pending
+# Deeksha handoff - UI-01 palette review
 
-Active ID UI-01. Stop for human review of Today before UI-02. One candidate, no approved decisions yet. Manual UI budget counts this requested design pass as 1 of 2, with 1 remaining. No hosted fallback or additional model calls.
+Active ID UI-01. Stop for visual review before UI-02. User rejected green and requested dark mode. Graphite surfaces, soft white text and a blue accent are proposed, pending approval. Light mode is optional. Browser-local selection persists where storage is available. Manual UI budget: 2 of 2 design requests counted including this user-directed revision, zero remaining. No hosted fallback or additional model calls.
 
-Changed web/main.tsx, web/style.css and web/ui/{tokens.css,Shell.tsx,Agenda.tsx,Controls.tsx} for shared layout, navigation, fields, capture, feedback, next pending item and agenda. Extended tests/main.ts. No planner, server, database, dependency or NAS limit changes.
+Changed web/ui/tokens.css, web/ui/Shell.tsx, web/ui/Agenda.tsx, web/style.css, web/main.tsx, docs/DESIGN.md and tests/main.ts. Removed decorative artwork and switched display type to the system sans. No planner, dependency, server or NAS changes.
 
-Local checks passed on Windows with Node 24.14: npm run checkpoint, targeted minimum day, npm run build, npm test (3), BROWSER_TEST=1 npm test (3, headless Edge). Fixed ambiguous browser selectors, separator encoding and More alignment during review. Linux Chromium skipped because no WSL distribution is installed. No live NAS, production database, model, or deployment tested.
+Passed on Windows: npm run checkpoint, targeted minimum day, npm run build, npm test and BROWSER_TEST=1 npm test (3 each, Edge). Tests ran from a local copy with only the test origin and server listen port changed to 3101 to preserve the running demo on 3000. Covered default dark mode, light preference across reload, switching back, workday generation, editing, long names, capture and save errors. Linux Chromium skipped (no WSL distribution). Live NAS untested.
 
-Review evidence for this commit (git log -1 -- CHECKPOINT.md): local .git/ui-01/empty.png and mobile.png at 375x800, desktop.png at 1320x900 full page. Regenerate with UI_EVIDENCE and BROWSER_TEST=1 after building. Synthetic empty account, full workday, Minimum mode, late meeting with long title, edit failure and retry, reload, capture conflict and Inbox. Next action: review spacing, first pending item semantics, capture placement, agenda and mobile navigation. Record decision in docs/DESIGN.md.
+Evidence for this commit (git log -1 -- CHECKPOINT.md): .git/ui-01/theme/desktop.png and light.png at 1320x900 full page, empty.png and mobile.png at 375x800. Synthetic empty and Minimum days with late meeting. Next: review blue accent, text contrast and theme controls with user. Record approval or specific follow-ups in docs/DESIGN.md.
 
-Open risks: draft recovery after conflicts, invitation revocation, large-read pagination, NAS disk latency and deployment hardening. Demo resets on stop. Specialized modules pending. After UI-04, slice 02 needs a failing test for moved workday entries before adding stable occurrence keys. Never shift appointments automatically.
+Open: conflict draft recovery, invitation revocation, pagination, NAS latency and deployment hardening. Demo resets on stop. Specialized modules pending. After UI-04, start slice 02 with the moved workday regression. Never shift appointments automatically.

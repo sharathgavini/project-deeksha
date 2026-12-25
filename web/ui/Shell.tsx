@@ -1,7 +1,8 @@
-import { useRef, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { areas } from "../plan";
 
 const paths: Record<string, string> = {
+  Moon: "M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z",
   Today:
     "M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0",
   Inbox: "M3 14l3-10h12l3 10v6H3zM3 14h5l2 3h4l2-3h5",
@@ -33,6 +34,39 @@ export function Icon({ name }: { name: string }) {
     </svg>
   );
 }
+const themeKey = "deeksha.theme";
+const root = document.documentElement;
+try {
+  if (localStorage.getItem(themeKey) === "light") root.dataset.theme = "light";
+} catch {
+  // Dark remains available when browser storage is blocked.
+}
+
+export function ThemeToggle() {
+  const [light, setLight] = useState(root.dataset.theme === "light");
+  const target = light ? "dark" : "light";
+  const label = "Use " + target + " mode";
+  return (
+    <button
+      type="button"
+      className="theme"
+      title={label}
+      aria-label={label}
+      onClick={() => {
+        root.dataset.theme = target;
+        setLight(!light);
+        try {
+          localStorage.setItem(themeKey, target);
+        } catch {
+          // Keep the selection for this page.
+        }
+      }}
+    >
+      <Icon name={light ? "Moon" : "Today"} />
+    </button>
+  );
+}
+
 export function Shell({
   children,
   view,

@@ -52,20 +52,6 @@ export function NextAction({ items, ...actions }: Actions & { items: Item[] }) {
   const next = items.find((i) => i.status === "Pending");
   return (
     <section className="next" aria-label="Next action">
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 240 150"
-        fill="none"
-        stroke="currentColor"
-      >
-        <circle cx="170" cy="82" r="36" />
-        {Array.from({ length: 10 }, (_, i) => (
-          <path
-            key={i}
-            d={`M0 ${155 + i * 6} Q70 ${60 + i * 9} 137 ${103 + i * 6} T260 ${64 + i * 7}`}
-          />
-        ))}
-      </svg>
       <small>
         {next ? "Next up" : items.length ? "Day complete" : "Your agenda"}
       </small>

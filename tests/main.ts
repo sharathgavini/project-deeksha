@@ -71,6 +71,17 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
         await page.getByLabel(/Password/).fill(password);
         await page.getByText("Sign in").click();
         await page.getByText("No entries for this day.").waitFor();
+        const theme = () =>
+          page.evaluate(
+            () => getComputedStyle(document.documentElement).colorScheme,
+          );
+        assert.equal(await theme(), "dark");
+        await page.getByRole("button", { name: "Use light mode" }).click();
+        await page.reload();
+        await page.getByRole("button", { name: "Use dark mode" }).waitFor();
+        assert.equal(await theme(), "light");
+        await page.getByRole("button", { name: "Use dark mode" }).click();
+        assert.equal(await theme(), "dark");
         await snapshot("empty");
         await page.getByRole("button", { name: "More" }).click();
         await page.getByRole("dialog").getByText("Inbox 0").waitFor();
@@ -104,6 +115,9 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
         );
         await page.setViewportSize({ width: 1320, height: 900 });
         await snapshot("desktop");
+        await page.getByRole("button", { name: "Use light mode" }).click();
+        await snapshot("light");
+        await page.getByRole("button", { name: "Use dark mode" }).click();
         await page.getByLabel("Quick capture").fill("Film idea");
         await page.route("**/save", (route) => route.fulfill({ status: 409 }), {
           times: 1,
