@@ -1,4 +1,5 @@
 import { instant, type Bodies, type Rec } from "../src/trackTypes.ts";
+import type { Item } from "../src/planTypes.ts";
 export * from "../src/trackTypes.ts";
 
 export type Track = {
@@ -98,4 +99,106 @@ function fold(line: string) {
     size += bytes;
   }
   return out;
+}
+
+export function planFrom(
+  routine: Rec<"routine">,
+  records: Rec[],
+  entry: Pick<Item, "id" | "date">,
+): Rec<"plan"> {
+  const library = new Map(
+    children(records, "library").map((r) => [r.id, r.body]),
+  );
+  return {
+    kind: "plan",
+    id: crypto.randomUUID(),
+    parent: routine.id,
+    archived: false,
+    body: {
+      entry: entry.id,
+      day: entry.date,
+      title: routine.body.title,
+      objective: routine.body.objective,
+      steps: routine.body.steps.map((step, i) => {
+        const source = library.get(step.item)!;
+        return {
+          key: String(i + 1),
+          item: step.item,
+          title: source.title,
+          amount: step.amount || source.amount,
+          minutes: step.minutes ?? source.minutes,
+          instructions: source.instructions,
+          link: source.link,
+        };
+      }),
+    },
+  };
+}
+
+// Short progress text for each block that has a plan.
+export function stepProgress(records: Rec[]) {
+  const logs = new Map(
+    children(records, "progress").map((r) => [r.id, r.body.state]),
+  );
+  return new Map(
+    children(records, "plan")
+      .filter(active)
+      .map((plan) => {
+        const { entry, steps } = plan.body;
+        const count = (state: string) =>
+          steps.filter((s) => logs.get(plan.id + "-" + s.key) === state).length;
+        const partial = count("Partial"),
+          skipped = count("Skipped");
+        return [
+          entry,
+          `${count("Done")} of ${steps.length} step${steps.length === 1 ? "" : "s"}` +
+            (partial ? `, ${partial} partly done` : "") +
+            (skipped ? `, ${skipped} skipped` : ""),
+        ];
+      }),
+  );
+}
+
+export type Appointment = { round: Rec<"round">; item: Item };
+// Scheduled interviews in IST. A block linked to a round already stands for it.
+export function appointments(records: Rec[]): Appointment[] {
+  const linked = new Set(
+    children(records, "prep")
+      .filter(active)
+      .map((r) => r.parent),
+  );
+  const applications = new Map(
+    children(records, "application").map((r) => [r.id, r]),
+  );
+  const postings = new Map(children(records, "posting").map((r) => [r.id, r]));
+  return children(records, "round").flatMap((round) => {
+    const application = applications.get(round.parent!);
+    const posting = postings.get(application?.parent ?? "");
+    const at = starts(round);
+    if (
+      !application ||
+      !posting ||
+      ![round, application, posting].every(active) ||
+      round.body.outcome !== "Scheduled" ||
+      linked.has(round.id) ||
+      !Number.isFinite(at)
+    )
+      return [];
+    const local = new Date(at + 19800000).toISOString();
+    return [
+      {
+        round,
+        item: {
+          id: "round-" + round.id,
+          title: round.body.title + " · " + posting.body.company,
+          area: "Career",
+          date: local.slice(0, 10),
+          time: local.slice(11, 16),
+          status: "Pending",
+          note: "",
+          timing: { minutes: round.body.minutes },
+        },
+      },
+    ];
+  });
 }

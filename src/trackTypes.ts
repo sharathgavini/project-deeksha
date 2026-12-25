@@ -1,4 +1,5 @@
-// Learn and Career records shared by the server, the import preview and the UI.
+// Records shared by the server, the import preview and the UI.
+import { areas } from "./planTypes.ts";
 export const stages = [
   "Shortlisted",
   "Referral",
@@ -18,6 +19,13 @@ export const outcomes = ["Scheduled", "Passed", "Failed", "Cancelled"] as const;
 export const folds = ["First", "Second"] as const;
 export type Fold = (typeof folds)[number];
 export const directions = ["Cue to term", "Term to cue"] as const;
+
+export const progressStates = [
+  "Pending",
+  "Partial",
+  "Done",
+  "Skipped",
+] as const;
 
 // Null means not given. It is never treated as zero.
 export type Offer = {
@@ -89,6 +97,47 @@ export type Bodies = {
     minutes: number | null;
     note: string;
   };
+  library: {
+    title: string;
+    instructions: string;
+    link: string;
+    amount: string;
+    minutes: number | null;
+  };
+  routine: {
+    title: string;
+    area: string;
+    objective: string;
+    steps: { item: string; amount: string; minutes: number | null }[];
+  };
+  // A dated copy of a routine for one agenda block. Later edits to the routine
+  // or its library items never reach it.
+  plan: {
+    entry: string;
+    day: string;
+    title: string;
+    objective: string;
+    steps: PlanStep[];
+  };
+  progress: {
+    step: string;
+    state: (typeof progressStates)[number];
+    actual: string;
+    note: string;
+    day: string;
+  };
+  // Links from an agenda block to a topic or an interview round.
+  study: { entry: string };
+  prep: { entry: string };
+};
+export type PlanStep = {
+  key: string;
+  item: string;
+  title: string;
+  amount: string;
+  minutes: number | null;
+  instructions: string;
+  link: string;
 };
 export type Kind = keyof Bodies;
 export type Rec<K extends Kind = Kind> = {
@@ -191,6 +240,14 @@ const shape =
       ([key, check]) => Object.hasOwn(v, key) && check(v[key]),
     );
 
+const id: Check = (v) =>
+  typeof v === "string" && /^[A-Za-z0-9-]{1,64}$/.test(v);
+const stepKey: Check = (v) => typeof v === "string" && /^\d{1,2}$/.test(v);
+const entry: Check = (v) => text(500)(v) && !!v.trim();
+const listOf =
+  (check: Check): Check =>
+  (v) =>
+    Array.isArray(v) && v.length > 0 && v.length <= 50 && v.every(check);
 const round = shape({
   title: named,
   day,
@@ -268,6 +325,47 @@ const bodies: Record<Kind, Check> = {
     minutes: orNull(minutes),
     note: long,
   }),
+  library: shape({
+    title: named,
+    instructions: long,
+    link: orBlank(web),
+    amount: line,
+    minutes: orNull(minutes),
+  }),
+  routine: shape({
+    title: named,
+    area: oneOf(areas),
+    objective: long,
+    steps: listOf(shape({ item: id, amount: line, minutes: orNull(minutes) })),
+  }),
+  plan: (v) =>
+    shape({
+      entry,
+      day: orBlank(day),
+      title: named,
+      objective: long,
+      steps: listOf(
+        shape({
+          key: stepKey,
+          item: id,
+          title: named,
+          amount: line,
+          minutes: orNull(minutes),
+          instructions: long,
+          link: orBlank(web),
+        }),
+      ),
+    })(v) &&
+    new Set(v.steps.map((s: PlanStep) => s.key)).size === v.steps.length,
+  progress: shape({
+    step: stepKey,
+    state: oneOf(progressStates),
+    actual: line,
+    note: long,
+    day,
+  }),
+  study: shape({ entry }),
+  prep: shape({ entry }),
 };
 export const parents: Record<Kind, Kind | null> = {
   posting: null,
@@ -277,10 +375,13 @@ export const parents: Record<Kind, Kind | null> = {
   // A topic can point back to the interview round it came from.
   topic: "round",
   log: "topic",
+  library: null,
+  routine: null,
+  plan: "routine",
+  progress: "plan",
+  study: "topic",
+  prep: "round",
 };
-
-const id: Check = (v) =>
-  typeof v === "string" && /^[A-Za-z0-9-]{1,64}$/.test(v);
 function validChange(c: unknown): c is Change {
   if (!plain(c) || typeof c.kind !== "string" || !Object.hasOwn(bodies, c.kind))
     return false;
@@ -289,10 +390,31 @@ function validChange(c: unknown): c is Change {
     id(c.id) &&
     typeof c.archived === "boolean" &&
     (c.parent === null
-      ? kind === "posting" || kind === "topic"
+      ? parents[kind] === null || kind === "topic"
       : parents[kind] !== null && id(c.parent)) &&
-    bodies[kind](c.body)
+    bodies[kind](c.body) &&
+    // One progress record per step, whichever device logs it.
+    (kind !== "progress" ||
+      c.id === c.parent + "-" + (c.body as Bodies["progress"]).step)
   );
+}
+// Links held inside a body. Parents are enforced by the database.
+export function refsOf(changes: Change[]) {
+  const own = new Set(changes.map((c) => c.kind + "/" + c.id));
+  return changes
+    .flatMap((c) =>
+      c.kind === "routine"
+        ? c.body.steps.map((s) => ({ kind: "library", id: s.item }))
+        : c.kind === "plan"
+          ? [
+              { kind: "entry", id: c.body.entry },
+              ...c.body.steps.map((s) => ({ kind: "library", id: s.item })),
+            ]
+          : c.kind === "study" || c.kind === "prep"
+            ? [{ kind: "entry", id: c.body.entry }]
+            : [],
+    )
+    .filter((r) => !own.has(r.kind + "/" + r.id));
 }
 export function validChanges(input: unknown): input is Change[] {
   return (

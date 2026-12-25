@@ -271,3 +271,48 @@ export function sampleChanges(today: string): Rec[] {
     }),
   ];
 }
+
+// A routine built from library items, ready to attach to a gym block.
+export const sampleRoutine: Rec[] = [
+  {
+    kind: "library",
+    id: "warm-up",
+    parent: null,
+    archived: false,
+    body: {
+      title: "Warm up",
+      instructions: "Easy rowing, then arm circles.",
+      link: "",
+      amount: "",
+      minutes: 10,
+    },
+  },
+  {
+    kind: "library",
+    id: "row",
+    parent: null,
+    archived: false,
+    body: {
+      title: "Seated row",
+      instructions: "Pause for a second with the elbows back.",
+      link: "https://exercises.example/seated-row",
+      amount: "3 × 10",
+      minutes: null,
+    },
+  },
+  {
+    kind: "routine",
+    id: "upper-body",
+    parent: null,
+    archived: false,
+    body: {
+      title: "Upper body",
+      area: "Health",
+      objective: "Keep every set controlled.",
+      steps: [
+        { item: "warm-up", amount: "", minutes: null },
+        { item: "row", amount: "3 × 12", minutes: null },
+      ],
+    },
+  },
+];

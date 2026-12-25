@@ -1,8 +1,9 @@
 import { validMutation } from "./planTypes.ts";
 import { schema, read, write } from "./planner.ts";
-import { previewJobs, validChanges } from "./trackTypes.ts";
+import { previewJobs, refsOf, validChanges } from "./trackTypes.ts";
 import {
   trackSchema,
+  missingRefs,
   readRecords,
   writeRecords,
   importRecords,
@@ -215,6 +216,12 @@ const server = createServer(async (req, res) => {
     if (path === "/track") {
       if (!Number.isSafeInteger(b.rev) || !validChanges(b.changes))
         return reply(400);
+      const refs = refsOf(b.changes);
+      if (
+        refs.length &&
+        (await query(missingRefs, [JSON.stringify(refs), String(u.id)])).length
+      )
+        return reply(400);
       const [updated] = await query(writeRecords, [
         JSON.stringify(b.changes),
         String(u.id),
@@ -241,7 +248,7 @@ const server = createServer(async (req, res) => {
     }
     return reply(400);
   } catch (e: any) {
-    // The posting is already saved, or the parent record does not exist.
+    // The job, plan or link is already saved, or the parent record does not exist.
     if (e?.code === "23505") return reply(422);
     if (e?.code === "23503") return reply(400);
     return reply(500);

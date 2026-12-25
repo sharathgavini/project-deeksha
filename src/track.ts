@@ -5,6 +5,8 @@ export const trackSchema = [
   "CREATE TABLE IF NOT EXISTS records(owner int REFERENCES users(id), kind text, id text, parent_kind text, parent text, archived boolean NOT NULL, body jsonb NOT NULL, seq bigserial, PRIMARY KEY(owner,kind,id), FOREIGN KEY(owner,parent_kind,parent) REFERENCES records(owner,kind,id))",
   "CREATE UNIQUE INDEX IF NOT EXISTS posting_provider ON records(owner,(body->>'provider'),(body->>'externalId')) WHERE kind='posting' AND body->>'externalId'<>''",
   "CREATE UNIQUE INDEX IF NOT EXISTS posting_url ON records(owner,md5(body->>'canonical')) WHERE kind='posting' AND body->>'canonical'<>''",
+  "CREATE UNIQUE INDEX IF NOT EXISTS plan_entry ON records(owner,md5(body->>'entry')) WHERE kind='plan' AND NOT archived",
+  "CREATE UNIQUE INDEX IF NOT EXISTS entry_link ON records(owner,kind,parent,md5(body->>'entry')) WHERE kind IN ('study','prep')",
 ];
 const shape =
   "jsonb_build_object('kind',kind,'id',id,'parent',parent,'archived',archived,'body',body)";
@@ -22,6 +24,11 @@ export const writeRecords = `WITH ${gate}, r AS (
  FROM changed c CROSS JOIN LATERAL jsonb_to_recordset($1::jsonb) AS x(kind text,id text,parent text,archived boolean,body jsonb)
  ON CONFLICT(owner,kind,id) DO UPDATE SET archived=excluded.archived,body=excluded.body
 ) SELECT rev FROM changed`;
+// Returns the first link that does not belong to this account. Nothing is ever
+// deleted, so a link that exists here still exists when the write runs.
+export const missingRefs = `SELECT r.kind FROM jsonb_to_recordset($1::jsonb) AS r(kind text,id text)
+WHERE NOT CASE WHEN r.kind='entry' THEN EXISTS(SELECT 1 FROM entries e WHERE e.owner=$2 AND e.id=r.id)
+ELSE EXISTS(SELECT 1 FROM records x WHERE x.owner=$2 AND x.kind=r.kind AND x.id=r.id) END LIMIT 1`;
 // Postings already saved, by provider ID or by link, are left untouched.
 export const importRecords = `WITH ${gate}, r AS (
  INSERT INTO records(owner,kind,id,archived,body)
