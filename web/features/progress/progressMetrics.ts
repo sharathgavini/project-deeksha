@@ -5,82 +5,94 @@ import { active, children } from "../../shared/records.ts";
 import { exercises } from "../health/sessions.ts";
 import { targetOn, total } from "../nutrition/intake.ts";
 
-// Display name, measurement, units, minimum chart span and logging hint.
-export const metrics: Record<
-  Measure,
-  [string, string, string, number, string]
-> = {
-  weight: [
-    "Body weight",
-    "Weekly average",
-    "kg",
-    3,
-    "Add a weight in Daily check-in.",
-  ],
-  cycling: [
-    "Cycling",
-    "Ride distance",
-    "km",
-    40,
-    "Record distance in Health → Rides.",
-  ],
-  strength: ["Strength", "Top load", "kg", 10, "Log a gym set with a load."],
-  rehab: [
-    "Rehab",
-    "Sessions completed",
-    "%",
-    30,
-    "Attach a rehab routine and log its steps.",
-  ],
-  protein: [
-    "Nutrition",
-    "Protein target met",
-    "%",
-    30,
-    "Set a protein target, log food and mark the day fully logged.",
-  ],
-  sleep: [
-    "Sleep",
-    "Nightly average",
-    "min",
-    60,
-    "Log nights in Health → Sleep.",
-  ],
-  learning: [
-    "Learning",
-    "Recall accuracy",
-    "%",
-    20,
-    "Complete a recall in Learn.",
-  ],
-  career: [
-    "Career",
-    "Applications reaching interview",
-    "",
-    4,
-    "Move an application to Interviewing in Career.",
-  ],
-  focus: [
-    "Focus",
-    "Focused time",
-    "h",
-    5,
-    "Edit a timed block, enter actual minutes and mark focused time.",
-  ],
-  creative: [
-    "Creative work",
-    "Time creating",
-    "h",
-    4,
-    "Enter actual minutes on a timed Create block.",
-  ],
-  life: [
-    "Life",
-    "Project completion",
-    "%",
-    20,
-    "Record your project percentage in Daily check-in.",
-  ],
+// How each measure is shown.
+type Metric = {
+  name: string;
+  measure: string;
+  unit: string;
+  // The least range a chart shows, so small changes never look large.
+  minimumSpan: number;
+  // What to log when there is no value yet.
+  hint: string;
+};
+export const metrics: Record<Measure, Metric> = {
+  weight: {
+    name: "Body weight",
+    measure: "Weekly average",
+    unit: "kg",
+    minimumSpan: 3,
+    hint: "Add a weight in Daily check-in.",
+  },
+  cycling: {
+    name: "Cycling",
+    measure: "Ride distance",
+    unit: "km",
+    minimumSpan: 40,
+    hint: "Record distance in Health → Rides.",
+  },
+  strength: {
+    name: "Strength",
+    measure: "Top load",
+    unit: "kg",
+    minimumSpan: 10,
+    hint: "Log a gym set with a load.",
+  },
+  rehab: {
+    name: "Rehab",
+    measure: "Sessions completed",
+    unit: "%",
+    minimumSpan: 30,
+    hint: "Attach a rehab routine and log its steps.",
+  },
+  protein: {
+    name: "Nutrition",
+    measure: "Protein target met",
+    unit: "%",
+    minimumSpan: 30,
+    hint: "Set a protein target, log food and mark the day fully logged.",
+  },
+  sleep: {
+    name: "Sleep",
+    measure: "Nightly average",
+    unit: "min",
+    minimumSpan: 60,
+    hint: "Log nights in Health → Sleep.",
+  },
+  learning: {
+    name: "Learning",
+    measure: "Recall accuracy",
+    unit: "%",
+    minimumSpan: 20,
+    hint: "Complete a recall in Learn.",
+  },
+  career: {
+    name: "Career",
+    measure: "Applications reaching interview",
+    unit: "",
+    minimumSpan: 4,
+    hint: "Move an application to Interviewing in Career.",
+  },
+  focus: {
+    name: "Focus",
+    measure: "Focused time",
+    unit: "h",
+    minimumSpan: 5,
+    hint: "Edit a timed block, enter actual minutes and mark focused time.",
+  },
+  creative: {
+    name: "Creative work",
+    measure: "Time creating",
+    unit: "h",
+    minimumSpan: 4,
+    hint: "Enter actual minutes on a timed Create block.",
+  },
+  life: {
+    name: "Life",
+    measure: "Project completion",
+    unit: "%",
+    minimumSpan: 20,
+    hint: "Record your project percentage in Daily check-in.",
+  },
 };
 const round = (v: number) => Math.round(v * 10) / 10;
 export const fraction = (start: number, target: number, value: number) =>
@@ -91,7 +103,7 @@ export function format(key: Measure, n: number | null) {
   if (n === null) return "—";
   if (key === "sleep")
     return Math.floor(n / 60) + "h " + Math.round(n % 60) + "m";
-  const unit = metrics[key][2];
+  const unit = metrics[key].unit;
   return n + (unit === "%" || !unit ? "" : " ") + unit;
 }
 type Row = { day: string; text: string; v: number | null };

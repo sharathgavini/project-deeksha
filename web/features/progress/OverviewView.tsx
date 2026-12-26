@@ -1,0 +1,136 @@
+import { type RefObject } from "react";
+import { measures, type Measure } from "../../../src/trackTypes.ts";
+import { shortDate } from "../../shared/dates.ts";
+import { GoalBar } from "./GoalBar.tsx";
+import { MeasureLabel } from "./MeasureLabel.tsx";
+import { format, metrics } from "./progressMetrics.ts";
+import { delta, title } from "./progressText.ts";
+import { Trend } from "./Trend.tsx";
+import type { WeekProgress } from "./weekProgress.ts";
+
+// Every measure in a table, and the chosen one beside it. On a narrow screen
+// the chosen one takes the place of the table.
+export function OverviewView({
+  progress: { r, week, end, goalFor, point, state, describe, facts },
+  measure: k,
+  range,
+  zoom,
+  inspecting,
+  detail,
+  show,
+  chooseExercise,
+  back,
+  editGoal,
+  openRecords,
+  openReview,
+}: {
+  progress: WeekProgress;
+  measure: Measure;
+  range: number;
+  zoom: (weeks: number) => void;
+  inspecting: boolean;
+  detail: RefObject<HTMLDivElement | null>;
+  show: (measure: Measure) => void;
+  chooseExercise: (item: string) => void;
+  back: () => void;
+  editGoal: () => void;
+  openRecords: () => void;
+  openReview: () => void;
+}) {
+  const goal = goalFor(k);
+  const current = r.now[k];
+  return (
+    <div className={"pg-split " + (inspecting ? "pg-inspect" : "")}>
+      <div className="pg-table">
+        <div className="pg-row pg-head">
+          <span>Area</span>
+          <span>8 weeks</span>
+          <span>Current</span>
+          <span>Change</span>
+        </div>
+        {measures.map((m) => (
+          <button
+            key={m}
+            className="pg-row"
+            aria-pressed={k === m}
+            onClick={() => show(m)}
+          >
+            <MeasureLabel k={m} />
+            <Trend r={r} k={m} small />
+            <b>
+              {format(m, r.now[m].value)}
+              {r.now[m].missing > 0 ? "*" : ""}
+            </b>
+            <span>{delta(r, m)}</span>
+            <span aria-hidden="true">›</span>
+          </button>
+        ))}
+        <small>
+          Change compares the same weekdays. A dash means missing data. *
+          Partial coverage.
+        </small>
+      </div>
+      <div ref={detail} tabIndex={-1} className="pg-lens">
+        <button className="pg-back" onClick={back}>
+          ‹ All areas
+        </button>
+        <div className="pg-flex">
+          <h2>{title(k)}</h2>
+          <div>
+            {[4, 8].map((n) => (
+              <button
+                key={n}
+                aria-pressed={range === n}
+                onClick={() => zoom(n)}
+              >
+                {n}W
+              </button>
+            ))}
+          </div>
+        </div>
+        {k === "strength" && r.lifts.length > 0 ? (
+          <select
+            aria-label="Exercise"
+            value={r.lift?.item ?? ""}
+            onChange={(e) => chooseExercise(e.target.value)}
+          >
+            {r.lifts.map((l) => (
+              <option key={l.item} value={l.item}>
+                {l.title}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <small>{metrics[k].measure}</small>
+        )}
+        <div className="pg-num">
+          {format(k, current.value)}{" "}
+          <small>
+            {delta(r, k) === "—"
+              ? "Not enough data"
+              : delta(r, k) + " vs last week"}
+          </small>
+        </div>
+        <Trend r={r} k={k} range={range} />
+        <small>
+          {current.coverage} · {shortDate(week)} – {shortDate(end)}
+        </small>
+        <section>
+          {goal && <GoalBar goal={goal} value={point(goal)} />}
+          <button disabled={k === "strength" && !r.lift} onClick={editGoal}>
+            {goal ? "Edit goal" : "+ Set progress goal"}
+          </button>
+        </section>
+        <div className="pg-kicker">This week</div>
+        <h3>{state(k)}</h3>
+        <p>
+          {describe(k)} {facts[k]}
+        </p>
+        <div className="pg-flex">
+          <button onClick={openRecords}>View records ↗</button>
+          <button onClick={openReview}>Weekly review ›</button>
+        </div>
+      </div>
+    </div>
+  );
+}
