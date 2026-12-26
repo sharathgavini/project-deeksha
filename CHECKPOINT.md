@@ -3,7 +3,7 @@
 All three 04B findings from b551f74 are fixed on claude/project-thread-yvguub. Review b551f74..HEAD. 04A and 06A approved. Preserve Ember, zero hosted UI allowance. Keep 04 wording deferred.
 
 1. Meal edits compare with the meal as it was when the form opened. A change elsewhere shows in the form and Save reports a conflict. Saving again replaces it (web/MealDrawer.tsx, web/main.tsx, web/household.ts).
-2. Each tap carries a page ID and number. The server drops one arriving after a later tap from that page on that line (tick_order table, kept about a day). Unconfirmed taps stay on top of refreshes (src/home.ts, src/homeTypes.ts, web/main.tsx).
+2. Each tap carries a page ID and number. The server drops one arriving after a later tap from that page on that line (tick_order table, kept about a day). Unconfirmed taps stay on top of refreshes (src/home.ts, src/homeTypes.ts, web/main.tsx, scripts/demo.mjs).
 3. Shared meals count only logs dated on their current day. Logs are unchanged. Private meals behave as before (web/nutrition.ts, web/TodayMeals.tsx, web/Food.tsx).
 
 Regressions failed first, using held requests with two accounts (tests/main.ts, tests/household.ts). Standard 63/63 and Chromium passed on Linux. Windows build, standard and Edge passed as well, 63 of 63. NAS, production PostgreSQL, Safari and phones untested. Pages open during an update must reload before ticking.

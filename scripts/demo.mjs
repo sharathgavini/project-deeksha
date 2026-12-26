@@ -328,6 +328,8 @@ if (process.argv.includes("--sample")) {
         quantity: line.quantity,
         unknown: line.unknown,
       },
+      client: "sample",
+      n: 1,
     });
   cookie = own;
   console.log("Sample account: sample / " + password);
