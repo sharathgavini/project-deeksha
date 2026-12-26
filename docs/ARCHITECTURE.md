@@ -6,11 +6,11 @@ ENG-01 audit of `5fcb286`, updated in ENG-02. The first two sections describe th
 
 ```mermaid
 flowchart TD
-  Screen[React feature] --> App[App in web/main.tsx]
-  App -->|JSON over HTTP| Server[Node server in src/server.ts]
+  Screen[React feature] --> App[App in web/app]
+  App -->|JSON over HTTP| Server[Request handler in src/app.ts]
   Server -->|session owner| Planner["/save · planner.ts"]
-  Server -->|session owner| Records["/track · track.ts"]
-  Server -->|membership| Household["/home, /share, /tick · home.ts"]
+  Server -->|session owner| Records["/track · records.ts"]
+  Server -->|membership| Household["/home, /share, /tick · household.ts"]
   Server -->|session owner| Media["/media · media.ts"]
   Media --> DB
   Planner --> DB[(PostgreSQL)]
@@ -20,12 +20,12 @@ flowchart TD
   App -->|records and actions| Screen
 ```
 
-The browser gets its initial state through [the server](../src/server.ts). The React app also owns navigation, drafts, requests and conflict recovery. [The account hook](../web/app/useAccount.ts) supplies features with private records, household state and actions. `/import` adds jobs under the same account revision as `/save` and `/track`. `/join`, `/login`, `/logout` and `/classify` are handled in the server itself. Progress computes reports locally from that state. It does not maintain another database of totals.
+The browser gets its initial state through [the server](../src/app.ts). The React app also owns navigation, drafts, requests and conflict recovery. [The account hook](../web/app/useAccount.ts) supplies features with private records, household state and actions. `/import` adds jobs under the same account revision as `/save` and `/track`. `/join`, `/login`, `/logout` and `/classify` are handled in the server itself. Progress computes reports locally from that state. It does not maintain another database of totals.
 
 | Change | Authority | What must survive extraction |
 | --- | --- | --- |
-| Edit a block or save a private log | [Planner](../src/planner.ts) and [records](../src/track.ts) share the account revision. | A stale save cannot partly apply. Linked records belong to the same owner. |
-| Edit a shared meal | [Household membership and plan revision](../src/home.ts) control writes. | Compare against the dish at editor open. Preserve the draft and show a conflict before replacement. |
+| Edit a block or save a private log | [Planner](../src/planner.ts) and [records](../src/records.ts) share the account revision. | A stale save cannot partly apply. Linked records belong to the same owner. |
+| Edit a shared meal | [Household membership and plan revision](../src/household.ts) control writes. | Compare against the dish at editor open. Preserve the draft and show a conflict before replacement. |
 | Check a grocery line | The server orders taps per page and line. The household tick counter tracks changes independently of meal edits. | Keep pending taps separate from confirmed state. Test delayed requests and delayed replies separately. |
 | Log a portion | A private food record points to the shared dish. | Moving the dish leaves the log on its original date. Match shared logs by dish and day. |
 
@@ -45,7 +45,7 @@ Measured with the TypeScript compiler API at the audit commit. Spans below are e
 | [web/main.tsx](../web/main.tsx) | App spans 1,014 lines. The file contains 12 explicit uses of `any`. | Separate typed requests from state transitions. Keep one owner for account and household revisions. |
 | [Progress.tsx](../web/features/progress/Progress.tsx) | Progress spans 774 lines across four views. | Extract the four views with typed inputs. Keep the selected week and measure in their common parent. |
 | [web/Food.tsx](../web/features/food/Food.tsx) | Food spans 523 lines. Day, shared planning and logging depend on common state. | Keep the selected day and week stable across tab changes. Separate presentation from meal actions. |
-| [src/trackTypes.ts](../src/trackTypes.ts) | 1,028 lines of record definitions and runtime rules used on both sides. | Migrate one domain's types and validators together. Preserve existing JSON and parent rules. |
+| `trackTypes.ts`, now [src/contracts](../src/contracts/records.ts) | 1,028 lines of record definitions and runtime rules used on both sides. | Migrate one domain's types and validators together. Preserve existing JSON and parent rules. |
 | [src/server.ts](../src/server.ts) | The HTTP callback spans 307 lines. | Keep origin, session and size checks centralized. Extract route handlers behind those checks. |
 
 Some long files hold data. [Move definitions](../web/features/exercises/moves.ts) already explain their coordinate system. Splitting that catalog solely to reduce line count would add churn to deferred work.
@@ -63,7 +63,7 @@ Built in ENG-03. A feature imports only from features further down this list, an
 | `web/shared/` | Dates, records and small rules that several areas use | No feature or app imports. |
 | `web/ui/` | Existing shared presentation and Ember tokens | Keep generic controls independent of feature state. Move domain-aware components to their owner. |
 | `src/contracts/` | Browser-safe data shapes and validation | No React, Node, database or environment imports. Keep inside `src` so the runtime image includes them. |
-| `src/*.ts` | Domain operations, access rules and persistence | Accept authenticated context from the server. Never import browser code. Files stay flat: `planner.ts`, `track.ts`, `home.ts` and `media.ts` already are the modules. |
+| `src/*.ts` | Domain operations, access rules and persistence | `app.ts` checks origin, session and size and passes the owner on. `records.ts`, `household.ts`, `media.ts` and `accounts.ts` own their statements and answers. `server.ts` only starts things. Never import browser code. |
 | `tests/` | Unit, integration and browser suites with shared synthetic fixtures | Change test discovery before moving test files below the current top level. |
 
 Nutrition owns ingredient scaling and totals. Household owns portions, shared planning and shopping. Progress owns comparisons. Today it recalculates from raw records, so its rehab rule differs from Health (F10). It should use one named rule from the owning area. Extract shared logic only when its consumers agree on the same semantics. For example, a missing amount and a recorded zero must stay distinct.
@@ -96,7 +96,7 @@ Reviewed at `d3e6215` without changing code. Line numbers refer to that commit. 
 
 A one-item save took about 3 ms. Load current data and a recent window, and keep what needs older rows: recall schedules, the last session, the FTP in force. Measured with Node 22 and PostgreSQL 16 on a faster machine than the NAS. ENG-07. Same issue as F20.
 
-**AQ-02 Interface tests are one browser callback.** `tests/main.ts:317-2910` runs only with `BROWSER_TEST`. No standard test loads a `.tsx` file. The standard suite does not reach the cycling, sleep, learning, career, strength, rehab, focus and creative calculations in `progressMetrics.ts`. An early failure hides every later scenario. Add plain-input tests for every measure and one standalone Progress scenario before splitting the component. ENG-02A. Measured.
+**AQ-02 Interface tests are one browser callback.** `tests/main.test.ts:317-2910` runs only with `BROWSER_TEST`. No standard test loads a `.tsx` file. The standard suite does not reach the cycling, sleep, learning, career, strength, rehab, focus and creative calculations in `progressMetrics.ts`. An early failure hides every later scenario. Add plain-input tests for every measure and one standalone Progress scenario before splitting the component. ENG-02A. Measured.
 
 **AQ-03 Planner renders every dated entry.** Same issue as F7. FIX-02. Measured.
 
@@ -157,8 +157,8 @@ Found in the review, not changed in ENG-02. The README says the JSON export hold
 
 | Topic | Requirement and choice | Cost and evidence |
 | --- | --- | --- |
-| Saves in one SQL statement | Never apply half a change. Each write checks the account revision and applies everything or nothing (`src/planner.ts`, `src/track.ts`). | Simple and atomic. Any change conflicts with any other in the same account (F13). |
-| Two counters for a household | Shopping must not conflict with planning, so plan and ticks count separately (`src/home.ts`). | The client has to combine two versions. See the grocery case study. |
+| Saves in one SQL statement | Never apply half a change. Each write checks the account revision and applies everything or nothing (`src/planner.ts`, `src/records.ts`). | Simple and atomic. Any change conflicts with any other in the same account (F13). |
+| Two counters for a household | Shopping must not conflict with planning, so plan and ticks count separately (`src/household.ts`). | The client has to combine two versions. See the grocery case study. |
 | Load everything | A simple client with instant search was right for a first release. | The limit is now measured (AQ-01). A bounded load is the next step, not a new service. |
 | Dated copies | Editing a recipe or routine must not change the past. | More storage. Links by date need care, as F1 and the moved meal fix show. |
 | A move proven by its output | Show that a refactor changes nothing. Compare the build before and after. | Byte-identical output is stronger evidence than passing tests. It works for moves only. |

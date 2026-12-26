@@ -51,7 +51,7 @@ ENG-01 recorded F1 to F5 at `051cad9`. An independent audit during ENG-02 checke
 #### F3 · Entries cannot be archived, deleted or restored
 
 - **All entries** · Missing requirement · High
-- **Evidence:** The editor offers Save and Cancel only. States are Pending, Done and Skipped (`src/planTypes.ts`). There is no server path to remove an entry. SCOPE's build gate asks for archive in each area.
+- **Evidence:** The editor offers Save and Cancel only. States are Pending, Done and Skipped (`src/contracts/plan.ts`). There is no server path to remove an entry. SCOPE's build gate asks for archive in each area.
 - **Expected:** A reversible way to remove a mistaken, duplicate or cancelled entry.
 - **Actual:** The only options are a false Done or Skipped, and the row stays in lists and reports.
 - **Impact:** Typos and duplicates accumulate for years and distort skipped and completed counts.
@@ -161,7 +161,7 @@ ENG-01 recorded F1 to F5 at `051cad9`. An independent audit during ENG-02 checke
 #### F11 · A finished interview awaiting a result stays 'Next up'
 
 - **Career / Today** · Confirmed defect · Medium
-- **Evidence:** Round today 00:01 for 1 minute, outcome Scheduled, plus a Pending block at 23:30. Hours later Today still shows the interview as Next up. The row has no complete control. Outcomes are Scheduled, Passed, Failed, Cancelled (`src/trackTypes.ts`).
+- **Evidence:** Round today 00:01 for 1 minute, outcome Scheduled, plus a Pending block at 23:30. Hours later Today still shows the interview as Next up. The row has no complete control. Outcomes are Scheduled, Passed, Failed, Cancelled (`src/contracts/career.ts`).
 - **Expected:** Next up moves on after the interview; the user can record that it took place and is awaiting a result.
 - **Actual:** It blocks Next up until a false Passed, Failed or Cancelled is chosen.
 - **Impact:** 'What do I do next?' is wrong for the rest of every interview day.

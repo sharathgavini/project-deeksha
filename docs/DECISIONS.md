@@ -30,3 +30,31 @@ Evidence for the final `docs/SYSTEM_DESIGN.md`. Each entry says what was recorde
 - **Fundamental idea.** Version numbers order only the changes that raise them. For anything else the reader has to notice that its own view changed, as in optimistic concurrency control.
 - **Failure mode.** After three reads with changes during each, the last answer is used and the counters decide.
 - **Source.** `readSettled` and `afterRead` in `web/app/accountState.ts`, `tests/app.test.ts`.
+
+## ENG-04 · One place decides who is asking
+
+- **Problem.** One callback of 307 lines handled files, sessions, uploads, six kinds of saves and errors. It connected and listened on import, so a test had to start a process.
+- **Requirements.** The same answers, headers and statements. No new framework or service.
+- **Alternatives.** Express or another router was ruled out by the brief: no new framework. A class per area would hold only the database, which a function argument already does.
+- **Chosen.** `createApp(query, settings)` checks origin, session and size, then passes an owner to a table of typed handlers. Each area returns a status and a body and never sees the request.
+- **Evidence.** 208 requests went to the old and the new server, covering sign-in, conflicts, two people sharing, uploads and ranges. Status, headers and bodies differed only in 24 answers, all intended: malformed or empty bodies and one missing asset.
+- **Trade-off.** Media keeps access to the raw request, because it streams.
+- **Source.** `src/app.ts`, `src/http.ts`, `tests/server.test.ts`.
+
+## ENG-04 · Types and checks that cannot drift apart
+
+- **Problem.** The type of a record and the check for it were written separately and had already diverged for a planned meal (AQ-25).
+- **Alternatives.** A schema library would derive one from the other, at the cost of a dependency in the browser and a rewrite of every rule.
+- **Chosen.** `shape<T>` asks for one check for every field of `T`. The rules themselves did not change.
+- **Evidence.** The compiler named both known differences at once. 89,274 altered records gave the same verdict from the old and the new checks, for all 27 kinds.
+- **Limit.** It compares names, not meaning. A text check on a number still compiles.
+- **Source.** `src/contracts/checks.ts`.
+
+## Case study · A dropped connection that ended the server
+
+- **Symptom.** In the ENG-02 review, closing an idle database connection stopped the whole process.
+- **Root cause.** `pg.Pool` emits `error` for idle connections. An event of that name without a listener throws in Node.
+- **Fix.** One listener that logs. The pool replaces the connection on the next question.
+- **Regression test.** A socket server that speaks just enough of the PostgreSQL protocol, then hangs up. No Docker or real database is needed.
+- **Second finding.** The first version of the log took its source line from the raw stack, which begins with the message. The review showed that a crafted message could reach the log. The message is now cut off first.
+- **Source.** `src/database.ts`, `src/log.ts`, `tests/server.test.ts`.

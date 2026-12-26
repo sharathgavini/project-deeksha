@@ -9,29 +9,29 @@ The working record for the 34 functional and 28 technical findings. The findings
 | AQ-01 | High | Whole history on every load | Open |  |  | ENG-07, not in this sequence |
 | AQ-02 | High | Interface tests are one browser callback | Partly resolved | Every Progress measure has plain-input tests, and Progress has its own browser scenario. The large browser callback is still one test. | ENG-02A | ENG-05 |
 | AQ-03 | High | Planner renders every dated entry | Open |  |  | Functional backlog (F7) |
-| AQ-04 | Medium | A dropped idle database connection stops the app | Open |  |  | ENG-04 |
-| AQ-05 | Medium | Server exceptions become a bare 500 and are never logged (`src/server.ts:374`) | Open |  |  | ENG-04 |
+| AQ-04 | Medium | A dropped idle database connection stops the app | Resolved | `src/database.ts` listens and logs. `tests/server.test.ts` drops a connection to a small stand-in for PostgreSQL and asks again. | ENG-04 | Not seen on a real NAS database. |
+| AQ-05 | Medium | Server exceptions become a bare 500 and are never logged (`src/server.ts:374`) | Resolved | `src/log.ts` writes time, method, path, status, code and our own source line. A test proves that no message text gets through. | ENG-04 | None |
 | AQ-06 | Medium | After a failed grocery tap, the full read can replace a newer save on screen (`web/main.tsx:414`) | Resolved | `readSettled` and `afterRead` in `web/app/accountState.ts`. Tests in `tests/app.test.ts` cover a slow read, another household and a change during the read. | ENG-03 | None |
 | AQ-07 | Medium | A server failure on load looks like being signed out, and an expired session has no way back | Partly resolved | Requests throw a `RequestError` with its status, and conflicts are no longer found by their text. | ENG-03 | The screens still treat every failed first read as signed out (F18). |
 | AQ-08 | Medium | `App` owns account, planner, records, household, navigation, drafts and requests | Resolved | `useAccount.ts` owns the account and revisions, `accountState.ts` holds the transitions, `Workspace.tsx` the navigation. No state library. | ENG-03 | None |
-| AQ-09 | Medium | Requests and responses are untyped (`web/main.tsx:47`, `src/home.ts:78`) | Open |  |  | ENG-04 |
+| AQ-09 | Medium | Requests and responses are untyped (`web/main.tsx:47`, `home.ts:78`) | Resolved | `src/contracts/api.ts` types every request and answer for the app and the server. `any` is left in `Check`, on purpose. | ENG-04 | The test helper reads answers loosely until ENG-05. |
 | AQ-10 | Medium | Any household change sends all shared history to the partner: 1.2 MB after one year, 3.6 MB after three | Open |  |  | ENG-07, not in this sequence |
 | AQ-11 | Medium | Three definitions of a completed rehab session | Open |  |  | Functional backlog (F10) |
-| AQ-12 | Medium | Day shifts, week starts, the IST offset, pound conversion and the 5 MB limit are each written more than once | Resolved | `web/shared/dates.ts`, `kilograms` in `health/sessions.ts`, `src/contracts/limits.ts`. | ENG-03 | Test fixtures keep a day shift of their own. |
+| AQ-12 | Medium | Day shifts, week starts, the IST offset, pound conversion and the 5 MB limit are each written more than once | Resolved | `web/shared/dates.ts`, `kilograms` in `health/sessions.ts`, `src/contracts/media.ts`. | ENG-03 | Test fixtures keep a day shift of their own. |
 | AQ-13 | Medium | Core words have several meanings | Partly resolved | Local helpers renamed where files moved. Stored kinds unchanged. | ENG-03 | The glossary stays the reference. |
 | AQ-14 | Medium | Areas import each other's forms, and `career.css` is really the shared record style | Resolved | `web/ui/records.css`, `RecordForm.tsx` and `recordForms.tsx` are shared. No circular imports between files or areas. | ENG-03 | None |
 | AQ-15 | Medium | Planner entries have no length limits, unlike records | Open |  |  | Refuses entries accepted today. Needs a check of saved entries first. |
-| AQ-16 | Medium | The server connects and listens on import, so tests retype its base tables | Partly resolved | The server and the tests share `src/schema.ts`. The server still starts on import. No test uses PostgreSQL. | ENG-02A | ENG-04 |
+| AQ-16 | Medium | The server connects and listens on import, so tests retype its base tables | Resolved | `createApp` in `src/app.ts` takes a database and settings. Only `src/server.ts` starts anything. | ENG-04 | No test uses PostgreSQL. |
 | AQ-17 | Medium | Nothing checks the sample demo script | Resolved | `tests/demo.test.ts` starts the sample demo and signs in both accounts. | ENG-02A | None |
 | AQ-18 | Medium | A failing test in a subfolder is skipped and the command still passes | Resolved | `tests/**/*.test.ts`. A temporary failing nested test made the command fail. `tests/discovery.test.ts` guards the naming. | ENG-02A | None |
 | AQ-19 | Medium | Schema changes run on every start without a version or a transaction | Open |  |  | Before real data. No migration for code organisation. |
-| AQ-20 | Low | Malformed JSON returns 500 instead of 400 | Open |  |  | ENG-04 |
+| AQ-20 | Low | Malformed JSON returns 500 instead of 400 | Resolved | Malformed JSON gives 400. A body that is not an object counts as empty. | ENG-04 | None |
 | AQ-21 | Low | Sign-in attempts are limited per name only | Open |  |  | 07 |
 | AQ-22 | Low | `/share` accepts portions for people outside the household | Open |  |  | Refuses requests accepted today. Owner decides. |
 | AQ-23 | Low | No compression, health check or graceful stop | Open |  |  | 08 |
 | AQ-24 | Low | Three stricter compiler flags together report two errors | Resolved | `noUnusedLocals`, `noImplicitReturns` and `noFallthroughCasesInSwitch` are on. `noUncheckedIndexedAccess` stays off (330 errors). | ENG-02A | None |
-| AQ-25 | Low | Record types and validators are separate and differ for `meal.origin` | Open |  |  | ENG-04 |
-| AQ-26 | Low | Comments are missing at the save order rule, the `/read` order and the `metrics` tuple | Partly resolved | `metrics` has named fields. The save rule is explained in `useAccount.ts`. | ENG-03 | The `/read` order, in ENG-04. |
+| AQ-25 | Low | Record types and validators are separate and differ for `meal.origin` | Partly resolved | A field without a check no longer compiles. This found that a plan accepts only a recipe or typed origin and no household meal, and the type now says so. | ENG-04 | Whether a check fits its field is still for tests: a sample of every kind, in ENG-05. |
+| AQ-26 | Low | Comments are missing at the save order rule, the `/read` order and the `metrics` tuple | Resolved | `metrics` has named fields. The save rule is in `useAccount.ts` and the `/read` order in `src/app.ts`. | ENG-04 | None |
 | AQ-27 | Low | Browser scenarios use the real clock | Open |  |  | ENG-05 |
 | AQ-28 | Low | Standards were missing for errors, contracts, growth, schema and test evidence | Resolved | Added to ENGINEERING.md in ENG-02. | ENG-02 | None |
 
@@ -70,6 +70,11 @@ In priority order. The owner decides when these start. Nothing here is implement
 | F27 | Low | A Minimum day is only 'complete' when every block is done | Confirmed defect | FIX-03, after the owner confirms the definition | Open |
 | F28 | Low | Today does not pick up the partner's meal changes | Confirmed defect | FIX-04, with F13 | Open |
 | F29 | Low | No password change, session list or account removal | Planned functionality | 07 | Open |
+| F30 | Low | A capture cannot become a topic, recipe or job | Missing requirement | 05 | Open |
+| F31 | Low | A saved attempt or recall cannot be corrected | Missing requirement | Later Learn refinement, with F17 | Open |
+| F32 | Low | A routine cannot be detached and a ride target cannot be removed | Missing requirement | Later 02A refinement, with F6 | Open |
+| F33 | Low | A daily check-in cannot be archived | Missing requirement | 04C | Open |
+| F34 | Low | No undo for a whole confirmed week and no bulk changes | Optional improvement | Later 02B refinement, with F3 | Open |
 
 ## Found while refactoring
 
