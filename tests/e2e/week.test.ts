@@ -3,7 +3,9 @@ import { test } from "node:test";
 import { on, openApp, today } from "../helpers/app.ts";
 import { routine } from "../../web/features/planner/schedule.ts";
 import { monday, shift } from "../../web/shared/dates.ts";
+import { sampleChanges } from "../../scripts/sample.ts";
 import { block } from "../fixtures/plan.ts";
+import { stepLog } from "../fixtures/strength.ts";
 import { planFrom } from "../../web/features/agenda/routines.ts";
 import type { Account } from "../../src/contracts/api.ts";
 import type { Item } from "../../src/contracts/plan.ts";
@@ -13,7 +15,12 @@ import type { Rec } from "../../src/contracts/records.ts";
 // later only a shorter day is chosen, unless the week is already planned.
 const reduced = on(7);
 const weekItems = [
-  ...routine(today, "Normal"),
+  // Done, with a note, which is what a copy must not take along.
+  ...routine(today, "Normal").map((i) => ({
+    ...i,
+    status: "Done" as const,
+    note: "Felt good",
+  })),
   block("far", "Dentist", on(60), "11:00"),
 ];
 const nextWeekItems = routine(reduced, "Minimum");
@@ -45,21 +52,32 @@ const bridge: Rec<"library"> = {
 const rehabToday = weekItems.find(
   (i) => i.date === today && i.title.startsWith("Rehab"),
 )!;
+const kneePlan = planFrom(kneeRoutine, [bridge], rehabToday);
 const weekRecords: Rec[] = [
   bridge,
   kneeRoutine,
-  planFrom(kneeRoutine, [bridge], rehabToday),
+  kneePlan,
+  stepLog(kneePlan.id, "0", today, { state: "Done" }),
+  ...sampleChanges(today),
+  {
+    kind: "prep",
+    id: "prepared",
+    parent: "northstar-design",
+    archived: false,
+    body: { entry: "mock" },
+  },
 ];
 
 test("a copied week is a draft until it is confirmed, once", async (t) => {
   const { page, button, navigate, snapshot, read, itemsOf, elsewhere } =
     await openApp(t, {
       records: weekRecords,
-      items: weekItems,
+      // The mock interview prepares a round, so a copy leaves it out.
+      items: [...weekItems, block("mock", "Mock interview", today, "15:00")],
       modes: { [reduced]: "Minimum" },
     });
   const dayInput = page.getByLabel("Day", { exact: true });
-  const other = block("other", "From the phone", today, "05:30");
+  const other = block("other", "From the phone", on(-14), "05:30");
 
   const target = monday(reduced);
   await navigate("Planner");
@@ -124,7 +142,7 @@ test("a copied week is a draft until it is confirmed, once", async (t) => {
   await row(/20:30.*Gym with wife.*New/).waitFor();
   await row(/09:00.*Rehab as prescribed.*Knee rehab/).waitFor();
   await snapshot("week-swap");
-  await elsewhere(() => ({ ...other, date: on(), note: "Later" }));
+  await elsewhere(() => ({ ...other, note: "Later" }));
   await button("Confirm week").click();
   await week
     .getByRole("alert")
@@ -148,11 +166,23 @@ test("a copied week is a draft until it is confirmed, once", async (t) => {
   const plans = (all: Account) =>
     all.records.filter((r) => r.kind === "plan" && !r.archived);
   assert.equal(plans(now).length, plans(before).length + 1);
-  for (const kind of ["progress", "round", "prep"])
+  for (const kind of ["progress", "round", "prep"]) {
+    const kept = before.records.filter((r) => r.kind === kind);
+    assert(kept.length, kind);
     assert.deepEqual(
       now.records.filter((r) => r.kind === kind),
-      before.records.filter((r) => r.kind === kind),
+      kept,
     );
+  }
+  assert(!confirmed.some((i) => i.title === "Mock interview"));
+  // The swapped times were saved, and a second copy has nothing to add.
+  await page.reload();
+  await navigate("Planner");
+  await button("Plan week").click();
+  await row(/20:30.*Gym with wife/).waitFor();
+  await button("Copy week").click();
+  await week.getByText(/already planned/).waitFor();
+  assert.deepEqual(await nextWeek(), confirmed);
 });
 
 test("a swap waits as a pair when one side changed elsewhere", async (t) => {

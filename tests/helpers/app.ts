@@ -13,15 +13,18 @@ export const today = process.env.TEST_DAY || "2026-03-18";
 export const on = (days = 0) => shift(today, days);
 
 // One server and one browser for each test file, started by its first test.
-let running: Promise<[Server, Browser]> | undefined;
+let server: Promise<Server> | undefined;
+let browser: Promise<Browser> | undefined;
 let people = 0;
-const start = () => (running ??= Promise.all([startServer(), launchBrowser()]));
-after(async () => {
-  if (!running) return;
-  const [server, browser] = await running;
-  await browser.close();
-  await server.stop();
-});
+const start = () =>
+  Promise.all([(server ??= startServer()), (browser ??= launchBrowser())]);
+// When one of them did not start, the other still has to stop.
+after(() =>
+  Promise.allSettled([
+    browser?.then((it) => it.close()),
+    server?.then((it) => it.stop()),
+  ]),
+);
 
 type Seed = {
   width?: number;
@@ -99,11 +102,17 @@ export async function openApp(t: TestContext, seed: Seed = {}) {
       const items = [change(data.items)];
       await send("save", { rev, data: { items, modes: {} } });
     },
-    // Nothing may be wider than the screen. UI_EVIDENCE names a folder that
+    // Nothing may be wider than the screen, nor than an open drawer. UI_EVIDENCE names a folder that
     // also gets a picture.
     snapshot: async (picture: string) => {
-      const width = () => document.documentElement.scrollWidth - innerWidth;
-      assert((await page.evaluate(width)) <= 0, picture + " is too wide");
+      const wide = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth > innerWidth ||
+          [...document.querySelectorAll("dialog[open]")].some(
+            (el) => el.scrollWidth > el.clientWidth,
+          ),
+      );
+      assert(!wide, picture + " is too wide");
       if (process.env.UI_EVIDENCE)
         await page.screenshot({
           path: process.env.UI_EVIDENCE + "/" + picture + ".png",

@@ -6,6 +6,7 @@ import { routine } from "../../web/features/planner/schedule.ts";
 
 test("a preparation block keeps its interview when either moves", async (t) => {
   const { page, button, agenda, navigate, snapshot } = await openApp(t, {
+    width: 375,
     records: sampleChanges(today),
   });
   const save = button("Save");
@@ -85,6 +86,7 @@ test("a preparation block keeps its interview when either moves", async (t) => {
 
 test("recalls left and an impossible interview time are named", async (t) => {
   const { page, button, agenda, navigate, snapshot } = await openApp(t, {
+    width: 375,
     records: sampleChanges(today),
     items: routine(today, "Normal"),
   });

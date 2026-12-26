@@ -55,6 +55,7 @@ test("records are checked, saved once for a revision and owned", async (t) => {
   ])
     assert.equal((await call("track", bad, a)).status, 400);
   assert.equal((await call("track", { rev: 0, changes }, a)).status, 200);
+  assert.equal((await call("track", { rev: 0, changes }, a)).status, 409);
   // A link to a block the account does not own is refused.
   const link = {
     kind: "study",

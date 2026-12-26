@@ -1,14 +1,21 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { openApp, today } from "../helpers/app.ts";
+import { block } from "../fixtures/plan.ts";
 import { sampleChanges } from "../../scripts/sample.ts";
 import { routine } from "../../web/features/planner/schedule.ts";
+
+const title =
+  "Review the notes from the interview and write down every open question";
 
 test("every area fits and can be tapped at three widths", async (t) => {
   const { page, button, agenda, navigate, snapshot, smallTargets } =
     await openApp(t, {
       records: sampleChanges(today),
-      items: routine(today, "Normal"),
+      items: [
+        ...routine(today, "Normal"),
+        block("long", title, today, "11:00"),
+      ],
     });
   const referral = page.getByRole("button", { name: /Northstar, Referral/ });
   const foodToday = page.getByRole("region", { name: "Food today" });
@@ -16,7 +23,7 @@ test("every area fits and can be tapped at three widths", async (t) => {
     await page.setViewportSize({ width, height: 900 });
     for (const screen of ["Today", "Career", "Learn", "Health"]) {
       await navigate(screen);
-      if (screen === "Today") await agenda.getByText("Gym with wife").waitFor();
+      if (screen === "Today") await agenda.getByText(title).waitFor();
       if (screen === "Career") await referral.waitFor();
       if (screen === "Learn") await button("+ New topic").waitFor();
       if (screen === "Health") await foodToday.waitFor();

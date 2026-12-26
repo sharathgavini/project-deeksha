@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
-import { porridge } from "../fixtures/plan.ts";
+import { extras, porridge, porridgeLog } from "../fixtures/plan.ts";
 import { test } from "node:test";
 import { on, today } from "../helpers/app.ts";
 import { weekday } from "../../web/shared/dates.ts";
-import { porridgeLog } from "../fixtures/plan.ts";
 import {
   dishesOf,
   hold,
@@ -169,7 +168,7 @@ test("a copied week leaves this one and the recipe alone", async (t) => {
 });
 
 test("a shared meal is cooked from Today and logged for one person only", async (t) => {
-  const [mine, theirs] = await openTwo(t);
+  const [mine, theirs] = await openTwo(t, extras(today));
   const { page, navigate, snapshot } = mine;
   const other = theirs.page;
   const { dinner } = await sharePorridge(mine, theirs);
@@ -192,7 +191,8 @@ test("a shared meal is cooked from Today and logged for one person only", async 
   assert.equal(eaten.body.portions, 1);
   assert.equal(eaten.body.items[0].quantity, 80);
   const seen = JSON.stringify(await theirs.read());
-  for (const id of [eaten.id, porridge.id]) assert(!seen.includes(id), id);
+  for (const { id } of [eaten, porridge, ...extras(today)])
+    assert(!seen.includes(id), id);
   await other.reload();
   const row = other
     .getByRole("region", { name: "Meals" })

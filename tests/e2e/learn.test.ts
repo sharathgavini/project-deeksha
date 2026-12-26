@@ -6,6 +6,7 @@ import { routine } from "../../web/features/planner/schedule.ts";
 
 test("a missed recall comes back tomorrow, and an attempt adds its minutes", async (t) => {
   const { page, button, navigate, snapshot } = await openApp(t, {
+    width: 375,
     records: sampleChanges(today),
   });
   await navigate("Learn");
@@ -33,6 +34,7 @@ test("a missed recall comes back tomorrow, and an attempt adds its minutes", asy
 
 test("a new topic can be archived and found again", async (t) => {
   const { page, button, navigate, snapshot } = await openApp(t, {
+    width: 375,
     records: sampleChanges(today),
   });
   await navigate("Learn");
@@ -55,6 +57,7 @@ test("a new topic can be archived and found again", async (t) => {
 
 test("a study block opens its topic, and recall works in place", async (t) => {
   const { page, button, agenda, snapshot } = await openApp(t, {
+    width: 375,
     records: sampleChanges(today),
     items: routine(today, "Normal"),
   });

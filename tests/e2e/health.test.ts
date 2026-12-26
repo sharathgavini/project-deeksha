@@ -5,7 +5,7 @@ import { openApp, today } from "../helpers/app.ts";
 import { sampleChanges } from "../../scripts/sample.ts";
 
 test("a recorded zero is not the same as nothing recorded", async (t) => {
-  const { page, navigate } = await openApp(t, {
+  const { page, navigate, snapshot } = await openApp(t, {
     width: 375,
   });
   await navigate("Health");
@@ -27,7 +27,11 @@ test("a recorded zero is not the same as nothing recorded", async (t) => {
   await drawerForm.waitFor({ state: "hidden" });
   await page.getByRole("button", { name: "Overview", exact: true }).click();
   await trend.locator("li").getByText("0 km", { exact: true }).waitFor();
-  await trend.getByText("Not logged", { exact: true }).first().waitFor();
+  // The other six days stay empty.
+  const empty = trend.getByText("Not logged", { exact: true });
+  await empty.first().waitFor();
+  assert.equal(await empty.count(), 6);
+  await snapshot("health-mobile");
 });
 
 test("food with unknown calories says so and stays readable", async (t) => {

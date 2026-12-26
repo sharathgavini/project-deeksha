@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Locator } from "@playwright/test";
-import { openApp } from "../helpers/app.ts";
+import { openApp, today } from "../helpers/app.ts";
 import type { Rec } from "../../src/contracts/records.ts";
 import { sampleGif } from "../../scripts/sample.ts";
-import { porridge } from "../fixtures/plan.ts";
+import { extras, porridge } from "../fixtures/plan.ts";
 
 test("a recipe is scaled, planned and eaten with a substitute", async (t) => {
   const {
@@ -172,6 +172,8 @@ test("a recipe is scaled, planned and eaten with a substitute", async (t) => {
   await page.getByText("Archived (1)").click();
   await page.getByRole("button", { name: "Restore Test porridge" }).click();
   await page.getByText("Soy milk instead of Milk").waitFor();
+  // Everything the page can show, for the sizes below.
+  await send("track", { rev: (await read()).rev, changes: extras(today) });
   await page.reload();
   for (const theme of ["light", "dark"])
     for (const width of [1320, 375]) {
@@ -183,6 +185,7 @@ test("a recipe is scaled, planned and eaten with a substitute", async (t) => {
       await navigate("Health");
       await button("Food").click();
       await page.getByText("Soy milk instead of Milk").waitFor();
+      await page.getByText("Vitamin D3").first().waitFor();
       assert(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,

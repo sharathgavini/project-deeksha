@@ -16,6 +16,7 @@ const keystone: Rec = {
 
 test("roles are filtered, and closing details returns to the row", async (t) => {
   const { page, navigate, snapshot } = await openApp(t, {
+    width: 375,
     records: sampleChanges(today),
   });
   await navigate("Career");
@@ -57,6 +58,7 @@ test("roles are filtered, and closing details returns to the row", async (t) => 
 
 test("jobs are imported once", async (t) => {
   const { page, button, navigate, snapshot } = await openApp(t, {
+    width: 375,
     records: sampleChanges(today),
   });
   await navigate("Career");
@@ -79,6 +81,7 @@ test("jobs are imported once", async (t) => {
 
 test("an application keeps its draft, its rounds and their time zones", async (t) => {
   const { page, button, navigate, snapshot } = await openApp(t, {
+    width: 375,
     records: [keystone],
   });
   await navigate("Career");
@@ -164,6 +167,7 @@ test("an application keeps its draft, its rounds and their time zones", async (t
 
 test("offers are compared, two from one company apart", async (t) => {
   const { page, button, navigate, snapshot } = await openApp(t, {
+    width: 375,
     records: sampleChanges(today),
   });
   await navigate("Career");

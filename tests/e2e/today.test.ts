@@ -6,6 +6,7 @@ import { password } from "../helpers/server.ts";
 
 test("signing in, and the theme that stays after a reload", async (t) => {
   const { page, name, snapshot } = await openApp(t, {
+    width: 375,
     signedOut: true,
     records: sampleChanges(today),
   });
