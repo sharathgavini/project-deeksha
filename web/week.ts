@@ -26,8 +26,9 @@ export type Draft = {
     string,
     { date: string; time: string; group: string; was: Item }
   >;
-  // Blocks that take over the routine and topics of an earlier block.
-  sources: Record<string, string>;
+  // Blocks that take over the routine and topics of an earlier block, for as
+  // long as they stay in the week being planned.
+  sources: Record<string, { from: string; week: string }>;
 };
 export const empty: Draft = { added: [], moves: {}, sources: {} };
 
@@ -129,6 +130,19 @@ export function resolve(data: Data, draft: Draft) {
 // Time blocks and routines repeat. Tasks and goals belong to their own date.
 const repeats = (item: Item) =>
   item.kind === "routine" || item.kind === "custom" || item.kind === "block";
+// Preparation belongs to one interview.
+const prepared = (records: Rec[]) =>
+  new Set(
+    children(records, "prep")
+      .filter(active)
+      .map((r) => r.body.entry),
+  );
+// Whether a block can take the place of a copied one in this week.
+const takes = (item: Item, week: string, preps: Set<string>) =>
+  repeats(item) &&
+  !preps.has(item.id) &&
+  item.date >= week &&
+  item.date <= shift(week, 6);
 export function copyWeek(
   data: Data,
   records: Rec[],
@@ -139,37 +153,34 @@ export function copyWeek(
 ): Draft {
   const days = (Date.parse(to) - Date.parse(from)) / 86400000;
   const end = shift(from, 6);
-  // Preparation belongs to one interview.
-  const prepared = new Set(
-    children(records, "prep")
-      .filter(active)
-      .map((r) => r.body.entry),
-  );
+  const preps = prepared(records);
   const planned = [...data.items, ...draft.added];
   const added = [...draft.added];
   const sources = { ...draft.sources };
   for (const item of data.items) {
     if (!repeats(item) || item.date < from || item.date > end) continue;
-    if (prepared.has(item.id)) continue;
+    if (preps.has(item.id)) continue;
     const date = shift(item.date, days);
     if (date < today) continue;
     const name = named(item.id);
-    const id = name
-      ? (name[1] ?? "") + shift(name[2], days) + "-" + name[3]
-      : "copy-" + date + "-" + item.id;
+    // A block moved here from another week must not claim a slot of that week.
+    const id =
+      name && monday(name[2]) === from
+        ? (name[1] ?? "") + shift(name[2], days) + "-" + name[3]
+        : "copy-" + date + "-" + item.id;
     const taken = planned.find((i) => i.id === id);
-    if (taken && !repeats(taken)) continue;
+    // Moved to another week, or used for something else. Its ID stays reserved.
+    if (taken && !takes(taken, to, preps)) continue;
     const there =
       taken ??
       planned.find(
         (i) =>
-          repeats(i) &&
-          !prepared.has(i.id) &&
+          takes(i, to, preps) &&
           i.date === date &&
           i.time === item.time &&
           plain(i.title) === plain(item.title),
       );
-    sources[there?.id ?? id] ??= item.id;
+    sources[there?.id ?? id] ??= { from: item.id, week: to };
     if (there) continue;
     const copy: Item = { ...item, id, date, status: "Pending", note: "" };
     added.push(copy);
@@ -230,10 +241,12 @@ export function attachments(data: Data, records: Rec[], draft: Draft): Rec[] {
   const items = new Map(resolve(data, draft).items.map((i) => [i.id, i]));
   const plans = children(records, "plan").filter(active);
   const links = children(records, "study");
+  const preps = prepared(records);
   const made: Rec[] = [];
-  for (const [id, source] of Object.entries(draft.sources)) {
+  for (const [id, { from: source, week }] of Object.entries(draft.sources)) {
     const entry = items.get(id);
-    if (entry?.status !== "Pending") continue;
+    // Checked again here, as the block may have changed since it was copied.
+    if (entry?.status !== "Pending" || !takes(entry, week, preps)) continue;
     const plan = plans.find((p) => p.body.entry === source);
     if (plan && !plans.some((p) => p.body.entry === id)) {
       const from = children(records, "routine").find(

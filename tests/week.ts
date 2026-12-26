@@ -25,6 +25,7 @@ import {
   templateDay,
   unchanged,
   weekOf,
+  type Draft,
 } from "../web/week.ts";
 import { planFrom, type Rec } from "../web/track.ts";
 import { sampleRoutine } from "../scripts/sample.ts";
@@ -464,4 +465,110 @@ test("a clash shows whichever entry comes first and has a length", () => {
   // Inside a block, but not at its end.
   assert.equal(clashes({ ...short, time: "12:00" }, long).length, 1);
   assert.equal(clashes({ ...short, time: "17:30" }, long).length, 0);
+});
+
+test("copied routines and topics only go to blocks of the target week", () => {
+  const slot = "-1";
+  const gym = { ...find(last().items, from + slot) };
+  const routineOf = sampleRoutine.find(
+    (r) => r.kind === "routine",
+  ) as Rec<"routine">;
+  const records: Rec[] = [
+    ...sampleRoutine,
+    planFrom(routineOf, sampleRoutine, gym),
+    {
+      kind: "topic",
+      id: "topic",
+      parent: null,
+      archived: false,
+      body: { title: "Sets" } as any,
+    },
+    {
+      kind: "study",
+      id: "link",
+      parent: "topic",
+      archived: false,
+      body: { entry: gym.id },
+    },
+  ];
+  const usual = find(routine(to, "Normal"), to + slot);
+  const prep: Rec = {
+    kind: "prep",
+    id: "prep",
+    parent: "round",
+    archived: false,
+    body: { entry: usual.id } as any,
+  };
+  const copy = (data: Data, all = records) =>
+    copyWeek(data, all, empty, from, to, today);
+  const targets = (data: Data, all: Rec[], draft: Draft) =>
+    attachments(data, all, draft).map((r) => [
+      r.kind,
+      (r.body as { entry: string }).entry,
+    ]);
+  const both = [
+    ["plan", usual.id],
+    ["study", usual.id],
+  ];
+  const data = (...items: Item[]): Data => ({
+    items: [gym, ...items],
+    modes: {},
+  });
+  // Moved within the week, a block still takes them.
+  const within = data({ ...usual, date: shift(to, 6), kind: "custom" });
+  assert.deepEqual(targets(within, records, copy(within)), both);
+  // Moved to an earlier or later week, it does not, and is not added again.
+  for (const date of [shift(to, 7), shift(to, -8), ""]) {
+    const now = data({ ...usual, date, kind: "custom" });
+    const draft = copy(now);
+    assert.deepEqual(draft.added, []);
+    assert.deepEqual(targets(now, records, draft), []);
+    assert(unchanged(draft, now, records));
+  }
+  // Interview preparation in the same slot is left alone as well.
+  const now = data(usual);
+  assert.deepEqual(copy(now, [...records, prep]).added, []);
+  assert.deepEqual(
+    targets(now, [...records, prep], copy(now, [...records, prep])),
+    [],
+  );
+  const archived = [...records, { ...prep, archived: true }];
+  assert.deepEqual(targets(now, archived, copy(now, archived)), both);
+
+  // The same holds when it only becomes true after the copy was made.
+  for (const start of [data(), now]) {
+    const draft = copy(start);
+    assert.deepEqual(targets(start, records, draft), both);
+    const saved = (change: Partial<Item>) => data({ ...usual, ...change });
+    assert.deepEqual(targets(saved({}), records, draft), both);
+    assert.deepEqual(targets(saved({}), [...records, prep], draft), []);
+    for (const change of [
+      { date: shift(to, 7) },
+      { kind: "goal" as const },
+      { status: "Done" as const },
+    ])
+      assert.deepEqual(targets(saved(change), records, draft), []);
+    // Back in the week, they return.
+    assert.deepEqual(
+      targets(saved({ date: shift(to, 2) }), records, draft),
+      both,
+    );
+  }
+});
+
+test("a block moved into the source week is copied next to the usual one", () => {
+  const usual = find(routine(from, "Normal"), from + "-1");
+  // Last week's Gym, done on Thursday of this week instead.
+  const moved: Item = {
+    ...usual,
+    id: shift(from, -7) + "-1",
+    date: shift(from, 3),
+    kind: "custom",
+  };
+  const data: Data = { items: [moved, usual], modes: {} };
+  const draft = copyWeek(data, [], empty, from, to, today);
+  assert.deepEqual(draft.added.map((i) => i.date).sort(), [to, shift(to, 3)]);
+  const saved = { ...data, items: resolve(data, draft).items };
+  assert.equal(copyWeek(saved, [], empty, from, to, today).added.length, 0);
+  assert(!(usual.id in draft.sources));
 });
