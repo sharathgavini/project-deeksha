@@ -1389,6 +1389,22 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
         assert.deepEqual(await read(a), before);
         await page.setViewportSize({ width: 375, height: 800 });
         await button("Copy week").click();
+        // Each week has its own draft. Only the week on screen can be saved.
+        await week.getByText(/\d+ new blocks/).waitFor();
+        await button("Next week").click();
+        await week.getByText("No changes to confirm.").waitFor();
+        assert(await button("Confirm week").isDisabled());
+        await week.getByText("Also not saved:").waitFor();
+        await snapshot("week-other");
+        await button("Copy week").click();
+        await week.getByText(/\d+ new blocks/).waitFor();
+        await button("Discard").click();
+        await week.getByText("No changes to confirm.").waitFor();
+        await button("Copy week").click();
+        await week.getByText(/\d+ new blocks/).waitFor();
+        await button("Previous week").click();
+        await week.getByText(/\d+ new blocks/).waitFor();
+        await row(/Gym with wife.*New/).waitFor();
         // The draft survives a look at another screen.
         await navigate("Today");
         await navigate("Planner");
@@ -1413,6 +1429,15 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
         await button("Confirm week").dblclick();
         await week.getByText("No changes to confirm.").waitFor();
         const confirmed = await nextWeek();
+        const beyond = (all: any[]) =>
+          all.filter((i) => i.date >= shift(target, 7));
+        assert.deepEqual(beyond(confirmed), beyond(early));
+        // The other week is still a preview.
+        await week.getByText("Also not saved:").getByRole("button").click();
+        await week.getByText(/\d+ new blocks/).waitFor();
+        await button("Discard").click();
+        await button("Previous week").click();
+        assert.equal(await week.getByText("Also not saved:").count(), 0);
         assert(confirmed.length > early.length);
         assert.equal(
           new Set(confirmed.map((i: any) => i.id)).size,
@@ -1428,6 +1453,45 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
             now.records.filter((r: any) => r.kind === kind),
             before.records.filter((r: any) => r.kind === kind),
           );
+        // A swap waits as a pair when one side changes on another device.
+        const swapWith = async (name: string) => {
+          await row(/Gym with wife/).click();
+          const choice = week.getByLabel(/^Swap Gym/);
+          await choice.selectOption({
+            label: await choice
+              .locator("option", { hasText: name })
+              .first()
+              .innerText(),
+          });
+          await button("Swap times").click();
+          await week.getByText("2 moved blocks. Not saved yet.").waitFor();
+        };
+        const saved = (name: RegExp) =>
+          confirmed.find((i: any) => i.date === reduced && name.test(i.title));
+        const gymBlock = saved(/^Gym/),
+          sleep = saved(/^Sleep/);
+        const held = week.getByRole("alert").getByText(/neither has moved/);
+        for (const [change, answer] of [
+          [{ time: "21:15" }, "Keep as they are"],
+          [{ time: "21:45" }, "Swap again"],
+        ] as const) {
+          await swapWith("Sleep");
+          await elsewhere(() => ({ ...sleep, ...change }));
+          await button("Confirm week").click();
+          await held.waitFor();
+          await snapshot("week-held");
+          assert(await button("Confirm week").isDisabled());
+          const now = await nextWeek();
+          assert.equal(
+            now.find((i: any) => i.id === gymBlock.id).time,
+            gymBlock.time,
+          );
+          await button(answer).click();
+          await held.waitFor({ state: "detached" });
+        }
+        await row(/21:45.*Gym with wife.*Moved/).waitFor();
+        await button("Discard").click();
+        await elsewhere(() => sleep);
         await button("Copy week").click();
         await week.getByText(/already planned/).waitFor();
         await page.reload();

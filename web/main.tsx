@@ -20,7 +20,7 @@ import type { Meal } from "./Health";
 import type { Opened } from "./BlockDetails";
 import { dueTopics } from "./Recall";
 import { appointments, stepProgress, type Rec, type Track } from "./track";
-import { empty, monday, shift } from "./week";
+import { empty, monday, same, shift, unchanged, type Draft } from "./week";
 const Health = React.lazy(() => import("./Health"));
 const Career = React.lazy(() => import("./Career"));
 const BlockDetails = React.lazy(() => import("./BlockDetails"));
@@ -29,16 +29,6 @@ const Learn = React.lazy(() => import("./Learn"));
 const WeekPlan = React.lazy(() =>
   import("./WeekPlan").then((m) => ({ default: m.WeekPlan })),
 );
-// The same content, whatever order its fields arrived in.
-const same = (a: unknown, b: unknown): boolean =>
-  a === b ||
-  (!!a &&
-    !!b &&
-    typeof a === "object" &&
-    typeof b === "object" &&
-    [...new Set([...Object.keys(a), ...Object.keys(b)])].every((k) =>
-      same((a as any)[k], (b as any)[k]),
-    ));
 async function api(path: string, b: any = {}) {
   const r = await fetch("/" + path, {
     method: "POST",
@@ -74,10 +64,12 @@ function App() {
   const [opened, openDetails] = state<Opened>();
   const [routinesOpen, showRoutines] = state(false);
   const [searchOpen, showSearch] = state(false);
-  // Kept here so that a draft week survives a look at another screen.
+  // Kept here so that a draft week survives a look at another screen. Each week
+  // has its own, so confirming one never saves another.
   const [weekOpen, showWeek] = state(false);
   const [weekStart, goWeek] = state(() => shift(monday(day()), 7));
-  const [draft, changeDraft] = state(empty);
+  const [drafts, changeDrafts] = state<Record<string, Draft>>({});
+  const draft = drafts[weekStart] ?? empty;
   const captureTrigger = React.useRef<HTMLElement | null>(null);
   function toggleCapture() {
     if (captureOpen) captureTrigger.current?.focus();
@@ -261,7 +253,10 @@ function App() {
         data: { ...data, items: [...kept, ...next.values()] },
         records: [...records, ...changes],
       });
-      changeDraft(empty);
+      // Changes made while this was saving stay in the draft.
+      changeDrafts(({ [weekStart]: sent, ...rest }) =>
+        sent === draft ? rest : { ...rest, [weekStart]: sent },
+      );
     }, true);
   }
   function put(i: Item) {
@@ -757,12 +752,22 @@ function App() {
               <React.Suspense fallback={<p role="status">Loading…</p>}>
                 <WeekPlan
                   start={weekStart}
-                  go={goWeek}
+                  go={(next) => {
+                    feedback("");
+                    err("");
+                    goWeek(next);
+                  }}
+                  others={Object.keys(drafts)
+                    .filter(
+                      (s) =>
+                        s !== weekStart && !unchanged(drafts[s], data, records),
+                    )
+                    .sort()}
                   draft={draft}
                   change={(next) => {
                     feedback("");
                     err("");
-                    changeDraft(next);
+                    changeDrafts((all) => ({ ...all, [weekStart]: next }));
                   }}
                   data={data}
                   records={records}

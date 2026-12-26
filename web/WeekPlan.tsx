@@ -16,12 +16,14 @@ import {
   copyWeek,
   empty,
   gaps,
+  held,
   leaveOut,
   monday,
   resolve,
   shift,
   swap,
   templateDay,
+  unswap,
   weekOf,
   type Draft,
 } from "./week";
@@ -72,7 +74,8 @@ function Swap({
 // Everything here is a preview until Confirm week.
 export function WeekPlan({
   start,
-  go,
+  go: goTo,
+  others: unsaved,
   draft,
   change,
   data,
@@ -85,6 +88,8 @@ export function WeekPlan({
 }: {
   start: string;
   go: (start: string) => void;
+  // Other weeks with a draft that is not confirmed.
+  others: string[];
   draft: Draft;
   change: (draft: Draft) => void;
   data: Data;
@@ -104,6 +109,7 @@ export function WeekPlan({
   const [selected, select] = useState("");
   const [note, say] = useState("");
   const { items, added, changed } = resolve(data, draft);
+  const waiting = held(data, draft);
   const attached = useMemo(
     () => attachments(data, records, draft),
     [data, records, draft],
@@ -127,6 +133,11 @@ export function WeekPlan({
   const locked = new Set(fixed.map((i) => i.id));
   const movable = (i: Item) =>
     i.status === "Pending" && !!i.time && !!i.kind && i.date >= today;
+  function go(next: string) {
+    say("");
+    select("");
+    goTo(next);
+  }
   const inWeek = items
     .filter((i) => i.date >= start && i.date <= dates[6])
     .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
@@ -169,6 +180,16 @@ export function WeekPlan({
           <button onClick={close}>All entries</button>
         </div>
       </div>
+      {unsaved.length > 0 && (
+        <p className="weekOthers">
+          Also not saved:{" "}
+          {unsaved.map((s) => (
+            <button key={s} onClick={() => go(s)}>
+              {span(s)}
+            </button>
+          ))}
+        </p>
+      )}
       {ahead.length > 0 ? (
         <div className="weekTools">
           {source ? (
@@ -361,7 +382,39 @@ export function WeekPlan({
         })}
       </div>
       <div className="weekSave">
-        {error && <p role="alert">{error}</p>}
+        {waiting.length > 0
+          ? waiting.map((group) => {
+              const [one, two] = group;
+              const again =
+                group.length === 2 &&
+                group.every((i) => movable(i) && dates.includes(i.date)) &&
+                (one.date !== two.date || one.time !== two.time);
+              return (
+                <div key={one.id} role="alert" className="weekHeld">
+                  <p>
+                    Conflict. {group.map((i) => i.title).join(" or ")} changed
+                    after you swapped them, so{" "}
+                    {group.length === 2 ? "neither has" : "none of them have"}{" "}
+                    moved.
+                  </p>
+                  {again && (
+                    <button
+                      disabled={busy}
+                      onClick={() => change(swap(data, draft, one.id, two.id))}
+                    >
+                      Swap again
+                    </button>
+                  )}
+                  <button
+                    disabled={busy}
+                    onClick={() => change(unswap(draft, one.id))}
+                  >
+                    Keep as they are
+                  </button>
+                </div>
+              );
+            })
+          : error && <p role="alert">{error}</p>}
         <span role="status">
           {count
             ? [
@@ -372,12 +425,14 @@ export function WeekPlan({
               ]
                 .filter(Boolean)
                 .join(", ") + ". Not saved yet."
-            : note || "No changes to confirm."}
+            : waiting.length
+              ? "Answer the conflict first."
+              : note || "No changes to confirm."}
         </span>
         <div>
           <button
             className="primary"
-            disabled={busy || !count}
+            disabled={busy || !count || waiting.length > 0}
             onClick={() => {
               say("");
               confirm([...added, ...changed], attached);
@@ -385,7 +440,7 @@ export function WeekPlan({
           >
             {busy ? "Saving…" : "Confirm week"}
           </button>
-          {count > 0 && (
+          {(count > 0 || waiting.length > 0) && (
             <button
               disabled={busy}
               onClick={() => {
