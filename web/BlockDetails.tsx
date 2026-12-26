@@ -31,7 +31,7 @@ import {
   stateText,
   symptomText,
 } from "./training";
-import { Recall, dueTopics, newLog } from "./Recall";
+import { Recall, dueTopics, practiceChanges } from "./Recall";
 import {
   active,
   appointments,
@@ -525,6 +525,7 @@ function StudyTopic({
       <Notes
         items={[
           ["Goodnotes", b.notebook],
+          ["Practical exercise", b.exercise ?? ""],
           ["Mistakes", b.mistakes],
         ]}
       />
@@ -761,7 +762,7 @@ export default function BlockDetails({
           error={error}
           cancel={() => setRecall(undefined)}
           log={(patch) =>
-            save([newLog(recall.id, patch)], () => setRecall(undefined))
+            save(practiceChanges(recall, patch), () => setRecall(undefined))
           }
         />
       );

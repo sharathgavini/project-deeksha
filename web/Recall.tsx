@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { day } from "./plan";
+import { startPractice } from "./features/learn/practice";
 import {
   active,
   children,
@@ -40,6 +41,14 @@ export const newLog = (
     ...patch,
   },
 });
+export function practiceChanges(
+  topic: Rec<"topic">,
+  patch: Partial<Bodies["log"]>,
+) {
+  const log = newLog(topic.id, patch);
+  return [...startPractice(topic, log.body.day), log];
+}
+
 export const dueTopics = (records: Rec[]) =>
   children(records, "topic").filter((t) => {
     const due = active(t) && dueOf(records, t);
@@ -90,6 +99,12 @@ export function Recall({
           <p className="answer">
             {answer || "No cue saved. Check your notes: "}
             {!answer && topic.body.notebook}
+            {topic.body.answer && (
+              <>
+                <br />
+                {topic.body.answer}
+              </>
+            )}
           </p>
         )}
       </div>

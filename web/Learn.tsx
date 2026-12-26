@@ -13,7 +13,8 @@ import {
   shortDate,
 } from "./ui/Records";
 import { TopicForm } from "./TopicForm";
-import { Recall, dueOf, logsOf, newLog } from "./Recall";
+import { Recall, dueOf, logsOf, practiceChanges } from "./Recall";
+import { missingLessons } from "./features/learn/interview";
 import { active, children, type Bodies, type Rec, type Track } from "./track";
 import "./career.css";
 
@@ -39,7 +40,7 @@ function TopicDetails({
   const origin = children(records, "round").find((r) => r.id === topic.parent);
   const back = () => go("details");
   function log(patch: Partial<Bodies["log"]>) {
-    save([newLog(topic.id, patch)], back);
+    save(practiceChanges(topic, patch), back);
   }
   if (mode === "edit")
     return <TopicForm {...track} topic={topic} done={back} cancel={back} />;
@@ -96,6 +97,26 @@ function TopicDetails({
         <button onClick={() => go("attempt")}>Log attempt</button>
         <button onClick={() => go("edit")}>Edit topic</button>
       </div>
+      {b.answer !== undefined && (
+        <>
+          <Notes
+            items={[
+              ["Interview question", b.cue],
+              ["Practical exercise", b.exercise ?? ""],
+            ]}
+          />
+          <details>
+            <summary>Model answer</summary>
+            <p className="note">{b.answer}</p>
+          </details>
+          {!b.learned && (
+            <p>
+              Your first logged attempt or recall starts reviews on days 1, 3,
+              7, 14 and 30.
+            </p>
+          )}
+        </>
+      )}
       <dl>
         <div>
           <dt>Next recall</dt>
@@ -173,6 +194,7 @@ export default function Learn(track: Track) {
   const [open, setOpen] = useState<{ id: string; mode: Mode }>();
   const [adding, add] = useState(false);
   const topics = children(records, "topic");
+  const missing = missingLessons(topics);
   const inUse = topics
     .filter(active)
     .map((topic) => ({ topic, due: dueOf(records, topic) }));
@@ -185,7 +207,15 @@ export default function Learn(track: Track) {
     (t) =>
       t.archived === archive &&
       (archive || !subject || t.body.subject === subject) &&
-      (t.body.title + " " + t.body.cue + " " + t.body.subject)
+      (
+        t.body.title +
+        " " +
+        t.body.cue +
+        " " +
+        t.body.subject +
+        " " +
+        (t.body.exercise ?? "")
+      )
         .toLowerCase()
         .includes(term),
   );
@@ -254,6 +284,31 @@ export default function Learn(track: Track) {
           + New topic
         </button>
       </div>
+      {missing.length > 0 && (
+        <details>
+          <summary>Systems interview prep</summary>
+          <p>
+            Ten subjects, from operating systems to production recovery. Each
+            25-minute lesson includes an interview question, a model answer and
+            an exercise.
+          </p>
+          <p>
+            Reviews start after your first practice on each topic. Existing and
+            archived lessons stay unchanged.
+          </p>
+          <button
+            disabled={track.busy}
+            onClick={() =>
+              track.save(missing, () => {
+                setQuery("");
+                setSubject("");
+              })
+            }
+          >
+            Add {missing.length} interview topics
+          </button>
+        </details>
+      )}
       {matches.length > 0 && (
         <table aria-label="Topics">
           <thead>

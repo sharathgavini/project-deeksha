@@ -271,6 +271,8 @@ export type Bodies = {
     subject: string;
     title: string;
     cue: string;
+    answer?: string;
+    exercise?: string;
     learned: string;
     minutes: number | null;
     confidence: number | null;
@@ -694,17 +696,20 @@ const bodies: Record<Kind, Check> = {
     const { fold, ...v } = c as Bodies["round"];
     return round(v) && settled({ ...v, fold });
   },
-  topic: shape({
-    subject: named,
-    title: named,
-    cue: long,
-    learned: orBlank(day),
-    minutes: orNull(minutes),
-    confidence: orNull(oneOf([1, 2, 3, 4, 5])),
-    notebook: line,
-    link: orBlank(web),
-    mistakes: long,
-  }),
+  topic: withOptional(
+    {
+      subject: named,
+      title: named,
+      cue: long,
+      learned: orBlank(day),
+      minutes: orNull(minutes),
+      confidence: orNull(oneOf([1, 2, 3, 4, 5])),
+      notebook: line,
+      link: orBlank(web),
+      mistakes: long,
+    },
+    { answer: long, exercise: long },
+  ),
   log: withOptional(
     {
       type: oneOf(["Attempt", "Recall"]),

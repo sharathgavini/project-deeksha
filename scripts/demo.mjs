@@ -205,7 +205,8 @@ if (process.argv.includes("--sample")) {
       mistakes: "",
     },
   };
-  const progress = [historyTopic];
+  const { missingLessons } = await import("../web/features/learn/interview.ts");
+  const progress = [historyTopic, ...missingLessons([])];
   for (let i = 0; i < 56; i++) {
     const date = day(-i);
     progress.push({

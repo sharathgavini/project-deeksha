@@ -43,6 +43,10 @@ export function TopicForm({
                 subject: v("subject"),
                 title: v("title"),
                 cue: v("cue"),
+                ...(b?.answer !== undefined && {
+                  answer: v("answer"),
+                  exercise: v("exercise"),
+                }),
                 learned: v("learned"),
                 minutes: numberOrNull(v("minutes")),
                 confidence: numberOrNull(v("confidence")),
@@ -77,6 +81,12 @@ export function TopicForm({
         pattern=".*\S.*"
       />
       <Long label="Cue" name="cue" value={b?.cue} />
+      {b?.answer !== undefined && (
+        <>
+          <Long label="Model answer" name="answer" value={b.answer} />
+          <Long label="Practical exercise" name="exercise" value={b.exercise} />
+        </>
+      )}
       <Text
         label="Learned on (starts recall)"
         name="learned"

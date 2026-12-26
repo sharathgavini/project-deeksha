@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: ENG-02 Progress move and audits are done. Codex reviews d3e6215..HEAD per CHECKPOINT.md. Backlog in docs/BUILD.md is proposed only. Hold findings, ENG-03, 04C and deferred items.
+Handoff: 03 Learn interview pack built. Review Learn and ENG-02 (d3e6215..9c9edc5) separately. Hold ENG-03, 04C, findings and deferred work.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including
