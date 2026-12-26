@@ -516,14 +516,14 @@ export default function Food(track: Track) {
                           m.body.time,
                           portionText(m.body.portions),
                           logged &&
-                            !logsOf(records, m.id).length &&
+                            !logsOf(records, m.id, m.body.day).length &&
                             "Not logged",
                         ]
                           .filter(Boolean)
                           .join(" · ")}
                       </small>
                     </button>
-                    {logged && !logsOf(records, m.id).length && (
+                    {logged && !logsOf(records, m.id, m.body.day).length && (
                       <button
                         aria-label={"Log " + m.body.title}
                         aria-haspopup="dialog"
@@ -762,7 +762,7 @@ export default function Food(track: Track) {
             ) : meal ? (
               <MealView
                 meal={meal}
-                logs={logsOf(records, meal.id)}
+                logs={logsOf(records, meal.id, meal.body.day)}
                 open={into}
               />
             ) : opened.name === "recipeForm" ? (
@@ -865,7 +865,9 @@ export function FoodToday({
     day(),
     mealsFor(home),
   );
-  const left = meals.filter((m) => !logsOf(records, m.id).length).length;
+  const left = meals.filter(
+    (m) => !logsOf(records, m.id, m.body.day).length,
+  ).length;
   return (
     <section className="career" aria-label="Food today">
       <div>

@@ -335,7 +335,7 @@ export function MealDrawer({
   // Archived here or on the other phone while this was open.
   const b = dish ? dish.body : meal?.body;
   if (!b) return null;
-  const logs = logsOf(records, id);
+  const logs = logsOf(records, id, b.day);
   const eaten = total(logs.flatMap((l) => l.body.items));
   const back = () => go("view");
   const form = { ...track, done: close, cancel: back };

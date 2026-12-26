@@ -126,10 +126,13 @@ export const onDay = <K extends Dated>(records: Rec[], kind: K, day: string) =>
     .sort((a, b) =>
       (a.body.time || "~").localeCompare(b.body.time || "~"),
     ) as Rec<K>[];
-// What was eaten of a planned meal, whether it is private or shared.
-export const logsOf = (records: Rec[], meal: string) =>
+// What was eaten of a planned meal, whether it is private or shared. Either
+// person can move a shared meal, so only logs of the day it is on now count.
+export const logsOf = (records: Rec[], meal: string, day: string) =>
   children(records, "food").filter(
-    (r) => active(r) && (r.parent === meal || r.body.dish === meal),
+    (r) =>
+      active(r) &&
+      (r.parent === meal || (r.body.dish === meal && r.body.day === day)),
   );
 // Shared meals come in as the owner's own portion.
 export function dayFood(records: Rec[], day: string, shared: Rec[] = []) {

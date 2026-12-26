@@ -191,8 +191,14 @@ test("each person sees their own portion and keeps a private log", () => {
     },
   } as Rec<"food">;
   assert(validChanges([log]));
-  assert.deepEqual(logsOf([log], mine.id), [log]);
+  assert.deepEqual(logsOf([log], mine.id, week), [log]);
   assert.equal(dayFood([log], week, [mine]).eaten.kcal.value, 393);
+  // A moved meal starts unlogged on its new day, and the log stays as it was.
+  assert.deepEqual(logsOf([log], mine.id, "2026-12-29"), []);
+  assert.equal(dayFood([log], week).eaten.kcal.value, 393);
+  // Private meals keep every log of them, on whichever day it was eaten.
+  const own = { ...log, parent: "own", body: { ...log.body, dish: undefined } };
+  assert.deepEqual(logsOf([own], "own", "2026-12-29"), [own]);
 });
 
 test("copying a week or a template fills free slots and leaves the past alone", () => {

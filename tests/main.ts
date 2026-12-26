@@ -2697,6 +2697,9 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
               },
             };
           };
+          const put = async (path: string, body: object) =>
+            assert.equal((await call(path, body, a)).status, 200, path);
+
           // A refresh that lands under an open form never hides that the other
           // person changed the same meal.
           await other.getByRole("button", { name: "More" }).click();
@@ -2777,6 +2780,62 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
           await stale.release();
           await theirs.list.getByText("1 of 2 bought").waitFor();
           assert(await box.isChecked());
+
+          // A logged meal moved to today is not logged today.
+          const { id, rev } = await homeOf(a);
+          const wrap = {
+            kind: "dish",
+            id: "wrap",
+            archived: false,
+            body: {
+              ...porridge.body,
+              slot: "Snack",
+              title: "Test wrap",
+              day: day(-1),
+            },
+          };
+          const wrapLog = {
+            ...eaten,
+            id: "wrap-log",
+            body: {
+              ...eaten.body,
+              day: day(-1),
+              title: "Test wrap",
+              dish: "wrap",
+            },
+          };
+          await put("share", { home: id, rev, changes: [wrap] });
+          await put("track", {
+            rev: (await read(a)).rev,
+            changes: [wrapLog],
+          });
+          await put("share", {
+            home: id,
+            rev: rev + 1,
+            changes: [{ ...wrap, body: { ...wrap.body, day: day() } }],
+          });
+          await page.reload();
+          await meals
+            .getByRole("button", { name: /Test wrap.*Not logged/ })
+            .click();
+          await mine.drawer
+            .getByRole("button", { name: "Log as eaten" })
+            .waitFor();
+          assert.equal(await mine.drawer.getByText(/^Logged/).count(), 0);
+          await page.keyboard.press("Escape");
+          assert.deepEqual(
+            (await read(a)).records.find((r: any) => r.id === "wrap-log"),
+            wrapLog,
+          );
+          await navigate("Health");
+          await mine.tap("Food");
+          await page
+            .getByRole("button", { name: "Log Test wrap", exact: true })
+            .waitFor();
+          await mine.tap("Day before");
+          await page
+            .getByRole("button", { name: /^Test wrap.*Eaten/ })
+            .waitFor();
 
           // Leaving ends the sharing and keeps the log.
           await mine.tap("Week");

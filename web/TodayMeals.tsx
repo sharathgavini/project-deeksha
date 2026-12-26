@@ -28,7 +28,9 @@ export default function TodayMeals({
                 b.slot,
                 portionText(b.portions),
                 shared.has(id) && "Shared",
-                logsOf(track.records, id).length ? "Logged" : "Not logged",
+                logsOf(track.records, id, b.day).length
+                  ? "Logged"
+                  : "Not logged",
               ]
                 .filter(Boolean)
                 .join(" · ")}
