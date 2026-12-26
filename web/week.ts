@@ -245,6 +245,7 @@ export function attachments(data: Data, records: Rec[], draft: Draft): Rec[] {
   const items = new Map(resolve(data, draft).items.map((i) => [i.id, i]));
   const plans = children(records, "plan").filter(active);
   const links = children(records, "study");
+  const targets = children(records, "rideTarget").filter(active);
   const preps = prepared(records);
   const made: Rec[] = [];
   for (const [id, { from: source, week }] of Object.entries(draft.sources)) {
@@ -266,6 +267,13 @@ export function attachments(data: Data, records: Rec[], draft: Draft): Rec[] {
             },
       );
     }
+    const target = targets.find((t) => t.body.entry === source);
+    if (target && !targets.some((t) => t.body.entry === id))
+      made.push({
+        ...target,
+        id: crypto.randomUUID(),
+        body: { ...target.body, entry: id, day: entry.date },
+      });
     for (const link of links)
       if (
         active(link) &&

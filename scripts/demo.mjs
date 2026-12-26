@@ -7,8 +7,14 @@ await import("../src/server.ts");
 
 // npm run demo -- --sample adds one account filled with synthetic records.
 if (process.argv.includes("--sample")) {
-  const { sampleChanges, sampleRoutine, sampleGym, sampleRehab } =
-    await import("./sample.ts");
+  const {
+    sampleChanges,
+    sampleRoutine,
+    sampleGym,
+    sampleRehab,
+    sampleLogs,
+    sampleTraining,
+  } = await import("./sample.ts");
   const { routine, day } = await import("../web/plan.ts");
   const { planFrom } = await import("../web/track.ts");
   const origin = process.env.ORIGIN;
@@ -29,13 +35,14 @@ if (process.argv.includes("--sample")) {
     invite: process.env.INVITE,
   });
   cookie = joined.headers.get("set-cookie").split(";")[0];
-  // Two weeks of logs up to today, and next week with only its fixed points, so
+  // Four weeks of logs up to today, and next week with only its fixed points, so
   // that a week can be planned.
   const { monday, shift, weekOf } = await import("../web/week.ts");
   const { defaults } = await import("../web/plan.ts");
   const start = monday(day());
   const [last, next] = [shift(start, -7), shift(start, 7)];
-  const past = [...weekOf(last), ...weekOf(start)]
+  const past = [-21, -14, -7, 0]
+    .flatMap((days) => weekOf(shift(start, days)))
     .filter((d) => d < day())
     .flatMap((date, n) => {
       const i = n % 7;
@@ -98,22 +105,62 @@ if (process.argv.includes("--sample")) {
       },
     ],
   });
-  const plans = [
-    [sampleGym, "Gym", day()],
-    [sampleRehab, "Rehab", day()],
-    [sampleGym, "Gym", last],
-    [sampleRehab, "Rehab", shift(last, 1)],
-    [sampleGym, "Gym", start],
-    [sampleRehab, "Rehab", shift(start, 1)],
-  ]
-    .filter(([, , date], i) => i < 4 || date < day())
-    .map(([records, block, date]) =>
-      planFrom(
-        records.at(-1),
-        records,
-        items.find((i) => i.date === date && i.title.startsWith(block)),
-      ),
-    );
+  // Gym on Monday, Wednesday and Friday, and rehab on the other days.
+  const plans = [...new Set(items.map((i) => i.date))].sort().flatMap((date) =>
+    [
+      [sampleGym, "Gym"],
+      [sampleRehab, "Rehab"],
+    ]
+      .filter(
+        ([, block]) =>
+          date === day() ||
+          [1, 3, 5].includes(new Date(date).getUTCDay()) === (block === "Gym"),
+      )
+      .flatMap(([records, block]) => {
+        const entry = items.find(
+          (i) => i.date === date && i.title.startsWith(block),
+        );
+        return entry && entry.status !== "Skipped"
+          ? [planFrom(records.at(-1), records, entry)]
+          : [];
+      }),
+  );
   await call("track", { rev: 2, changes: plans });
+  const cycling = (date) =>
+    items.find((i) => i.date === date && /^(Cycling|Long ride)/.test(i.title));
+  const training = sampleTraining(day()).map((r) =>
+    r.kind === "ride" && cycling(r.body.day)?.status === "Done"
+      ? { ...r, body: { ...r.body, entry: cycling(r.body.day).id } }
+      : r,
+  );
+  const targets = [day(-1), day()].flatMap((date) => {
+    const entry = cycling(date);
+    return entry
+      ? [
+          {
+            kind: "rideTarget",
+            id: "sample-target-" + date,
+            parent: null,
+            archived: false,
+            body: {
+              entry: entry.id,
+              day: date,
+              km: 25,
+              minutes: 60,
+              power: 140,
+              note: "Steady. Keep the last ten minutes easy.",
+            },
+          },
+        ]
+      : [];
+  });
+  await call("track", {
+    rev: 3,
+    changes: [
+      ...training,
+      ...targets,
+      ...sampleLogs(plans.filter((p) => p.body.day < day())),
+    ],
+  });
   console.log("Sample account: sample / " + password);
 }

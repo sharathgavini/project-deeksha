@@ -332,6 +332,7 @@ const exercise = (
   demo: Demo,
   amount: string,
   instructions = "",
+  equipment = "",
 ): Rec => ({
   kind: "library",
   id,
@@ -345,6 +346,7 @@ const exercise = (
     minutes: null,
     category,
     demo,
+    equipment,
   },
 });
 const exerciseRoutine = (
@@ -388,7 +390,15 @@ export const sampleGym = exerciseRoutine(
       "move:deadlift",
       "3 × 8",
     ),
-    exercise("gym-bench", "Bench press", "Gym", "move:benchPress", "3 × 8"),
+    exercise(
+      "gym-bench",
+      "Bench press",
+      "Gym",
+      "move:benchPress",
+      "3 × 8",
+      "Feet flat. Lower to the chest with control.",
+      "Barbell and bench",
+    ),
     exercise(
       "gym-row",
       "Seated row",
@@ -403,6 +413,8 @@ export const sampleGym = exerciseRoutine(
       "Gym",
       "move:overheadPress",
       "3 × 8",
+      "",
+      "Dumbbells",
     ),
     exercise("gym-pulldown", "Lat pulldown", "Gym", "move:pulldown", "3 × 10"),
     exercise("gym-lunge", "Split squat", "Gym", "move:lunge", "2 × 10"),
@@ -416,7 +428,15 @@ export const sampleRehab = exerciseRoutine(
   "Synthetic example. Follow your own prescription.",
   [
     exercise("rehab-bridge", "Glute bridge", "Rehab", "move:bridge", "2 × 12"),
-    exercise("rehab-clam", "Clamshell", "Rehab", "move:clamshell", "2 × 12"),
+    exercise(
+      "rehab-clam",
+      "Clamshell",
+      "Rehab",
+      "move:clamshell",
+      "2 × 12",
+      "Keep the hips stacked. Slow on the way down.",
+      "Light band",
+    ),
     exercise("rehab-bird", "Bird dog", "Rehab", "move:birdDog", "2 × 8"),
     exercise(
       "rehab-plank",
@@ -514,4 +534,179 @@ export function sampleWebm(seconds: number, type = "webm") {
       ]),
     ),
   ]);
+}
+
+// What was done in earlier gym and rehab plans, oldest first. Loads rise a
+// little each time. Some sets fall short and some steps are partial or skipped.
+export function sampleLogs(plans: Rec<"plan">[]): Rec<"progress">[] {
+  const start: Record<string, number | null> = {
+    "Goblet squat": 16,
+    "Romanian deadlift": 40,
+    "Bench press": 40,
+    "Seated row": 35,
+    "Overhead press": 10,
+    "Lat pulldown": 35,
+    "Split squat": 8,
+    "Suitcase laps": 20,
+  };
+  const seen: Record<string, number> = {};
+  return plans.flatMap((plan) => {
+    const n = (seen[plan.body.title] = (seen[plan.body.title] ?? -1) + 1);
+    return plan.body.steps.flatMap((step, i): Rec<"progress">[] => {
+      // Now and then a step is not logged at all.
+      if ((n * 3 + i) % 11 === 10) return [];
+      const rehab = step.category === "Rehab";
+      const skipped = rehab && (n + i) % 9 === 8;
+      const short = (n + i) % 5 === 4;
+      const [, sets, count, unit] =
+        step.amount.match(/^(\d+) × (\d+)( s)?$/) ?? [];
+      const load = start[step.title];
+      const performed = Array.from({ length: Number(sets ?? 0) }, (_, k) => ({
+        reps: unit ? null : Number(count) - (short && k === 2 ? 2 : 0),
+        load:
+          load == null
+            ? null
+            : load + Math.floor(n / 2) * (load > 20 ? 2.5 : 2),
+        unit: "kg" as const,
+        seconds: unit ? Number(count) - (short ? 5 : 0) : null,
+      }));
+      return [
+        {
+          kind: "progress",
+          id: plan.id + "-" + step.key,
+          parent: plan.id,
+          archived: false,
+          body: {
+            step: step.key,
+            state: skipped ? "Skipped" : rehab && short ? "Partial" : "Done",
+            actual: "",
+            note: "",
+            day: plan.body.day,
+            ...(step.category &&
+              !skipped && {
+                sets: performed,
+                discomfort: rehab ? Math.max(0, 4 - Math.floor(n / 3)) : null,
+              }),
+          },
+        },
+      ];
+    });
+  });
+}
+
+// Four weeks of rides and sleep with ordinary gaps, FTP tests, goals and
+// symptoms. Gym and rehab logs belong to plans, so sampleLogs adds those.
+export function sampleTraining(today: string): Rec[] {
+  const on = (offset: number) =>
+    new Date(Date.parse(today) + offset * 86400000).toISOString().slice(0, 10);
+  const make = <K extends Kind>(kind: K, id: string, body: Bodies[K]) =>
+    ({ kind, id, parent: null, archived: false, body }) as Rec;
+  const rides: [number, number | null, number | null, number | null, string][] =
+    [
+      [-27, 18.4, 50, 128, ""],
+      [-25, 22.1, 58, 134, ""],
+      [-22, 48.6, 132, 121, "Long ride with two climbs."],
+      [-20, 20.3, 54, 131, ""],
+      [-18, null, 45, 118, "Indoor trainer, no distance."],
+      [-15, 52.2, 138, 125, ""],
+      [-13, 21.7, 55, 137, ""],
+      [-11, 24.0, 61, 140, ""],
+      [-8, 55.8, 144, 129, "Steady, ate every 40 minutes."],
+      [-6, 22.9, 57, 139, ""],
+      [-4, 25.3, 62, 145, ""],
+      [-3, 0, 12, null, "Puncture at the gate."],
+      [-1, 24.8, 60, 147, ""],
+    ];
+  const nights: (number | null)[] = [
+    445,
+    430,
+    null,
+    415,
+    460,
+    480,
+    425,
+    440,
+    435,
+    395,
+    null,
+    450,
+    470,
+    430,
+    445,
+    420,
+    410,
+    455,
+    465,
+    null,
+    440,
+  ];
+  const symptom = (
+    id: string,
+    offset: number,
+    patch: Partial<Bodies["symptom"]>,
+  ) =>
+    make("symptom", id, {
+      day: on(offset),
+      time: "",
+      area: "Left knee",
+      type: "Stiffness",
+      severity: null,
+      when: "",
+      entry: "",
+      note: "",
+      ...patch,
+    });
+  return [
+    ...rides.map(([offset, km, minutes, power, note], i) =>
+      make("ride", "sample-ride-" + i, {
+        day: on(offset),
+        time: "05:35",
+        km,
+        minutes,
+        power,
+        entry: "",
+        note,
+      }),
+    ),
+    ...nights.flatMap((minutes, i) =>
+      minutes === null
+        ? []
+        : [
+            make("sleep", "sleep-" + on(i - 20), {
+              day: on(i - 20),
+              minutes,
+              bed: "22:35",
+              wake: "06:15",
+              quality: i % 3 ? 3 + (i % 2) : null,
+              note: "",
+            }),
+          ],
+    ),
+    make("ftp", "sample-ftp-1", { day: on(-27), watts: 188, note: "20 min" }),
+    make("ftp", "sample-ftp-2", { day: on(-5), watts: 196, note: "20 min" }),
+    ...(
+      [
+        ["Ride distance", 100],
+        ["Gym sessions", 3],
+        ["Sleep", 450],
+        ["FTP", 210],
+      ] as const
+    ).map(([metric, value], i) =>
+      make("goal", "sample-goal-" + i, {
+        metric,
+        value,
+        from: on(-27),
+        due: metric === "FTP" ? on(60) : "",
+        note: "",
+      }),
+    ),
+    symptom("sample-symptom-1", -16, { severity: 4, when: "After exercise" }),
+    symptom("sample-symptom-2", -9, { severity: 3, when: "Next day" }),
+    symptom("sample-symptom-3", -2, {
+      type: "Pain",
+      severity: 2,
+      when: "During exercise",
+      note: "Eased after the first set.",
+    }),
+  ];
 }

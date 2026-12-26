@@ -152,6 +152,8 @@ export function planFrom(
           link: source.link,
           // The plan keeps this one, whatever the exercise uses later.
           demo: (source.category && source.demo) || "",
+          category: source.category ?? "",
+          ...(source.equipment && { equipment: source.equipment }),
         };
       }),
     },

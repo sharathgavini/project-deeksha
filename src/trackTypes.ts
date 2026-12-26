@@ -94,6 +94,41 @@ export const progressStates = [
   "Skipped",
 ] as const;
 
+export const loadUnits = ["kg", "lb"] as const;
+// One performed set. Null means it was not recorded, which is not zero.
+export type SetLog = {
+  reps: number | null;
+  load: number | null;
+  unit: (typeof loadUnits)[number];
+  // How long a hold lasted.
+  seconds: number | null;
+};
+// Weekly, except Sleep, which is a nightly average, and FTP.
+export const goalMetrics = [
+  "Ride distance",
+  "Ride time",
+  "Rides",
+  "Gym sessions",
+  "Rehab sessions",
+  "Sleep",
+  "FTP",
+] as const;
+export const symptomTypes = [
+  "Pain",
+  "Stiffness",
+  "Swelling",
+  "Weakness",
+  "Numbness",
+  "Instability",
+  "Other",
+] as const;
+export const symptomTimes = [
+  "At rest",
+  "During exercise",
+  "After exercise",
+  "Next day",
+] as const;
+
 // Null means not given. It is never treated as zero.
 export type Offer = {
   currency: string;
@@ -174,6 +209,7 @@ export type Bodies = {
     // do it. Neither is set until someone answers.
     category?: Category | "";
     demo?: Demo;
+    equipment?: string;
   };
   routine: {
     title: string;
@@ -196,6 +232,57 @@ export type Bodies = {
     actual: string;
     note: string;
     day: string;
+    // What was performed, apart from the planned amount in the step.
+    sets?: SetLog[];
+    // 0 to 10. Null means it was not rated.
+    discomfort?: number | null;
+  };
+  // Distance in km, time in minutes and average power in watts.
+  ride: {
+    day: string;
+    time: string;
+    km: number | null;
+    minutes: number | null;
+    power: number | null;
+    // The agenda block it was ridden for, or blank.
+    entry: string;
+    note: string;
+  };
+  // What a block aims for. The ride itself is recorded separately.
+  rideTarget: {
+    entry: string;
+    day: string;
+    km: number | null;
+    minutes: number | null;
+    power: number | null;
+    note: string;
+  };
+  ftp: { day: string; watts: number; note: string };
+  goal: {
+    metric: (typeof goalMetrics)[number];
+    value: number;
+    from: string;
+    due: string;
+    note: string;
+  };
+  // Filed under the day it ended.
+  sleep: {
+    day: string;
+    minutes: number;
+    bed: string;
+    wake: string;
+    quality: number | null;
+    note: string;
+  };
+  symptom: {
+    day: string;
+    time: string;
+    area: string;
+    type: (typeof symptomTypes)[number];
+    severity: number | null;
+    when: (typeof symptomTimes)[number] | "";
+    entry: string;
+    note: string;
   };
   // Links from an agenda block to a topic or an interview round.
   study: { entry: string };
@@ -210,6 +297,8 @@ export type PlanStep = {
   instructions: string;
   link: string;
   demo?: Demo;
+  category?: Category | "";
+  equipment?: string;
 };
 export type Kind = keyof Bodies;
 export type Rec<K extends Kind = Kind> = {
@@ -250,6 +339,16 @@ const orNull =
     v === null || check(v);
 const minutes: Check = (v) => Number.isInteger(v) && v > 0 && v <= 1440;
 const amount: Check = (v) => Number.isFinite(v) && v >= 0 && v <= 1e12;
+const whole =
+  (min: number, max: number): Check =>
+  (v) =>
+    Number.isInteger(v) && v >= min && v <= max;
+const upTo =
+  (max: number): Check =>
+  (v) =>
+    Number.isFinite(v) && v >= 0 && v <= max;
+const clock: Check = (v) =>
+  typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
 const web: Check = (v) =>
   text(2000)(v) &&
   URL.canParse(v) &&
@@ -349,7 +448,7 @@ const listOf =
 const round = shape({
   title: named,
   day,
-  time: (v) => typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v),
+  time: clock,
   zone,
   minutes,
   link: orBlank(web),
@@ -360,6 +459,24 @@ const round = shape({
   feedback: long,
   mistakes: long,
 });
+const riding = {
+  day,
+  km: orNull(upTo(2000)),
+  minutes: orNull(minutes),
+  power: orNull(whole(0, 2500)),
+  note: long,
+};
+const measured: Check = (v) =>
+  [v.km, v.minutes, v.power].some((part) => part !== null);
+const performed = shape({
+  reps: orNull(whole(0, 1000)),
+  load: orNull(upTo(2000)),
+  unit: oneOf(loadUnits),
+  seconds: orNull(whole(0, 86400)),
+});
+const setLog: Check = (v) =>
+  performed(v) && [v.reps, v.load, v.seconds].some((part) => part !== null);
+const rating = orNull(whole(0, 10));
 const bodies: Record<Kind, Check> = {
   posting: (v) =>
     shape({
@@ -429,7 +546,7 @@ const bodies: Record<Kind, Check> = {
       amount: line,
       minutes: orNull(minutes),
     },
-    { category: orBlank(oneOf(categories)), demo },
+    { category: orBlank(oneOf(categories)), demo, equipment: line },
   ),
   routine: shape({
     title: named,
@@ -454,17 +571,53 @@ const bodies: Record<Kind, Check> = {
             instructions: long,
             link: orBlank(web),
           },
-          { demo },
+          { demo, category: orBlank(oneOf(categories)), equipment: line },
         ),
       ),
     })(v) &&
     new Set(v.steps.map((s: PlanStep) => s.key)).size === v.steps.length,
-  progress: shape({
-    step: stepKey,
-    state: oneOf(progressStates),
-    actual: line,
+  progress: withOptional(
+    {
+      step: stepKey,
+      state: oneOf(progressStates),
+      actual: line,
+      note: long,
+      day,
+    },
+    {
+      sets: (v) => Array.isArray(v) && v.length <= 30 && v.every(setLog),
+      discomfort: rating,
+    },
+  ),
+  ride: (v) =>
+    shape({ ...riding, time: orBlank(clock), entry: orBlank(entry) })(v) &&
+    measured(v),
+  rideTarget: (v) => shape({ ...riding, entry })(v) && measured(v),
+  ftp: shape({ day, watts: whole(1, 2500), note: long }),
+  goal: shape({
+    metric: oneOf(goalMetrics),
+    value: (v) => upTo(100000)(v) && v > 0,
+    from: day,
+    due: orBlank(day),
     note: long,
+  }),
+  sleep: shape({
     day,
+    minutes: whole(0, 1440),
+    bed: orBlank(clock),
+    wake: orBlank(clock),
+    quality: orNull(whole(1, 5)),
+    note: long,
+  }),
+  symptom: shape({
+    day,
+    time: orBlank(clock),
+    area: named,
+    type: oneOf(symptomTypes),
+    severity: rating,
+    when: orBlank(oneOf(symptomTimes)),
+    entry: orBlank(entry),
+    note: long,
   }),
   study: shape({ entry }),
   prep: shape({ entry }),
@@ -483,6 +636,12 @@ export const parents: Record<Kind, Kind | null> = {
   progress: "plan",
   study: "topic",
   prep: "round",
+  ride: null,
+  rideTarget: null,
+  ftp: null,
+  goal: null,
+  sleep: null,
+  symptom: null,
 };
 function validChange(c: unknown): c is Change {
   if (!plain(c) || typeof c.kind !== "string" || !Object.hasOwn(bodies, c.kind))
@@ -497,7 +656,9 @@ function validChange(c: unknown): c is Change {
     bodies[kind](c.body) &&
     // One progress record per step, whichever device logs it.
     (kind !== "progress" ||
-      c.id === c.parent + "-" + (c.body as Bodies["progress"]).step)
+      c.id === c.parent + "-" + (c.body as Bodies["progress"]).step) &&
+    // One record per night, so a correction never counts twice.
+    (kind !== "sleep" || c.id === "sleep-" + (c.body as Bodies["sleep"]).day)
   );
 }
 // Links held inside a body. Parents are enforced by the database.
@@ -519,7 +680,7 @@ export function refsOf(changes: Change[]) {
                   ...upload(s.demo),
                 ]),
               ]
-            : c.kind === "study" || c.kind === "prep"
+            : "entry" in c.body && c.body.entry
               ? [{ kind: "entry", id: c.body.entry }]
               : [],
     )
