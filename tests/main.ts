@@ -519,25 +519,11 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
         });
         await act("+ New application").click();
         await keystone.getByLabel("CV version").fill("Platform v4");
-        await page.route(
-          "**/track",
-          (route) => route.fulfill({ status: 409 }),
-          { times: 1 },
-        );
+        await page.route("**/track", (route) => route.fulfill({ status: 409 }));
         await act("Save").click();
-        await keystone
-          .getByText(/Conflict/)
-          .waitFor({ timeout: 4000 })
-          .catch(async (e) => {
-            console.log(
-              "DBG",
-              JSON.stringify(await page.locator("body").innerText()).slice(
-                -900,
-              ),
-            );
-            await page.screenshot({ path: "/tmp/ev/dbg.png" });
-            throw e;
-          });
+        await keystone.getByText(/Conflict/).waitFor();
+        // Removed only now. Dropping it while the app reloads loses that request.
+        await page.unroute("**/track");
         await snapshot("application-form");
         await act("Save").click();
         await keystone.getByText("Platform v4").waitFor();
@@ -1651,12 +1637,25 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
                   archived: false,
                   body: {
                     step: "1",
-                    state: "Done",
+                    state: "Partial",
                     actual: "",
                     note: "",
                     day: day(-1),
                     sets: [set, set, { ...set, reps: 6 }],
                     discomfort: null,
+                  },
+                },
+                {
+                  kind: "progress",
+                  id: "t4-plan-before-3",
+                  parent: "t4-plan-before",
+                  archived: false,
+                  body: {
+                    step: "3",
+                    state: "Partial",
+                    actual: "",
+                    note: "",
+                    day: day(-1),
                   },
                 },
               ],
@@ -1698,7 +1697,7 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
           const next = run.getByRole("button", { name: "Save and continue" });
           await run.getByText("Step 1 of 3").waitFor();
           await run
-            .getByText(/Last time.*2 × 8 reps at 40 kg, 6 reps/)
+            .getByText(/Last time.*Partly done · 2 × 8 reps at 40 kg, 6 reps/)
             .waitFor();
           // Nothing is filled in or saved until the person does it.
           assert.equal(await run.getByLabel("Set 1 Reps").inputValue(), "");
@@ -1711,6 +1710,20 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
             .click();
           for (const n of [1, 2, 3])
             await run.getByLabel(`Set ${n} Load (kg)`).fill("42.5");
+          await run.getByText(/\+2.5 kg top load, same reps/).waitFor();
+          // Backdated to before that session, there is nothing to compare or
+          // fill. The typed sets stay, and today's date brings it back.
+          const fill = run.getByRole("button", { name: "Fill from last time" });
+          await run.getByLabel("Date", { exact: true }).fill(day(-2));
+          await run.getByText("No earlier session of this exercise.").waitFor();
+          assert.equal(await fill.count(), 0);
+          assert.equal(await run.getByText(/^Against last time/).count(), 0);
+          assert.equal(
+            await run.getByLabel("Set 1 Load (kg)").inputValue(),
+            "42.5",
+          );
+          await run.getByLabel("Date", { exact: true }).fill(day());
+          await fill.waitFor();
           await run.getByText(/\+2.5 kg top load, same reps/).waitFor();
           await run.getByLabel(/^Discomfort/).selectOption("2");
           await smallTargets();
@@ -1752,6 +1765,7 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
             { reps: null, load: null, unit: "kg", seconds: 20 },
           ]);
           await run.getByText(/^No demonstration/).waitFor();
+          await run.getByText(/Last time.*Partly done, no sets/).waitFor();
           await run.getByText("Slow and controlled.").waitFor();
           await run.getByRole("button", { name: "Skip step" }).click();
           await run.getByText("2 of 3 steps done, 1 skipped.").waitFor();
@@ -1822,6 +1836,18 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
           await page
             .getByText("Ride distance: 24.2 of 120 km a week")
             .waitFor();
+          // Two rides are logged, but this goal starts next week.
+          await page.getByRole("button", { name: "New goal" }).click();
+          await dialog
+            .getByRole("combobox", { name: "Goal", exact: true })
+            .selectOption("Rides");
+          await dialog.getByLabel(/^Target/).fill("1");
+          await dialog.getByLabel("From", { exact: true }).fill(day(7));
+          await keep.click();
+          const later = page.getByRole("button", { name: /^Rides: 1/ });
+          await later.getByText(/^Starts/).waitFor();
+          assert.equal(await later.getByText(/Reached/).count(), 0);
+          await page.getByText(/\d of \d+ done, 1 partly done/).waitFor();
           await page.reload();
           for (const width of [375, 1320]) {
             await page.setViewportSize({ width, height: 900 });
@@ -1830,6 +1856,7 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
               ["Overview", "Ride distance: 24.2 of 120 km a week"],
               ["Rides", "24.2 km"],
               ["Gym", "+2.5 kg top load, same reps"],
+              ["Rehab", "Partly done, no sets recorded"],
               ["Rehab", "Left knee · Pain"],
               ["Sleep", "7 h 20 min"],
             ]) {

@@ -24,6 +24,7 @@ import {
   plannedSets,
   rideProgress,
   rideText,
+  sessionText,
   setsText,
   sleepAverage,
   trend,
@@ -541,4 +542,82 @@ test("the synthetic training history is valid and has gaps", () => {
   assert(trend(records, today).some((d) => d.km === null));
   assert(trend(records, today).some((d) => d.km === 0));
   assert(sleepAverage(records, today).nights < 7);
+});
+
+test("a goal only counts from its start date", () => {
+  const rides = [
+    ride("r1", "2026-12-21", { km: 30, minutes: 60 }),
+    ride("r2", "2026-12-23", { km: 20 }),
+    ride("r3", today, { km: 5, minutes: 20 }),
+  ];
+  const plan = planned(sampleGym, item("a", "2026-12-21"), "p");
+  const records: Rec[] = [
+    ...sampleGym,
+    plan,
+    logged(plan, "Bench press", "2026-12-21"),
+    ...rides,
+    sleep("2026-12-22", 300),
+    sleep("2026-12-24", 420),
+    make("ftp", "f1", { day: "2026-12-01", watts: 210, note: "" }),
+  ];
+  const at = (metric: any, from: string, on = today) =>
+    goalProgress(
+      make("goal", "g", { metric, value: 1, from, due: "", note: "" }),
+      records,
+      on,
+    );
+  // Not started, so nothing counts and nothing is reached, whatever the metric.
+  for (const metric of [
+    "Ride distance",
+    "Ride time",
+    "Rides",
+    "Gym sessions",
+    "Rehab sessions",
+    "Sleep",
+    "FTP",
+  ])
+    assert.deepEqual(
+      at(metric, "2027-01-02"),
+      { actual: null, missing: 0, reached: false },
+      metric,
+    );
+  // Started midweek. The start day itself counts and earlier days do not.
+  assert.deepEqual(at("Ride distance", "2026-12-23"), {
+    actual: 25,
+    missing: 0,
+    reached: true,
+  });
+  assert.equal(at("Ride time", "2026-12-23").missing, 1);
+  assert.equal(at("Rides", today).actual, 1);
+  assert.equal(at("Gym sessions", "2026-12-21").actual, 1);
+  assert.equal(at("Gym sessions", "2026-12-22").actual, null);
+  assert.equal(at("Sleep", "2026-12-23").actual, 420);
+  // Started in an earlier week. The week still begins on Monday.
+  assert.equal(at("Ride distance", "2026-12-01").actual, 55);
+  // FTP is the level in force, so an earlier test holds once the goal starts.
+  assert.equal(at("FTP", today).actual, 210);
+});
+
+test("a partly done session says so with and without sets", () => {
+  const body = (state: "Done" | "Partial", patch = {}) => ({
+    ...logged(
+      planned(sampleGym, item("a", today), "p"),
+      "Bench press",
+      today,
+      patch,
+    ).body,
+    state,
+  });
+  const sets = [set(8, 60)];
+  assert.equal(sessionText(body("Done")), "Done, no sets recorded");
+  assert.equal(sessionText(body("Partial")), "Partly done, no sets recorded");
+  assert.equal(sessionText(body("Done", { sets })), "8 reps at 60 kg");
+  assert.equal(
+    sessionText(body("Partial", { sets, discomfort: 2 })),
+    "Partly done · 8 reps at 60 kg · Discomfort 2 of 10",
+  );
+  assert.equal(
+    sessionText(body("Partial", { actual: "One round" })),
+    "Partly done · One round",
+  );
 });

@@ -19,14 +19,14 @@ import {
   goalUnit,
   hours,
   intensity,
-  logText,
   rideText,
+  sessionText,
   sleepAverage,
   speed,
   symptomText,
   trend,
 } from "./training";
-import { shift } from "./week";
+import { monday, shift } from "./week";
 import "./career.css";
 import "./health.css";
 
@@ -137,7 +137,8 @@ function Goals({ records, busy, save, open }: Props) {
       </div>
       {!goals.some(active) && <p>Set a goal to compare with what you log.</p>}
       {goals.filter(active).map((g) => {
-        const { metric, value, due } = g.body;
+        const { metric, value, from, due } = g.body;
+        const started = from <= day();
         const { actual, missing, reached } = goalProgress(g, records, day());
         return (
           <button
@@ -147,7 +148,9 @@ function Goals({ records, busy, save, open }: Props) {
             onClick={() => open({ kind: "goal", id: g.id })}
           >
             {metric}:{" "}
-            {actual === null ? "nothing recorded" : figure(metric, actual)} of{" "}
+            {started &&
+              (actual === null ? "nothing recorded" : figure(metric, actual)) +
+                " of "}
             {figure(metric, value)}
             {metric === "Sleep"
               ? " a night"
@@ -156,7 +159,13 @@ function Goals({ records, busy, save, open }: Props) {
                 : " " + goalUnit[metric]}
             <small>
               {[
-                metric === "FTP" ? "Latest FTP" : "This week",
+                !started
+                  ? "Starts " + shortDate(from)
+                  : metric === "FTP"
+                    ? "Latest FTP"
+                    : from > monday(day())
+                      ? "Since " + shortDate(from)
+                      : "This week",
                 reached && "Reached",
                 missing > 0 &&
                   plural(missing, "ride") +
@@ -190,7 +199,7 @@ function Overview(props: Props & { meals: ReactNode }) {
         id: "",
         parent: null,
         archived: false,
-        body: { metric, value: 1, from: day(), due: "", note: "" },
+        body: { metric, value: 1, from: "", due: "", note: "" },
       },
       records,
       day(),
@@ -220,7 +229,8 @@ function Overview(props: Props & { meals: ReactNode }) {
     [
       "Rehab, last 7 days",
       rehab.prescribed
-        ? `${rehab.done} of ${rehab.prescribed} done`
+        ? `${rehab.done} of ${rehab.prescribed} done` +
+          (rehab.partial ? `, ${rehab.partial} partly done` : "")
         : "Nothing prescribed",
     ],
     ["FTP", ftp === null ? "Not logged" : ftp + " W"],
@@ -405,7 +415,7 @@ function Exercises({
           title: e.title,
           detail: shortDate(last.body.day),
           cells: [
-            logText(last.body) || "Done, no sets recorded",
+            sessionText(last.body),
             change || "Nothing to compare",
             plural(e.sessions.length, "session"),
           ],
@@ -547,7 +557,7 @@ function ExerciseHistory({
     return (
       <div className="round" key={s.id}>
         <time dateTime={s.body.day}>{shortDate(s.body.day)}</time>
-        <b>{logText(s.body) || "Done, no sets recorded"}</b>
+        <b>{sessionText(s.body)}</b>
         {change && <p>{change}</p>}
         {s.body.note && <p>{s.body.note}</p>}
       </div>

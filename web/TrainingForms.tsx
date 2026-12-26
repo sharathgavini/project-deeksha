@@ -21,7 +21,7 @@ import {
   type SetLog,
   type Track,
 } from "./track";
-import { changeText, goalUnit, logText, plannedSets } from "./training";
+import { changeText, goalUnit, plannedSets, sessionText } from "./training";
 import "./training.css";
 
 type FormProps<K extends Rec["kind"]> = Track & {
@@ -553,7 +553,7 @@ export function SetFields({
       <div className="sets" role="group" aria-label="Sets">
         <p className="lastTime">
           {last
-            ? `Last time, ${shortDate(last.day)}: ${logText(last) || "done, no sets recorded"}`
+            ? `Last time, ${shortDate(last.day)}: ${sessionText(last)}`
             : "No earlier session of this exercise."}
         </p>
         <div className="setRow setHead" aria-hidden="true">

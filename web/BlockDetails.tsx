@@ -28,6 +28,7 @@ import {
   lastSession,
   logText,
   rideText,
+  stateText,
   symptomText,
 } from "./training";
 import { Recall, dueTopics, newLog } from "./Recall";
@@ -65,8 +66,6 @@ const size = (s: PlanStep) =>
   [s.amount, s.minutes && s.minutes + " min", s.equipment]
     .filter(Boolean)
     .join(" · ");
-const stateText = (state?: string) =>
-  state === "Partial" ? "Partly done" : state === "Skipped" ? "Skipped" : "";
 
 function Plan({
   plan,
@@ -178,15 +177,13 @@ function StepForm({
 }) {
   const entry = logOf(records, plan, step.key)?.body;
   const exercise = isExercise(records, step);
-  const [last] = useState(
-    () =>
-      (exercise && lastSession(records, plan, step, entry?.day ?? day())) ||
-      undefined,
-  );
+  const [date, setDate] = useState(entry?.day ?? day());
+  const last = exercise ? lastSession(records, plan, step, date) : undefined;
   const [rows, setSets] = useState(() => setRows(entry?.sets, step.amount));
-  const [unit, setUnit] = useState<SetLog["unit"]>(
-    () => entry?.sets?.[0]?.unit ?? last?.body.sets?.[0]?.unit ?? "kg",
+  const [picked, setUnit] = useState<SetLog["unit"] | undefined>(
+    entry?.sets?.[0]?.unit,
   );
+  const unit = picked ?? last?.body.sets?.[0]?.unit ?? "kg";
   const state =
     entry && (!next || entry.state !== "Pending")
       ? entry.state
@@ -241,12 +238,17 @@ function StepForm({
         type="date"
         max="9999-12-25"
         value={entry?.day ?? day()}
+        onChange={(e) => setDate(e.target.value)}
         required
       />
       {exercise && (
         <SetFields
           rows={rows}
-          change={setSets}
+          change={(next) => {
+            setSets(next);
+            // A new date never changes the unit of what is typed.
+            setUnit(unit);
+          }}
           unit={unit}
           pickUnit={setUnit}
           amount={step.amount}

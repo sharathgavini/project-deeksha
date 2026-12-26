@@ -139,6 +139,15 @@ export const logText = (b: Bodies["progress"]) =>
   ]
     .filter(Boolean)
     .join(" · ");
+export const stateText = (state?: string) =>
+  state === "Partial" ? "Partly done" : state === "Skipped" ? "Skipped" : "";
+// One logged session. A partly done one always says so.
+export function sessionText(b: Bodies["progress"]) {
+  const text = logText(b);
+  return text
+    ? [stateText(b.state), text].filter(Boolean).join(" · ")
+    : (stateText(b.state) || "Done") + ", no sets recorded";
+}
 const happened = (r: Rec<"progress">) =>
   active(r) && ["Done", "Partial"].includes(r.body.state);
 
@@ -287,14 +296,16 @@ export const goalUnit = {
   Sleep: "min a night",
   FTP: "W",
 } as const;
-// This week from Monday, or the FTP now. `missing` counts rides that lack the
-// figure the goal needs.
+// This week from Monday or from the day the goal starts, or the FTP in force.
+// `missing` counts rides that lack the figure the goal needs. A goal that has
+// not started has no progress.
 export function goalProgress(
   { body: goal }: Rec<"goal">,
   records: Rec[],
   today: string,
 ) {
-  const start = monday(today);
+  if (goal.from > today) return { actual: null, missing: 0, reached: false };
+  const start = [monday(today), goal.from].sort()[1];
   const rides = between(records, "ride", start, today);
   const sessions = (category: Category) =>
     new Set(
