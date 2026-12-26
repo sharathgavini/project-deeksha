@@ -182,6 +182,9 @@ type Meal = {
   // Where it started, kept even when none of that food is left. Absent only on
   // records saved before it was written down.
   origin?: "recipe" | "plan" | "typed";
+  // The shared household meal this logs. Only a pointer for the owner, and the
+  // food itself is copied, so the log outlives the household.
+  dish?: string;
 };
 
 // Null means not given. It is never treated as zero.
@@ -405,28 +408,28 @@ export type Rec<K extends Kind = Kind> = {
 }[K];
 export type Change = Rec;
 
-type Check = (v: any) => boolean;
-const text =
+export type Check = (v: any) => boolean;
+export const text =
   (max: number): Check =>
   (v) =>
     typeof v === "string" && v.length <= max && !v.includes("\0");
-const named: Check = (v) => text(200)(v) && !!v.trim();
-const line = text(200);
-const long = text(20000);
-const oneOf =
+export const named: Check = (v) => text(200)(v) && !!v.trim();
+export const line = text(200);
+export const long = text(20000);
+export const oneOf =
   (list: readonly unknown[]): Check =>
   (v) =>
     list.includes(v);
-const day: Check = (v) =>
+export const day: Check = (v) =>
   typeof v === "string" &&
   /^\d{4}-\d\d-\d\d$/.test(v) &&
   !isNaN(Date.parse(v)) &&
   new Date(v).toISOString().slice(0, 10) === v;
-const orBlank =
+export const orBlank =
   (check: Check): Check =>
   (v) =>
     v === "" || check(v);
-const orNull =
+export const orNull =
   (check: Check): Check =>
   (v) =>
     v === null || check(v);
@@ -436,13 +439,13 @@ const whole =
   (min: number, max: number): Check =>
   (v) =>
     Number.isInteger(v) && v >= min && v <= max;
-const upTo =
+export const upTo =
   (max: number): Check =>
   (v) =>
     Number.isFinite(v) && v >= 0 && v <= max;
-const clock: Check = (v) =>
+export const clock: Check = (v) =>
   typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
-const web: Check = (v) =>
+export const web: Check = (v) =>
   text(2000)(v) &&
   URL.canParse(v) &&
   ["http:", "https:"].includes(new URL(v).protocol);
@@ -503,9 +506,9 @@ export function settled(
     ? folds.some((f) => f === b.fold)
     : count === 1 && b.fold === undefined;
 }
-const plain = (v: unknown): v is Record<string, unknown> =>
+export const plain = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === "object" && !Array.isArray(v);
-const shape =
+export const shape =
   (fields: Record<string, Check>): Check =>
   (v) =>
     plain(v) &&
@@ -514,7 +517,7 @@ const shape =
       ([key, check]) => Object.hasOwn(v, key) && check(v[key]),
     );
 
-const id: Check = (v) =>
+export const id: Check = (v) =>
   typeof v === "string" && /^[A-Za-z0-9-]{1,64}$/.test(v);
 const demo: Check = (v) =>
   typeof v === "string" &&
@@ -522,7 +525,7 @@ const demo: Check = (v) =>
     moves.some((m) => v === "move:" + m) ||
     /^file:[a-f0-9-]{36}$/.test(v));
 // Fields that records saved earlier do not have.
-const withOptional =
+export const withOptional =
   (fields: Record<string, Check>, optional: Record<string, Check>): Check =>
   (v) =>
     plain(v) &&
@@ -534,7 +537,7 @@ const withOptional =
     })(v);
 const stepKey: Check = (v) => typeof v === "string" && /^\d{1,2}$/.test(v);
 const entry: Check = (v) => text(500)(v) && !!v.trim();
-const listOf =
+export const listOf =
   (check: Check): Check =>
   (v) =>
     Array.isArray(v) && v.length > 0 && v.length <= 50 && v.every(check);
@@ -570,14 +573,14 @@ const performed = shape({
 const setLog: Check = (v) =>
   performed(v) && [v.reps, v.load, v.seconds].some((part) => part !== null);
 const rating = orNull(whole(0, 10));
-const above =
+export const above =
   (max: number): Check =>
   (v) =>
     upTo(max)(v) && v > 0;
 const nutrition = Object.fromEntries(
   nutrients.map((n) => [n, orNull(upTo(100000))]),
 );
-const foodItem = {
+export const foodItem = {
   name: named,
   quantity: orNull(above(100000)),
   unit: oneOf(foodUnits),
@@ -758,6 +761,7 @@ const bodies: Record<Kind, Check> = {
   ),
   food: withOptional(mealFields, {
     origin: oneOf(["recipe", "plan", "typed"]),
+    dish: id,
   }),
   drink: (v) =>
     shape({

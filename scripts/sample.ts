@@ -8,6 +8,7 @@ import {
   type Demo,
   type FoodItem,
 } from "../src/trackTypes.ts";
+import type { Dish, Shared } from "../src/homeTypes.ts";
 import { portionsOf, scale } from "../web/nutrition.ts";
 
 export const sampleJobs = {
@@ -835,6 +836,10 @@ export function sampleFood(today: string): Rec[] {
       portioned: true as const,
     }));
   const days = Array.from({ length: 14 }, (_, i) => i - 13);
+  // From this Monday on, dinner is planned together in sampleHome.
+  const monday = (new Date(today).getUTCDay() + 6) % 7;
+  const together = (m: Rec<"meal">) =>
+    m.body.slot === "Dinner" && m.body.day >= on(-monday);
   const planned = days.flatMap((offset) =>
     (
       [
@@ -873,6 +878,7 @@ export function sampleFood(today: string): Rec[] {
     if ([-9, -4].includes(offset) || (offset === -6 && i % 3 === 2)) return [];
     if (offset === 0 && i % 3) return [];
     const portions = offset === -2 && i % 3 === 1 ? 1.5 : 1;
+    const dish = together(m) && { dish: "sample-dish-" + m.body.day };
     return [
       make(
         "food",
@@ -889,8 +895,9 @@ export function sampleFood(today: string): Rec[] {
           ],
           note: "",
           origin: "plan",
+          ...dish,
         },
-        m.id,
+        dish ? null : m.id,
       ),
     ];
   });
@@ -991,10 +998,121 @@ export function sampleFood(today: string): Rec[] {
     wrap,
     soup,
     ...targets,
-    ...planned,
+    ...planned.filter((m) => !together(m)),
     ...eaten,
     ...snacks,
     ...drinks,
     ...doses,
   ];
+}
+
+// Dinners for this week and most of the next one, shared by two people. The
+// dinners match the food logged in sampleFood.
+export function sampleHome(
+  today: string,
+  me: number,
+  partner: number,
+): { shared: Shared<"dish" | "template">[]; log: Rec<"food"> } {
+  const on = (offset: number) =>
+    new Date(Date.parse(today) + offset * 86400000).toISOString().slice(0, 10);
+  const recipes = new Map(
+    sampleFood(today)
+      .filter((r) => r.kind === "recipe")
+      .map((r) => [r.id, r.body]),
+  );
+  const dish = (
+    recipe: string,
+    portions: [number, number],
+    slot: Dish["slot"] = "Dinner",
+    note = "",
+  ) => {
+    const { title, servings, items, steps, link } = recipes.get(recipe)!;
+    return {
+      time: { Dinner: "20:00", Lunch: "13:00", Breakfast: "08:30", Snack: "" }[
+        slot
+      ],
+      slot,
+      title,
+      servings,
+      items,
+      steps,
+      link,
+      note,
+      portions: { [me]: portions[0], [partner]: portions[1] },
+    };
+  };
+  const start = -((new Date(today).getUTCDay() + 6) % 7);
+  const shared = Array.from({ length: 13 }, (_, i) => start + i).flatMap(
+    (offset): Shared<"dish">[] => {
+      const place = (id: string, body: ReturnType<typeof dish>) =>
+        ({
+          kind: "dish",
+          id,
+          archived: false,
+          body: { day: on(offset), ...body },
+        }) as const;
+      const weekend = offset - start === 6;
+      return [
+        place(
+          "sample-dish-" + on(offset),
+          dish(
+            offset % 2 ? "sample-wrap" : "sample-curry",
+            // Now and then only one of them eats at home.
+            offset === start + 8 ? [0, 1] : [1, offset % 3 ? 1 : 1.5],
+          ),
+        ),
+        ...(weekend
+          ? [
+              place(
+                "sample-brunch-" + on(offset),
+                dish(
+                  "sample-oats",
+                  [1, 1],
+                  "Breakfast",
+                  "Soak the night before.",
+                ),
+              ),
+            ]
+          : []),
+      ];
+    },
+  );
+  const oats = dish("sample-oats", [1.5, 1], "Breakfast");
+  const curry = shared.find((d) => d.body.title.startsWith("Chickpea"))!.body;
+  return {
+    shared: [
+      ...shared,
+      {
+        kind: "template",
+        id: "sample-ride-day",
+        archived: false,
+        body: {
+          title: "Long ride day",
+          days: 1,
+          dishes: [
+            { offset: 0, ...oats },
+            { offset: 0, ...dish("sample-curry", [1.5, 1], "Lunch") },
+          ],
+        },
+      },
+    ],
+    // The partner's own log, which only the partner can see.
+    log: {
+      kind: "food",
+      id: "partner-log",
+      parent: null,
+      archived: false,
+      body: {
+        day: on(-1),
+        time: "20:15",
+        slot: "Dinner",
+        title: curry.title,
+        portions: 1,
+        items: portionsOf(curry, 1),
+        note: "Partner only",
+        origin: "plan",
+        dish: "sample-dish-" + on(-1),
+      },
+    },
+  };
 }

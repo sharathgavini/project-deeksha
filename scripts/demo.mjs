@@ -15,6 +15,7 @@ if (process.argv.includes("--sample")) {
     sampleLogs,
     sampleTraining,
     sampleFood,
+    sampleHome,
   } = await import("./sample.ts");
   const { routine, day } = await import("../web/plan.ts");
   const { planFrom } = await import("../web/track.ts");
@@ -164,5 +165,45 @@ if (process.argv.includes("--sample")) {
     ],
   });
   await call("track", { rev: 4, changes: sampleFood(day()) });
+  // A second account in the same household, with a private log of its own.
+  const own = cookie;
+  const read = async () => (await call("read", {})).json();
+  const { home } = await (await call("home", { action: "start" })).json();
+  const { code } = await (await call("home", { action: "invite" })).json();
+  const partnerPassword = randomBytes(9).toString("hex");
+  cookie = "";
+  cookie = (
+    await call("join", {
+      name: "partner",
+      password: partnerPassword,
+      invite: process.env.INVITE,
+    })
+  ).headers
+    .get("set-cookie")
+    .split(";")[0];
+  const paired = await (await call("home", { action: "join", code })).json();
+  const { shared, log } = sampleHome(day(), home.me, paired.home.me);
+  await call("track", { rev: 0, changes: [log] });
+  await call("share", {
+    home: paired.home.id,
+    rev: paired.home.rev,
+    changes: shared,
+  });
+  // A few things already bought by the partner.
+  const { groceries, tickId } = await import("../web/household.ts");
+  const now = (await read()).home;
+  for (const line of groceries(now, start).slice(0, 3))
+    await call("tick", {
+      home: now.id,
+      id: tickId(start, line),
+      body: {
+        week: start,
+        done: true,
+        quantity: line.quantity,
+        unknown: line.unknown,
+      },
+    });
+  cookie = own;
   console.log("Sample account: sample / " + password);
+  console.log("Partner account: partner / " + partnerPassword);
 }

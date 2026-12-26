@@ -1,0 +1,129 @@
+// What two people share: planned meals, templates and what has been bought.
+// Targets, logs and recipes stay in each account's own records.
+import {
+  above,
+  clock,
+  day,
+  foodItem,
+  id,
+  listOf,
+  long,
+  named,
+  oneOf,
+  orBlank,
+  orNull,
+  plain,
+  shape,
+  slots,
+  text,
+  upTo,
+  web,
+  type Check,
+  type FoodItem,
+} from "./trackTypes.ts";
+
+export type Dish = {
+  day: string;
+  time: string;
+  slot: (typeof slots)[number];
+  title: string;
+  // The ingredients are for this many portions. A copy, so later edits to a
+  // recipe never reach a planned meal.
+  servings: number;
+  items: FoodItem[];
+  steps: string;
+  link: string;
+  note: string;
+  // By account ID. Zero, or no entry, means not eating.
+  portions: Record<string, number>;
+};
+export type SharedBodies = {
+  dish: Dish;
+  // One day or a week of dishes, each placed by its distance from the first day.
+  template: {
+    title: string;
+    days: 1 | 7;
+    dishes: (Omit<Dish, "day"> & { offset: number })[];
+  };
+  // What was bought, in the base unit. More needed later opens the line again.
+  tick: {
+    week: string;
+    done: boolean;
+    quantity: number | null;
+    unknown: number;
+  };
+};
+export type SharedKind = keyof SharedBodies;
+export type Shared<K extends SharedKind = SharedKind> = {
+  [P in K]: {
+    kind: P;
+    id: string;
+    archived: boolean;
+    body: SharedBodies[P];
+    // Who saved it last.
+    author?: number;
+  };
+}[K];
+export type Home = {
+  id: number;
+  rev: number;
+  ticks: number;
+  me: number;
+  // Whether an invitation code is waiting to be used.
+  inviting: boolean;
+  members: { id: number; name: string }[];
+  shared: Shared[];
+};
+
+const dish = {
+  time: orBlank(clock),
+  slot: oneOf(slots),
+  title: named,
+  servings: above(100),
+  items: listOf(shape(foodItem)),
+  steps: long,
+  link: orBlank(web),
+  note: long,
+  portions: ((v) =>
+    plain(v) &&
+    Object.keys(v).length <= 10 &&
+    Object.entries(v).every(([k, n]) => /^\d{1,9}$/.test(k) && upTo(100)(n)) &&
+    Object.values(v).some((n) => (n as number) > 0)) as Check,
+};
+const bodies: Record<"dish" | "template", Check> = {
+  dish: shape({ ...dish, day }),
+  template: (v) =>
+    shape({
+      title: named,
+      days: oneOf([1, 7]),
+      dishes: listOf(
+        shape({ ...dish, offset: (n) => Number.isInteger(n) && n >= 0 }),
+      ),
+    })(v) && v.dishes.every((d: { offset: number }) => d.offset < v.days),
+};
+const only = ["kind", "id", "archived", "body"];
+export const validShared = (
+  input: unknown,
+): input is Shared<"dish" | "template">[] =>
+  Array.isArray(input) &&
+  input.length > 0 &&
+  input.length <= 100 &&
+  input.every(
+    (c) =>
+      plain(c) &&
+      Object.keys(c).every((k) => only.includes(k)) &&
+      (c.kind === "dish" || c.kind === "template") &&
+      id(c.id) &&
+      typeof c.archived === "boolean" &&
+      bodies[c.kind](c.body),
+  ) &&
+  new Set(input.map((c) => c.kind + "/" + c.id)).size === input.length;
+
+const tick = shape({
+  week: day,
+  done: oneOf([true, false]),
+  quantity: orNull(upTo(1e9)),
+  unknown: (n) => Number.isInteger(n) && n >= 0 && n <= 1000,
+});
+export const validTick = (key: unknown, body: unknown) =>
+  text(300)(key) && !!key && tick(body);

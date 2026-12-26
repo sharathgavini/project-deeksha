@@ -119,15 +119,21 @@ export const targetOn = (records: Rec[], day: string) =>
     );
 
 type Dated = "meal" | "food" | "drink" | "supplement";
-const onDay = <K extends Dated>(records: Rec[], kind: K, day: string) =>
+export const onDay = <K extends Dated>(records: Rec[], kind: K, day: string) =>
   (children(records, kind) as Rec<Dated>[])
     .filter((r) => active(r) && r.body.day === day)
     // Without a time, after those with one.
     .sort((a, b) =>
       (a.body.time || "~").localeCompare(b.body.time || "~"),
     ) as Rec<K>[];
-export function dayFood(records: Rec[], day: string) {
-  const meals = onDay(records, "meal", day);
+// What was eaten of a planned meal, whether it is private or shared.
+export const logsOf = (records: Rec[], meal: string) =>
+  children(records, "food").filter(
+    (r) => active(r) && (r.parent === meal || r.body.dish === meal),
+  );
+// Shared meals come in as the owner's own portion.
+export function dayFood(records: Rec[], day: string, shared: Rec[] = []) {
+  const meals = onDay([...records, ...shared], "meal", day);
   const foods = onDay(records, "food", day);
   const drinks = onDay(records, "drink", day);
   const drunk = (key: "ml" | "sodium" | "potassium" | "magnesium") =>

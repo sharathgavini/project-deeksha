@@ -19,6 +19,7 @@ import {
   mediaSchema,
   readPart,
 } from "./media.ts";
+import { homeSchema, household, readHome } from "./home.ts";
 import { createServer, type IncomingMessage } from "node:http";
 import {
   randomBytes,
@@ -58,6 +59,7 @@ for (const sql of [
   ...schema,
   ...trackSchema,
   ...mediaSchema,
+  ...homeSchema,
 ])
   await query(sql);
 const token = () => randomBytes(32).toString("hex");
@@ -285,6 +287,7 @@ const server = createServer(async (req, res) => {
         ...u,
         ...(await query(readRecords, [String(u.id)]))[0],
         media: await query(listMedia, [String(u.id)]),
+        home: (await query(readHome, [String(u.id)]))[0] ?? null,
         model: !!(LOCAL_MODEL_URL && LOCAL_MODEL),
         demo,
       });
@@ -311,6 +314,8 @@ const server = createServer(async (req, res) => {
         category: (await r.json()).choices[0].message.content.trim(),
       });
     }
+    if (path === "/home" || path === "/share" || path === "/tick")
+      return reply(...(await household(query, path, String(u.id), b)));
     if (path === "/save") {
       if (!validMutation(b)) return reply(400);
       const { changes } = b as { changes?: unknown };
