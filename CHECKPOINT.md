@@ -1,12 +1,18 @@
-# Deeksha handoff - functional slice 02B Weekly planning
+# Deeksha handoff - functional slice 04 Training and rehab
 
-02B approved by Codex after reviewing 95f056c..a11d680. No blocking regressions. Preserve Ember, zero hosted UI allowance. Review changed only CHECKPOINT.md and CLAUDE.md.
+02B is approved by Codex (95f056c..a11d680). 04 is built, awaiting Codex review of 872c857..HEAD. Hold 04A, 04B, 04C and later. Preserve Ember, zero hosted UI allowance.
 
-web/week.ts resolves nested slot IDs for moved-in Study and Revision. tests/week.ts covers destination modes, later copies, swaps, manual lengths and duplicates.
+Built: rides, targets, FTP, goals, sleep, symptoms, sets with load and discomfort, last-time comparison, routine run from Today, Health tabs, weekly copy of targets, sample history.
 
-Windows review passed npm run build, npm test and Edge BROWSER_TEST=1 npm test (33/33 each). Independent local checks verified timing, optional flags and duplicate prevention across 27 three-mode sequences, plus attachment protections after conflicts. Edge on port 3013 previewed 45 synthetic blocks and four links at 375 and 1320 px. Discarded without confirming.
+Paths: src/trackTypes.ts and src/track.ts (record kinds, one active target per block), web/training.ts (logic), web/TrainingForms.tsx, web/BlockDetails.tsx (Run, Ride), web/Health.tsx, web/Meals.tsx (demo only), scripts/sample.ts. Tests: tests/training.ts, tests/main.ts.
 
-Known limitation reproduced: changing the day mode after confirmation leaves moved-in copies at their saved durations. Set the destination mode before copying. Reload loses unconfirmed weeks. Changes elsewhere show only on conflict or reload. Swaps exchange start times only. Unused uploads consume quota. NAS, production PostgreSQL, Safari and real phones untested.
+Build, standard and browser tests passed on Linux Chromium. Edge on Windows passed as well, 42 of 42.
+
+Not tested: NAS, production PostgreSQL, Safari, real phones.
+
+Risks: the rest timer is silent and stops when the block closes. No import from bike computers or watches. A run saves each step, so stopping halfway keeps finished steps.
+
+Known 02B limitation, do not fix unasked: changing the day mode after confirmation leaves moved-in copies at their saved durations. Set the destination mode before copying. Reload loses unconfirmed weeks. Changes elsewhere show only on conflict or reload. Swaps exchange start times only. Unused uploads consume quota.
 
 Deferred 02A findings (ae88d5e). Add regression tests and fix only when the user requests:
 
@@ -14,4 +20,4 @@ Deferred 02A findings (ae88d5e). Add regression tests and fix only when the user
 2. web/ui/Demonstration.tsx: Save stays available during an upload, so a slow response can leave an old demo attached. Block submission and stale updates. Test delayed success and failure.
 3. DemoLink searches YouTube with the entire title and shows no destination on touch. Keep playback local, with external search behind a labelled opt-in.
 
-Next: await user direction to start 04 (scope 5).
+Next: stop for Codex review. Start 04A only after user approval.
