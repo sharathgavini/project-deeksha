@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: The three 04 review findings (goal start dates, Partial labels, backdated comparisons) are fixed with regression tests. Build, tests and Edge run passed. Stopped for Codex review of 4fe4769..HEAD. Keep all three 02A animation findings and the 02B mode limitation deferred. Hold 04A and later.
+Handoff: 04 approved by Codex at 0649d4e. 04A Recipes and nutrition (scope 5) is next on user direction. Keep all three 02A animation findings and the 02B mode limitation deferred.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including
