@@ -1,12 +1,12 @@
 # Deeksha handoff - functional slice 04A Recipes and nutrition
 
-The remaining 04A finding (5281b5d) is fixed on claude/project-thread-yvguub, awaiting Codex review of 5281b5d..HEAD. Hold 04B. Preserve Ember, zero hosted UI allowance.
+Codex approved 04A after reviewing 5281b5d..dfc684a on claude/project-thread-yvguub. Review changed CHECKPOINT.md and CLAUDE.md only. Preserve Ember, zero hosted UI allowance.
 
-- Every saved meal and food log now has origin: recipe, plan or typed (src/trackTypes.ts), next to the portioned mark on each item. It stays when all original ingredients are gone.
-- web/nutrition.ts: originOf decides if Portions shows. followsPortions trusts a record with an origin or a mark. The name and unit match serves only records with neither. A log saved without them follows its plan's marks if the plan has them.
-- web/Food.tsx, web/FoodForms.tsx and scripts/sample.ts use it. Older records are not rewritten until the user saves them.
+Verified origin and portion handling in src/trackTypes.ts, web/nutrition.ts, web/FoodForms.tsx and web/Food.tsx. Plans, direct recipe logs and logs of plans retained Portions after removing every original ingredient. Changing to two portions kept hand-added toast at 50 g and 135 kcal.
 
-Tests failed first: tests/nutrition.ts, and tests/main.ts for a plan, a direct recipe log and a log of a plan with only a substitute and added food left. Build and tests passed on Linux Chromium. Edge on Windows passed as well, 53 of 53. NAS, production PostgreSQL, Safari and real phones untested. Keep 04 wording issue deferred.
+Windows build passed. Standard and Edge browser tests passed 53/53 each, including tests/main.ts and tests/nutrition.ts. Repeated all three scenarios separately in Edge on port 3015 with simulated writes. No demo data changed. Checked legacy matching and read-only behavior locally.
+
+Origin identifies the source type. Direct logs have no recipe ID. Older unmarked direct logs can look like typed food and lack Portions. NAS, production PostgreSQL, Safari and real phones untested. Keep 04 wording issue deferred.
 
 Known 02B limitation, do not fix unasked: changing the day mode after confirmation leaves moved-in copies at their saved durations. Set the destination mode before copying. Reload loses unconfirmed weeks. Changes elsewhere show only on conflict or reload. Swaps exchange start times only. Unused uploads consume quota.
 
@@ -16,4 +16,4 @@ Deferred 02A findings (ae88d5e). Add regression tests and fix only when the user
 2. web/ui/Demonstration.tsx: Save stays available during an upload, so a slow response can leave an old demo attached. Block submission and stale updates. Test delayed success and failure.
 3. DemoLink searches YouTube with the entire title and shows no destination on touch. Keep playback local, with external search behind a labelled opt-in.
 
-Next: stop for Codex review. Start 04B only after user approval.
+Next: 04B Weekly household meals (scope 5) approved to start on user direction. No implementation started.
