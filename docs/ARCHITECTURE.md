@@ -20,7 +20,7 @@ flowchart TD
   App -->|records and actions| Screen
 ```
 
-The browser gets its initial state through [the server](../src/server.ts). The React app also owns navigation, drafts, requests and conflict recovery. [Track](../web/track.ts) supplies features with private records, household state and actions. `/import` adds jobs under the same account revision as `/save` and `/track`. `/join`, `/login`, `/logout` and `/classify` are handled in the server itself. Progress computes reports locally from that state. It does not maintain another database of totals.
+The browser gets its initial state through [the server](../src/server.ts). The React app also owns navigation, drafts, requests and conflict recovery. [The account hook](../web/app/useAccount.ts) supplies features with private records, household state and actions. `/import` adds jobs under the same account revision as `/save` and `/track`. `/join`, `/login`, `/logout` and `/classify` are handled in the server itself. Progress computes reports locally from that state. It does not maintain another database of totals.
 
 | Change | Authority | What must survive extraction |
 | --- | --- | --- |
@@ -33,7 +33,7 @@ The browser gets its initial state through [the server](../src/server.ts). The R
 
 A checks milk. The server commits the change, but the reply is delayed. B sees the update and unchecks milk. A polls and receives B's newer state before A's reply arrives. The old client wrote A's pending choice over the received value while retaining the newer counter. Subsequent polls correctly reported no change, leaving the screen stale.
 
-Ordering incoming writes alone cannot fix that sequence. The fix in [withPendingTicks](../web/household.ts) keeps the server snapshot separate from the displayed projection. Once the snapshot includes A's acknowledged write, it can also include later changes and must take precedence over that tap. A newer pending choice must still be visible. See [household tests](../tests/household.test.ts) and [browser regression](../tests/main.test.ts). In the two-account Edge replay both clients agreed with the server after the delayed reply and a further poll without another write.
+Ordering incoming writes alone cannot fix that sequence. The fix in [withPendingTicks](../web/features/household/pendingTicks.ts) keeps the server snapshot separate from the displayed projection. Once the snapshot includes A's acknowledged write, it can also include later changes and must take precedence over that tap. A newer pending choice must still be visible. See [household tests](../tests/household.test.ts) and [browser regression](../tests/main.test.ts). In the two-account Edge replay both clients agreed with the server after the delayed reply and a further poll without another write.
 
 ## Evidence and priorities
 
@@ -44,20 +44,23 @@ Measured with the TypeScript compiler API at the audit commit. Spans below are e
 | [tests/main.test.ts](../tests/main.test.ts) | One callback spans 2,833 lines. Browser scenarios run inside an environment check. | Inventory scenarios and their setup. Prove a household test runs alone with two fresh accounts. |
 | [web/main.tsx](../web/main.tsx) | App spans 1,014 lines. The file contains 12 explicit uses of `any`. | Separate typed requests from state transitions. Keep one owner for account and household revisions. |
 | [Progress.tsx](../web/features/progress/Progress.tsx) | Progress spans 774 lines across four views. | Extract the four views with typed inputs. Keep the selected week and measure in their common parent. |
-| [web/Food.tsx](../web/Food.tsx) | Food spans 523 lines. Day, shared planning and logging depend on common state. | Keep the selected day and week stable across tab changes. Separate presentation from meal actions. |
+| [web/Food.tsx](../web/features/food/Food.tsx) | Food spans 523 lines. Day, shared planning and logging depend on common state. | Keep the selected day and week stable across tab changes. Separate presentation from meal actions. |
 | [src/trackTypes.ts](../src/trackTypes.ts) | 1,028 lines of record definitions and runtime rules used on both sides. | Migrate one domain's types and validators together. Preserve existing JSON and parent rules. |
 | [src/server.ts](../src/server.ts) | The HTTP callback spans 307 lines. | Keep origin, session and size checks centralized. Extract route handlers behind those checks. |
 
-Some long files hold data. [Move definitions](../web/moves.ts) already explain their coordinate system. Splitting that catalog solely to reduce line count would add churn to deferred work.
+Some long files hold data. [Move definitions](../web/features/exercises/moves.ts) already explain their coordinate system. Splitting that catalog solely to reduce line count would add churn to deferred work.
 
 ## Proposed module boundaries
 
 Keep the current single application and database. Smaller modules let us test decisions separately while retaining the existing deployment, transaction boundaries and resource limits.
 
+Built in ENG-03. A feature imports only from features further down this list, and nothing imports in a circle: agenda and week, then career, progress and health, then food, then household, then nutrition, then exercises, learn and planner.
+
 | Destination | Owns | Dependency rule |
 | --- | --- | --- |
 | `web/app/` | Startup, navigation, session and request coordination | Composes features and supplies typed actions. Features do not import the app. |
 | `web/features/<area>/` | Views, forms, state and calculations for a workflow | Import another area's calculations, types and the components it shares on purpose. Keep the rest and its state private. Several files import another area's forms today (AQ-14). |
+| `web/shared/` | Dates, records and small rules that several areas use | No feature or app imports. |
 | `web/ui/` | Existing shared presentation and Ember tokens | Keep generic controls independent of feature state. Move domain-aware components to their owner. |
 | `src/contracts/` | Browser-safe data shapes and validation | No React, Node, database or environment imports. Keep inside `src` so the runtime image includes them. |
 | `src/*.ts` | Domain operations, access rules and persistence | Accept authenticated context from the server. Never import browser code. Files stay flat: `planner.ts`, `track.ts`, `home.ts` and `media.ts` already are the modules. |

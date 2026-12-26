@@ -14,6 +14,7 @@ import {
   afterLook,
   afterRead,
   afterShare,
+  readSettled,
   changesIn,
   entriesClash,
   recordsClash,
@@ -39,8 +40,17 @@ export function useAccount() {
       .catch(() => set(null));
   }, []);
 
-  const update = (change: (now: Account) => Account) =>
+  // Counts what changed on screen, for a read that is still on its way.
+  const changes = useRef(0);
+  const update = (change: (now: Account) => Account) => {
+    changes.current++;
     set((now) => now && change(now));
+  };
+  const readLatest = () =>
+    readSettled(
+      () => request("read"),
+      () => changes.current,
+    ).catch(() => null);
   const takeRead = (latest: Account) =>
     set((now) => afterRead(now ?? null, latest));
 
@@ -65,7 +75,7 @@ export function useAccount() {
       const conflict = saving && isConflict(problem);
       // Take in what was saved elsewhere. Open forms keep what was typed, and
       // saving again then builds on the latest version.
-      const latest = conflict && (await request("read").catch(() => null));
+      const latest = conflict && (await readLatest());
       if (latest) takeRead(latest);
       setError(
         !saving
@@ -91,6 +101,7 @@ export function useAccount() {
     run,
     update,
     takeRead,
+    readLatest,
     fail: setError,
     clearFeedback() {
       setStatus("");
@@ -116,7 +127,7 @@ export type Session = ReturnType<typeof useAccount>;
 // What a signed-in person can save. Each write sends the revision it was built
 // on, and the server refuses it when anything was saved since.
 export function useSaving(session: Session, account: Account) {
-  const { busy, error, run, update, takeRead, fail } = session;
+  const { busy, error, run, update, takeRead, readLatest, fail } = session;
   const data: Data = account.data ?? { items: [], modes: {} };
   const records = account.records;
 
@@ -255,7 +266,7 @@ export function useSaving(session: Session, account: Account) {
           // A later tap on the line speaks for this one.
           if (tapCounter.current.latestOnLine[id] !== tapNumber) return;
           // It may have been saved even so, which the latest state tells.
-          const latest = await request("read").catch(() => null);
+          const latest = await readLatest();
           if (latest) takeRead(latest);
           changePendingTicks((pending) => dropTick(pending, id, tapNumber));
           fail("The list did not save. Check it and tick again.");

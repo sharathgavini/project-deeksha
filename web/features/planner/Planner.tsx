@@ -1,4 +1,3 @@
-import { shift } from "../../shared/dates.ts";
 import { useState } from "react";
 import {
   templates,
@@ -7,6 +6,7 @@ import {
   type Slot,
   type Template,
 } from "../../../src/planTypes.ts";
+import { shift } from "../../shared/dates.ts";
 import { Field } from "../../ui/Controls.tsx";
 import { TemplateEditor } from "./TemplateEditor.tsx";
 import { defaults, endTime, routine } from "./schedule.ts";

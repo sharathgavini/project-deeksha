@@ -10,6 +10,7 @@ import {
   afterShare,
   changesIn,
   entriesClash,
+  readSettled,
   recordsClash,
   sharedClash,
   withItems,
@@ -82,13 +83,32 @@ test("an answer about the household gives way to a newer one", () => {
   // Asked before a save that has landed since, or with fewer ticks.
   assert.equal(afterLook(now, { id: 7, rev: 3 }, look(3, 9)), now);
   assert.equal(afterLook(now, { id: 7, rev: 4 }, look(4, 1)), now);
-  // The other person ended the household.
+  // Asked in a household that this person has left for another one.
+  assert.equal(afterLook(now, { id: 8, rev: 4 }, look(4, 9)), now);
+  // The household is gone.
   assert.equal(afterLook(now, { id: 7, rev: 4 }, { home: null }).home, null);
 
   const saved = afterShare(now, 7, [dish("a", "Dal")], { rev: 5 });
   assert.deepEqual([saved.home!.rev, saved.home!.shared.length], [5, 1]);
   assert.equal(afterShare(now, 7, [dish("a", "Dal")], { rev: 4 }), now);
   assert.equal(afterShare(now, 8, [dish("a", "Dal")], { rev: 5 }), now);
+});
+
+test("a full read is asked for again when something changed meanwhile", async () => {
+  let changes = 0;
+  let reads = 0;
+  const read = (changesDuring: number[]) => async () => {
+    changes += changesDuring[reads] ?? 0;
+    return account(++reads, null);
+  };
+  // Leaving a household while the first read was on its way.
+  const count = () => changes;
+  assert.equal((await readSettled(read([1, 0]), count)).rev, 2);
+  reads = 0;
+  assert.equal((await readSettled(read([0]), count)).rev, 1);
+  // It does not go on for ever on a busy evening.
+  reads = 0;
+  assert.equal((await readSettled(read([1, 1, 1, 1]), count)).rev, 3);
 });
 
 test("a save sends only what differs and keeps the order on screen", () => {

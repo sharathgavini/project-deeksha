@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import { maxUploadBytes } from "./contracts/limits.ts";
 
 // Uploaded demonstrations live in the database, so they stay outside the web
 // root, follow the account and are covered by the same backup as the records.
@@ -8,7 +9,7 @@ export const mediaSchema = [
   "ALTER TABLE media ALTER COLUMN bytes SET STORAGE EXTERNAL",
 ];
 export const limits = {
-  size: 5 * 1024 * 1024,
+  size: maxUploadBytes,
   seconds: 15,
   account: 100 * 1024 * 1024,
 };

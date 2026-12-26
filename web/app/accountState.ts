@@ -100,9 +100,25 @@ export function afterLook(
 ): Account {
   if (unchanged) return account;
   const older =
-    account.home?.rev !== asked.rev ||
+    account.home?.id !== asked.id ||
+    account.home.rev !== asked.rev ||
     (home?.id === asked.id && home.ticks < account.home.ticks);
   return older ? account : { ...account, home: home ?? null };
+}
+
+// Reads everything again when something on screen changed while the answer was
+// on its way, since joining a household or uploading a file raises no counter
+// that would show which of the two is newer.
+export async function readSettled(
+  read: () => Promise<Account>,
+  changesSoFar: () => number,
+  tries = 3,
+): Promise<Account> {
+  const before = changesSoFar();
+  const latest = await read();
+  return changesSoFar() === before || tries <= 1
+    ? latest
+    : readSettled(read, changesSoFar, tries - 1);
 }
 
 // A full read that was asked for earlier. The account and the household count
