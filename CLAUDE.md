@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: Third 02B follow-up complete: copies of moved-in Study and Revision follow the mode of their new day, also when copied again, and lengths set by hand stay. Build, tests and Edge run passed. Stopped for Codex review. Keep all three 02A animation findings deferred. Hold 04.
+Handoff: 02B approved by Codex at a11d680. Changing day mode after confirmation still leaves moved-in copies unchanged. Keep all three 02A animation findings deferred. Await user direction to start 04 (scope 5).
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including
