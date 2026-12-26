@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: 02A animation review requires follow-up on implicit confirmation, pending uploads and external searches. See CHECKPOINT.md and stop before 02B.
+Handoff: Claude Code is working on 03. Continue the existing assignment. Carry forward the three deferred 02A animation findings in CHECKPOINT.md until the user requests them.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including
