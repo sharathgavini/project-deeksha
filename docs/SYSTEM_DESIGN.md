@@ -1,6 +1,6 @@
 # System design
 
-A walkthrough of how Deeksha works and why, for design reviews and interviews. Entries marked *retrospective* explain a choice whose alternatives were not written down at the time. The others come from notes made while the work was done, kept in [DECISIONS.md](DECISIONS.md). Numbers were measured with synthetic data and say where.
+A walkthrough of how Deeksha works and why, for design reviews and interviews. Entries marked *retrospective* explain a choice whose alternatives were not written down at the time. The others come from notes made while the work was done, kept in [DECISIONS.md](DECISIONS.md) for ENG-02A to ENG-06 and in [TECHNICAL_AUDIT.md](TECHNICAL_AUDIT.md) for what came before. Numbers were measured with synthetic data and say where.
 
 ## Two minutes
 
@@ -61,7 +61,7 @@ Out of scope: more than two people in a household, offline use, public sign-up.
 
 ### Polling, not a push channel
 
-- **Choice.** The two shared screens ask every five seconds while visible. The question carries the last known counters, and the usual answer is "same" after one indexed query.
+- **Choice.** The two shared screens ask every five seconds while visible. The question carries the last known counters, and the usual answer is "same" after two small indexed queries, one for the session and one for the counters.
 - **Reasoning.** *Retrospective.* Two people produce at most 24 small requests a minute. A socket would need reconnecting, a second path for access checks and a proxy that supports it.
 - **When to change it.** With many households, or when seconds matter.
 
@@ -83,7 +83,7 @@ Out of scope: more than two people in a household, offline use, public sign-up.
 ### A server that is a function
 
 - **Problem.** The server connected and listened on import, so a test had to start a process.
-- **Choice.** `createApp(query, settings)` returns the request handler. Tests give it an in-memory PostgreSQL (PGlite) and a free port. Each area receives the owner and returns a status and a body, so it cannot forget the session check or write a header.
+- **Choice.** `createApp(query, settings)` returns the request handler. Tests give it an in-memory PostgreSQL (PGlite) and a free port. Each area receives the owner and returns a status and a body, so it cannot forget the session check or write a header. Media is the exception: it streams, so it handles the request and checks the session itself.
 - **Limit.** The tests have never run against the real PostgreSQL 17 of the NAS.
 
 ## Case studies
@@ -140,9 +140,9 @@ Measured in ENG-02 with about 30 rows a day, the app at 0.5 CPU and 256 MiB, on 
 
 The page loads the whole history, which makes every screen simple and search instant. It stops working after about three years. The next step is a recent window plus the older rows that a screen really needs, such as the last session of an exercise. It needs no new service.
 
-The refactoring changed neither speed nor size in a way that could be measured. Three runs each of the sample demo before (022ae19) and after ENG-06, with a 299,500 byte read: the median was 26 to 28 ms for both, and 95% finished within 37 to 40 ms for both. Memory varied more between runs than between versions (473 to 532 MiB and 485 to 549 MiB, including the in-memory database that production does not use). The built app went from 513,601 to 506,689 bytes.
+The refactoring did not change speed in a way that could be measured. Three runs each of the sample demo before (022ae19) and after ENG-06, with a 299,500 byte read: the median was 26 to 28 ms for both, and 95% finished within 37 to 40 ms for both. Memory varied more between runs than between versions (473 to 532 MiB and 485 to 549 MiB, including the in-memory database that production does not use). The built app grew by 0.3%, from 505,409 to 506,689 bytes of scripts and styles.
 
-With more households, the order would be: bounded reads, compression in the proxy, more than one app process (only the sign-in attempt counter lives in memory), then read replicas. Nothing suggests that more is needed here.
+With more households, the order would be: bounded reads, compression in the proxy, more than one app process (the counts of sign-in and invitation attempts and the limit of one upload at a time live in memory and would have to move), then read replicas. Nothing suggests that more is needed here.
 
 ## Security and privacy
 
@@ -154,8 +154,8 @@ With more households, the order would be: bounded reads, compression in the prox
 
 ## Questions to expect
 
-1. **Why not CRDTs for the grocery list?** A line has one boolean, and "the last tap wins" is what two people expect. The order of taps from one page and a counter are enough. Lists that merge text would be another matter.
-2. **What if the server dies after saving but before answering?** The page does not know. It reads again, and the saved state shows. A repeated tick carries the same number and changes nothing. A repeated save carries an old revision and is refused.
+1. **Why not CRDTs for the grocery list?** A line says bought or not, for the amount that was needed then, and "the last tap wins" is what two people expect. The order of taps from one page and a counter are enough. Lists that merge text would be another matter.
+2. **What if the server dies after saving but before answering?** The page does not know. After a tick it reads again, and the saved state shows. After a save it says that saving failed and keeps the form open. Saving again carries the old revision, so the server answers 409, the page reads, and the person sees what is there. Nothing is applied twice.
 3. **Why is a conflict refused and not merged?** Two versions of a meal cannot be merged without asking. The app keeps the draft and shows the other change.
 4. **How do you know the refactoring broke nothing?** Three kinds of proof: identical output for moves, old against new for rules and requests, and tests that were seen to fail.
 5. **What would you do first with real traffic?** Bound the full read. It is the only number here that gets worse every day.

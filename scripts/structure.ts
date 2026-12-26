@@ -1,6 +1,6 @@
 // Who may import whom. `npm run check` fails on anything else, and on files
 // that import each other in a circle.
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import ts from "typescript";
@@ -90,13 +90,18 @@ function readImports(root: string): Imports {
         // Also finds screens that are loaded later with import().
         .preProcessFile(readFileSync(path.join(root, file), "utf8"))
         .importedFiles.map((i) => i.fileName)
-        .filter((name) => name.startsWith("."))
-        .map((name) => path.posix.join(path.posix.dirname(file), name)),
+        .filter((name) => /^[./]/.test(name))
+        .map((name) =>
+          // Vite reads "/ui/x.css" from the web folder.
+          name.startsWith("/")
+            ? "web" + name
+            : path.posix.join(path.posix.dirname(file), name),
+        ),
     ]),
   );
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
   const imports = readImports(".");
   const problems = [...misplaced(imports), ...circles(imports)];
   for (const problem of problems) console.error(problem);

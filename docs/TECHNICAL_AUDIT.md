@@ -54,7 +54,7 @@ A one-item save took about 3 ms. Load current data and a recent window, and keep
 | AQ-10 | Any household change sends all shared history to the partner: 1.2 MB after one year, 3.6 MB after three. | Send a window of weeks plus templates. | ENG-07 | Measured |
 | AQ-11 | Three definitions of a completed rehab session. See F10. | Name each rule and keep them together. | FIX-01 | Measured |
 | AQ-12 | Day shifts, week starts, the IST offset, pound conversion and the 5 MB limit are each written more than once. They agree today. | One browser-safe `dates.ts` and one conversion to kilograms. | ENG-03B | Source |
-| AQ-13 | Core words have several meanings. See the glossary below. | Never rename stored kinds. Rename local helpers when their file is touched. | ENG-03 | Source |
+| AQ-13 | Core words have several meanings. See the glossary in [ARCHITECTURE.md](ARCHITECTURE.md). | Never rename stored kinds. Rename local helpers when their file is touched. | ENG-03 | Source |
 | AQ-14 | Areas import each other's forms, and `career.css` is really the shared record style. There are no import cycles, and `src` never imports `web`. | Move shared styles and form helpers to `web/ui/` before a second area moves. | ENG-03B | Measured |
 | AQ-15 | Planner entries have no length limits, unlike records. A 1 MB title was accepted. | Reuse the record limits after checking saved entries. | ENG-04 | Measured |
 | AQ-16 | The server connects and listens on import, so tests retype its base tables. No test uses PostgreSQL. | Export the base schema first, then an app factory, then an optional PostgreSQL run. | ENG-02A, ENG-04 | Source |

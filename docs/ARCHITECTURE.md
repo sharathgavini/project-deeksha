@@ -4,7 +4,7 @@ How the code is arranged today and the rules that keep it that way. Reasons are 
 
 ## The whole picture
 
-One Node process serves the built React app and a small JSON API. It keeps no state of its own except recent sign-in attempts. PostgreSQL holds everything, uploads included.
+One Node process serves the built React app and a small JSON API. In memory it keeps only recent attempts to sign in or join a household, and whether an upload is running. PostgreSQL holds everything, uploads included.
 
 ```mermaid
 flowchart TD
@@ -13,7 +13,7 @@ flowchart TD
   App -->|owner| Planner["/save · planner.ts"]
   App -->|owner| Records["/track, /import · records.ts"]
   App -->|"owner, then membership"| Household["/home, /share, /tick · household.ts"]
-  App -->|owner| Media["/media · media.ts"]
+  App -->|request| Media["/media · media.ts, checks the session"]
   App --> Accounts["/join, /login, /logout · accounts.ts"]
   Planner --> DB[(PostgreSQL)]
   Records --> DB
@@ -41,7 +41,7 @@ The order of the features: week, agenda, career, progress, health, food, househo
 ## Adding to it
 
 - **A field on a record.** Add it to the type in `src/contracts`. The compiler then asks for its check, and `tests/unit/records.test.ts` for a sample. Records saved before must still pass, so a new field is optional.
-- **A kind of record.** Its type, check and parent go in the contracts of its area. It needs no table or route: `/track` saves every kind.
+- **A kind of record.** Its type and check go in the contracts of its area, and its parent in `parents` in `src/contracts/records.ts`. It needs no table or route: `/track` saves every kind.
 - **A request.** Add its types to `src/contracts/api.ts` and a handler to the area's routes. The handler receives the owner and never reads one from the body. Pages that are already open still send the old form.
 - **A feature.** A folder in `web/features` and a place in `scripts/structure.ts`. Load its screen with `lazy` in `web/app/Workspace.tsx`, unless Today needs it.
 - **A rule that two screens show.** One named function in the area that owns it, tested with plain inputs.

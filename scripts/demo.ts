@@ -10,7 +10,8 @@ process.env.INVITE = randomBytes(12).toString("hex");
 console.log("Disposable demo. Use invitation:", process.env.INVITE);
 await import("../src/server.ts");
 
-// npm run demo -- --sample adds one account filled with synthetic records.
+// npm run demo -- --sample adds two accounts that share a
+// household, filled with synthetic records.
 if (process.argv.includes("--sample")) {
   const {
     sampleChanges,

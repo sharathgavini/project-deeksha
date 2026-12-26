@@ -68,7 +68,7 @@ Evidence for the final `docs/SYSTEM_DESIGN.md`. Each entry says what was recorde
 - **Chosen.** Prettier and TypeScript were there. The import rules and the size limits are two short scripts. One package was added, oxlint, because neither TypeScript nor a test notices a React hook that runs conditionally or misses a value it depends on.
 - **Alternative.** ESLint with the React and TypeScript plugins finds the same, with several packages and their settings.
 - **Evidence.** Each check was seen to fail: a badly formatted file, a conditional hook, an import from `web/shared` into `web/ui`. oxlint found two hooks that relied on tolerated shortcuts, and no defect.
-- **Limit.** Accessibility rules stay off. They asked for other markup in 30 places, which would change approved screens.
+- **Limit.** Accessibility rules stay off. They asked for other markup in dozens of places, which would change approved screens.
 - **Source.** `scripts/structure.ts`, `scripts/bundle.ts`, `.oxlintrc.json`, `tests/unit/structure.test.ts`.
 
 ## Case study · A dropped connection that ended the server
