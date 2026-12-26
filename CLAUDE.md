@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: ENG-02 approved. Recommend ENG-02A tests before ENG-03 per user prompt. Learn review pending. Hold functional fixes, deferred work and 04C.
+Handoff: ENG-02A done. Next ENG-03, then ENG-04 to ENG-06 without review stops, per AGENTS.md. Hold functional fixes, deferred work and 04C.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

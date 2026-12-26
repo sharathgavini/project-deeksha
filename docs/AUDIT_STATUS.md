@@ -1,0 +1,78 @@
+# Audit status
+
+The working record for the 34 functional and 28 technical findings. The findings themselves, with their evidence, stay in [FUNCTIONAL_AUDIT.md](FUNCTIONAL_AUDIT.md) (F) and [ARCHITECTURE.md](ARCHITECTURE.md) (AQ).
+
+## Technical findings
+
+| ID | Severity | Finding | Status | Resolution and evidence | Commit | Remaining |
+| --- | --- | --- | --- | --- | --- | --- |
+| AQ-01 | High | Whole history on every load | Open |  |  | ENG-07, not in this sequence |
+| AQ-02 | High | Interface tests are one browser callback | Partly resolved | Every Progress measure has plain-input tests, and Progress has its own browser scenario. The large browser callback is still one test. | ENG-02A | ENG-05 |
+| AQ-03 | High | Planner renders every dated entry | Open |  |  | Functional backlog (F7) |
+| AQ-04 | Medium | A dropped idle database connection stops the app | Open |  |  | ENG-04 |
+| AQ-05 | Medium | Server exceptions become a bare 500 and are never logged (`src/server.ts:374`) | Open |  |  | ENG-04 |
+| AQ-06 | Medium | After a failed grocery tap, the full read can replace a newer save on screen (`web/main.tsx:414`) | Open |  |  | ENG-03 |
+| AQ-07 | Medium | A server failure on load looks like being signed out, and an expired session has no way back | Open |  |  | ENG-03 for the error type, F18 for the screens |
+| AQ-08 | Medium | `App` owns account, planner, records, household, navigation, drafts and requests | Open |  |  | ENG-03 |
+| AQ-09 | Medium | Requests and responses are untyped (`web/main.tsx:47`, `src/home.ts:78`) | Open |  |  | ENG-04 |
+| AQ-10 | Medium | Any household change sends all shared history to the partner: 1.2 MB after one year, 3.6 MB after three | Open |  |  | ENG-07, not in this sequence |
+| AQ-11 | Medium | Three definitions of a completed rehab session | Open |  |  | Functional backlog (F10) |
+| AQ-12 | Medium | Day shifts, week starts, the IST offset, pound conversion and the 5 MB limit are each written more than once | Open |  |  | ENG-03 |
+| AQ-13 | Medium | Core words have several meanings | Open |  |  | ENG-03 |
+| AQ-14 | Medium | Areas import each other's forms, and `career.css` is really the shared record style | Open |  |  | ENG-03 |
+| AQ-15 | Medium | Planner entries have no length limits, unlike records | Open |  |  | Refuses entries accepted today. Needs a check of saved entries first. |
+| AQ-16 | Medium | The server connects and listens on import, so tests retype its base tables | Partly resolved | The server and the tests share `src/schema.ts`. The server still starts on import. No test uses PostgreSQL. | ENG-02A | ENG-04 |
+| AQ-17 | Medium | Nothing checks the sample demo script | Resolved | `tests/demo.test.ts` starts the sample demo and signs in both accounts. | ENG-02A | None |
+| AQ-18 | Medium | A failing test in a subfolder is skipped and the command still passes | Resolved | `tests/**/*.test.ts`. A temporary failing nested test made the command fail. `tests/discovery.test.ts` guards the naming. | ENG-02A | None |
+| AQ-19 | Medium | Schema changes run on every start without a version or a transaction | Open |  |  | Before real data. No migration for code organisation. |
+| AQ-20 | Low | Malformed JSON returns 500 instead of 400 | Open |  |  | ENG-04 |
+| AQ-21 | Low | Sign-in attempts are limited per name only | Open |  |  | 07 |
+| AQ-22 | Low | `/share` accepts portions for people outside the household | Open |  |  | Refuses requests accepted today. Owner decides. |
+| AQ-23 | Low | No compression, health check or graceful stop | Open |  |  | 08 |
+| AQ-24 | Low | Three stricter compiler flags together report two errors | Resolved | `noUnusedLocals`, `noImplicitReturns` and `noFallthroughCasesInSwitch` are on. `noUncheckedIndexedAccess` stays off (330 errors). | ENG-02A | None |
+| AQ-25 | Low | Record types and validators are separate and differ for `meal.origin` | Open |  |  | ENG-04 |
+| AQ-26 | Low | Comments are missing at the save order rule, the `/read` order and the `metrics` tuple | Open |  |  | ENG-03 |
+| AQ-27 | Low | Browser scenarios use the real clock | Open |  |  | ENG-05 |
+| AQ-28 | Low | Standards were missing for errors, contracts, growth, schema and test evidence | Resolved | Added to ENGINEERING.md in ENG-02. | ENG-02 | None |
+
+## Functional backlog
+
+In priority order. The owner decides when these start. Nothing here is implemented during ENG-02A to ENG-06. Order follows severity, then the proposed milestone.
+
+| ID | Severity | Finding | Type | Proposed milestone | Status |
+| --- | --- | --- | --- | --- | --- |
+| F1 | High | Unticking and reticking a step moves its history to today | Confirmed defect | FIX-01 | Open |
+| F2 | High | An undated Planner entry disappears from every list | Confirmed defect | FIX-02 | Open |
+| F3 | High | Entries cannot be archived, deleted or restored | Missing requirement | FIX-02 | Open |
+| F6 | High | Replacing a block's plan removes its logged work from Progress but not from Health | Confirmed defect | FIX-01 | Open |
+| F7 | High | Planner renders every dated entry ever made, oldest first | Confirmed defect | FIX-02 | Open |
+| F8 | High | Unfinished items from earlier days are not shown | Missing requirement | FIX-02 | Open |
+| F9 | High | Closing a drawer or navigating away discards typed work without warning | Confirmed defect | FIX-04, after ENG-03B | Open |
+| F20 | High | Every load and conflict reads the whole history | Confirmed defect | ENG-07 | Open |
+| F4 | Medium | Today does not mean today: it keeps an old date, including across midnight | Confirmed defect | FIX-02 | Open |
+| F5 | Medium | Editing a goal rewrites how past weeks are judged; archived goals cannot be recovered | Confirmed defect | Restore: FIX-03. Dated goals: 06 | Open |
+| F10 | Medium | Progress shows 100% rehab when most prescribed sessions were skipped or missed | Confirmed defect | FIX-01, after the owner defines the rule | Open |
+| F11 | Medium | A finished interview awaiting a result stays 'Next up' | Confirmed defect | FIX-03 | Open |
+| F12 | Medium | Archiving the only application hides an active job | Confirmed defect | FIX-03 | Open |
+| F13 | Medium | Private data never refreshes, so the first action on a second device fails | Confirmed defect | FIX-04, after ENG-03B | Open |
+| F14 | Medium | A second tick made while the first is saving is silently ignored | Confirmed defect | FIX-04, after ENG-03B | Open |
+| F15 | Medium | An already planned day cannot be switched to another template such as Sick | Missing requirement | Skip in the block drawer: FIX-03. Template switch: later 02B refinement | Open |
+| F16 | Medium | Either person can change or move a past shared meal, altering the other's history | Missing requirement | Later 04B refinement | Open |
+| F17 | Medium | Recall ends for good after day 30, or after one late recall | Missing requirement | Later Learn refinement | Open |
+| F18 | Medium | An expired session loses a form in progress | Confirmed defect | FIX-04, after ENG-03B | Open |
+| F19 | Medium | Export cannot be restored and is not complete | Planned functionality | 06 | Open |
+| F21 | Medium | No view beyond eight weeks | Missing requirement | Date jump: later Progress refinement. Aggregates: 06 | Open |
+| F22 | Medium | Search covers entry titles and notes only and is hidden on most screens | Planned functionality | 05 | Open |
+| F23 | Medium | No weekly, monthly or yearly recurrence for ordinary tasks | Missing requirement | Needs a scope decision; 05 covers maintenance by time | Open |
+| F24 | Medium | Follow-up dates are never surfaced outside Career | Missing requirement | FIX-03 | Open |
+| F25 | Low | A completed Gym or Cycling block still reads 'Not logged' in Health | Optional improvement | 04 follow-up | Open |
+| F26 | Low | Changing the check-in date clears typed values | Confirmed defect | FIX-03 | Open |
+| F27 | Low | A Minimum day is only 'complete' when every block is done | Confirmed defect | FIX-03, after the owner confirms the definition | Open |
+| F28 | Low | Today does not pick up the partner's meal changes | Confirmed defect | FIX-04, with F13 | Open |
+| F29 | Low | No password change, session list or account removal | Planned functionality | 07 | Open |
+
+## Found while refactoring
+
+Existing defects noticed during the engineering milestones. Recorded, not fixed.
+
+None so far.

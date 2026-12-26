@@ -7,7 +7,7 @@ Run npm run checkpoint. Read CHECKPOINT.md, then just the matching numbered sect
 4. Switch models by opening this repo and sending the one-line resume prompt in README. Stop when acceptance passes. Avoid pasting entire conversations or the whole repo. For cost control use local models for bounded edits, fixed tests before another model turn, no autonomous retry loops. Escalate only a reproducible failing case.
 
 ## Engineering
-Follow docs/ENGINEERING.md for code changes. Consult docs/ARCHITECTURE.md when changing module boundaries. Record consequential decisions and regression evidence for the final design and interview guide. Review each ENG milestone separately.
+Follow docs/ENGINEERING.md for code changes. Consult docs/ARCHITECTURE.md when changing module boundaries. Record consequential decisions and regression evidence for the final design and interview guide. ENG-02A to ENG-06 run as one sequence, approved by the owner on 26 December 2026. No Codex or owner review is needed between them. Each milestone still needs an independent review by someone who did not write it, full tests, a checkpoint and local commits. Record findings in docs/AUDIT_STATUS.md. Do not implement functional (F) findings, push, merge or deploy. Stop for the owner after ENG-06.
 
 ## UI implementation
 Use the active ID and manual allowance from CHECKPOINT.md. Read the corresponding row of docs/BUILD.md. Follow docs/DESIGN.md. Use local models and deterministic checks by default. Never invoke a hosted fallback. Count optional hosted UI requests manually and checkpoint after each pass. Two identical failed fixes trigger a handoff with a minimal reproduction. Keep edits focused and preserve accepted patterns. Record any skipped tests honestly.

@@ -33,7 +33,7 @@ The browser gets its initial state through [the server](../src/server.ts). The R
 
 A checks milk. The server commits the change, but the reply is delayed. B sees the update and unchecks milk. A polls and receives B's newer state before A's reply arrives. The old client wrote A's pending choice over the received value while retaining the newer counter. Subsequent polls correctly reported no change, leaving the screen stale.
 
-Ordering incoming writes alone cannot fix that sequence. The fix in [withPendingTicks](../web/household.ts) keeps the server snapshot separate from the displayed projection. Once the snapshot includes A's acknowledged write, it can also include later changes and must take precedence over that tap. A newer pending choice must still be visible. See [household tests](../tests/household.ts) and [browser regression](../tests/main.ts). In the two-account Edge replay both clients agreed with the server after the delayed reply and a further poll without another write.
+Ordering incoming writes alone cannot fix that sequence. The fix in [withPendingTicks](../web/household.ts) keeps the server snapshot separate from the displayed projection. Once the snapshot includes A's acknowledged write, it can also include later changes and must take precedence over that tap. A newer pending choice must still be visible. See [household tests](../tests/household.test.ts) and [browser regression](../tests/main.test.ts). In the two-account Edge replay both clients agreed with the server after the delayed reply and a further poll without another write.
 
 ## Evidence and priorities
 
@@ -41,7 +41,7 @@ Measured with the TypeScript compiler API at the audit commit. Spans below are e
 
 | Location | Observation | First safe boundary |
 | --- | --- | --- |
-| [tests/main.ts](../tests/main.ts) | One callback spans 2,833 lines. Browser scenarios run inside an environment check. | Inventory scenarios and their setup. Prove a household test runs alone with two fresh accounts. |
+| [tests/main.test.ts](../tests/main.test.ts) | One callback spans 2,833 lines. Browser scenarios run inside an environment check. | Inventory scenarios and their setup. Prove a household test runs alone with two fresh accounts. |
 | [web/main.tsx](../web/main.tsx) | App spans 1,014 lines. The file contains 12 explicit uses of `any`. | Separate typed requests from state transitions. Keep one owner for account and household revisions. |
 | [Progress.tsx](../web/features/progress/Progress.tsx) | Progress spans 774 lines across four views. | Extract the four views with typed inputs. Keep the selected week and measure in their common parent. |
 | [web/Food.tsx](../web/Food.tsx) | Food spans 523 lines. Day, shared planning and logging depend on common state. | Keep the selected day and week stable across tab changes. Separate presentation from meal actions. |
@@ -70,7 +70,7 @@ Nutrition owns ingredient scaling and totals. Household owns portions, shared pl
 1. Progress was the small, reversible pilot. Move files and fix imports in a separate commit from component extraction. Verify lazy loading, direct test imports and CSS order. Continue one feature at a time.
 2. Keep the browser and Node entry points stable. Node runs TypeScript directly. Check relative imports with extensions in Node-loaded files, including scripts and tests. The [Dockerfile](../Dockerfile) copies `src` and built web assets into the runtime image.
 3. Preserve the [Compose](../compose.yaml) ceilings of 0.50 CPU per service, 256 MiB for the app and 384 MiB for PostgreSQL. No additional services or polling. Local build success does not validate NAS memory use.
-4. Before moving tests, replace the current `tests/*.ts` discovery with a cross-platform selection of test files. Verify a nested regression actually executes. Keep fixtures out of discovery. Compare named scenarios, since splitting one test changes the count.
+4. Tests are found by name, `tests/**/*.test.ts`, on every platform. Fixtures and helpers never end in `.test.ts`. Compare named scenarios, since splitting one test changes the count.
 5. Keep behavior, persisted data and wire formats stable. If a move fails its checks, revert the isolated move and diagnose it before moving the next feature.
 
 ### What the Progress pilot showed
@@ -79,7 +79,7 @@ Three files moved and import paths changed in four files. The built app is byte-
 
 ## Independent review
 
-Reviewed at `d3e6215` without changing code. Line numbers refer to that commit. Measured means it was run, Source means read but not reproduced. IDs starting with F are in the [functional audit](FUNCTIONAL_AUDIT.md). Milestones refer to the proposed backlog in [BUILD.md](BUILD.md), which needs approval.
+Reviewed at `d3e6215` without changing code. Line numbers refer to that commit. Measured means it was run, Source means read but not reproduced. IDs starting with F are in the [functional audit](FUNCTIONAL_AUDIT.md). These are the findings as reviewed. [AUDIT_STATUS.md](AUDIT_STATUS.md) says what has been resolved since.
 
 ### High
 

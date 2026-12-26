@@ -22,7 +22,7 @@ The budget covers coding assistant usage while designing, implementing and revie
 
 | ID | Work and starting paths | Accept when |
 |---|---|---|
-| UI-01 | Today. Start in `web/main.tsx`, `web/style.css` and `tests/main.ts`. Extract shared tokens, shell, agenda row, form controls and status feedback into `web/ui/`. | Existing sign-in, quick capture, workday generation, editing, mode switch and reload pass. No new data contract. |
+| UI-01 | Today. Start in `web/main.tsx`, `web/style.css` and `tests/main.test.ts`. Extract shared tokens, shell, agenda row, form controls and status feedback into `web/ui/`. | Existing sign-in, quick capture, workday generation, editing, mode switch and reload pass. No new data contract. |
 | UI-02 | Career. Reuse the shell. Build a filterable job table, compact mobile list, detail drawer and interview timeline. | An isolated synthetic fixture with two applications for one posting opens the right rounds. Keyboard close restores focus. Production persistence belongs to 03. |
 | UI-03 | Health. Reuse forms and drawers. Add metric rows, a trend with text equivalent and a meal log. | Fixtures distinguish missing data from zero. Quantity and unit stay legible on a phone. Production persistence belongs to 04. |
 | UI-04 | Review the three screens together. Record the accepted component inventory and screenshot references in `docs/DESIGN.md`. | Resolve specific accessibility or layout failures, record approval status, freeze shared patterns and remove demo-only entry points from production. |
@@ -76,7 +76,7 @@ If only a partial build is available on setup day, stage it privately with synth
 
 ## Proposed remediation backlog
 
-Proposed in ENG-02 and **not approved**. It does not change the board above until the owner agrees. Findings are in [FUNCTIONAL_AUDIT.md](FUNCTIONAL_AUDIT.md) (F) and [ARCHITECTURE.md](ARCHITECTURE.md) (AQ). Each row is a separate review stop.
+Proposed in ENG-02. On 26 December 2026 the owner approved ENG-02A and ENG-03 to ENG-06 as one sequence without review stops between them. The FIX, ENG-02B, ENG-07 and 04C rows below are **not approved**. [AUDIT_STATUS.md](AUDIT_STATUS.md) tracks each finding. Findings are in [FUNCTIONAL_AUDIT.md](FUNCTIONAL_AUDIT.md) (F) and [ARCHITECTURE.md](ARCHITECTURE.md) (AQ). Each row is a separate review stop.
 
 | Order | Milestone | Contents | Why here |
 | --- | --- | --- | --- |
