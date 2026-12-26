@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: 03 Learn interview pack built. Review Learn and ENG-02 (d3e6215..9c9edc5) separately. Hold ENG-03, 04C, findings and deferred work.
+Handoff: ENG-02 approved. Recommend ENG-02A tests before ENG-03 per user prompt. Learn review pending. Hold functional fixes, deferred work and 04C.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including
