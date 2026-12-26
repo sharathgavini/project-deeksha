@@ -8,6 +8,7 @@ import {
   templates,
   endTime,
 } from "../web/plan.ts";
+import { monday, shift } from "../web/week.ts";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import {
@@ -260,6 +261,58 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
       (await call("track", { rev: 2, changes: [using] }, b)).status,
       200,
     );
+    // Blocks and what goes in them are saved together or not at all.
+    const together = async (entry: string, cookie: string) => {
+      const { rev } = await read(cookie);
+      const items = [{ ...sample, id: "own-block" }];
+      const steps = [{ ...planned, item: "drill" }];
+      const changes = [
+        {
+          kind: "routine",
+          id: "drills",
+          parent: null,
+          archived: false,
+          body: {
+            title: "Drills",
+            area: "Health",
+            objective: "",
+            steps: [{ item: "drill", amount: "", minutes: null }],
+          },
+        },
+        {
+          kind: "plan",
+          id: "drills-plan",
+          parent: "drills",
+          archived: false,
+          body: {
+            entry,
+            day: sample.date,
+            title: "Drills",
+            objective: "",
+            steps,
+          },
+        },
+      ];
+      const r = await call(
+        "save",
+        { rev, data: { items, modes: {} }, changes },
+        cookie,
+      );
+      return r.status;
+    };
+    const planned = {
+      key: "1",
+      title: "Drill",
+      amount: "",
+      minutes: null,
+      instructions: "",
+      link: "",
+      demo: "",
+    };
+    assert.equal(await together("someone-elses", b), 400);
+    assert(!(await read(b)).data?.items.length);
+    assert.equal(await together("own-block", b), 200);
+    assert.equal((await read(b)).records.at(-1).id, "drills-plan");
     if (process.env.BROWSER_TEST) {
       const chromium = (await import("@sparticuz/chromium")).default;
       const browser = await (
@@ -1246,6 +1299,154 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
           .getByRole("region", { name: "Topic: Two pointers" })
           .waitFor({ state: "hidden" });
         await page.keyboard.press("Escape");
+        // Another device saves while a form is open here. The draft stays, the
+        // other change arrives, and saving again keeps both.
+        const elsewhere = async (change: (items: any[]) => any) => {
+          const { rev, data } = await read(a);
+          const items = [change(data.items)];
+          const r = await call("save", { rev, data: { items, modes: {} } }, a);
+          assert.equal(r.status, 200);
+        };
+        const other = { ...sample, id: "other", title: "From the phone" };
+        const note = page.getByLabel("Notes");
+        const conflict = page.getByRole("alert").getByText(/^Conflict/);
+        const editGym = async () => {
+          await agenda.getByRole("button", { name: /^Gym/ }).click();
+          await button("Edit block").click();
+        };
+        await editGym();
+        await note.fill("Bring the belt");
+        await elsewhere(() => ({ ...other, date: day() }));
+        await save.click();
+        await conflict.getByText(/Something else changed/).waitFor();
+        assert.equal(await note.inputValue(), "Bring the belt");
+        await save.click();
+        await agenda.getByText("From the phone").waitFor();
+        await editGym();
+        assert.equal(await note.inputValue(), "Bring the belt");
+        await note.fill("Bring the belt and straps");
+        await elsewhere((items) => ({
+          ...items.find((i) => i.title === "Gym with wife" && i.date === day()),
+          note: "Changed on the phone",
+        }));
+        await save.click();
+        await conflict.getByText(/also changed elsewhere/).waitFor();
+        assert.equal(await note.inputValue(), "Bring the belt and straps");
+        await save.click();
+        await note.waitFor({ state: "detached" });
+        // A record form in a drawer keeps its draft the same way.
+        await navigate("Learn");
+        await button("+ New topic").click();
+        await page
+          .getByRole("dialog")
+          .getByLabel("Subject")
+          .fill("System Design");
+        const topicName = page.getByRole("dialog").getByLabel("Term or topic");
+        await topicName.fill("Consistent hashing");
+        await elsewhere(() => ({ ...other, date: day(), note: "Again" }));
+        await page
+          .getByRole("dialog")
+          .getByRole("button", { name: "Save", exact: true })
+          .click();
+        await page
+          .getByRole("dialog")
+          .getByText(/^Conflict/)
+          .waitFor();
+        assert.equal(await topicName.inputValue(), "Consistent hashing");
+        await page.keyboard.press("Escape");
+        // Weekly planning: this week is the source, next week the target.
+        const start = monday(day()),
+          target = shift(start, 7),
+          reduced = day(7);
+        await navigate("Planner");
+        await dayInput.fill(reduced);
+        await page.getByLabel("Day mode").selectOption("Minimum");
+        await page.getByRole("status").getByText("Saved").waitFor();
+        const nextWeek = async () =>
+          (await read(a)).data.items.filter((i: any) => i.date >= target);
+        const before = await read(a);
+        const early = await nextWeek();
+        await button("Plan week").click();
+        const week = page.getByRole("region", { name: "Week plan" });
+        const dayOf = week.getByRole("region", {
+          name: new Date(reduced).toLocaleDateString("en-IN", {
+            weekday: "long",
+            timeZone: "UTC",
+          }),
+        });
+        const row = (name: RegExp) => dayOf.getByRole("button", { name });
+        for (const width of [375, 1320]) {
+          await page.setViewportSize({ width, height: 900 });
+          await button("Copy week").click();
+          await week.getByText(/\d+ new blocks/).waitFor();
+          await row(/Study · 20 min.*New/).waitFor();
+          await snapshot("week-" + width);
+          await button("Discard").click();
+          await week.getByText("No changes to confirm.").waitFor();
+          assert.equal(await row(/Study/).count(), 0);
+        }
+        // Nothing was saved, and a preview is gone after a reload.
+        assert.deepEqual(await read(a), before);
+        await page.setViewportSize({ width: 375, height: 800 });
+        await button("Copy week").click();
+        // The draft survives a look at another screen.
+        await navigate("Today");
+        await navigate("Planner");
+        await row(/Gym with wife/).click();
+        await week.getByLabel(/^Swap Gym/).selectOption({
+          label: await week
+            .getByLabel(/^Swap Gym/)
+            .locator("option", { hasText: "Rehab" })
+            .first()
+            .innerText(),
+        });
+        await button("Swap times").click();
+        await row(/20:30.*Gym with wife.*New/).waitFor();
+        await row(/09:00.*Rehab as prescribed.*Knee rehab/).waitFor();
+        await snapshot("week-swap");
+        await elsewhere(() => ({ ...other, date: day(), note: "Later" }));
+        await button("Confirm week").click();
+        await week
+          .getByRole("alert")
+          .getByText(/^Conflict/)
+          .waitFor();
+        await button("Confirm week").dblclick();
+        await week.getByText("No changes to confirm.").waitFor();
+        const confirmed = await nextWeek();
+        assert(confirmed.length > early.length);
+        assert.equal(
+          new Set(confirmed.map((i: any) => i.id)).size,
+          confirmed.length,
+        );
+        assert(confirmed.every((i: any) => i.status === "Pending" && !i.note));
+        const now = await read(a);
+        const plans = (all: any) =>
+          all.records.filter((r: any) => r.kind === "plan" && !r.archived);
+        assert.equal(plans(now).length, plans(before).length + 1);
+        for (const kind of ["progress", "round", "prep"])
+          assert.deepEqual(
+            now.records.filter((r: any) => r.kind === kind),
+            before.records.filter((r: any) => r.kind === kind),
+          );
+        await button("Copy week").click();
+        await week.getByText(/already planned/).waitFor();
+        await page.reload();
+        await navigate("Planner");
+        await button("Plan week").click();
+        await row(/20:30.*Gym with wife/).waitFor();
+        await button("Copy week").click();
+        await week.getByText(/already planned/).waitFor();
+        assert.deepEqual(await nextWeek(), confirmed);
+        // Templates fill in what is missing and leave the rest.
+        await week.getByLabel("Template").selectOption("Rest");
+        await button("Add template").click();
+        await week.getByText(/\d+ new blocks/).waitFor();
+        await row(/20:30.*Gym with wife/).waitFor();
+        await row(/Study · 20 min/).waitFor();
+        await button("Discard").click();
+        await button("All entries").click();
+        await button("+ New entry").waitFor();
+        await navigate("Today");
         await page.setViewportSize({ width: 1320, height: 900 });
         // Simulate the non-demo read contract without touching a production DB.
         await page.route("**/read", async (route) => {

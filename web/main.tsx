@@ -20,11 +20,25 @@ import type { Meal } from "./Health";
 import type { Opened } from "./BlockDetails";
 import { dueTopics } from "./Recall";
 import { appointments, stepProgress, type Rec, type Track } from "./track";
+import { empty, monday, shift } from "./week";
 const Health = React.lazy(() => import("./Health"));
 const Career = React.lazy(() => import("./Career"));
 const BlockDetails = React.lazy(() => import("./BlockDetails"));
 const Routines = React.lazy(() => import("./Routines"));
 const Learn = React.lazy(() => import("./Learn"));
+const WeekPlan = React.lazy(() =>
+  import("./WeekPlan").then((m) => ({ default: m.WeekPlan })),
+);
+// The same content, whatever order its fields arrived in.
+const same = (a: unknown, b: unknown): boolean =>
+  a === b ||
+  (!!a &&
+    !!b &&
+    typeof a === "object" &&
+    typeof b === "object" &&
+    [...new Set([...Object.keys(a), ...Object.keys(b)])].every((k) =>
+      same((a as any)[k], (b as any)[k]),
+    ));
 async function api(path: string, b: any = {}) {
   const r = await fetch("/" + path, {
     method: "POST",
@@ -60,6 +74,10 @@ function App() {
   const [opened, openDetails] = state<Opened>();
   const [routinesOpen, showRoutines] = state(false);
   const [searchOpen, showSearch] = state(false);
+  // Kept here so that a draft week survives a look at another screen.
+  const [weekOpen, showWeek] = state(false);
+  const [weekStart, goWeek] = state(() => shift(monday(day()), 7));
+  const [draft, changeDraft] = state(empty);
   const captureTrigger = React.useRef<HTMLElement | null>(null);
   function toggleCapture() {
     if (captureOpen) captureTrigger.current?.focus();
@@ -80,7 +98,12 @@ function App() {
     opener.current = document.activeElement?.id || "entry-" + item.id;
     E(item);
   }
-  async function run(cb: () => Promise<void>, saving = false) {
+  async function run(
+    cb: () => Promise<void>,
+    saving = false,
+    // Whether what was being saved also changed elsewhere.
+    touched: (latest: any) => boolean = () => false,
+  ) {
     if (busy) return;
     wait(true);
     feedback(saving ? "Saving…" : "");
@@ -90,12 +113,21 @@ function App() {
       feedback(saving ? "Saved" : "");
     } catch (e: any) {
       feedback("");
+      const conflict = saving && e.message.startsWith("Conflict");
+      // Take in what was saved elsewhere. Open forms keep what was typed, and
+      // saving again then builds on the latest version.
+      const latest = conflict && (await api("read").catch(() => null));
+      if (latest) set(latest);
       err(
         !saving
           ? e.message
-          : e.message.startsWith("Conflict")
-            ? "Conflict. Reload to see the latest changes."
-            : "Save failed. " + e.message,
+          : !conflict
+            ? "Save failed. " + e.message
+            : !latest
+              ? "Conflict. Could not load the latest changes. Try again."
+              : touched(latest)
+                ? "Conflict. This was also changed elsewhere. Your version is still here, and saving again replaces the other one."
+                : "Conflict. Something else changed meanwhile and is now loaded. Your version is still here. Check it and save again.",
       );
     } finally {
       wait(false);
@@ -167,25 +199,69 @@ function App() {
     templates?: Data["templates"],
     after?: () => void,
   ) {
+    run(
+      async () => {
+        const next: Data = {
+          ...data,
+          items: list,
+          modes,
+          templates: { ...data.templates, ...templates },
+        };
+        const mutation: Mutation = {
+          rev: user.rev,
+          data: { ...delta(next), templates },
+        };
+        const r = await api("save", mutation);
+        set({ ...user, ...r, data: next });
+        if (capture) {
+          T("");
+          showCapture(false);
+          captureTrigger.current?.focus();
+        } else E(undefined);
+        after?.();
+      },
+      true,
+      (latest) => {
+        const now = new Map<string, Item>(
+          latest.data?.items.map((i: Item) => [i.id, i]),
+        );
+        const before = new Map(items.map((i) => [i.id, i]));
+        return (
+          delta({ ...data, items: list, modes }).items.some(
+            (i) => !same(before.get(i.id), now.get(i.id)),
+          ) ||
+          Object.keys(templates ?? {}).some(
+            (t) =>
+              !same(
+                data.templates?.[t as "Work"],
+                latest.data?.templates?.[t as "Work"],
+              ),
+          )
+        );
+      },
+    );
+  }
+  // One write for the blocks and what goes in them.
+  function saveWeek(planned: Item[], changes: Rec[]) {
     run(async () => {
-      const next: Data = {
-        ...data,
-        items: list,
-        modes,
-        templates: { ...data.templates, ...templates },
-      };
-      const mutation: Mutation = {
+      const r = await api("save", {
         rev: user.rev,
-        data: { ...delta(next), templates },
-      };
-      const r = await api("save", mutation);
-      set({ ...user, ...r, data: next });
-      if (capture) {
-        T("");
-        showCapture(false);
-        captureTrigger.current?.focus();
-      } else E(undefined);
-      after?.();
+        data: { items: planned, modes: {} },
+        ...(changes.length && { changes }),
+      });
+      const next = new Map(planned.map((i) => [i.id, i]));
+      const kept = items.map((i) => {
+        const changed = next.get(i.id) ?? i;
+        next.delete(i.id);
+        return changed;
+      });
+      set({
+        ...user,
+        ...r,
+        data: { ...data, items: [...kept, ...next.values()] },
+        records: [...records, ...changes],
+      });
+      changeDraft(empty);
     }, true);
   }
   function put(i: Item) {
@@ -222,17 +298,26 @@ function App() {
     busy,
     error,
     save: (changes, after) =>
-      run(async () => {
-        const r = await api("track", { rev: user.rev, changes });
-        const changed = new Map(changes.map((c) => [c.kind + "/" + c.id, c]));
-        const kept = records.map((old) => {
-          const next = changed.get(old.kind + "/" + old.id);
-          changed.delete(old.kind + "/" + old.id);
-          return next ?? old;
-        });
-        set({ ...user, ...r, records: [...kept, ...changed.values()] });
-        after?.();
-      }, true),
+      run(
+        async () => {
+          const r = await api("track", { rev: user.rev, changes });
+          const changed = new Map(changes.map((c) => [c.kind + "/" + c.id, c]));
+          const kept = records.map((old) => {
+            const next = changed.get(old.kind + "/" + old.id);
+            changed.delete(old.kind + "/" + old.id);
+            return next ?? old;
+          });
+          set({ ...user, ...r, records: [...kept, ...changed.values()] });
+          after?.();
+        },
+        true,
+        (latest) =>
+          changes.some(({ kind, id }) => {
+            const find = (all: Rec[]) =>
+              all.find((r) => r.kind === kind && r.id === id);
+            return !same(find(records), find(latest.records));
+          }),
+      ),
     importJobs: (jobs, after) =>
       run(async () => {
         const { rev, added } = await api("import", { rev: user.rev, jobs });
@@ -419,7 +504,7 @@ function App() {
                   : view + " entries"}
               </button>
             )}
-            {(today || planner) && (
+            {(today || (planner && !weekOpen)) && (
               <>
                 <label
                   className={planner ? "plannerDate" : "datePicker"}
@@ -486,7 +571,10 @@ function App() {
           />
         </Field>
       )}
-      <Feedback error={error} status={status} />
+      <Feedback
+        error={planner && weekOpen && !edit ? "" : error}
+        status={status}
+      />
       {screenVisible ? (
         <React.Suspense fallback={<p role="status">Loading…</p>}>
           {view === "Career" ? (
@@ -665,7 +753,28 @@ function App() {
                 )}
               </form>
             )}
-            {!edit && (
+            {!edit && planner && weekOpen && (
+              <React.Suspense fallback={<p role="status">Loading…</p>}>
+                <WeekPlan
+                  start={weekStart}
+                  go={goWeek}
+                  draft={draft}
+                  change={(next) => {
+                    feedback("");
+                    err("");
+                    changeDraft(next);
+                  }}
+                  data={data}
+                  records={records}
+                  busy={busy}
+                  error={error}
+                  confirm={saveWeek}
+                  open={actions.edit}
+                  close={() => showWeek(false)}
+                />
+              </React.Suspense>
+            )}
+            {!edit && !(planner && weekOpen) && (
               <>
                 {planner && (
                   <Planner
@@ -685,6 +794,7 @@ function App() {
                       })
                     }
                     routines={() => showRoutines(true)}
+                    week={() => showWeek(true)}
                   />
                 )}
                 {today && <NextAction items={visible} due={due} {...actions} />}

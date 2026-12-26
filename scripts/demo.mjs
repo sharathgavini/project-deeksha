@@ -29,8 +29,46 @@ if (process.argv.includes("--sample")) {
     invite: process.env.INVITE,
   });
   cookie = joined.headers.get("set-cookie").split(";")[0];
-  const items = routine(day(), "Normal");
-  await call("save", { rev: 0, data: { items, modes: {} } });
+  // Two weeks of logs up to today, and next week with only its fixed points, so
+  // that a week can be planned.
+  const { monday, shift, weekOf } = await import("../web/week.ts");
+  const { defaults } = await import("../web/plan.ts");
+  const start = monday(day());
+  const [last, next] = [shift(start, -7), shift(start, 7)];
+  const past = [...weekOf(last), ...weekOf(start)]
+    .filter((d) => d < day())
+    .flatMap((date, n) => {
+      const i = n % 7;
+      const slots = defaults(
+        ["Work", "No ride", "Work", "No ride", "Work", "Long ride", "Rest"][i],
+      );
+      const office = {
+        id: "office-" + date,
+        title: "Office",
+        area: "Planner",
+        date,
+        time: "10:30",
+        status: "Pending",
+        note: "",
+        kind: "block",
+        timing: { minutes: 420 },
+      };
+      return [
+        ...routine(date, i === 2 ? "Minimum" : "Normal", [], slots),
+        ...(i < 5 ? [office] : []),
+      ].map((item) => ({
+        ...item,
+        status: i === 3 ? "Skipped" : "Done",
+        note: item.title === "Office" ? "Synthetic log" : "",
+      }));
+    });
+  const items = [...past, ...routine(day(), "Normal")];
+  const modes = {
+    [shift(last, 2)]: "Minimum",
+    [shift(start, 2)]: "Minimum",
+    [shift(next, 1)]: "Minimum",
+  };
+  await call("save", { rev: 0, data: { items, modes } });
   await call("track", {
     rev: 1,
     changes: [
@@ -38,18 +76,44 @@ if (process.argv.includes("--sample")) {
       ...sampleRoutine,
       ...sampleGym,
       ...sampleRehab,
+      {
+        kind: "round",
+        id: "northstar-manager",
+        parent: "northstar-referral",
+        archived: false,
+        body: {
+          title: "Hiring manager",
+          day: shift(next, 2),
+          time: "09:30",
+          zone: "Asia/Kolkata",
+          minutes: 45,
+          link: "",
+          interviewer: "",
+          prep: "",
+          outcome: "Scheduled",
+          questions: "",
+          feedback: "",
+          mistakes: "",
+        },
+      },
     ],
   });
   const plans = [
-    [sampleGym, "Gym"],
-    [sampleRehab, "Rehab"],
-  ].map(([records, block]) =>
-    planFrom(
-      records.at(-1),
-      records,
-      items.find((i) => i.title.startsWith(block)),
-    ),
-  );
+    [sampleGym, "Gym", day()],
+    [sampleRehab, "Rehab", day()],
+    [sampleGym, "Gym", last],
+    [sampleRehab, "Rehab", shift(last, 1)],
+    [sampleGym, "Gym", start],
+    [sampleRehab, "Rehab", shift(start, 1)],
+  ]
+    .filter(([, , date], i) => i < 4 || date < day())
+    .map(([records, block, date]) =>
+      planFrom(
+        records.at(-1),
+        records,
+        items.find((i) => i.date === date && i.title.startsWith(block)),
+      ),
+    );
   await call("track", { rev: 2, changes: plans });
   console.log("Sample account: sample / " + password);
 }

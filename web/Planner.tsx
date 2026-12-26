@@ -151,6 +151,7 @@ export function Planner({
   save,
   office,
   routines,
+  week,
   error,
 }: {
   data: Data;
@@ -163,6 +164,7 @@ export function Planner({
   ) => void;
   office: (time: string) => void;
   routines: () => void;
+  week: () => void;
   error: string;
 }) {
   const [name, choose] = useState<Template>("Work");
@@ -205,6 +207,7 @@ export function Planner({
         <button aria-haspopup="dialog" onClick={routines}>
           Routines
         </button>
+        <button onClick={week}>Plan week</button>
       </div>
       <p>
         {slots
