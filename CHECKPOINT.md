@@ -1,20 +1,24 @@
 # Deeksha handoff - functional slice 02B Weekly planning
 
-02B needs follow-up. Reviewed 5bb0ce7..216c090. Only CHECKPOINT.md and CLAUDE.md changed. Preserve Ember, no hosted UI allowance.
+02B follow-up complete, awaiting Codex review of 566a61d..HEAD. Slices 01, 02, 03, 02A and UI-01 to UI-04 done. Preserve Ember, no hosted UI allowance.
 
-Ran npm run checkpoint, git diff --check, npm run build, npm test and BROWSER_TEST=1 npm test (Windows Edge, 26/26 each). Inspected 375px and 1320px captures. In isolated synthetic demo on 3020 verified copy, repeat, Minimum day, interview conflict, template, swap and discard. No Linux, Safari, NAS or production PostgreSQL checks this pass.
+Fixed, each with a regression test that failed first:
 
-Next: add regression tests and address these 02B findings before review. Hold 04.
+1. web/main.tsx keeps one draft per week. Confirm and Discard act on the week on screen only. web/WeekPlan.tsx lists other weeks under "Also not saved".
+2. web/week.ts: swapped blocks share a group and remember how they stood. `held` finds a swap where either side changed its day, time, status, title or length. None of its blocks move and Confirm waits until the person picks Swap again or Keep as they are. A longer chain waits as a whole and offers only Keep.
+3. copyWeek matches repeating blocks only, never goals, tasks or interview preparation. A goal no longer hides a missing block.
+4. gaps reports equal starts in either order.
 
-1. Live repro in web/WeekPlan.tsx and web/main.tsx. Copy Dec 28–Jan 3, navigate to empty Jan 4–10, Confirm week. It saves 45 blocks and four links to the hidden week. Scope confirm and discard to the visible week or guard navigation.
-2. Local web/week.ts probes. Swap Cycling with Gym. If another device completes Gym, resolve moves only Cycling. If Gym moves to another week, retry pulls it back. Detect changes to either side and require review of the pair.
-3. copyWeek matches a same-title/time goal, suppresses the block and attaches its topic to the goal. Restrict matching to compatible blocks.
-4. gaps misses equal starts if a durationless entry sorts first. Test both orders.
+Tests: tests/week.ts and tests/main.ts (second week, second-device swap conflict at 375 px). Build and all 30 tests passed on Linux Chromium. Both runs, standard and browser, passed 30 of 30 on Windows Edge.
 
-Reload still loses unsaved drafts. Unused uploads consume quota.
+Not tested: NAS, production PostgreSQL, Safari, real phones.
+
+Risks: reload loses unconfirmed weeks. Changes elsewhere show only when a save conflicts or the page loads. Swaps exchange start times only. Unused uploads consume quota.
 
 Deferred 02A findings (ae88d5e). Add regression tests and fix only when the user requests:
 
 1. Planner > Routines > New item. Typing a name and pressing Enter saves the suggested demonstration without explicit confirmation. Require acceptance in web/Routines.tsx and web/ui/Records.tsx.
 2. web/ui/Demonstration.tsx: Save stays available during an upload, so a slow response can leave an old demo attached. Block submission and stale updates. Test delayed success and failure.
 3. DemoLink searches YouTube with the entire title and shows no destination on touch. Keep playback local, with external search behind a labelled opt-in.
+
+Next: stop for Codex review. After user approval start 04 (scope 5).
