@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: Slice 04 Training and rehab is built: rides, FTP, goals, sleep, gym sets, rehab, symptoms and running a routine from Today. Build, tests and Edge run passed. Stopped for Codex review of 872c857..HEAD. Keep all three 02A animation findings and the 02B mode limitation deferred. Hold 04A, 04B and 04C.
+Handoff: 04 review found three issues with goal start dates, Partial labels and backdated comparisons. Add regression tests first, fix all three, rerun checks and stop for Codex review. Keep all three 02A animation findings and 02B mode limitation deferred. Hold 04A and later.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including
