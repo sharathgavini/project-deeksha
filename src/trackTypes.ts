@@ -179,6 +179,9 @@ type Meal = {
   // For all the portions together. A copy, so later edits never reach it.
   items: Eaten[];
   note: string;
+  // Where it started, kept even when none of that food is left. Absent only on
+  // records saved before it was written down.
+  origin?: "recipe" | "plan" | "typed";
 };
 
 // Null means not given. It is never treated as zero.
@@ -749,8 +752,13 @@ const bodies: Record<Kind, Check> = {
     link: orBlank(web),
     clip: (v) => demo(v) && !v.startsWith("move:"),
   }),
-  meal: shape({ ...mealFields, steps: long }),
-  food: shape(mealFields),
+  meal: withOptional(
+    { ...mealFields, steps: long },
+    { origin: oneOf(["recipe", "typed"]) },
+  ),
+  food: withOptional(mealFields, {
+    origin: oneOf(["recipe", "plan", "typed"]),
+  }),
   drink: (v) =>
     shape({
       day,

@@ -855,6 +855,7 @@ export function sampleFood(today: string): Rec[] {
           items: portion(r, 1),
           steps: r.body.steps,
           note: "",
+          origin: "recipe",
         },
         r.id,
       ),
@@ -887,6 +888,7 @@ export function sampleFood(today: string): Rec[] {
             ...(offset === -3 && i % 3 === 1 ? [toast] : []),
           ],
           note: "",
+          origin: "plan",
         },
         m.id,
       ),
@@ -907,6 +909,7 @@ export function sampleFood(today: string): Rec[] {
             : item("Office samosa", 1, "piece"),
         ],
         note: "",
+        origin: "typed",
       }),
     );
   const drink = (

@@ -21,6 +21,7 @@ import {
   doseText,
   drinkText,
   nutrientNames,
+  originOf,
   portionsOf,
   recent,
   total,
@@ -590,7 +591,7 @@ export default function Food(track: Track) {
                           {[
                             "Eaten",
                             f.body.time,
-                            f.parent || f.body.items.some((i) => i.portioned)
+                            originOf(f) !== "typed"
                               ? portionText(f.body.portions)
                               : f.body.items.length === 1 &&
                                 amountText(f.body.items[0]),

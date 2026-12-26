@@ -36,15 +36,37 @@ export const portionsOf = (
   portions: number,
 ) => scale(recipe.items, portions / recipe.servings);
 
-// Which items another portion scales. Records saved before the mark existed
-// scale what their recipe or plan has too, and keep the rest as entered.
-export const followsPortions = (items: Eaten[], source: FoodItem[] = []) => {
-  const marked = items.some((i) => i.portioned);
-  return items.map((i) =>
-    marked
-      ? !!i.portioned
-      : !i.instead &&
-        source.some((s) => s.name === i.name && s.unit === i.unit),
+type Planned = Rec<"meal"> | Rec<"food">;
+// Where a meal or log started. Records without it are older, so it is read
+// from their parent or from what they marked.
+export const originOf = ({ kind, parent, body }: Planned) =>
+  body.origin ??
+  (parent
+    ? kind === "meal"
+      ? "recipe"
+      : "plan"
+    : body.items.some((i) => i.portioned)
+      ? "recipe"
+      : "typed");
+// Which items another portion scales. A record with an origin or a mark says it
+// itself. An older one scales what its recipe or plan has too, by name and
+// unit, and keeps the rest as entered.
+export const followsPortions = (
+  { body }: Planned,
+  source?: Rec<"recipe"> | Rec<"meal">,
+): boolean[] => {
+  const explicit = (b: Planned["body"]) =>
+    !!b.origin || b.items.some((i) => i.portioned);
+  if (explicit(body)) return body.items.map((i) => !!i.portioned);
+  const theirs: Eaten[] =
+    source?.kind === "meal" &&
+    originOf(source) !== "typed" &&
+    explicit(source.body)
+      ? source.body.items.filter((i) => i.portioned)
+      : (source?.body.items ?? []);
+  return body.items.map(
+    (i) =>
+      !i.instead && theirs.some((s) => s.name === i.name && s.unit === i.unit),
   );
 };
 

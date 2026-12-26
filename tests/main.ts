@@ -2180,6 +2180,98 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
               (await recordsOf("meal")).find((r: any) => r.id === plan.id),
               plan,
             );
+            // With no original ingredient left the record still knows its
+            // recipe: Portions stays, and what was typed keeps its amount.
+            const both = ["Oat drink", "Toast"];
+            const fixed = async (portions: any) => {
+              await same("235");
+              await portions.fill("2");
+              await same("235");
+            };
+            const strip = async () => {
+              await press("Substitute Milk");
+              const swap = drawer.getByRole("group", {
+                name: "Instead of Milk",
+              });
+              await swap.getByLabel("Name").fill("Oat drink");
+              await swap.getByLabel("Quantity").fill("200");
+              await swap.getByText(/^Nutrition for/).click();
+              await swap.getByLabel("Calories").fill("100");
+              await press("Leave out Oats");
+            };
+            const spare = {
+              ...plan,
+              id: "spare-plan",
+              body: { ...plan.body, title: "Spare plan", portions: 1 },
+            };
+            assert.equal(
+              (
+                await call(
+                  "track",
+                  { rev: (await read(a)).rev, changes: [spare] },
+                  a,
+                )
+              ).status,
+              200,
+            );
+            await page.reload();
+            await navigate("Health");
+            await button("Food").click();
+            for (const kind of ["meal", "food", "log"]) {
+              const planning = kind === "meal";
+              const title = "Bare " + kind;
+              const portions = drawer.getByLabel(
+                planning ? "Portions" : "Portions eaten",
+                { exact: true },
+              );
+              const stored = async () =>
+                (await recordsOf(planning ? "meal" : "food")).find(
+                  (r: any) => r.body.title === title,
+                );
+              if (kind === "log")
+                await page
+                  .getByRole("button", { name: "Log Spare plan" })
+                  .click();
+              else {
+                await page
+                  .getByRole("button", {
+                    name: planning ? "+ Plan meal" : "+ Log food",
+                  })
+                  .click();
+                await drawer
+                  .getByRole("combobox", { name: "Recipe" })
+                  .selectOption("Test porridge");
+                await addToast();
+              }
+              await drawer.getByLabel("Title").fill(title);
+              await strip();
+              await fixed(portions);
+              await portions.fill("1");
+              await keep.click();
+              await drawer.waitFor({ state: "hidden" });
+              const before = await stored();
+              assert.equal(
+                before.body.origin,
+                kind === "log" ? "plan" : "recipe",
+              );
+              if (!planning)
+                await card(title)
+                  .getByText(/1 portion /)
+                  .waitFor();
+              await card(title).click();
+              if (planning) await press("Edit plan");
+              await fixed(portions);
+              await keep.click();
+              if (planning) {
+                await drawer.getByText("Planned: 2 portions").waitFor();
+                await page.keyboard.press("Escape");
+              } else await drawer.waitFor({ state: "hidden" });
+              const after = await stored();
+              assert.equal(after.body.portions, 2);
+              assert.equal(after.body.origin, before.body.origin);
+              for (const name of both)
+                assert.deepEqual(item(after, name), item(before, name));
+            }
           }
           {
             // Targets are read, changed and archived for the day on screen.

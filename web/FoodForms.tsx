@@ -28,6 +28,7 @@ import {
   amountText,
   followsPortions,
   nutrientNames,
+  originOf,
   scale,
   total,
   valueText,
@@ -252,15 +253,18 @@ export function MealForm({
         r.id === from.parent &&
         r.kind === (from.kind === "meal" ? "recipe" : "meal"),
     ) as Rec<"recipe"> | Rec<"meal"> | undefined;
-    const follows = followsPortions(items, parent?.body.items);
+    const follows = followsPortions(from, parent);
     return items.map((i, n) => (follows[n] ? baseRow(i) : typedRow(i)));
   };
   const [rows, set] = useState<Row[]>(() => rowsOf(record ?? source));
-  // A log made straight from a recipe has no parent, only food that follows.
-  const [linkedRecord] = useState(
-    !!record && (!!record.parent || rows.some((r) => r.base)),
-  );
-  const linked = !!picked || linkedRecord;
+  const origin = record
+    ? originOf(record)
+    : !picked
+      ? "typed"
+      : picked.kind === "recipe"
+        ? "recipe"
+        : "plan";
+  const linked = origin !== "typed";
   const per = record
     ? record.body.portions
     : picked?.kind === "recipe"
@@ -309,6 +313,7 @@ export function MealForm({
           portions: Number(portions),
           items,
           note: v("note"),
+          origin,
         };
         save(
           [

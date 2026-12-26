@@ -20,6 +20,7 @@ import {
   compare,
   dayFood,
   followsPortions,
+  originOf,
   portionsOf,
   recent,
   scale,
@@ -277,24 +278,57 @@ test("a substitution changes only what was eaten", () => {
 test("only food from a recipe or plan follows the portions", () => {
   const toast = food("Toast", { quantity: 50, kcal: 135 });
   const swap = { ...food("Oat milk"), instead: "Milk" };
-  // Saved with the mark, whatever happened to the source since.
-  const marked = [{ ...oats, portioned: true as const }, toast, swap];
-  assert.deepEqual(followsPortions(marked), [true, false, false]);
-  assert(validChanges([meal("m", marked), eaten("f", marked, "m")]));
-  assert(!validChanges([meal("m", [{ ...oats, portioned: false } as any])]));
-  assert(
-    !validChanges([
-      { ...porridge, body: { ...porridge.body, items: marked } } as Rec,
-    ]),
+  const marked = { ...oats, portioned: true as const };
+  const plan = (items: FoodItem[], origin?: string) =>
+    meal("m", items, origin && { origin });
+  const log = (items: any[], origin?: string, parent: string | null = "m") =>
+    eaten("f", items, parent, origin && { origin });
+  const recipe = plan([marked, toast], "recipe");
+
+  // The record says it itself, even with nothing of the recipe left.
+  assert.deepEqual(
+    followsPortions(log([marked, toast, swap], "plan"), recipe),
+    [true, false, false],
   );
-  // Saved before the mark: only what the source has as well.
-  assert.deepEqual(followsPortions([oats, toast, swap], porridge.body.items), [
+  assert.deepEqual(followsPortions(log([toast], "plan"), plan([toast])), [
+    false,
+  ]);
+  assert.deepEqual(followsPortions(plan([oats], "recipe"), porridge), [false]);
+  assert.equal(originOf(log([toast], "recipe", null)), "recipe");
+  assert.equal(originOf(log([toast], "typed", null)), "typed");
+
+  // Saved with marks but before the origin.
+  assert.deepEqual(followsPortions(log([marked, toast])), [true, false]);
+  assert.equal(originOf(log([marked], undefined, null)), "recipe");
+  // A plan that knows its added food settles it for an older log.
+  assert.deepEqual(followsPortions(log([toast]), recipe), [false]);
+
+  // Older still: only what the source has as well.
+  assert.deepEqual(followsPortions(plan([oats, toast, swap]), porridge), [
     true,
     false,
     false,
   ]);
+  assert.deepEqual(followsPortions(log([oats, toast]), plan([oats])), [
+    true,
+    false,
+  ]);
+  assert.equal(originOf(plan([oats])), "recipe");
+  assert.equal(originOf(log([oats])), "plan");
   // Typed by hand, with nothing to follow.
-  assert.deepEqual(followsPortions([oats, toast]), [false, false]);
+  assert.deepEqual(followsPortions(log([oats], undefined, null)), [false]);
+  assert.equal(originOf(log([oats], undefined, null)), "typed");
+
+  assert(validChanges([recipe, log([toast], "plan")]));
+  assert(validChanges([log([toast], "typed", null)]));
+  assert(!validChanges([plan([oats], "plan")]));
+  assert(!validChanges([log([oats], "shop")]));
+  assert(!validChanges([plan([{ ...oats, portioned: false } as any])]));
+  assert(
+    !validChanges([
+      { ...porridge, body: { ...porridge.body, items: [marked] } } as Rec,
+    ]),
+  );
 });
 
 test("hydration, electrolytes and supplements are counted apart", () => {
