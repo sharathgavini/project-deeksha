@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: 04A Recipes and nutrition is built: recipes, portions, planned and eaten food, substitutions, drinks, electrolytes, supplements and targets. Build, tests and Edge run passed. Stopped for Codex review of 0c4385a..HEAD. Keep all three 02A animation findings and the 02B mode limitation deferred. Hold 04B and 04C.
+Handoff: 04A review found wrong dated target, lost portion selection and added food scaling after reopen. Add regression tests first, fix all three and rerun checks. Keep 02A, 02B and 04 deferred items untouched. Stop for Codex review before 04B.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including
