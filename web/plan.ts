@@ -102,7 +102,7 @@ export function adjust(item: Item, mode: Mode): Item {
   return {
     ...item,
     title: title + " · " + (optional ? "optional" : minutes + " min"),
-    timing: { normal, minutes, optional },
+    timing: { ...item.timing, normal, minutes, optional },
   };
 }
 

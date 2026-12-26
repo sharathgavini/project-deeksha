@@ -196,7 +196,37 @@ export type Offer = {
   joining: number | null;
   benefits: string;
 };
+export const measures = [
+  "weight",
+  "cycling",
+  "strength",
+  "rehab",
+  "protein",
+  "sleep",
+  "learning",
+  "career",
+  "focus",
+  "creative",
+  "life",
+] as const;
+export type Measure = (typeof measures)[number];
 export type Bodies = {
+  checkin: {
+    day: string;
+    kg: number | null;
+    life: number | null;
+    foodComplete: boolean;
+    dayType: string;
+  };
+  reflection: { day: string; note: string };
+  milestone: {
+    metric: Measure;
+    start: number;
+    target: number;
+    from: string;
+    due: string;
+    exercise: string;
+  };
   posting: {
     role: string;
     company: string;
@@ -249,6 +279,7 @@ export type Bodies = {
     mistakes: string;
   };
   log: {
+    time?: string;
     type: "Attempt" | "Recall";
     day: string;
     passed: boolean;
@@ -602,6 +633,27 @@ const some =
   (v) =>
     keys.some((key) => v[key] !== null);
 const bodies: Record<Kind, Check> = {
+  checkin: shape({
+    day,
+    kg: orNull(above(1000)),
+    life: orNull(upTo(100)),
+    foodComplete: oneOf([true, false]),
+    dayType: line,
+  }),
+  reflection: shape({ day, note: long }),
+  milestone: (v) =>
+    shape({
+      metric: oneOf(measures),
+      start: upTo(100000),
+      target: upTo(100000),
+      from: day,
+      due: day,
+      exercise: orBlank(id),
+    })(v) &&
+    v.start !== v.target &&
+    v.from <= v.due &&
+    (!["life", "protein", "learning", "rehab"].includes(v.metric) ||
+      Math.max(v.start, v.target) <= 100),
   posting: (v) =>
     shape({
       role: named,
@@ -653,15 +705,18 @@ const bodies: Record<Kind, Check> = {
     link: orBlank(web),
     mistakes: long,
   }),
-  log: shape({
-    type: oneOf(["Attempt", "Recall"]),
-    day,
-    passed: oneOf([true, false]),
-    independent: oneOf([true, false]),
-    direction: oneOf([...directions, ""]),
-    minutes: orNull(minutes),
-    note: long,
-  }),
+  log: withOptional(
+    {
+      type: oneOf(["Attempt", "Recall"]),
+      day,
+      passed: oneOf([true, false]),
+      independent: oneOf([true, false]),
+      direction: oneOf([...directions, ""]),
+      minutes: orNull(minutes),
+      note: long,
+    },
+    { time: clock },
+  ),
   library: withOptional(
     {
       title: named,
@@ -793,6 +848,9 @@ const bodies: Record<Kind, Check> = {
   prep: shape({ entry }),
 };
 export const parents: Record<Kind, Kind | null> = {
+  checkin: null,
+  reflection: null,
+  milestone: null,
   posting: null,
   application: "posting",
   stage: "application",
@@ -832,6 +890,8 @@ function validChange(c: unknown): c is Change {
       ? parents[kind] === null || loose.includes(kind)
       : parents[kind] !== null && id(c.parent)) &&
     bodies[kind](c.body) &&
+    (!(kind === "checkin" || kind === "reflection") ||
+      c.id === kind + "-" + (c.body as Bodies["checkin"]).day) &&
     // One progress record per step, whichever device logs it.
     (kind !== "progress" ||
       c.id === c.parent + "-" + (c.body as Bodies["progress"]).step) &&

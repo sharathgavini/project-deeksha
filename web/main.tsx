@@ -24,6 +24,7 @@ import { rideProgress } from "./training";
 import { mealsFor, withShared, type Home, type Shared } from "./household";
 import { onDay } from "./nutrition";
 import { empty, monday, same, shift, unchanged, type Draft } from "./week";
+const Progress = React.lazy(() => import("./Progress"));
 const Health = React.lazy(() => import("./Health"));
 
 const Career = React.lazy(() => import("./Career"));
@@ -418,7 +419,7 @@ function App() {
         ? (i.title + " " + i.note).toLowerCase().includes(search.toLowerCase())
         : view === "Today"
           ? i.date === date
-          : view === "Review"
+          : view === "Progress"
             ? i.date >= week && i.date <= day()
             : view === "Planner"
               ? !!i.date
@@ -438,7 +439,11 @@ function App() {
     area: areas.includes(view) ? view : "Planner",
   };
 
-  const screen = view === "Career" || view === "Learn" || view === "Health";
+  const screen =
+    view === "Career" ||
+    view === "Learn" ||
+    view === "Health" ||
+    view === "Progress";
   const screenVisible = screen && !entriesOpen;
   const planner = view === "Planner" && !search;
   const today = view === "Today" && !search;
@@ -560,7 +565,7 @@ function App() {
         </h1>
         {!edit && (
           <div className="utilities">
-            {screen && (
+            {screen && (view !== "Progress" || entriesOpen) && (
               <button
                 onClick={() => {
                   showEntries(!entriesOpen);
@@ -573,7 +578,9 @@ function App() {
                     ? "Applications"
                     : view === "Learn"
                       ? "Topics"
-                      : "Health overview"
+                      : view === "Progress"
+                        ? "Progress overview"
+                        : "Health overview"
                   : view + " entries"}
               </button>
             )}
@@ -650,7 +657,14 @@ function App() {
       />
       {screenVisible ? (
         <React.Suspense fallback={<p role="status">Loading…</p>}>
-          {view === "Career" ? (
+          {view === "Progress" ? (
+            <Progress
+              {...track}
+              items={items}
+              modes={data.modes}
+              entriesOpen={() => showEntries(true)}
+            />
+          ) : view === "Career" ? (
             <Career {...track} />
           ) : view === "Learn" ? (
             <Learn {...track} />
@@ -661,7 +675,7 @@ function App() {
       ) : (
         <div className="workspace">
           <div className="content">
-            {view === "Review" && !search && (
+            {view === "Progress" && !search && (
               <p>
                 Since {week} ·{" "}
                 {visible.filter((i) => i.status === "Skipped").length} skipped ·{" "}
@@ -778,7 +792,10 @@ function App() {
                           ...edit,
                           kind: edit.kind === "routine" ? "custom" : edit.kind,
                           timing: e.target.value
-                            ? { minutes: Number(e.target.value) }
+                            ? {
+                                ...edit.timing,
+                                minutes: Number(e.target.value),
+                              }
                             : undefined,
                           title:
                             edit.kind === "routine"
@@ -791,6 +808,47 @@ function App() {
                       }
                     />
                   </Field>
+                  {edit.timing && (
+                    <>
+                      <Field label="Actual minutes">
+                        <input
+                          type="number"
+                          min="0"
+                          max="1440"
+                          value={edit.timing.actual ?? ""}
+                          onChange={(e) =>
+                            E({
+                              ...edit,
+                              timing: {
+                                ...edit.timing!,
+                                actual:
+                                  e.target.value === ""
+                                    ? undefined
+                                    : Number(e.target.value),
+                              },
+                            })
+                          }
+                        />
+                      </Field>
+                      <Field label="Count as focused time">
+                        <select
+                          value={edit.timing.focused ? "Yes" : "No"}
+                          onChange={(e) =>
+                            E({
+                              ...edit,
+                              timing: {
+                                ...edit.timing!,
+                                focused: e.target.value === "Yes",
+                              },
+                            })
+                          }
+                        >
+                          <option>No</option>
+                          <option>Yes</option>
+                        </select>
+                      </Field>
+                    </>
+                  )}
                 </section>
                 <label>
                   Notes

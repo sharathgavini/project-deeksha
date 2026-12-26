@@ -34,6 +34,9 @@ export const newLog = (
     direction: "",
     minutes: null,
     note: "",
+    ...(patch.type === "Recall" && (!patch.day || patch.day === day())
+      ? { time: new Date(Date.now() + 19800000).toISOString().slice(11, 16) }
+      : {}),
     ...patch,
   },
 });

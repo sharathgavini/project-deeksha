@@ -187,6 +187,10 @@ export function copyWeek(
     sources[there?.id ?? id] ??= { from: item.id, week: to };
     if (there) continue;
     const copy: Item = { ...item, id, date, status: "Pending", note: "" };
+    if (copy.timing) {
+      const { actual, focused, ...plannedTime } = copy.timing;
+      copy.timing = plannedTime;
+    }
     added.push(copy);
     planned.push(copy);
   }

@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: 04B Weekly household meals is built: pairing by code, shared week with both portions, swap, copy, templates, shared groceries, meals on Today. Logs and targets stay private. The pending 02A YouTube and Use animation change is separate, on request. Keep 02B and 04 deferred items untouched. Stopped for Codex review of 5de0e4b..HEAD. Hold 04C.
+Handoff: 06A Progress built after 1d8c4a7, awaiting visual review. Review 04B separately (5de0e4b..1d8c4a7). Hold 04C until approved. Keep 02A, 02B and 04 deferred items untouched.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

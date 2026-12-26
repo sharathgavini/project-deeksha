@@ -789,6 +789,51 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
             assert.deepEqual(smallTargets, [], screen + " at " + width);
           }
         }
+        await navigate("Progress");
+        await button("+ Daily check-in").click();
+        const progressDrawer = page.getByRole("dialog");
+        await progressDrawer.getByLabel("Weight (kg)").fill("78.4");
+        await progressDrawer
+          .getByRole("button", { name: "Save", exact: true })
+          .click();
+        await progressDrawer.waitFor({ state: "hidden" });
+        await button("+ Set progress goal").click();
+        await progressDrawer.getByLabel("Starting value").fill("85");
+        await progressDrawer.getByLabel("Target", { exact: true }).fill("75");
+        await progressDrawer
+          .getByRole("button", { name: "Save", exact: true })
+          .click();
+        await page.getByText("66% of goal").waitFor();
+        await button("Review").click();
+        await button("+ Add reflection").click();
+        await progressDrawer
+          .getByLabel("What would you like")
+          .fill("Early study worked well.");
+        await progressDrawer
+          .getByRole("button", { name: "Save", exact: true })
+          .click();
+        await progressDrawer.waitFor({ state: "hidden" });
+        await page.reload();
+        await navigate("Progress");
+        await button("Review").click();
+        await page.getByText("Early study worked well.").waitFor();
+        for (const width of [375, 850, 900, 1320]) {
+          await page.setViewportSize({ width, height: 900 });
+          for (const name of ["Goals", "Patterns", "Review", "Overview"]) {
+            await button(name).click();
+            await snapshot("progress-" + name + "-" + width);
+          }
+        }
+        await page.setViewportSize({ width: 375, height: 820 });
+        await page.locator("button.pg-row").first().click();
+        await button("4W").click();
+        await button("View records ↗").click();
+        await progressDrawer
+          .getByText(/78.4 kg/)
+          .first()
+          .waitFor();
+        await button("Close details").click();
+        await page.setViewportSize({ width: 1320, height: 900 });
         await navigate("Planner");
         await button("Edit template").click();
         const template = page.getByRole("dialog", { name: "Work template" });

@@ -1,0 +1,349 @@
+import { active, children, type Rec, type Measure, measures } from "./track.ts";
+import type { Data, Item } from "./plan.ts";
+import { monday, shift } from "./week.ts";
+import { total, targetOn } from "./nutrition.ts";
+import { exercises } from "./training.ts";
+
+// Display name, measurement, units, minimum chart span and logging hint.
+export const metrics: Record<
+  Measure,
+  [string, string, string, number, string]
+> = {
+  weight: [
+    "Body weight",
+    "Weekly average",
+    "kg",
+    3,
+    "Add a weight in Daily check-in.",
+  ],
+  cycling: [
+    "Cycling",
+    "Ride distance",
+    "km",
+    40,
+    "Record distance in Health → Rides.",
+  ],
+  strength: ["Strength", "Top load", "kg", 10, "Log a gym set with a load."],
+  rehab: [
+    "Rehab",
+    "Sessions completed",
+    "%",
+    30,
+    "Attach a rehab routine and log its steps.",
+  ],
+  protein: [
+    "Nutrition",
+    "Protein target met",
+    "%",
+    30,
+    "Set a protein target, log food and mark the day fully logged.",
+  ],
+  sleep: [
+    "Sleep",
+    "Nightly average",
+    "min",
+    60,
+    "Log nights in Health → Sleep.",
+  ],
+  learning: [
+    "Learning",
+    "Recall accuracy",
+    "%",
+    20,
+    "Complete a recall in Learn.",
+  ],
+  career: [
+    "Career",
+    "Applications reaching interview",
+    "",
+    4,
+    "Move an application to Interviewing in Career.",
+  ],
+  focus: [
+    "Focus",
+    "Focused time",
+    "h",
+    5,
+    "Edit a timed block, enter actual minutes and mark focused time.",
+  ],
+  creative: [
+    "Creative work",
+    "Time creating",
+    "h",
+    4,
+    "Enter actual minutes on a timed Create block.",
+  ],
+  life: [
+    "Life",
+    "Project completion",
+    "%",
+    20,
+    "Record your project percentage in Daily check-in.",
+  ],
+};
+const round = (v: number) => Math.round(v * 10) / 10;
+export const fraction = (start: number, target: number, value: number) =>
+  target === start
+    ? null
+    : Math.floor((100 * (value - start)) / (target - start) + 1e-8);
+export function format(key: Measure, n: number | null) {
+  if (n === null) return "—";
+  if (key === "sleep")
+    return Math.floor(n / 60) + "h " + Math.round(n % 60) + "m";
+  const unit = metrics[key][2];
+  return n + (unit === "%" || !unit ? "" : " ") + unit;
+}
+type Row = { day: string; text: string; v: number | null };
+type Point = {
+  value: number | null;
+  rows: Row[];
+  missing: number;
+  coverage: string;
+};
+export type Week = Record<Measure, Point>;
+export function report(
+  records: Rec[],
+  items: Item[],
+  modes: Data["modes"],
+  end: string,
+  exercise?: string,
+) {
+  const start = monday(end),
+    earliest = shift(start, -49);
+  const lines = Object.fromEntries(
+    measures.map((k) => [k, []]),
+  ) as unknown as Record<Measure, Row[]>;
+  function add(k: Measure, d: string, v: number | null, text: string) {
+    if (d >= earliest && d <= end) lines[k].push({ day: d, v, text });
+  }
+  const live = records.filter(active);
+  for (const { body: b } of children(live, "ride"))
+    add(
+      "cycling",
+      b.day,
+      b.km,
+      b.km === null ? "Distance missing" : b.km + " km",
+    );
+  for (const { body: b } of children(live, "sleep"))
+    add("sleep", b.day, b.minutes, format("sleep", b.minutes));
+  for (const { body: b } of children(live, "log"))
+    if (b.type === "Recall")
+      add(
+        "learning",
+        b.day,
+        Number(b.passed),
+        [b.time, b.direction, b.passed ? "Passed" : "Missed"]
+          .filter(Boolean)
+          .join(" · "),
+      );
+  const stages = new Map<string, string>();
+  for (const r of children(live, "stage"))
+    if (
+      r.body.stage === "Interviewing" &&
+      r.parent &&
+      (!stages.has(r.parent) || stages.get(r.parent)! > r.body.day)
+    )
+      stages.set(r.parent, r.body.day);
+  for (const [id, d] of stages) {
+    const app = children(live, "application").find((a) => a.id === id);
+    if (app) add("career", d, 1, app.body.channel + " · First interview stage");
+  }
+  const lifts = exercises(live, "Gym").filter((e) =>
+    e.sessions.some((s) => s.body.sets?.some((x) => x.load !== null)),
+  );
+  const lift =
+    lifts.find((l) => l.item === exercise) ??
+    (!exercise ? lifts[0] : undefined);
+  for (const s of lift?.sessions ?? []) {
+    const sets = (s.body.sets ?? []).filter((x) => x.load !== null);
+    const top = sets.length
+      ? Math.max(
+          ...sets.map((x) => x.load! * (x.unit === "lb" ? 0.45359237 : 1)),
+        )
+      : null;
+    add(
+      "strength",
+      s.body.day,
+      top,
+      sets.length
+        ? sets
+            .map(
+              (x) =>
+                (x.reps === null ? "" : x.reps + " × ") + x.load + " " + x.unit,
+            )
+            .join(", ")
+        : "Load missing",
+    );
+  }
+  const categories = new Map(
+    children(records, "library").map((r) => [r.id, r.body.category]),
+  );
+  const logs = new Map(
+    children(live, "progress").map((r) => [r.id, r.body.state]),
+  );
+  const dates = new Map(items.map((i) => [i.id, i.date]));
+  for (const plan of children(live, "plan")) {
+    const steps = plan.body.steps.filter(
+      (s) => (s.category ?? categories.get(s.item)) === "Rehab",
+    );
+    if (!steps.length) continue;
+    const states = steps.map((s) => logs.get(plan.id + "-" + s.key));
+    const done = states.filter((s) => s === "Done").length;
+    const status =
+      done === steps.length
+        ? "Done"
+        : states.every((s) => !s || s === "Pending")
+          ? "Not logged"
+          : states.every((s) => s === "Skipped")
+            ? "Skipped"
+            : "Partial";
+    add(
+      "rehab",
+      dates.get(plan.body.entry) ?? plan.body.day,
+      status === "Not logged" ? null : Number(status === "Done"),
+      status + " · " + done + " of " + steps.length + " exercises",
+    );
+  }
+  const foods = children(live, "food");
+  for (const { body: b } of children(live, "checkin")) {
+    if (b.day < earliest || b.day > end) continue;
+    if (b.kg !== null) add("weight", b.day, b.kg, b.kg + " kg");
+    if (b.life !== null) add("life", b.day, b.life, b.life + "%");
+    if (b.foodComplete) {
+      const sum = total(
+        foods.filter((f) => f.body.day === b.day).flatMap((f) => f.body.items),
+      ).protein;
+      const goal = targetOn(live, b.day)?.body.protein;
+      const ok = sum.value !== null && !sum.missing && goal != null;
+      add(
+        "protein",
+        b.day,
+        ok ? Number(sum.value! >= goal!) : null,
+        ok
+          ? round(sum.value!) + " of " + goal + " g"
+          : "Missing protein values or target",
+      );
+    }
+  }
+  for (const i of items)
+    if (i.timing) {
+      const value = i.timing.actual;
+      const text =
+        i.title +
+        " · " +
+        (value === undefined ? "Actual time missing" : value + " min") +
+        " / " +
+        i.timing.minutes +
+        " planned";
+      if (i.timing.focused) add("focus", i.date, value ?? null, text);
+      if (i.area === "Create") add("creative", i.date, value ?? null, text);
+    }
+  const percent = ["learning", "protein", "rehab"];
+  function aggregate(from: string, to: string): Week {
+    return Object.fromEntries(
+      measures.map((key) => {
+        const rows = lines[key]
+          .filter((r) => r.day >= from && r.day <= to)
+          .sort((a, b) => a.day.localeCompare(b.day));
+        const vs = rows.flatMap((r) => (r.v === null ? [] : [r.v])),
+          n = vs.length,
+          sum = vs.reduce((a, b) => a + b, 0),
+          missing = rows.length - n;
+        const value = !n
+          ? null
+          : percent.includes(key)
+            ? Math.round((100 * sum) / n)
+            : key === "sleep"
+              ? Math.round(sum / n)
+              : key === "weight"
+                ? round(sum / n)
+                : key === "life"
+                  ? vs[n - 1]
+                  : key === "strength"
+                    ? round(Math.max(...vs))
+                    : key === "focus" || key === "creative"
+                      ? round(sum / 60)
+                      : round(sum);
+        const noun =
+          (
+            {
+              weight: "weigh-ins",
+              sleep: "nights",
+              cycling: "rides",
+              strength: "sessions",
+              career: "applications",
+              life: "updates",
+            } as Record<string, string>
+          )[key] ?? "blocks";
+        const coverage = percent.includes(key)
+          ? sum +
+            " of " +
+            n +
+            " " +
+            (
+              {
+                protein: "fully logged days",
+                learning: "recalls",
+                rehab: "logged sessions",
+              } as Record<string, string>
+            )[key]
+          : n + " " + noun;
+        return [
+          key,
+          {
+            value,
+            rows,
+            missing,
+            coverage: coverage + (missing ? " · " + missing + " missing" : ""),
+          },
+        ];
+      }),
+    ) as Week;
+  }
+  const starts = Array.from({ length: 8 }, (_, i) => shift(start, 7 * (i - 7)));
+  const weeks = starts.map((d) =>
+    aggregate(d, d === start ? end : shift(d, 6)),
+  );
+  const count = (mode: string) =>
+    Object.entries(modes).filter(
+      ([d, m]) => d >= start && d <= end && m === mode,
+    ).length;
+  return {
+    start,
+    end,
+    starts,
+    weeks,
+    now: weeks[7],
+    previous: aggregate(shift(start, -7), shift(end, -7)),
+    minimum: count("Minimum"),
+    recovery: count("Recovery"),
+    lifts,
+    lift,
+    aggregate,
+  };
+}
+export type Report = ReturnType<typeof report>;
+export function compareWeeks(
+  r: Report,
+  k: Measure,
+  target?: number,
+  baseline?: number,
+) {
+  const a = r.now[k],
+    b = r.previous[k];
+  if (a.value === null || b.value === null || a.missing || b.missing)
+    return "Not enough data";
+  if (
+    (r.minimum || r.recovery) &&
+    ["cycling", "focus", "creative", "strength", "rehab"].includes(k)
+  )
+    return "Reduced week";
+  if (a.value === b.value) return "About the same";
+  if (target === undefined) return "Changed";
+  const remaining = (v: number) =>
+    baseline === undefined
+      ? Math.abs(v - target)
+      : Math.max(0, (target - v) * Math.sign(target - baseline));
+  const gain = remaining(b.value) - remaining(a.value);
+  return gain > 0 ? "Improved" : gain < 0 ? "Further away" : "About the same";
+}

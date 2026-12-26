@@ -71,7 +71,30 @@ if (process.argv.includes("--sample")) {
         note: item.title === "Office" ? "Synthetic log" : "",
       }));
     });
+  for (const block of past)
+    if (block.area === "Learn" && block.timing && block.status === "Done") {
+      block.timing = {
+        ...block.timing,
+        actual: Math.min(
+          block.timing.minutes,
+          60 + (Number(block.date.slice(-2)) % 4) * 10,
+        ),
+        focused: true,
+      };
+    }
   const items = [...past, ...routine(day(), "Normal")];
+  for (let i = 1; i <= 52; i += 3)
+    items.push({
+      id: "sample-edit-" + i,
+      title: "Edit short film",
+      area: "Create",
+      date: day(-i),
+      time: "15:00",
+      status: "Done",
+      note: "",
+      kind: "block",
+      timing: { minutes: 60, actual: 30 + (i % 5) * 10 },
+    });
   const modes = {
     [shift(last, 2)]: "Minimum",
     [shift(start, 2)]: "Minimum",
@@ -165,6 +188,109 @@ if (process.argv.includes("--sample")) {
     ],
   });
   await call("track", { rev: 4, changes: sampleFood(day()) });
+  const historyTopic = {
+    kind: "topic",
+    id: "sample-weekly-study",
+    parent: null,
+    archived: false,
+    body: {
+      subject: "System design",
+      title: "Queue delivery",
+      cue: "Describe retries",
+      learned: day(-65),
+      minutes: 20,
+      confidence: null,
+      notebook: "",
+      link: "",
+      mistakes: "",
+    },
+  };
+  const progress = [historyTopic];
+  for (let i = 0; i < 56; i++) {
+    const date = day(-i);
+    progress.push({
+      kind: "log",
+      id: "sample-recall-" + i,
+      parent: historyTopic.id,
+      archived: false,
+      body: {
+        type: "Recall",
+        day: date,
+        time: i % 2 ? "09:10" : "18:15",
+        direction: "Cue to term",
+        passed: i % 5 !== 1 && i % 7 !== 4,
+        independent: true,
+        minutes: 5,
+        note: "",
+      },
+    });
+    if (i >= 28 && i % 3 === 0)
+      progress.push({
+        kind: "ride",
+        id: "sample-ride-" + i,
+        parent: null,
+        archived: false,
+        body: {
+          day: date,
+          time: "06:00",
+          km: 20 + (i % 11),
+          minutes: 60,
+          power: 130,
+          entry: "",
+          note: "",
+        },
+      });
+    if (i >= 21)
+      progress.push({
+        kind: "sleep",
+        id: "sleep-" + date,
+        parent: null,
+        archived: false,
+        body: {
+          day: date,
+          minutes: 400 + ((i * 19) % 74),
+          bed: "",
+          wake: "",
+          quality: null,
+          note: "",
+        },
+      });
+    progress.push({
+      kind: "checkin",
+      id: "checkin-" + date,
+      parent: null,
+      archived: false,
+      body: {
+        day: date,
+        kg: Math.round((78.2 + i * 0.06 + Math.sin(i * 0.65) * 0.6) * 10) / 10,
+        life: i % 7 === 0 ? 65 - (5 * i) / 7 : null,
+        foodComplete: i > 0 && i < 14 && i !== 4,
+        dayType: "",
+      },
+    });
+  }
+  for (const [metric, base, target] of [
+    ["weight", 85, 75],
+    ["life", 0, 100],
+    ["focus", 2, 9],
+    ["learning", 60, 90],
+  ]) {
+    progress.push({
+      kind: "milestone",
+      id: "sample-" + metric,
+      parent: null,
+      archived: false,
+      body: {
+        metric,
+        start: base,
+        target,
+        from: day(-70),
+        due: day(70),
+        exercise: "",
+      },
+    });
+  }
+  await call("track", { rev: 5, changes: progress });
   // A second account in the same household, with a private log of its own.
   const own = cookie;
   const read = async () => (await call("read", {})).json();

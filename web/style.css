@@ -455,6 +455,19 @@ article time {
     padding-inline: 10px;
   }
 }
+@media (min-width: 851px) and (max-width: 1000px) {
+  .topbar nav button {
+    font-size: 14px;
+    padding-inline: 4px;
+  }
+  .topbar .brand {
+    font-size: 15px;
+  }
+  .topbar .quick {
+    font-size: 14px;
+    padding-inline: 6px;
+  }
+}
 @media (max-width: 850px) {
   .layout {
     padding: 0 5% calc(100px + env(safe-area-inset-bottom));
@@ -482,7 +495,7 @@ article time {
   .mobile button {
     flex: 1;
     flex-direction: column;
-    font-size: 13px;
+    font-size: clamp(11px, 3.25vw, 13px);
     gap: 3px;
     padding: 6px;
     color: var(--muted);

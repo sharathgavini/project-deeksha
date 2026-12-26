@@ -39,7 +39,13 @@ export type Item = {
   status: (typeof states)[number];
   note: string;
   kind?: "routine" | "custom" | "block" | "goal";
-  timing?: { minutes: number; normal?: number; optional?: boolean };
+  timing?: {
+    actual?: number;
+    focused?: boolean;
+    minutes: number;
+    normal?: number;
+    optional?: boolean;
+  };
 };
 export type Data = {
   items: Item[];
@@ -91,6 +97,11 @@ function validItem(i: Item) {
     (i.timing === undefined ||
       (i.timing !== null &&
         minutes(i.timing.minutes) &&
+        (i.timing.actual === undefined ||
+          i.timing.actual === 0 ||
+          minutes(i.timing.actual)) &&
+        (i.timing.focused === undefined ||
+          typeof i.timing.focused === "boolean") &&
         (i.timing.normal === undefined || minutes(i.timing.normal)) &&
         (i.timing.optional === undefined ||
           typeof i.timing.optional === "boolean")))

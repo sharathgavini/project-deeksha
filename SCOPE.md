@@ -29,7 +29,9 @@ Deeksha answers “What do I do next?” The second purpose is to preserve a per
 
 6. **Create.** Ideas → script → shot list → filming → editing → published → review. Store gear, references, captions, dates, metrics and lessons. No quotas or automatic publishing.
 7. **Life.** Personal projects including Iksha, travel, household tasks, goals and explicit shared lists. Assets have ownership, location, purchase, warranty, serial, receipts, photos, condition and retirement. Components move between parents with dated history, never cycles. Maintenance by time or accumulated use. Decision journal records alternatives, reasons, expected and actual outcomes, review date and linked assets or milestones. Search by text, date, tag and relationship. Preserve original attachments outside web root.
-8. **Review.** Show actual versus target, pending, skipped and missing values, prior-week changes, milestones and upcoming deadlines. Local Monday through Sunday by default. Count each activity once. Display reduced days separately. Never rank family members or punish recovery. Export weekly summary as JSON or readable text.
+8. **Progress.** Show actual versus target, pending, skipped and missing values, prior-week changes, milestones and upcoming deadlines. Local Monday through Sunday by default. Count each activity once. Display reduced days separately. Never rank family members or punish recovery. Export weekly summary as JSON or readable text.
+
+   Overview compares the same weekdays across body weight, cycling, strength, rehab, nutrition, sleep, learning, career, focused time, creative work and Life. Show the underlying records. Goals support increasing and decreasing targets. Patterns shows eight weeks with a separate scale per measure. Review groups changes by direction and coverage and saves a private reflection. Describe observations without claiming causes. Use private dated check-ins for weight in kg, project percentage, food log completeness and day context. Count actual minutes separately from planned minutes. A copied plan never copies actual time.
 
 ## Access and integrations
 
