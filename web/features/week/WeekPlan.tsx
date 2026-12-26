@@ -1,44 +1,27 @@
 import { useMemo, useState } from "react";
-import {
-  templates,
-  type Data,
-  type Item,
-  type Template,
-} from "../../../src/planTypes.ts";
+import { type Data, type Item } from "../../../src/planTypes.ts";
 import type { Rec } from "../../../src/trackTypes.ts";
-import {
-  day,
-  monday,
-  shift,
-  shortDate,
-  weekOf,
-  weekday,
-} from "../../shared/dates.ts";
-import { plural } from "../../shared/plural.ts";
+import { day, shift, shortDate, weekOf, weekday } from "../../shared/dates.ts";
 import { active, children } from "../../shared/records.ts";
-import { Field } from "../../ui/Controls.tsx";
 import { appointments } from "../career/applications.ts";
 import { rideText } from "../health/rideFigures.ts";
-import { defaults, endTime } from "../planner/schedule.ts";
+import { defaults } from "../planner/schedule.ts";
 import { Gaps } from "./Gaps.tsx";
-import { Swap } from "./Swap.tsx";
+import { WeekRow } from "./WeekRow.tsx";
+import { WeekSave } from "./WeekSave.tsx";
+import { span, WeekTools } from "./WeekTools.tsx";
 import {
   attachments,
-  copyWeek,
   empty,
   gaps,
   held,
   leaveOut,
   resolve,
   swap,
-  templateDay,
   unswap,
   type Draft,
 } from "./draft.ts";
 import "./week.css";
-
-const span = (start: string) =>
-  shortDate(start) + " – " + shortDate(shift(start, 6));
 
 // Everything here is a preview until Confirm week.
 export function WeekPlan({
@@ -72,9 +55,6 @@ export function WeekPlan({
   const today = day();
   const dates = weekOf(start);
   const ahead = dates.filter((d) => d >= today);
-  const [picked, pickSource] = useState("");
-  const [target, pickTarget] = useState("");
-  const [template, pickTemplate] = useState<Template>("Work");
   const [selected, select] = useState("");
   const [note, say] = useState("");
   const { items, added, changed } = resolve(data, draft);
@@ -85,18 +65,6 @@ export function WeekPlan({
   );
   const fixed = appointments(records).map((a) => a.item);
   const usual = data.templates?.Rest ?? defaults("Rest");
-  const sources = [
-    ...new Set(
-      data.items
-        .filter((i) => i.date && i.date < start && i.kind && i.kind !== "goal")
-        .map((i) => monday(i.date)),
-    ),
-  ]
-    .sort()
-    .reverse()
-    .slice(0, 12);
-  const source = sources.includes(picked) ? picked : (sources[0] ?? "");
-  const count = added.length + changed.length + attached.length;
   const fresh = new Set(added.map((i) => i.id));
   const moved = new Set(changed.map((i) => i.id));
   const locked = new Set(fixed.map((i) => i.id));
@@ -163,80 +131,14 @@ export function WeekPlan({
           ))}
         </p>
       )}
-      {ahead.length > 0 ? (
-        <div className="weekTools">
-          {source ? (
-            <div>
-              <Field label="Copy from">
-                <select
-                  value={source}
-                  onChange={(e) => pickSource(e.target.value)}
-                >
-                  {sources.map((s) => (
-                    <option key={s} value={s}>
-                      {span(s)}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <button
-                onClick={() =>
-                  apply(copyWeek(data, records, draft, source, start, today))
-                }
-              >
-                Copy week
-              </button>
-            </div>
-          ) : (
-            <p>No earlier week to copy yet. Start from a template.</p>
-          )}
-          <div>
-            <Field label="Template">
-              <select
-                value={template}
-                onChange={(e) => pickTemplate(e.target.value as Template)}
-              >
-                {templates.map((t) => (
-                  <option key={t}>{t}</option>
-                ))}
-              </select>
-            </Field>
-            <Field label="For">
-              <select
-                value={ahead.includes(target) ? target : ""}
-                onChange={(e) => pickTarget(e.target.value)}
-              >
-                <option value="">Every day</option>
-                {ahead.map((d) => (
-                  <option key={d} value={d}>
-                    {weekday(d)}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <button
-              onClick={() =>
-                apply(
-                  (ahead.includes(target) ? [target] : ahead).reduce(
-                    (next, d) =>
-                      templateDay(
-                        data,
-                        next,
-                        d,
-                        data.templates?.[template] ?? defaults(template),
-                      ),
-                    draft,
-                  ),
-                )
-              }
-            >
-              Add template
-            </button>
-          </div>
-        </div>
-      ) : (
-        <p>This week is over. Go to a later week to plan.</p>
-      )}
+      <WeekTools
+        start={start}
+        ahead={ahead}
+        draft={draft}
+        data={data}
+        records={records}
+        apply={apply}
+      />
       <div className="days">
         {dates.map((date) => {
           const mode = data.modes[date] ?? "Normal";
@@ -257,89 +159,57 @@ export function WeekPlan({
                 )}
               </h3>
               {rows.map((item) => {
-                const mark = fresh.has(item.id)
-                  ? "New"
-                  : moved.has(item.id)
-                    ? "Moved"
-                    : locked.has(item.id)
-                      ? "Interview"
-                      : item.status !== "Pending"
-                        ? item.status
-                        : "";
-                const inside = contents
-                  .filter((c) => c.entry === item.id)
-                  .map((c) => c.title);
-                const chosen = selected === item.id;
-                const others = inWeek.filter(
-                  (o) =>
-                    o.id !== item.id &&
-                    movable(o) &&
-                    (o.date !== item.date || o.time !== item.time),
-                );
+                const own = selected === item.id;
                 return (
-                  <div
+                  <WeekRow
                     key={item.id}
-                    className={
-                      "weekRow" +
-                      (mark === "New" || mark === "Moved" ? " draft" : "")
+                    item={item}
+                    mark={
+                      fresh.has(item.id)
+                        ? "New"
+                        : moved.has(item.id)
+                          ? "Moved"
+                          : locked.has(item.id)
+                            ? "Interview"
+                            : item.status !== "Pending"
+                              ? item.status
+                              : ""
                     }
-                  >
-                    <button
-                      className="weekItem"
-                      aria-expanded={locked.has(item.id) ? undefined : chosen}
-                      onClick={() =>
-                        locked.has(item.id)
-                          ? open(item)
-                          : select(chosen ? "" : item.id)
-                      }
-                    >
-                      <time>
-                        {item.time || "Anytime"}
-                        {item.time && item.timing && !item.timing.optional && (
-                          <span>
-                            –{endTime(item.time, item.timing.minutes)}
-                          </span>
-                        )}
-                      </time>
-                      <span>
-                        {item.title}
-                        {(mark || inside.length > 0) && (
-                          <small>
-                            {mark && <b>{mark}</b>}
-                            {mark && inside.length > 0 && " · "}
-                            {inside.join(" · ")}
-                          </small>
-                        )}
-                      </span>
-                    </button>
-                    {chosen && (
-                      <div className="weekActions">
-                        {movable(item) && others.length > 0 && (
-                          <Swap
-                            item={item}
-                            others={others}
-                            swapWith={(id) => {
-                              change(swap(data, draft, item.id, id));
-                              say("");
-                              select("");
-                            }}
-                          />
-                        )}
-                        {fresh.has(item.id) ? (
-                          <button
-                            onClick={() => {
-                              change(leaveOut(draft, item.id));
-                              select("");
-                            }}
-                          >
-                            Leave out
-                          </button>
-                        ) : (
-                          <button onClick={() => open(item)}>Details</button>
-                        )}
-                      </div>
-                    )}
-                  </div>
+                    contents={contents
+                      .filter((c) => c.entry === item.id)
+                      .map((c) => c.title)}
+                    // An interview opens at once, since it is changed in Career.
+                    chosen={locked.has(item.id) ? undefined : own}
+                    press={() =>
+                      locked.has(item.id)
+                        ? open(item)
+                        : select(own ? "" : item.id)
+                    }
+                    others={
+                      movable(item)
+                        ? inWeek.filter(
+                            (o) =>
+                              o.id !== item.id &&
+                              movable(o) &&
+                              (o.date !== item.date || o.time !== item.time),
+                          )
+                        : []
+                    }
+                    swapWith={(id) => {
+                      change(swap(data, draft, item.id, id));
+                      say("");
+                      select("");
+                    }}
+                    leaveOut={
+                      fresh.has(item.id)
+                        ? () => {
+                            change(leaveOut(draft, item.id));
+                            select("");
+                          }
+                        : undefined
+                    }
+                    open={() => open(item)}
+                  />
                 );
               })}
               {date >= today && (
@@ -354,79 +224,29 @@ export function WeekPlan({
           );
         })}
       </div>
-      <div className="weekSave">
-        {waiting.length > 0
-          ? waiting.map((group) => {
-              const [one, two] = group;
-              const again =
-                group.length === 2 &&
-                group.every((i) => movable(i) && dates.includes(i.date)) &&
-                (one.date !== two.date || one.time !== two.time);
-              return (
-                <div key={one.id} role="alert" className="weekHeld">
-                  <p>
-                    Conflict. {group.map((i) => i.title).join(" or ")} changed
-                    after you swapped them, so{" "}
-                    {group.length === 2 ? "neither has" : "none of them have"}{" "}
-                    moved.
-                  </p>
-                  {again && (
-                    <button
-                      disabled={busy}
-                      onClick={() => change(swap(data, draft, one.id, two.id))}
-                    >
-                      Swap again
-                    </button>
-                  )}
-                  <button
-                    disabled={busy}
-                    onClick={() => change(unswap(draft, one.id))}
-                  >
-                    Keep as they are
-                  </button>
-                </div>
-              );
-            })
-          : error && <p role="alert">{error}</p>}
-        <span role="status">
-          {count
-            ? [
-                added.length && plural(added.length, "new block"),
-                changed.length && plural(changed.length, "moved block"),
-                attached.length &&
-                  plural(attached.length, "routine, topic or target link"),
-              ]
-                .filter(Boolean)
-                .join(", ") + ". Not saved yet."
-            : waiting.length
-              ? "Answer the conflict first."
-              : note || "No changes to confirm."}
-        </span>
-        <div>
-          <button
-            className="primary"
-            disabled={busy || !count || waiting.length > 0}
-            onClick={() => {
-              say("");
-              confirm([...added, ...changed], attached);
-            }}
-          >
-            {busy ? "Saving…" : "Confirm week"}
-          </button>
-          {(count > 0 || waiting.length > 0) && (
-            <button
-              disabled={busy}
-              onClick={() => {
-                change(empty);
-                say("");
-                select("");
-              }}
-            >
-              Discard
-            </button>
-          )}
-        </div>
-      </div>
+      <WeekSave
+        waiting={waiting}
+        canSwapAgain={(i) => movable(i) && dates.includes(i.date)}
+        swapAgain={(one, two) => change(swap(data, draft, one, two))}
+        keep={(id) => change(unswap(draft, id))}
+        counts={[
+          [added.length, "new block"],
+          [changed.length, "moved block"],
+          [attached.length, "routine, topic or target link"],
+        ]}
+        note={note}
+        busy={busy}
+        error={error}
+        confirm={() => {
+          say("");
+          confirm([...added, ...changed], attached);
+        }}
+        discard={() => {
+          change(empty);
+          say("");
+          select("");
+        }}
+      />
     </section>
   );
 }

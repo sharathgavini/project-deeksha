@@ -1,3 +1,4 @@
+import { indiaIso } from "../../shared/dates.ts";
 import type { Item } from "../../../src/planTypes.ts";
 import {
   instant,
@@ -46,8 +47,7 @@ export function appointments(records: Rec[]): Appointment[] {
     )
       return [];
     const name = round.body.title + " · " + posting.body.company;
-    const local =
-      settled(round.body) && new Date(starts(round) + 19800000).toISOString();
+    const local = settled(round.body) && indiaIso(starts(round));
     return [
       {
         round,

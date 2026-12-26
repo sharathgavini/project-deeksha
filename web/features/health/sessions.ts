@@ -109,13 +109,13 @@ export const lastSession = (
       h.log.body.day <= until,
   )?.log;
 
-const kg = (set: SetLog) =>
+export const kilograms = (set: SetLog) =>
   set.load === null ? null : set.load * (set.unit === "lb" ? 0.45359237 : 1);
 // Only what both sessions recorded for every set is compared, except the top
 // load, which needs one on each side.
 export function changeText(now: SetLog[], before: SetLog[]) {
   const top = (sets: SetLog[]) => {
-    const loads = sets.map(kg).filter((v) => v !== null);
+    const loads = sets.map(kilograms).filter((v) => v !== null);
     return loads.length ? Math.max(...loads) : null;
   };
   const sum = (sets: SetLog[], key: "reps" | "seconds") =>

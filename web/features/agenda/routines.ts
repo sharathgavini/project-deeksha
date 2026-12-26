@@ -52,15 +52,15 @@ type StepRow = {
 };
 // A step keeps its library item unless its name was changed. A new name means
 // the active item called that.
-const same = (a: string, b: string) =>
+const sameName = (a: string, b: string) =>
   a.trim().toLowerCase() === b.trim().toLowerCase();
 export const itemOf = (
   { title, source }: Pick<StepRow, "title" | "source">,
   library: Rec<"library">[],
 ) =>
-  source && same(source.title, title)
+  source && sameName(source.title, title)
     ? library.find((l) => l.id === source.id)
-    : library.find((l) => active(l) && same(l.body.title, title));
+    : library.find((l) => active(l) && sameName(l.body.title, title));
 // Also returns the library items to save with the steps.
 export function stepsFrom(rows: StepRow[], records: Rec[]) {
   const library = new Map(children(records, "library").map((r) => [r.id, r]));

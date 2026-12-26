@@ -4,7 +4,7 @@ import type {
   Shared,
   SharedBodies,
 } from "../../../src/homeTypes.ts";
-import { shift } from "../../shared/dates.ts";
+import { daysBetween, shift } from "../../shared/dates.ts";
 import { inWeek, planned, sharedOf } from "./meals.ts";
 
 export type Fill = { add: Shared<"dish">[]; taken: number; past: number };
@@ -31,7 +31,7 @@ export const copyWeek = (
   to: string,
   today: string,
 ): Fill => {
-  const days = (Date.parse(to) - Date.parse(from)) / 86400000;
+  const days = daysBetween(from, to);
   return fill(
     home,
     inWeek(home, from).map((d) => ({
@@ -77,7 +77,7 @@ export function templateOf(
         .filter(({ body: b }) => b.day >= start && b.day < shift(start, days))
         .map(({ body: { day, ...rest } }) => ({
           ...rest,
-          offset: (Date.parse(day) - Date.parse(start)) / 86400000,
+          offset: daysBetween(start, day),
         })),
     },
   };

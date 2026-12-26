@@ -2,7 +2,7 @@ import type { Data, Item } from "../../../src/planTypes.ts";
 import { measures, type Measure, type Rec } from "../../../src/trackTypes.ts";
 import { monday, shift } from "../../shared/dates.ts";
 import { active, children } from "../../shared/records.ts";
-import { exercises } from "../health/sessions.ts";
+import { exercises, kilograms } from "../health/sessions.ts";
 import { targetOn, total } from "../nutrition/intake.ts";
 
 // How each measure is shown.
@@ -170,9 +170,7 @@ export function report(
   for (const s of lift?.sessions ?? []) {
     const sets = (s.body.sets ?? []).filter((x) => x.load !== null);
     const top = sets.length
-      ? Math.max(
-          ...sets.map((x) => x.load! * (x.unit === "lb" ? 0.45359237 : 1)),
-        )
+      ? Math.max(...sets.map((x) => kilograms(x)!))
       : null;
     add(
       "strength",

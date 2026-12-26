@@ -1,17 +1,16 @@
 import { settled, type Rec } from "../../../src/trackTypes.ts";
-import { shortDate } from "../../shared/dates.ts";
+import { indiaIso, shortDate } from "../../shared/dates.ts";
 import { active } from "../../shared/records.ts";
 import { starts } from "./applications.ts";
 
-export const indiaClock = (at: number) =>
+export const indiaTime = (at: number) =>
   new Date(at).toLocaleTimeString("en-GB", {
     timeZone: "Asia/Kolkata",
     hour: "2-digit",
     minute: "2-digit",
   });
-export const clock = (r: Rec<"round">) => indiaClock(starts(r));
-export const indiaDay = (r: Rec<"round">) =>
-  new Date(starts(r) + 19800000).toISOString().slice(0, 10);
+export const clock = (r: Rec<"round">) => indiaTime(starts(r));
+export const indiaDay = (r: Rec<"round">) => indiaIso(starts(r)).slice(0, 10);
 const ends = (r: Rec<"round">) => starts(r) + r.body.minutes * 60000;
 export const upcoming = (r: Rec<"round">) =>
   active(r) &&

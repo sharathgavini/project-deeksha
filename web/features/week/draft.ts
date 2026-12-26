@@ -1,6 +1,6 @@
 import type { Data, Item, Mode, Slot } from "../../../src/planTypes.ts";
 import type { Rec } from "../../../src/trackTypes.ts";
-import { monday, shift } from "../../shared/dates.ts";
+import { daysBetween, monday, shift } from "../../shared/dates.ts";
 import { active, children } from "../../shared/records.ts";
 import { same } from "../../shared/same.ts";
 import { planFrom } from "../agenda/routines.ts";
@@ -134,7 +134,7 @@ export function copyWeek(
   to: string,
   today: string,
 ): Draft {
-  const days = (Date.parse(to) - Date.parse(from)) / 86400000;
+  const days = daysBetween(from, to);
   const end = shift(from, 6);
   const preps = prepared(records);
   const planned = [...data.items, ...draft.added];

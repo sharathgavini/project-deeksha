@@ -1,5 +1,5 @@
 import type { Bodies, Rec } from "../../../src/trackTypes.ts";
-import { day, shift } from "../../shared/dates.ts";
+import { day, indiaIso, shift } from "../../shared/dates.ts";
 import { active, children } from "../../shared/records.ts";
 import { startPractice } from "./practice.ts";
 
@@ -47,7 +47,7 @@ export const newLog = (
     minutes: null,
     note: "",
     ...(patch.type === "Recall" && (!patch.day || patch.day === day())
-      ? { time: new Date(Date.now() + 19800000).toISOString().slice(11, 16) }
+      ? { time: indiaIso(Date.now()).slice(11, 16) }
       : {}),
     ...patch,
   },

@@ -10,7 +10,7 @@ import type { Track } from "../../shared/records.ts";
 import { Field } from "../../ui/Controls.tsx";
 import { Long, Pick, RecordForm, Text } from "../../ui/RecordForm.tsx";
 import { link, required } from "./careerForms.ts";
-import { indiaClock } from "./interviews.ts";
+import { indiaTime } from "./interviews.ts";
 
 export function RoundForm({
   application,
@@ -120,7 +120,7 @@ export function RoundForm({
             <option value="">Choose</option>
             {folds.map((f, i) => (
               <option key={f} value={f}>
-                {f}, {indiaClock(repeated.moments[i])} IST
+                {f}, {indiaTime(repeated.moments[i])} IST
               </option>
             ))}
           </select>

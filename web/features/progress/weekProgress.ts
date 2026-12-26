@@ -2,7 +2,7 @@
 // views only show it, so every one of them gives the same answer.
 import type { Data } from "../../../src/planTypes.ts";
 import { measures, type Measure, type Rec } from "../../../src/trackTypes.ts";
-import { shift } from "../../shared/dates.ts";
+import { daysBetween, shift } from "../../shared/dates.ts";
 import { active, children } from "../../shared/records.ts";
 import {
   compareWeeks,
@@ -70,7 +70,7 @@ export function weekProgress(
       (state(m) === "Reduced week" ? " Includes reduced days." : "")
     );
   }
-  const days = Math.round((Date.parse(end) - Date.parse(week)) / 86400000) + 1;
+  const days = daysBetween(week, end) + 1;
   const selected = measures.filter((m) => r.now[m].value !== null);
   const improved = selected.filter((m) => state(m) === "Improved");
   const away = selected.filter((m) => state(m) === "Further away");
