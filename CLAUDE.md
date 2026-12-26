@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: 04 review found three issues with goal start dates, Partial labels and backdated comparisons. Add regression tests first, fix all three, rerun checks and stop for Codex review. Keep all three 02A animation findings and 02B mode limitation deferred. Hold 04A and later.
+Handoff: The three 04 review findings (goal start dates, Partial labels, backdated comparisons) are fixed with regression tests. Build, tests and Edge run passed. Stopped for Codex review of 4fe4769..HEAD. Keep all three 02A animation findings and the 02B mode limitation deferred. Hold 04A and later.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including
