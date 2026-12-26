@@ -1966,8 +1966,19 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
           assert.equal(recipe.body.items[1].fibre, null);
           assert.equal(recipe.body.items[1].fat, 0);
           // Plan two portions, then eat them with another milk.
+          // The portions chosen on the recipe come along, and stay on return.
+          for (const [use, field] of [
+            ["Log this", "Portions eaten"],
+            ["Plan this", "Portions"],
+          ]) {
+            await press(use);
+            const chosen = drawer.getByLabel(field, { exact: true });
+            assert.equal(await chosen.inputValue(), "2", use);
+            await drawer.getByText(/^628 kcal/).waitFor();
+            await press("Cancel");
+            await drawer.getByText("100 g", { exact: true }).waitFor();
+          }
           await press("Plan this");
-          await drawer.getByLabel("Portions").fill("2");
           await drawer
             .getByRole("combobox", { name: "Meal", exact: true })
             .selectOption("Lunch");
@@ -2087,6 +2098,151 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
             .getByRole("button", { name: "Restore Test porridge" })
             .click();
           await page.getByText("Soy milk instead of Milk").waitFor();
+          {
+            // Food added by hand keeps its amount, before and after saving.
+            const item = (r: any, name: string) =>
+              r.body.items.find((i: any) => i.name === name);
+            const said = drawer.getByText(/^\d+ kcal/);
+            const same = async (kcal: string) =>
+              assert.match(await said.innerText(), new RegExp("^" + kcal));
+            const addToast = async () => {
+              await press("Add food");
+              const toast = drawer.getByRole("group", { name: /^Food/ });
+              await toast.getByLabel("Name").fill("Toast");
+              await toast.getByLabel("Quantity").fill("50");
+              await toast.getByText(/^Nutrition for/).click();
+              await toast.getByLabel("Calories").fill("135");
+            };
+            const card = (title: string) =>
+              page.locator(".foodCard .card", { hasText: title });
+            for (const planning of [false, true]) {
+              const kind = planning ? "meal" : "food";
+              const title = "Toast " + kind;
+              const portions = drawer.getByLabel(
+                planning ? "Portions" : "Portions eaten",
+                { exact: true },
+              );
+              const saved = async () =>
+                (await recordsOf(kind)).find(
+                  (r: any) => r.body.title === title,
+                );
+              await page
+                .getByRole("button", {
+                  name: planning ? "+ Plan meal" : "+ Log food",
+                })
+                .click();
+              await drawer
+                .getByRole("combobox", { name: "Recipe" })
+                .selectOption("Test porridge");
+              await drawer.getByLabel("Title").fill(title);
+              await addToast();
+              await same("449");
+              await portions.fill("2");
+              await same("763");
+              await portions.fill("1");
+              await keep.click();
+              await drawer.waitFor({ state: "hidden" });
+              const before = await saved();
+              await card(title).click();
+              if (planning) await press("Edit plan");
+              await portions.fill("2");
+              await same("763");
+              await keep.click();
+              if (!planning) await drawer.waitFor({ state: "hidden" });
+              else await drawer.getByText("Planned: 2 portions").waitFor();
+              if (planning) await page.keyboard.press("Escape");
+              const after = await saved();
+              assert.deepEqual(item(after, "Toast"), item(before, "Toast"));
+              assert.equal(item(after, "Toast").quantity, 50);
+              assert.equal(item(after, "Toast").protein, null);
+              assert.equal(item(after, "Oats").quantity, 160);
+              assert.equal(item(after, "Milk").fibre, null);
+            }
+            // The same holds for a log of a plan that has an added food.
+            const plan = (await recordsOf("meal")).find(
+              (r: any) => r.body.title === "Toast meal",
+            );
+            await page.getByRole("button", { name: "Log Toast meal" }).click();
+            const eaten = drawer.getByLabel("Portions eaten");
+            await eaten.fill("1");
+            await same("449");
+            await keep.click();
+            await drawer.waitFor({ state: "hidden" });
+            await page
+              .locator(".foodCard .card", { hasText: "Toast meal" })
+              .filter({ hasText: "Eaten" })
+              .click();
+            await same("449");
+            await eaten.fill("2");
+            await same("763");
+            await press("Cancel");
+            assert.deepEqual(
+              (await recordsOf("meal")).find((r: any) => r.id === plan.id),
+              plan,
+            );
+          }
+          {
+            // Targets are read, changed and archived for the day on screen.
+            const dayField = page.getByLabel("Food day");
+            const chosen = await dayField.inputValue();
+            const past = (n: number) =>
+              new Date(Date.parse(chosen) - n * 86400000)
+                .toISOString()
+                .slice(0, 10);
+            const targets = async () =>
+              Object.fromEntries(
+                (await recordsOf("intake"))
+                  .filter((r: any) => !r.archived)
+                  .map((r: any) => [r.body.from, r.body.kcal]),
+              );
+            const change = page.getByRole("button", {
+              name: /^(Set|Change) t/,
+            });
+            const calories = drawer.getByLabel("Calories");
+            await dayField.fill(past(10));
+            await change.click();
+            assert.equal(await calories.inputValue(), "");
+            assert.equal(
+              await drawer.getByLabel("From").inputValue(),
+              past(10),
+            );
+            await drawer.getByText(/^Saving adds targets from/).waitFor();
+            assert.equal(
+              await drawer.getByRole("button", { name: /^Archive/ }).count(),
+              0,
+            );
+            await calories.fill("1900");
+            await keep.click();
+            await totals.getByText("1900 kcal").waitFor();
+            await dayField.fill(past(5));
+            await change.click();
+            assert.equal(await calories.inputValue(), "1900");
+            await drawer.getByText(/^Saving adds targets from/).waitFor();
+            // The start date decides which record changes.
+            await drawer.getByLabel("From").fill(past(10));
+            await drawer
+              .getByText(/^Saving changes the targets from/)
+              .waitFor();
+            await snapshot("targets-375");
+            await drawer.getByLabel("From").fill(past(5));
+            await calories.fill("2000");
+            await keep.click();
+            await totals.getByText("2000 kcal").waitFor();
+            assert.deepEqual(await targets(), {
+              [past(10)]: 1900,
+              [past(5)]: 2000,
+              [chosen]: 2100,
+            });
+            await change.click();
+            await press(/^Archive targets from/);
+            await totals.getByText("1900 kcal").waitFor();
+            assert.deepEqual(await targets(), {
+              [past(10)]: 1900,
+              [chosen]: 2100,
+            });
+            await dayField.fill(chosen);
+            await totals.getByText("2100 kcal").waitFor();
+          }
           await page.reload();
           for (const theme of ["light", "dark"])
             for (const width of [1320, 375]) {

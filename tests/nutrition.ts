@@ -19,6 +19,7 @@ import {
   amountText,
   compare,
   dayFood,
+  followsPortions,
   portionsOf,
   recent,
   scale,
@@ -271,6 +272,29 @@ test("a substitution changes only what was eaten", () => {
     value: null,
     missing: 0,
   });
+});
+
+test("only food from a recipe or plan follows the portions", () => {
+  const toast = food("Toast", { quantity: 50, kcal: 135 });
+  const swap = { ...food("Oat milk"), instead: "Milk" };
+  // Saved with the mark, whatever happened to the source since.
+  const marked = [{ ...oats, portioned: true as const }, toast, swap];
+  assert.deepEqual(followsPortions(marked), [true, false, false]);
+  assert(validChanges([meal("m", marked), eaten("f", marked, "m")]));
+  assert(!validChanges([meal("m", [{ ...oats, portioned: false } as any])]));
+  assert(
+    !validChanges([
+      { ...porridge, body: { ...porridge.body, items: marked } } as Rec,
+    ]),
+  );
+  // Saved before the mark: only what the source has as well.
+  assert.deepEqual(followsPortions([oats, toast, swap], porridge.body.items), [
+    true,
+    false,
+    false,
+  ]);
+  // Typed by hand, with nothing to follow.
+  assert.deepEqual(followsPortions([oats, toast]), [false, false]);
 });
 
 test("hydration, electrolytes and supplements are counted apart", () => {

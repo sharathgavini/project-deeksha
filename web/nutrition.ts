@@ -36,6 +36,18 @@ export const portionsOf = (
   portions: number,
 ) => scale(recipe.items, portions / recipe.servings);
 
+// Which items another portion scales. Records saved before the mark existed
+// scale what their recipe or plan has too, and keep the rest as entered.
+export const followsPortions = (items: Eaten[], source: FoodItem[] = []) => {
+  const marked = items.some((i) => i.portioned);
+  return items.map((i) =>
+    marked
+      ? !!i.portioned
+      : !i.instead &&
+        source.some((s) => s.name === i.name && s.unit === i.unit),
+  );
+};
+
 const words = /^(cup|piece|slice|serving|tablet|capsule|scoop|drop)$/;
 const withUnit = (n: number, unit: string) =>
   `${n < 1 ? Number(n.toPrecision(2)) : round(n, 2)} ${unit}${n > 1 && words.test(unit) ? "s" : ""}`;

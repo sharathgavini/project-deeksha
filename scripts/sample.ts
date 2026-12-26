@@ -830,7 +830,10 @@ export function sampleFood(today: string): Rec[] {
     { cook: 25, steps: "Simmer everything until soft.", diet: "Vegan" },
   );
   const portion = (r: Rec<"recipe">, portions: number) =>
-    portionsOf(r.body, portions);
+    portionsOf(r.body, portions).map((i) => ({
+      ...i,
+      portioned: true as const,
+    }));
   const days = Array.from({ length: 14 }, (_, i) => i - 13);
   const planned = days.flatMap((offset) =>
     (
@@ -861,6 +864,7 @@ export function sampleFood(today: string): Rec[] {
     ...item("Soy milk", 200, "ml", [80, 7, 4, 3.6, 1.2]),
     instead: "Milk",
   };
+  const toast = item("Toast", 50, "g", [135, 4.5, 25, 1.6, null]);
   const eaten = planned.flatMap((m, i) => {
     const offset = days[Math.floor(i / 3)];
     const { steps, ...body } = m.body;
@@ -875,9 +879,13 @@ export function sampleFood(today: string): Rec[] {
         {
           ...body,
           portions,
-          items: scale(body.items, portions).map((x) =>
-            x.name === "Milk" && offset % 4 === 0 ? soy : x,
-          ),
+          items: [
+            ...scale(body.items, portions).map((x) =>
+              x.name === "Milk" && offset % 4 === 0 ? soy : x,
+            ),
+            // Added by hand to the soup.
+            ...(offset === -3 && i % 3 === 1 ? [toast] : []),
+          ],
           note: "",
         },
         m.id,

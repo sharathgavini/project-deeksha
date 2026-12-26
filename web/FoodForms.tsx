@@ -7,6 +7,7 @@ import {
   RecordForm,
   Text,
   numberOrNull,
+  shortDate,
   type Values,
 } from "./ui/Records";
 import {
@@ -25,6 +26,7 @@ import {
 import { LogDate, make, type FormProps } from "./TrainingForms";
 import {
   amountText,
+  followsPortions,
   nutrientNames,
   scale,
   total,
@@ -220,6 +222,7 @@ export function MealForm({
   kind,
   record,
   source,
+  chosen,
   date,
   records,
   busy,
@@ -231,30 +234,46 @@ export function MealForm({
   kind: "meal" | "food";
   record?: Rec<"meal"> | Rec<"food">;
   source?: Rec<"meal"> | Rec<"recipe">;
+  // Portions already picked on the recipe.
+  chosen?: number;
   date: string;
 }) {
   const [picked, pick] = useState(source);
   // Rows from a recipe or plan follow the portions. Typed ones do not.
-  const linked = !!picked || !!record?.parent;
-  const rowsOf = (from?: Rec<"meal"> | Rec<"recipe">): Row[] =>
-    from ? from.body.items.map(baseRow) : [typedRow()];
-  const [rows, set] = useState<Row[]>(() =>
-    record
-      ? record.body.items.map((i) =>
-          record.parent && !i.instead ? baseRow(i) : typedRow(i),
-        )
-      : rowsOf(source),
+  const rowsOf = (from?: Rec): Row[] => {
+    if (from?.kind === "recipe") return from.body.items.map(baseRow);
+    if (from?.kind !== "meal" && from?.kind !== "food") return [typedRow()];
+    const { items } = from.body;
+    // A plan typed by hand is itself what a log of it follows.
+    if (from.kind === "meal" && !record && !from.parent)
+      return items.map(baseRow);
+    const parent = records.find(
+      (r) =>
+        r.id === from.parent &&
+        r.kind === (from.kind === "meal" ? "recipe" : "meal"),
+    ) as Rec<"recipe"> | Rec<"meal"> | undefined;
+    const follows = followsPortions(items, parent?.body.items);
+    return items.map((i, n) => (follows[n] ? baseRow(i) : typedRow(i)));
+  };
+  const [rows, set] = useState<Row[]>(() => rowsOf(record ?? source));
+  // A log made straight from a recipe has no parent, only food that follows.
+  const [linkedRecord] = useState(
+    !!record && (!!record.parent || rows.some((r) => r.base)),
   );
+  const linked = !!picked || linkedRecord;
   const per = record
     ? record.body.portions
     : picked?.kind === "recipe"
       ? picked.body.servings
       : (picked?.body.portions ?? 1);
-  const first = record?.body.portions ?? (picked?.kind === "meal" ? per : 1);
+  const first =
+    record?.body.portions ?? chosen ?? (picked?.kind === "meal" ? per : 1);
   const [portions, setPortions] = useState(String(first));
   const by = Number(portions) > 0 ? Number(portions) / per : 1;
   const items = rows.map((r) =>
-    r.base ? scale([r.base], by)[0] : itemFrom(r.typed),
+    r.base
+      ? { ...scale([r.base], by)[0], portioned: true as const }
+      : itemFrom(r.typed),
   );
   const update = (key: string, next: Partial<Row>) =>
     set(rows.map((r) => (r.key === key ? ({ key, ...next } as Row) : r)));
@@ -451,7 +470,8 @@ export function MealForm({
       </div>
       {linked && rows.some((r) => r.typed) && (
         <p className="note">
-          Portions change the other rows. Enter a substitute as the whole amount{" "}
+          Portions change only the food from the recipe or plan. Enter an added
+          food or a substitute as the whole amount{" "}
           {planning ? "planned" : "eaten"}.
         </p>
       )}
@@ -752,13 +772,18 @@ export function SupplementForm({
 
 export function IntakeForm({
   record,
+  date,
+  records,
   busy,
   error,
   save,
   done,
   cancel,
-}: FormProps<"intake">) {
+}: FormProps<"intake"> & { date: string }) {
   const b = record?.body;
+  const [start, setStart] = useState(date);
+  // The start date decides which record is saved, so name it before saving.
+  const same = children(records, "intake").find((r) => r.body.from === start);
   return (
     <RecordForm
       title="Daily targets"
@@ -782,7 +807,7 @@ export function IntakeForm({
           [
             {
               kind: "intake",
-              id: "intake-" + body.from,
+              id: same?.id ?? "intake-" + body.from,
               parent: null,
               archived: false,
               body,
@@ -797,9 +822,20 @@ export function IntakeForm({
         name="from"
         type="date"
         max="9999-12-25"
-        value={day()}
+        value={date}
+        onChange={(e) => setStart(e.target.value)}
         required
       />
+      {start && (
+        <p role="status">
+          {!same
+            ? "Saving adds targets from "
+            : active(same)
+              ? "Saving changes the targets from "
+              : "Saving replaces the archived targets from "}
+          {shortDate(start)}.
+        </p>
+      )}
       {nutrients.map((n) => (
         <Num
           key={n}

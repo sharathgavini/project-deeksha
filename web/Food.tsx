@@ -23,7 +23,6 @@ import {
   nutrientNames,
   portionsOf,
   recent,
-  targetOn,
   total,
   valueText,
   type Sum,
@@ -105,18 +104,27 @@ function RecipeView({
   media,
   busy,
   save,
+  chosen,
   edit,
   use,
 }: Track & {
   recipe: Rec<"recipe">;
+  // Portions picked here before, when a form comes back.
+  chosen?: number;
   edit: () => void;
-  use: (kind: "meal" | "food") => void;
+  use: (kind: "meal" | "food", portions?: number) => void;
 }) {
   const b = recipe.body;
-  const [portions, setPortions] = useState(String(b.servings));
+  const [picked, pick] = useState(chosen !== undefined);
+  const [portions, setPortions] = useState(String(chosen ?? b.servings));
   const [playing, play] = useState(true);
   const still = useReducedMotion();
   const wanted = Number(portions) > 0 ? Number(portions) : b.servings;
+  // Until portions are picked this shows the whole recipe, and a meal is one.
+  const take =
+    picked && wanted >= 0.05 && wanted <= 100 && Number(portions) === wanted
+      ? wanted
+      : undefined;
   const items = portionsOf(b, wanted);
   const [all, one] = [total(items), total(portionsOf(b, 1))];
   return (
@@ -134,10 +142,10 @@ function RecipeView({
       <div className="actions">
         {active(recipe) && (
           <>
-            <button className="primary" onClick={() => use("food")}>
+            <button className="primary" onClick={() => use("food", take)}>
               Log this
             </button>
-            <button onClick={() => use("meal")}>Plan this</button>
+            <button onClick={() => use("meal", take)}>Plan this</button>
           </>
         )}
         <button onClick={edit}>Edit recipe</button>
@@ -151,7 +159,10 @@ function RecipeView({
             max="100"
             step="any"
             value={portions}
-            onChange={(e) => setPortions(e.target.value)}
+            onChange={(e) => {
+              setPortions(e.target.value);
+              pick(true);
+            }}
           />
         </Field>
       </div>
@@ -343,13 +354,20 @@ function RecipeList({
 
 type Open =
   | { name: "recipes" }
-  | { name: "recipe" | "meal"; id: string }
+  | { name: "recipe"; id: string; portions?: number }
+  | { name: "meal"; id: string }
   | { name: "recipeForm"; record?: Rec<"recipe"> }
-  | { name: "plan"; record?: Rec<"meal">; source?: Rec<"recipe"> }
+  | {
+      name: "plan";
+      record?: Rec<"meal">;
+      source?: Rec<"recipe">;
+      portions?: number;
+    }
   | {
       name: "food";
       record?: Rec<"food">;
       source?: Rec<"recipe"> | Rec<"meal">;
+      portions?: number;
     }
   | { name: "drink"; record?: Rec<"drink"> }
   | { name: "supplement"; record?: Rec<"supplement"> }
@@ -572,7 +590,7 @@ export default function Food(track: Track) {
                           {[
                             "Eaten",
                             f.body.time,
-                            f.parent
+                            f.parent || f.body.items.some((i) => i.portioned)
                               ? portionText(f.body.portions)
                               : f.body.items.length === 1 &&
                                 amountText(f.body.items[0]),
@@ -758,12 +776,15 @@ export default function Food(track: Track) {
                 {...track}
                 recipe={recipe}
                 edit={() => into({ name: "recipeForm", record: recipe })}
-                use={(kind) =>
-                  into({
+                chosen={opened.name === "recipe" ? opened.portions : undefined}
+                use={(kind, portions) => {
+                  back({ name: "recipe", id: recipe.id, portions });
+                  open({
                     name: kind === "meal" ? "plan" : "food",
                     source: recipe,
-                  } as Open)
-                }
+                    portions,
+                  } as Open);
+                }}
               />
               <button onClick={() => open({ name: "recipes" })}>
                 All recipes
@@ -785,6 +806,7 @@ export default function Food(track: Track) {
               kind={opened.name === "plan" ? "meal" : "food"}
               record={opened.record}
               source={opened.source}
+              chosen={opened.portions}
               done={from?.name === "meal" ? leave : close}
               cancel={from ? leave : close}
             />
@@ -805,12 +827,16 @@ export default function Food(track: Track) {
           ) : opened.name === "intake" ? (
             <>
               <p>
-                New targets count from their start date. Earlier days keep the
-                ones they had.
+                {food.target
+                  ? `${shortDate(date)} uses the targets from ${shortDate(food.target.body.from)}.`
+                  : `No targets on ${shortDate(date)} yet.`}{" "}
+                Targets count from their start date. Earlier days keep the ones
+                they had.
               </p>
               <IntakeForm
                 {...track}
-                record={targetOn(records, day())}
+                date={date}
+                record={food.target}
                 done={close}
                 cancel={close}
               />
@@ -835,14 +861,12 @@ export default function Food(track: Track) {
               Archive {record.kind === "meal" ? "planned meal" : record.kind}
             </button>
           )}
-          {opened.name === "intake" && targetOn(records, day()) && (
+          {opened.name === "intake" && food.target && (
             <button
               disabled={busy}
-              onClick={() =>
-                save([{ ...targetOn(records, day())!, archived: true }], close)
-              }
+              onClick={() => save([{ ...food.target!, archived: true }], close)}
             >
-              Archive current targets
+              Archive targets from {shortDate(food.target.body.from)}
             </button>
           )}
         </Drawer>

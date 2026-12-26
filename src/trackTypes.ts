@@ -166,6 +166,9 @@ export type FoodItem = Nutrition & {
 export type Eaten = FoodItem & {
   // What the recipe or plan had here.
   instead?: string;
+  // Came from the recipe or plan, so another portion scales it. Without it the
+  // amount was entered by hand and stays as entered.
+  portioned?: true;
 };
 type Meal = {
   day: string;
@@ -583,7 +586,9 @@ const mealFields = {
   slot: oneOf(slots),
   title: named,
   portions: above(100),
-  items: listOf(withOptional(foodItem, { instead: named })),
+  items: listOf(
+    withOptional(foodItem, { instead: named, portioned: (v) => v === true }),
+  ),
   note: long,
 };
 const some =
