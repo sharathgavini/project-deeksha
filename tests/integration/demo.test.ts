@@ -8,7 +8,7 @@ const origin = "http://127.0.0.1:" + port;
 // The sample demo fills two accounts through the same requests as the app, so
 // it stops working when a request changes and the script does not.
 test("the sample demo starts with two accounts in one household", async () => {
-  const demo = spawn(process.execPath, ["scripts/demo.mjs", "--sample"], {
+  const demo = spawn(process.execPath, ["scripts/demo.ts", "--sample"], {
     env: { ...process.env, PORT: String(port) },
     stdio: ["ignore", "pipe", "pipe"],
   });

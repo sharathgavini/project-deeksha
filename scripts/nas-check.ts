@@ -1,11 +1,11 @@
 // Run on the host inside the Compose project. No external calls or database writes.
 import { execFileSync } from "node:child_process";
-const docker = (...args) =>
+const docker = (...args: string[]) =>
   execFileSync("docker", args, { encoding: "utf8", timeout: 15000 }).trim();
 for (const [name, mib] of [
   ["app", 256],
   ["db", 384],
-]) {
+] as const) {
   const id = docker("compose", "ps", "-q", name);
   if (!id) throw Error(name + " is not running");
   const result = docker(

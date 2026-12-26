@@ -1,4 +1,9 @@
 import { randomBytes } from "node:crypto";
+import type { Account } from "../src/contracts/api.ts";
+import type { Home } from "../src/contracts/household.ts";
+import type { Data, Item } from "../src/contracts/plan.ts";
+import type { Rec } from "../src/contracts/records.ts";
+
 process.env.ORIGIN = "http://127.0.0.1:" + (process.env.PORT || 3000);
 process.env.DEMO = "1";
 process.env.INVITE = randomBytes(12).toString("hex");
@@ -24,7 +29,7 @@ if (process.argv.includes("--sample")) {
   const origin = process.env.ORIGIN;
   const password = randomBytes(9).toString("hex");
   let cookie = "";
-  const call = async (path, body) => {
+  const call = async (path: string, body: object) => {
     const r = await fetch(origin + "/" + path, {
       method: "POST",
       headers: { origin, "Content-Type": "application/json", cookie },
@@ -38,7 +43,9 @@ if (process.argv.includes("--sample")) {
     password,
     invite: process.env.INVITE,
   });
-  cookie = joined.headers.get("set-cookie").split(";")[0];
+  const sessionOf = (answer: Response) =>
+    answer.headers.get("set-cookie")!.split(";")[0];
+  cookie = sessionOf(joined);
   // Four weeks of logs up to today, and next week with only its fixed points, so
   // that a week can be planned.
   const start = monday(day());
@@ -46,12 +53,22 @@ if (process.argv.includes("--sample")) {
   const past = [-21, -14, -7, 0]
     .flatMap((days) => weekOf(shift(start, days)))
     .filter((d) => d < day())
-    .flatMap((date, n) => {
+    .flatMap((date, n): Item[] => {
       const i = n % 7;
       const slots = defaults(
-        ["Work", "No ride", "Work", "No ride", "Work", "Long ride", "Rest"][i],
+        (
+          [
+            "Work",
+            "No ride",
+            "Work",
+            "No ride",
+            "Work",
+            "Long ride",
+            "Rest",
+          ] as const
+        )[i],
       );
-      const office = {
+      const office: Item = {
         id: "office-" + date,
         title: "Office",
         area: "Planner",
@@ -82,7 +99,7 @@ if (process.argv.includes("--sample")) {
         focused: true,
       };
     }
-  const items = [...past, ...routine(day(), "Normal")];
+  const items: Item[] = [...past, ...routine(day(), "Normal")];
   for (let i = 1; i <= 52; i += 3)
     items.push({
       id: "sample-edit-" + i,
@@ -95,7 +112,7 @@ if (process.argv.includes("--sample")) {
       kind: "block",
       timing: { minutes: 60, actual: 30 + (i % 5) * 10 },
     });
-  const modes = {
+  const modes: Data["modes"] = {
     [shift(last, 2)]: "Minimum",
     [shift(start, 2)]: "Minimum",
     [shift(next, 1)]: "Minimum",
@@ -132,10 +149,12 @@ if (process.argv.includes("--sample")) {
   });
   // Gym on Monday, Wednesday and Friday, and rehab on the other days.
   const plans = [...new Set(items.map((i) => i.date))].sort().flatMap((date) =>
-    [
-      [sampleGym, "Gym"],
-      [sampleRehab, "Rehab"],
-    ]
+    (
+      [
+        [sampleGym, "Gym"],
+        [sampleRehab, "Rehab"],
+      ] as const
+    )
       .filter(
         ([, block]) =>
           date === day() ||
@@ -146,18 +165,20 @@ if (process.argv.includes("--sample")) {
           (i) => i.date === date && i.title.startsWith(block),
         );
         return entry && entry.status !== "Skipped"
-          ? [planFrom(records.at(-1), records, entry)]
+          ? [planFrom(records.at(-1) as Rec<"routine">, records, entry)]
           : [];
       }),
   );
   await call("track", { rev: 2, changes: plans });
-  const cycling = (date) =>
+  const cycling = (date: string) =>
     items.find((i) => i.date === date && /^(Cycling|Long ride)/.test(i.title));
-  const training = sampleTraining(day()).map((r) =>
-    r.kind === "ride" && cycling(r.body.day)?.status === "Done"
-      ? { ...r, body: { ...r.body, entry: cycling(r.body.day).id } }
-      : r,
-  );
+  const training = sampleTraining(day()).map((r) => {
+    if (r.kind !== "ride") return r;
+    const ridden = cycling(r.body.day);
+    return ridden?.status === "Done"
+      ? { ...r, body: { ...r.body, entry: ridden.id } }
+      : r;
+  });
   const targets = [day(-1), day()].flatMap((date) => {
     const entry = cycling(date);
     return entry
@@ -188,7 +209,7 @@ if (process.argv.includes("--sample")) {
     ],
   });
   await call("track", { rev: 4, changes: sampleFood(day()) });
-  const historyTopic = {
+  const historyTopic: Rec<"topic"> = {
     kind: "topic",
     id: "sample-weekly-study",
     parent: null,
@@ -206,7 +227,7 @@ if (process.argv.includes("--sample")) {
     },
   };
   const { missingLessons } = await import("../web/features/learn/interview.ts");
-  const progress = [historyTopic, ...missingLessons([])];
+  const progress: Rec[] = [historyTopic, ...missingLessons([])];
   for (let i = 0; i < 56; i++) {
     const date = day(-i);
     progress.push({
@@ -275,7 +296,7 @@ if (process.argv.includes("--sample")) {
     ["life", 0, 100],
     ["focus", 2, 9],
     ["learning", 60, 90],
-  ]) {
+  ] as const) {
     progress.push({
       kind: "milestone",
       id: "sample-" + metric,
@@ -294,21 +315,24 @@ if (process.argv.includes("--sample")) {
   await call("track", { rev: 5, changes: progress });
   // A second account in the same household, with a private log of its own.
   const own = cookie;
-  const read = async () => (await call("read", {})).json();
-  const { home } = await (await call("home", { action: "start" })).json();
+  const read = async (): Promise<Account> => (await call("read", {})).json();
+  type Joined = { home: Home };
+  const { home }: Joined = await (
+    await call("home", { action: "start" })
+  ).json();
   const { code } = await (await call("home", { action: "invite" })).json();
   const partnerPassword = randomBytes(9).toString("hex");
   cookie = "";
-  cookie = (
+  cookie = sessionOf(
     await call("join", {
       name: "partner",
       password: partnerPassword,
       invite: process.env.INVITE,
-    })
-  ).headers
-    .get("set-cookie")
-    .split(";")[0];
-  const paired = await (await call("home", { action: "join", code })).json();
+    }),
+  );
+  const paired: Joined = await (
+    await call("home", { action: "join", code })
+  ).json();
   const { shared, log } = sampleHome(day(), home.me, paired.home.me);
   await call("track", { rev: 0, changes: [log] });
   await call("share", {
@@ -319,7 +343,7 @@ if (process.argv.includes("--sample")) {
   // A few things already bought by the partner.
   const { groceries, tickId } =
     await import("../web/features/household/groceryLines.ts");
-  const now = (await read()).home;
+  const now = (await read()).home!;
   for (const line of groceries(now, start).slice(0, 3))
     await call("tick", {
       home: now.id,

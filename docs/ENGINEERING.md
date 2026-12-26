@@ -22,7 +22,7 @@ For consequential decisions, record the requirement, alternatives considered, ch
 Added after the ENG-02 review. Existing gaps are listed in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 - **Errors.** Log time, path, status and error code on the server. Never log bodies, names, cookies or invitations. The interface tells signed out, conflict, refused and unavailable apart and keeps what was typed.
-- **Contracts.** A changed request or response updates the server, client, tests and `scripts/demo.mjs` in the same commit. Say what happens to pages that are already open.
+- **Contracts.** A changed request or response updates the server, client, tests and `scripts/demo.ts` in the same commit. Say what happens to pages that are already open.
 - **Growth.** A new list or read states how large it gets after one and three years. Show a bounded range with a way to go further back. Measure with synthetic years before claiming it is fine.
 - **Stored data.** Never rename a stored kind or field for style. A schema change works on existing rows and is tested against a copy of the old shape.
 - **Shared rules.** When two screens show the same fact, they call the same named function. If they differ on purpose, the names and labels say how.

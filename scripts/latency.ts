@@ -1,5 +1,6 @@
 // Run on a LAN client. Credentials belong to a synthetic account only.
-const origin = process.env.ORIGIN;
+export {};
+const origin = process.env.ORIGIN ?? "";
 if (
   !origin ||
   !(origin.startsWith("https://") || origin === "http://127.0.0.1:3000") ||
@@ -11,7 +12,7 @@ if (
     "Specify ORIGIN, TEST_USER and TEST_PASSWORD for a synthetic account",
   );
 let cookie = "";
-async function post(path, body = {}) {
+async function post(path: string, body = {}) {
   const res = await fetch(origin + path, {
     method: "POST",
     redirect: "error",
@@ -23,17 +24,18 @@ async function post(path, body = {}) {
   await res.arrayBuffer();
   return res;
 }
-cookie = (
-  await post("/login", {
-    name: process.env.TEST_USER,
-    password: process.env.TEST_PASSWORD,
-  })
-).headers
-  .get("set-cookie")
-  ?.split(";")[0];
+cookie =
+  (
+    await post("/login", {
+      name: process.env.TEST_USER,
+      password: process.env.TEST_PASSWORD,
+    })
+  ).headers
+    .get("set-cookie")
+    ?.split(";")[0] ?? "";
 if (!cookie) throw Error("No session cookie");
 try {
-  const times = [];
+  const times: number[] = [];
   await post("/read");
   for (let i = 0; i < 30; i++) {
     const start = performance.now();
