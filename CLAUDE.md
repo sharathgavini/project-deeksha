@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: all three 04A review findings (dated targets, recipe portions, added food) are fixed with regression tests. Keep 02A, 02B and 04 deferred items untouched. Stopped for Codex review of bd37f48..HEAD. Hold 04B.
+Handoff: 04A review found new logs lose scaling information when no original ingredients remain. Add regression tests first, fix and rerun checks. Keep 02A, 02B and 04 deferred items untouched. Stop for Codex review before 04B.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including
