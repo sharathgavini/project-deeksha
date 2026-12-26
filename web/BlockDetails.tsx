@@ -1,9 +1,35 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { day, endTime, type Item } from "./plan";
 import { Drawer } from "./ui/Drawer";
 import { Field } from "./ui/Controls";
-import { DemoLink, useReducedMotion } from "./ui/Demonstration";
-import { Long, Notes, Pick, RecordForm, Text, shortDate } from "./ui/Records";
+import { DemoIcon, DemoLink, useReducedMotion } from "./ui/Demonstration";
+import { preview } from "./ui/StepIcon";
+import {
+  Long,
+  Notes,
+  Pick,
+  RecordForm,
+  Text,
+  numberOrNull,
+  shortDate,
+} from "./ui/Records";
+import {
+  RestTimer,
+  RideForm,
+  SetFields,
+  SymptomForm,
+  TargetForm,
+  setRows,
+  setsFrom,
+} from "./TrainingForms";
+import {
+  againstTarget,
+  isExercise,
+  lastSession,
+  logText,
+  rideText,
+  symptomText,
+} from "./training";
 import { Recall, dueTopics, newLog } from "./Recall";
 import {
   active,
@@ -17,6 +43,7 @@ import {
   type Bodies,
   type PlanStep,
   type Rec,
+  type SetLog,
   type Track,
 } from "./track";
 import "./career.css";
@@ -35,7 +62,9 @@ const progress = (
   body: { step, state: "Pending", actual: "", note: "", day: day(), ...body },
 });
 const size = (s: PlanStep) =>
-  [s.amount, s.minutes && s.minutes + " min"].filter(Boolean).join(" · ");
+  [s.amount, s.minutes && s.minutes + " min", s.equipment]
+    .filter(Boolean)
+    .join(" · ");
 const stateText = (state?: string) =>
   state === "Partial" ? "Partly done" : state === "Skipped" ? "Skipped" : "";
 
@@ -91,9 +120,9 @@ function Plan({
                 {step.instructions && (
                   <p className="note">{step.instructions}</p>
                 )}
-                {entry && (stateText(entry.state) || entry.actual) && (
+                {entry && (stateText(entry.state) || logText(entry)) && (
                   <p className="logged">
-                    {[stateText(entry.state), entry.actual]
+                    {[stateText(entry.state), logText(entry)]
                       .filter(Boolean)
                       .join(" · ")}
                   </p>
@@ -139,34 +168,73 @@ function StepForm({
   error,
   save,
   back,
-}: Track & { plan: Rec<"plan">; step: PlanStep; back: () => void }) {
+  next,
+}: Track & {
+  plan: Rec<"plan">;
+  step: PlanStep;
+  back: () => void;
+  // Set while a routine is running, and called once the step is saved.
+  next?: () => void;
+}) {
   const entry = logOf(records, plan, step.key)?.body;
+  const exercise = isExercise(records, step);
+  const [last] = useState(
+    () =>
+      (exercise && lastSession(records, plan, step, entry?.day ?? day())) ||
+      undefined,
+  );
+  const [rows, setSets] = useState(() => setRows(entry?.sets, step.amount));
+  const [unit, setUnit] = useState<SetLog["unit"]>(
+    () => entry?.sets?.[0]?.unit ?? last?.body.sets?.[0]?.unit ?? "kg",
+  );
+  const state =
+    entry && (!next || entry.state !== "Pending")
+      ? entry.state
+      : next
+        ? "Done"
+        : "Partial";
   return (
     <RecordForm
       title={"Log " + step.title}
+      heading={!next}
+      action={next ? "Save and continue" : "Save"}
+      extra={
+        next && (
+          <button name="skip" value="1" formNoValidate disabled={busy}>
+            Skip step
+          </button>
+        )
+      }
       busy={busy}
       error={error}
       cancel={back}
       submit={(v) =>
         save(
           [
-            progress(plan, step.key, {
-              state: v("state") as Bodies["progress"]["state"],
-              actual: v("actual"),
-              note: v("note"),
-              day: v("day"),
-            }),
+            progress(
+              plan,
+              step.key,
+              // Skipping leaves out what was typed but keeps an earlier log.
+              v("skip")
+                ? { ...entry, state: "Skipped", day: day() }
+                : {
+                    ...entry,
+                    state: v("state") as Bodies["progress"]["state"],
+                    actual: v("actual"),
+                    note: v("note"),
+                    day: v("day"),
+                    ...(exercise && {
+                      sets: setsFrom(rows, unit),
+                      discomfort: numberOrNull(v("discomfort")),
+                    }),
+                  },
+            ),
           ],
-          back,
+          next ?? back,
         )
       }
     >
-      <Pick
-        label="State"
-        name="state"
-        value={entry?.state ?? "Partial"}
-        options={progressStates}
-      />
+      <Pick label="State" name="state" value={state} options={progressStates} />
       <Text
         label="Date"
         name="day"
@@ -175,6 +243,17 @@ function StepForm({
         value={entry?.day ?? day()}
         required
       />
+      {exercise && (
+        <SetFields
+          rows={rows}
+          change={setSets}
+          unit={unit}
+          pickUnit={setUnit}
+          amount={step.amount}
+          last={last?.body}
+          discomfort={entry?.discomfort}
+        />
+      )}
       <Text
         label={"Actual" + (size(step) ? " (planned " + size(step) + ")" : "")}
         name="actual"
@@ -184,6 +263,186 @@ function StepForm({
     </RecordForm>
   );
 }
+
+// One step at a time. Each is saved as it is logged, so leaving halfway keeps
+// what is done. The block itself is only completed by its own button.
+function Run({
+  plan,
+  item,
+  toggle,
+  symptom,
+  back,
+  ...track
+}: Track & {
+  plan: Rec<"plan">;
+  item: Item;
+  toggle: (item: Item) => void;
+  symptom: () => void;
+  back: () => void;
+}) {
+  const { records, media, busy, error } = track;
+  const { steps } = plan.body;
+  const stateOf = (s: PlanStep) => logOf(records, plan, s.key)?.body.state;
+  const [at, go] = useState(() => {
+    const first = steps.findIndex((s) =>
+      [undefined, "Pending"].includes(stateOf(s)),
+    );
+    return first < 0 ? steps.length : first;
+  });
+  const [playing, play] = useState(true);
+  const [round, replay] = useState(0);
+  const still = useReducedMotion();
+  // After the form took the focus, show the step from its start.
+  useEffect(() => {
+    document.querySelector(".drawer[open]")?.scrollTo(0, 0);
+  }, [at]);
+  const step = steps[at];
+  const count = (state: string) =>
+    steps.filter((s) => stateOf(s) === state).length;
+  if (!step)
+    return (
+      <section aria-label="Routine finished">
+        <h3>End of {plan.body.title}</h3>
+        <p role="status">
+          {count("Done")} of {steps.length} steps done
+          {count("Partial") > 0 && `, ${count("Partial")} partly done`}
+          {count("Skipped") > 0 && `, ${count("Skipped")} skipped`}.
+        </p>
+        {error && <p role="alert">{error}</p>}
+        <div className="actions">
+          {item.status === "Pending" && (
+            <button
+              className="primary"
+              disabled={busy}
+              onClick={() => {
+                toggle(item);
+                back();
+              }}
+            >
+              Mark block done
+            </button>
+          )}
+          <button onClick={symptom}>Log symptom</button>
+          <button onClick={() => go(steps.length - 1)}>Previous step</button>
+          <button onClick={back}>Back to details</button>
+        </div>
+      </section>
+    );
+  const demo = step.demo;
+  const shown =
+    demo?.startsWith("move:") || media.some((m) => "file:" + m.id === demo);
+  return (
+    <section aria-label="Routine">
+      <div className="runHead">
+        <small>
+          Step {at + 1} of {steps.length}
+        </small>
+        <button disabled={!at} onClick={() => go(at - 1)}>
+          Previous step
+        </button>
+      </div>
+      <h3>{step.title}</h3>
+      {size(step) && <p>Planned: {size(step)}</p>}
+      {demo && shown ? (
+        <div className="runStage">
+          <DemoIcon
+            key={demo + round}
+            demo={demo}
+            media={media}
+            fit={preview}
+            state={playing ? "playing" : "paused"}
+          />
+          {!still && (
+            <button
+              onClick={() => {
+                if (!playing) replay(round + 1);
+                play(!playing);
+              }}
+            >
+              {playing ? "Pause demonstration" : "Replay demonstration"}
+            </button>
+          )}
+        </div>
+      ) : (
+        isExercise(records, step) && (
+          <p>No demonstration. Follow the written instructions.</p>
+        )
+      )}
+      {step.instructions && <p className="note">{step.instructions}</p>}
+      {step.link && (
+        <p>
+          <a href={step.link} target="_blank" rel="noreferrer">
+            Open resource
+          </a>
+        </p>
+      )}
+      {isExercise(records, step) && <RestTimer />}
+      <StepForm
+        key={step.key}
+        {...track}
+        plan={plan}
+        step={step}
+        back={back}
+        next={() => go(at + 1)}
+      />
+    </section>
+  );
+}
+
+const ridden = (item: Item) =>
+  item.area === "Health" &&
+  /\b(rid(e|es|ing)|cycl\w*|bike)\b/i.test(item.title);
+function Ride({
+  item,
+  records,
+  open,
+}: {
+  item: Item;
+  records: Rec[];
+  open: (form: Form) => void;
+}) {
+  const target = children(records, "rideTarget").find(
+    (r) => active(r) && r.body.entry === item.id,
+  );
+  const rides = children(records, "ride").filter(
+    (r) => active(r) && r.body.entry === item.id,
+  );
+  return (
+    <section aria-label="Ride">
+      <h3>Ride</h3>
+      <p>Target: {target ? rideText(target.body) : "Not set"}</p>
+      {target?.body.note && <p className="note">{target.body.note}</p>}
+      {!rides.length && <p>Ridden: Not logged</p>}
+      {rides.map((r) => {
+        const change = target && againstTarget(r.body, target.body);
+        return (
+          <div key={r.id}>
+            <p className="logged">Ridden: {rideText(r.body)}</p>
+            {change && <p>Against target: {change}</p>}
+            {r.body.note && <p className="note">{r.body.note}</p>}
+          </div>
+        );
+      })}
+      <div className="actions">
+        <button onClick={() => open({ name: "ride" })}>
+          {rides.length ? "Log another ride" : "Log ride"}
+        </button>
+        {rides.map((r) => (
+          <button key={r.id} onClick={() => open({ name: "ride", record: r })}>
+            Edit ride
+          </button>
+        ))}
+        <button onClick={() => open({ name: "target", record: target })}>
+          {target ? "Change target" : "Set target"}
+        </button>
+      </div>
+    </section>
+  );
+}
+type Form =
+  | { name: "ride"; record?: Rec<"ride"> }
+  | { name: "target"; record?: Rec<"rideTarget"> }
+  | { name: "symptom" };
 
 function RoundPrep({
   round,
@@ -430,7 +689,8 @@ function Attach({ item, records, busy, save }: Track & { item: Item }) {
 
 // Opened from Today or Planner for a block, an interview or today's recalls.
 export type Opened =
-  | { kind: "block"; id: string }
+  // `run` starts its routine straight away.
+  | { kind: "block"; id: string; run?: boolean }
   | { kind: "round"; id: string }
   | { kind: "recalls" };
 export default function BlockDetails({
@@ -452,6 +712,8 @@ export default function BlockDetails({
   const { records, busy, error, save } = track;
   const [recall, setRecall] = useState<Rec<"topic">>();
   const [step, setStep] = useState<PlanStep>();
+  const [form, openForm] = useState<Form>();
+  const [running, run] = useState(opened.kind === "block" && !!opened.run);
   const item =
     opened.kind === "block" ? items.find((i) => i.id === opened.id) : undefined;
   const round =
@@ -510,14 +772,59 @@ export default function BlockDetails({
           back={() => setStep(undefined)}
         />
       );
+    if (form && item) {
+      const back = () => openForm(undefined);
+      const shared = { ...track, entry: item, done: back, cancel: back };
+      return form.name === "ride" ? (
+        <RideForm {...shared} record={form.record} />
+      ) : form.name === "target" ? (
+        <TargetForm {...shared} record={form.record} />
+      ) : (
+        <SymptomForm {...shared} />
+      );
+    }
+    if (running && plan && item)
+      return (
+        <Run
+          {...track}
+          plan={plan}
+          item={item}
+          toggle={toggle}
+          symptom={() => openForm({ name: "symptom" })}
+          back={() => run(false)}
+        />
+      );
+    const left = plan?.body.steps.filter((s) =>
+      [undefined, "Pending"].includes(logOf(records, plan, s.key)?.body.state),
+    ).length;
+    const ready = !!left && item?.status === "Pending";
+    const ride =
+      item &&
+      (ridden(item) ||
+        records.some(
+          (r) =>
+            active(r) &&
+            (r.kind === "ride" || r.kind === "rideTarget") &&
+            r.body.entry === item.id,
+        ));
+    const symptoms = children(records, "symptom").filter(
+      (r) => item && active(r) && r.body.entry === item.id,
+    );
     return (
       <>
         {error && <p role="alert">{error}</p>}
         {item && (
           <>
             <div className="actions">
+              {ready && (
+                <button className="primary" onClick={() => run(true)}>
+                  {left === plan!.body.steps.length
+                    ? "Start routine"
+                    : "Continue routine"}
+                </button>
+              )}
               <button
-                className="primary"
+                className={ready ? undefined : "primary"}
                 disabled={busy}
                 onClick={() => toggle(item)}
               >
@@ -534,7 +841,28 @@ export default function BlockDetails({
             <Notes items={[["Notes", item.note]]} />
           </>
         )}
+        {ride && <Ride item={item} records={records} open={openForm} />}
         {plan && <Plan {...track} plan={plan} log={setStep} />}
+        {symptoms.length > 0 && (
+          <section aria-label="Symptoms">
+            <h3>Symptoms</h3>
+            {symptoms.map((r) => (
+              <p key={r.id}>{symptomText(r.body)}</p>
+            ))}
+          </section>
+        )}
+        {item?.area === "Health" && (
+          <div className="actions">
+            <button onClick={() => openForm({ name: "symptom" })}>
+              Log symptom
+            </button>
+            {!ride && (
+              <button onClick={() => openForm({ name: "target" })}>
+                Add ride target
+              </button>
+            )}
+          </div>
+        )}
         {linksOf("prep").map((r) => {
           const target = children(records, "round").find(
             (x) => x.id === r.parent,
@@ -592,7 +920,7 @@ export default function BlockDetails({
                             entry?.state === "Done"
                               ? "Done"
                               : stateText(entry?.state) || "Pending",
-                            entry?.actual,
+                            entry && logText(entry),
                           ]
                             .filter(Boolean)
                             .join(" · ")}

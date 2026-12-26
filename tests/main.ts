@@ -9,6 +9,7 @@ import {
   endTime,
 } from "../web/plan.ts";
 import { monday, shift } from "../web/week.ts";
+import { planFrom, type Rec } from "../web/track.ts";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import {
@@ -524,7 +525,19 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
           { times: 1 },
         );
         await act("Save").click();
-        await keystone.getByText(/Conflict/).waitFor();
+        await keystone
+          .getByText(/Conflict/)
+          .waitFor({ timeout: 4000 })
+          .catch(async (e) => {
+            console.log(
+              "DBG",
+              JSON.stringify(await page.locator("body").innerText()).slice(
+                -900,
+              ),
+            );
+            await page.screenshot({ path: "/tmp/ev/dbg.png" });
+            throw e;
+          });
         await snapshot("application-form");
         await act("Save").click();
         await keystone.getByText("Platform v4").waitFor();
@@ -669,9 +682,35 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
           .getByRole("button", { name: "Health" })
           .click();
         const trend = page.getByRole("region", { name: "Cycling distance" });
-        await trend.getByText("0 km", { exact: true }).waitFor();
-        await trend.getByText("Not logged", { exact: true }).waitFor();
+        // Nothing recorded yet is not zero.
+        await trend.getByText("nothing recorded").waitFor();
+        assert.equal(await trend.getByText(/0 km/).count(), 0);
+        await page.getByRole("button", { name: "Rides", exact: true }).click();
+        const drawerForm = page.getByRole("dialog");
+        const logRide = async (km: string) => {
+          await page.getByRole("button", { name: "Log ride" }).click();
+          await drawerForm.getByLabel("Distance (km)").fill(km);
+          await drawerForm
+            .getByRole("button", { name: "Save", exact: true })
+            .click();
+        };
+        await logRide("");
+        await drawerForm.getByRole("alert").waitFor();
+        await drawerForm.getByLabel("Distance (km)").fill("0");
+        await drawerForm
+          .getByRole("button", { name: "Save", exact: true })
+          .click();
+        await drawerForm.waitFor({ state: "hidden" });
+        await page
+          .getByRole("button", { name: "Overview", exact: true })
+          .click();
+        await trend.locator("li").getByText("0 km", { exact: true }).waitFor();
+        await trend.getByText("Not logged", { exact: true }).first().waitFor();
         await snapshot("health-mobile");
+        assert.equal(
+          await trend.getByText("Not logged", { exact: true }).count(),
+          6,
+        );
         const addMeal = page.getByRole("button", { name: "Log meal" });
         await addMeal.click();
         const meal = page.getByRole("dialog", { name: "Log meal" });
@@ -1512,6 +1551,311 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
         await button("+ New entry").waitFor();
         await navigate("Today");
         await page.setViewportSize({ width: 1320, height: 900 });
+        {
+          // Training and rehab. A session from yesterday, and one to run today.
+          const exercise = (id: string, name: string, body = {}) => ({
+            kind: "library",
+            id,
+            parent: null,
+            archived: false,
+            body: {
+              title: name,
+              instructions: "Slow and controlled.",
+              link: "",
+              amount: "3 × 8",
+              minutes: null,
+              category: "Gym",
+              demo: "",
+              equipment: "Dumbbells",
+              ...body,
+            },
+          });
+          const own = await (
+            await fetch(origin + "/media?name=own.gif", {
+              method: "POST",
+              headers: {
+                origin,
+                "Content-Type": "application/octet-stream",
+                cookie: a,
+              },
+              body: new Uint8Array(sampleGif()),
+            })
+          ).json();
+          const strength = [
+            exercise("t4-press", "Floor press", { demo: "move:benchPress" }),
+            exercise("t4-hold", "Knee hold", {
+              category: "Rehab",
+              amount: "2 × 20 s",
+              demo: "file:" + own.id,
+            }),
+            exercise("t4-text", "Wrist circles", { category: "Rehab" }),
+            {
+              kind: "routine",
+              id: "t4-routine",
+              parent: null,
+              archived: false,
+              body: {
+                title: "Strength and rehab",
+                area: "Health",
+                objective: "",
+                steps: ["t4-press", "t4-hold", "t4-text"].map((item) => ({
+                  item,
+                  amount: "",
+                  minutes: null,
+                })),
+              },
+            },
+          ] as Rec[];
+          const block = (
+            id: string,
+            name: string,
+            date: string,
+            time: string,
+          ) => ({
+            ...sample,
+            id,
+            title: name,
+            area: "Health",
+            kind: "block",
+            date,
+            time,
+            timing: { minutes: 45 },
+          });
+          const blocks = [
+            block("t4-before", "Strength", day(-1), "00:01"),
+            block("t4-now", "Strength", day(), "00:01"),
+            block("t4-ride", "Evening ride", day(), "23:00"),
+          ];
+          const planOf = (i: number, id: string) => ({
+            ...planFrom(
+              strength.at(-1) as Rec<"routine">,
+              strength,
+              blocks[i] as any,
+            ),
+            id,
+          });
+          const set = { reps: 8, load: 40, unit: "kg", seconds: null };
+          const setup = await call(
+            "save",
+            {
+              rev: (await read(a)).rev,
+              data: { items: blocks, modes: {} },
+              changes: [
+                ...strength,
+                planOf(0, "t4-plan-before"),
+                planOf(1, "t4-plan-now"),
+                {
+                  kind: "progress",
+                  id: "t4-plan-before-1",
+                  parent: "t4-plan-before",
+                  archived: false,
+                  body: {
+                    step: "1",
+                    state: "Done",
+                    actual: "",
+                    note: "",
+                    day: day(-1),
+                    sets: [set, set, { ...set, reps: 6 }],
+                    discomfort: null,
+                  },
+                },
+              ],
+            },
+            a,
+          );
+          assert.equal(setup.status, 200);
+          await page.setViewportSize({ width: 375, height: 800 });
+          await page.reload();
+          const stepLog = async (n: number) =>
+            (await read(a)).records.find(
+              (r: any) => r.id === "t4-plan-now-" + n,
+            )?.body;
+          const smallTargets = async () =>
+            assert.deepEqual(
+              await page
+                .locator(
+                  "dialog[open] :is(button, input, select, summary), .switcher button",
+                )
+                .evaluateAll((all) =>
+                  all
+                    .filter((el) => {
+                      const { width, height } = el.getBoundingClientRect();
+                      return (
+                        width > 0 && height > 0 && (width < 44 || height < 44)
+                      );
+                    })
+                    .map(
+                      (el) => el.getAttribute("aria-label") || el.textContent,
+                    ),
+                ),
+              [],
+            );
+          await page
+            .getByRole("region", { name: "Next action" })
+            .getByRole("button", { name: "Start routine" })
+            .click();
+          const run = page.getByRole("dialog", { name: "Strength" });
+          const next = run.getByRole("button", { name: "Save and continue" });
+          await run.getByText("Step 1 of 3").waitFor();
+          await run
+            .getByText(/Last time.*2 × 8 reps at 40 kg, 6 reps/)
+            .waitFor();
+          // Nothing is filled in or saved until the person does it.
+          assert.equal(await run.getByLabel("Set 1 Reps").inputValue(), "");
+          assert.equal(await stepLog(1), undefined);
+          await run.getByRole("button", { name: "Start rest" }).click();
+          await run.getByRole("timer").waitFor();
+          await run.getByRole("button", { name: "Stop rest" }).click();
+          await run
+            .getByRole("button", { name: "Fill from last time" })
+            .click();
+          for (const n of [1, 2, 3])
+            await run.getByLabel(`Set ${n} Load (kg)`).fill("42.5");
+          await run.getByText(/\+2.5 kg top load, same reps/).waitFor();
+          await run.getByLabel(/^Discomfort/).selectOption("2");
+          await smallTargets();
+          await snapshot("run-375");
+          // Another device saves meanwhile. The typed sets stay.
+          await elsewhere(() => ({ ...other, date: day(), note: "Run" }));
+          await next.click();
+          await run.getByText(/^Conflict/).waitFor();
+          assert.equal(
+            await run.getByLabel("Set 3 Load (kg)").inputValue(),
+            "42.5",
+          );
+          await next.click();
+          await run.getByText("Step 2 of 3").waitFor();
+          const first = await stepLog(1);
+          assert.deepEqual(first.sets, [
+            { ...set, load: 42.5 },
+            { ...set, load: 42.5 },
+            { ...set, reps: 6, load: 42.5 },
+          ]);
+          assert.equal(first.discomfort, 2);
+          // The private demonstration plays, stops and starts again.
+          const loop = run.locator(".runStage img");
+          await loop.waitFor();
+          assert.match((await loop.getAttribute("src"))!, new RegExp(own.id));
+          await run
+            .getByRole("button", { name: "Pause demonstration" })
+            .click();
+          await run.locator(".runStage canvas").waitFor();
+          await run
+            .getByRole("button", { name: "Replay demonstration" })
+            .click();
+          await loop.waitFor();
+          // Leaving out reps keeps them unknown.
+          await run.getByLabel("Set 1 Hold (s)").fill("20");
+          await next.click();
+          await run.getByText("Step 3 of 3").waitFor();
+          assert.deepEqual((await stepLog(2)).sets, [
+            { reps: null, load: null, unit: "kg", seconds: 20 },
+          ]);
+          await run.getByText(/^No demonstration/).waitFor();
+          await run.getByText("Slow and controlled.").waitFor();
+          await run.getByRole("button", { name: "Skip step" }).click();
+          await run.getByText("2 of 3 steps done, 1 skipped.").waitFor();
+          const statusOf = async (id: string) =>
+            (await read(a)).data.items.find((i: any) => i.id === id).status;
+          assert.equal(await statusOf("t4-now"), "Pending");
+          await run.getByRole("button", { name: "Log symptom" }).click();
+          await run.getByLabel("Body part").fill("Left knee");
+          await run
+            .getByRole("combobox", { name: "Symptom", exact: true })
+            .selectOption("Pain");
+          await run.getByRole("button", { name: "Save", exact: true }).click();
+          await run.getByRole("button", { name: "Mark block done" }).click();
+          await run.getByText("Left knee · Pain · not rated").waitFor();
+          assert.equal(await statusOf("t4-now"), "Done");
+          await page.keyboard.press("Escape");
+          // A ride target and what was ridden stay apart.
+          await agenda.getByRole("button", { name: /^Evening ride/ }).click();
+          const outing = page.getByRole("dialog", { name: "Evening ride" });
+          const saveIn = outing.getByRole("button", {
+            name: "Save",
+            exact: true,
+          });
+          await outing.getByRole("button", { name: "Set target" }).click();
+          await outing.getByLabel("Distance (km)").fill("25");
+          await outing.getByLabel("Duration (minutes)").fill("60");
+          await saveIn.click();
+          await outing.getByText("Target: 25 km · 1 h").waitFor();
+          await outing.getByText("Ridden: Not logged").waitFor();
+          await outing.getByRole("button", { name: "Log ride" }).click();
+          await outing.getByLabel("Distance (km)").fill("24.2");
+          await outing.getByLabel("Average power (W)").fill("150");
+          await saveIn.click();
+          await outing.getByText("Against target: −0.8 km").waitFor();
+          await snapshot("ride-375");
+          await page.keyboard.press("Escape");
+          await agenda.getByText(/Rode 24.2 km · 150 W/).waitFor();
+          // Health keeps the history.
+          await navigate("Health");
+          const dialog = page.getByRole("dialog");
+          const keep = dialog.getByRole("button", {
+            name: "Save",
+            exact: true,
+          });
+          await button("Rides").click();
+          await page.getByRole("button", { name: "Log FTP" }).click();
+          await dialog.getByLabel("FTP (W)").fill("200");
+          await keep.click();
+          await page.getByText("150 W · 75% of FTP").waitFor();
+          await button("Sleep").click();
+          const logSleep = page.getByRole("button", { name: "Log sleep" });
+          await logSleep.click();
+          await keep.click();
+          await dialog.getByRole("alert").waitFor();
+          await dialog.getByLabel("Hours asleep").fill("7");
+          await dialog.getByLabel("Minutes", { exact: true }).fill("20");
+          await keep.click();
+          await page.getByText(/^Average 7 h 20 min over 1/).waitFor();
+          await logSleep.click();
+          await dialog.getByLabel("Hours asleep").fill("6");
+          await keep.click();
+          await dialog.getByText(/already logged/).waitFor();
+          await page.keyboard.press("Escape");
+          await button("Overview").click();
+          await page.getByRole("button", { name: "New goal" }).click();
+          await dialog.getByLabel(/^Target/).fill("120");
+          await keep.click();
+          await page
+            .getByText("Ride distance: 24.2 of 120 km a week")
+            .waitFor();
+          await page.reload();
+          for (const width of [375, 1320]) {
+            await page.setViewportSize({ width, height: 900 });
+            await navigate("Health");
+            for (const [tab, text] of [
+              ["Overview", "Ride distance: 24.2 of 120 km a week"],
+              ["Rides", "24.2 km"],
+              ["Gym", "+2.5 kg top load, same reps"],
+              ["Rehab", "Left knee · Pain"],
+              ["Sleep", "7 h 20 min"],
+            ]) {
+              await button(tab).click();
+              await page.getByText(text, { exact: false }).first().waitFor();
+              await smallTargets();
+              await snapshot("health-" + tab + "-" + width);
+            }
+          }
+          // An archived record leaves the figures and can come back.
+          await button("Sleep").click();
+          await page.locator("tbody button").first().click();
+          await dialog.getByRole("button", { name: "Archive sleep" }).click();
+          await page
+            .getByText("No nights recorded in the last 7 days.")
+            .waitFor();
+          await page.getByText("Archived (1)").click();
+          await page.getByRole("button", { name: /^Restore/ }).click();
+          await page.getByText(/^Average 7 h 20 min/).waitFor();
+          assert(
+            !(await read(b)).records?.some((r: any) =>
+              ["ride", "sleep", "symptom", "progress"].includes(r.kind),
+            ),
+          );
+          await navigate("Today");
+        }
         // Simulate the non-demo read contract without touching a production DB.
         await page.route("**/read", async (route) => {
           const response = await route.fetch();
@@ -1523,9 +1867,9 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
         await page.reload();
         await agenda.getByText(title).waitFor();
         await navigate("Health");
-        await button("+ New entry").waitFor();
-        assert.equal(await button("Health entries").count(), 0);
-        assert.equal(await page.getByText("Cycling distance").count(), 0);
+        // Training is real everywhere. The meal log is still a demo fixture.
+        await page.getByRole("region", { name: "Cycling distance" }).waitFor();
+        assert.equal(await page.getByText("Meal log").count(), 0);
         await navigate("Career");
         await referral.waitFor();
       } finally {

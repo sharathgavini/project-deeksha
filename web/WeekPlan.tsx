@@ -9,6 +9,7 @@ import {
   type Template,
 } from "./plan";
 import { active, appointments, children, type Rec } from "./track";
+import { rideText } from "./training";
 import { shortDate } from "./ui/Records";
 import { Field } from "./ui/Controls";
 import {
@@ -143,15 +144,19 @@ export function WeekPlan({
     .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   // The routine and topics of a block, including ones the draft would add.
   const contents = [
-    ...records.filter((r) => active(r) && ["plan", "study"].includes(r.kind)),
+    ...records.filter(
+      (r) => active(r) && ["plan", "study", "rideTarget"].includes(r.kind),
+    ),
     ...attached,
   ].map((r) => ({
     entry: (r.body as { entry: string }).entry,
     title:
       r.kind === "plan"
         ? r.body.title
-        : (children(records, "topic").find((t) => t.id === r.parent)?.body
-            .title ?? ""),
+        : r.kind === "rideTarget"
+          ? "Target " + rideText(r.body)
+          : (children(records, "topic").find((t) => t.id === r.parent)?.body
+              .title ?? ""),
   }));
   function apply(next: Draft) {
     const now = resolve(data, next);
@@ -421,7 +426,7 @@ export function WeekPlan({
                 added.length && plural(added.length, "new block"),
                 changed.length && plural(changed.length, "moved block"),
                 attached.length &&
-                  plural(attached.length, "routine or topic link"),
+                  plural(attached.length, "routine, topic or target link"),
               ]
                 .filter(Boolean)
                 .join(", ") + ". Not saved yet."

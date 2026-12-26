@@ -289,6 +289,7 @@ function LibraryForm({
                 minutes: numberOrNull(v("minutes")),
                 category,
                 demo: !category ? b?.demo : v("without") ? "" : demo,
+                equipment: v("equipment"),
               },
             },
           ],
@@ -319,6 +320,7 @@ function LibraryForm({
           upload={upload}
         />
       )}
+      <Text label="Equipment" name="equipment" value={b?.equipment} />
       <Text label="Usual quantity" name="amount" value={b?.amount} />
       <Text
         label="Usual minutes"
@@ -336,7 +338,13 @@ function LibraryForm({
         maxLength={2000}
         value={b?.link}
       />
-      <Long label="Instructions" name="instructions" value={b?.instructions} />
+      <Long
+        label={
+          category === "Rehab" ? "Prescribed instructions" : "Instructions"
+        }
+        name="instructions"
+        value={b?.instructions}
+      />
     </RecordForm>
   );
 }

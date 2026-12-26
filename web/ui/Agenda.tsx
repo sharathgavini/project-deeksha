@@ -73,9 +73,14 @@ export function AgendaRow({
 export function NextAction({
   items,
   due,
+  planned,
+  start,
   ...actions
 }: Actions & {
   items: Item[];
+  // Whether a block has a routine that can be started from here.
+  planned: (item: Item) => boolean;
+  start: (item: Item) => void;
   // Due recalls come after the day's blocks, before optional ones.
   due?: Item;
 }) {
@@ -99,6 +104,11 @@ export function NextAction({
               {next.title}
             </button>
             <div className="area">{next.area}</div>
+            {planned(next) && (
+              <button className="primary" onClick={() => start(next)}>
+                Start routine
+              </button>
+            )}
           </>
         ) : (
           <h2>

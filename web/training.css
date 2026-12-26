@@ -1,0 +1,69 @@
+.sets,
+.rest {
+  grid-column: 1 / -1;
+}
+.lastTime {
+  color: var(--muted);
+  font-size: 14px;
+  min-height: 1.5em;
+}
+.recordForm .sets .lastTime {
+  margin: 0 0 8px;
+}
+.setRow {
+  display: grid;
+  grid-template-columns: 24px repeat(3, minmax(0, 1fr)) 44px;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.setRow input {
+  margin: 0;
+}
+.setHead {
+  color: var(--muted);
+  font-size: 14px;
+}
+.drawer .sets .actions {
+  margin: 0 0 8px;
+}
+.rest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 12px;
+  margin: 12px 0;
+}
+.rest select {
+  width: 100px;
+}
+.rest time {
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+}
+.runHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.runStage {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 12px 0;
+}
+.trainingBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-bottom: 12px;
+}
+.career table ~ section,
+.career section + table {
+  margin-top: 32px;
+}
+.career .switcher button {
+  min-width: 44px;
+}

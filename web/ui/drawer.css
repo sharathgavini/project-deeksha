@@ -31,6 +31,7 @@ dialog.drawer::backdrop {
   letter-spacing: -0.04em;
 }
 .drawerhead button {
+  min-width: 44px;
   font-size: 26px;
   color: var(--ink);
   line-height: 1;

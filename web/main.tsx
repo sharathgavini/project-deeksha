@@ -16,12 +16,14 @@ import {
   type Data,
 } from "./plan";
 import "./style.css";
-import type { Meal } from "./Health";
+import type { Meal } from "./Meals";
 import type { Opened } from "./BlockDetails";
 import { dueTopics } from "./Recall";
 import { appointments, stepProgress, type Rec, type Track } from "./track";
+import { rideProgress } from "./training";
 import { empty, monday, same, shift, unchanged, type Draft } from "./week";
 const Health = React.lazy(() => import("./Health"));
+const Meals = React.lazy(() => import("./Meals"));
 const Career = React.lazy(() => import("./Career"));
 const BlockDetails = React.lazy(() => import("./BlockDetails"));
 const Routines = React.lazy(() => import("./Routines"));
@@ -328,9 +330,14 @@ function App() {
         .filter((i) => view === "Planner" || i.date === date)
     : [];
   const fixed = new Set(interviews.map((i) => i.id));
-  const progress = agendaView
-    ? stepProgress(records)
-    : new Map<string, string>();
+  const progress = new Map(agendaView ? stepProgress(records) : []);
+  const planned = new Set(progress.keys());
+  if (agendaView)
+    for (const [entry, text] of rideProgress(records))
+      progress.set(
+        entry,
+        [text, progress.get(entry)].filter(Boolean).join(" · "),
+      );
   const recalls =
     view === "Today" && !search && date === day()
       ? dueTopics(records).length
@@ -361,11 +368,7 @@ function App() {
     area: areas.includes(view) ? view : "Planner",
   };
 
-  // Health still shows demo fixtures until its own slice.
-  const screen =
-    view === "Career" ||
-    view === "Learn" ||
-    (user.demo === true && view === "Health");
+  const screen = view === "Career" || view === "Learn" || view === "Health";
   const screenVisible = screen && !entriesOpen;
   const planner = view === "Planner" && !search;
   const today = view === "Today" && !search;
@@ -578,8 +581,19 @@ function App() {
             <Learn {...track} />
           ) : (
             <Health
-              meals={meals}
-              onLog={(meal) => setMeals((previous) => [...previous, meal])}
+              {...track}
+              items={items}
+              // The meal log shows demo fixtures until its own slice.
+              meals={
+                user.demo === true && (
+                  <Meals
+                    meals={meals}
+                    onLog={(meal) =>
+                      setMeals((previous) => [...previous, meal])
+                    }
+                  />
+                )
+              }
             />
           )}
         </React.Suspense>
@@ -802,7 +816,17 @@ function App() {
                     week={() => showWeek(true)}
                   />
                 )}
-                {today && <NextAction items={visible} due={due} {...actions} />}
+                {today && (
+                  <NextAction
+                    items={visible}
+                    due={due}
+                    planned={(i) => planned.has(i.id)}
+                    start={(i) =>
+                      openDetails({ kind: "block", id: i.id, run: true })
+                    }
+                    {...actions}
+                  />
+                )}
                 <section aria-label="Agenda">
                   <div className="heading">
                     <div>
