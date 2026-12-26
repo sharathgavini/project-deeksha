@@ -1,0 +1,180 @@
+.career {
+  .dayBar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 20px;
+  }
+  .dayBar input {
+    width: 170px;
+    margin: 0;
+  }
+  .dayBar > button {
+    min-width: 44px;
+  }
+  .dayBar [aria-label] {
+    font-size: 20px;
+  }
+  .dayBar input[aria-label] {
+    font-size: 16px;
+  }
+  .dayBar .recipes {
+    margin-left: auto;
+  }
+  .foodDay {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 36px 7%;
+    align-items: start;
+  }
+  .foodDay .bar,
+  .foodDay .bar .actions {
+    margin-bottom: 8px;
+  }
+  .foodDay :is(.bar, .bar .actions) {
+    margin-block: 0 8px;
+  }
+  .foodDay h3 {
+    margin: 0;
+  }
+  .foodDay section > p {
+    margin: 0 0 12px;
+    color: var(--muted);
+  }
+  h4 {
+    margin: 14px 0 4px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .foodCard {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-top: 1px solid var(--line);
+  }
+  .foodCard .card {
+    border: 0;
+  }
+  .foodCard > :last-child:not(.card),
+  .dayBar .recipes {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .card .ate {
+    color: var(--accent);
+  }
+  .card[aria-current] {
+    border-left: 2px solid var(--accent);
+    padding-left: 12px;
+  }
+  .again {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .again button {
+    border: 1px solid var(--edge);
+    text-align: left;
+  }
+  .week {
+    margin-top: 36px;
+  }
+  .week h3 {
+    margin-bottom: 8px;
+  }
+  .foodItems {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .foodItems li,
+  .foodRow {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-top: 1px solid var(--line);
+  }
+  .foodItems li > :last-child {
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  :is(.foodItems, .foodRow) small {
+    display: block;
+    color: var(--muted);
+  }
+  .foodRow .actions {
+    margin: 0;
+    flex-wrap: nowrap;
+  }
+  .recordForm .foodRow,
+  .recordForm fieldset details {
+    grid-column: 1/-1;
+  }
+  .clip p {
+    margin-top: 8px;
+  }
+  /* A small table that stays a table on a phone. */
+  .figures {
+    display: table;
+    font-variant-numeric: tabular-nums;
+  }
+  .figures thead {
+    display: table-header-group;
+  }
+  .figures tbody {
+    display: table-row-group;
+  }
+  .figures tr,
+  .figures tbody tr {
+    display: table-row;
+    cursor: default;
+  }
+  .figures tbody tr:hover {
+    background: none;
+  }
+  .figures :is(th, td):nth-child(n) {
+    display: table-cell;
+    padding: 10px 0 10px 8px;
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+    text-align: right;
+    vertical-align: top;
+    white-space: nowrap;
+    color: var(--ink);
+  }
+  .figures :is(th, td):first-child {
+    padding-left: 0;
+    text-align: left;
+  }
+  .figures th:nth-child(n) {
+    color: var(--muted);
+  }
+  .figures td:nth-child(n) small {
+    display: block;
+    margin: 2px 0 0;
+    font-size: 12px;
+  }
+  .figures + p.note {
+    margin-top: 12px;
+  }
+  .portions {
+    max-width: 160px;
+    margin-bottom: 24px;
+  }
+  .foodDay + details {
+    margin-top: 24px;
+  }
+  @media (max-width: 850px) {
+    .foodDay {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 28px;
+    }
+    .dayBar input {
+      width: 150px;
+    }
+  }
+}

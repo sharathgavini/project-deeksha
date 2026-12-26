@@ -16,14 +16,14 @@ import {
   type Data,
 } from "./plan";
 import "./style.css";
-import type { Meal } from "./Meals";
+
 import type { Opened } from "./BlockDetails";
 import { dueTopics } from "./Recall";
 import { appointments, stepProgress, type Rec, type Track } from "./track";
 import { rideProgress } from "./training";
 import { empty, monday, same, shift, unchanged, type Draft } from "./week";
 const Health = React.lazy(() => import("./Health"));
-const Meals = React.lazy(() => import("./Meals"));
+
 const Career = React.lazy(() => import("./Career"));
 const BlockDetails = React.lazy(() => import("./BlockDetails"));
 const Routines = React.lazy(() => import("./Routines"));
@@ -60,7 +60,7 @@ function App() {
     [edit, E] = state<Item>(),
     [text, T] = state("");
   const [status, feedback] = state("");
-  const [meals, setMeals] = state<Meal[]>([]);
+
   const [entriesOpen, showEntries] = state(false);
   const [captureOpen, showCapture] = state(false);
   const [opened, openDetails] = state<Opened>();
@@ -580,21 +580,7 @@ function App() {
           ) : view === "Learn" ? (
             <Learn {...track} />
           ) : (
-            <Health
-              {...track}
-              items={items}
-              // The meal log shows demo fixtures until its own slice.
-              meals={
-                user.demo === true && (
-                  <Meals
-                    meals={meals}
-                    onLog={(meal) =>
-                      setMeals((previous) => [...previous, meal])
-                    }
-                  />
-                )
-              }
-            />
+            <Health {...track} items={items} />
           )}
         </React.Suspense>
       ) : (

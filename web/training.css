@@ -67,3 +67,8 @@
 .career .switcher button {
   min-width: 44px;
 }
+@media (max-width: 850px) {
+  .career .switcher[aria-label="Health views"] {
+    gap: 8px;
+  }
+}

@@ -24,28 +24,29 @@ import {
 import { changeText, goalUnit, plannedSets, sessionText } from "./training";
 import "./training.css";
 
-type FormProps<K extends Rec["kind"]> = Track & {
+export type FormProps<K extends Rec["kind"]> = Track & {
   record?: Rec<K>;
   // The agenda block it belongs to.
   entry?: { id: string; date: string };
   done: () => void;
   cancel: () => void;
 };
-const make = <K extends Rec["kind"]>(
+export const make = <K extends Rec["kind"]>(
   kind: K,
   body: Bodies[K],
   record?: Rec<K>,
+  parent: string | null = null,
 ) =>
   ({
     kind,
     id: record?.id ?? crypto.randomUUID(),
-    parent: null,
+    parent: record?.parent ?? parent,
     archived: record?.archived ?? false,
     body,
   }) as Rec;
 // Logs are for days that have come.
 const logDay = (date?: string) => (date && date < day() ? date : day());
-const LogDate = ({
+export const LogDate = ({
   value,
   label = "Date",
 }: {

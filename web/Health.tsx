@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import Food, { FoodToday } from "./Food";
 import { day, type Item } from "./plan";
 import { Drawer } from "./ui/Drawer";
 import { Removed, shortDate } from "./ui/Records";
@@ -190,8 +191,8 @@ function Goals({ records, busy, save, open }: Props) {
   );
 }
 
-function Overview(props: Props & { meals: ReactNode }) {
-  const { records, items, meals } = props;
+function Overview(props: Props & { food: () => void }) {
+  const { records, items, food } = props;
   const now = (metric: Rec<"goal">["body"]["metric"]) =>
     goalProgress(
       {
@@ -252,7 +253,7 @@ function Overview(props: Props & { meals: ReactNode }) {
         <DistanceTrend records={records} />
       </div>
       <Goals {...props} />
-      {meals}
+      <FoodToday records={records} open={food} />
     </div>
   );
 }
@@ -565,12 +566,8 @@ function ExerciseHistory({
   });
 }
 
-const tabs = ["Overview", "Rides", "Gym", "Rehab", "Sleep"] as const;
-export default function Health({
-  items,
-  meals,
-  ...track
-}: Track & { items: Item[]; meals: ReactNode }) {
+const tabs = ["Overview", "Rides", "Gym", "Rehab", "Sleep", "Food"] as const;
+export default function Health({ items, ...track }: Track & { items: Item[] }) {
   const { records, busy, save } = track;
   const [tab, go] = useState<(typeof tabs)[number]>("Overview");
   const [opened, open] = useState<Open>();
@@ -593,13 +590,14 @@ export default function Health({
         </div>
       </div>
       {tab === "Overview" ? (
-        <Overview {...props} meals={meals} />
+        <Overview {...props} food={() => go("Food")} />
       ) : (
         <div className="career">
           {tab === "Rides" && <Rides {...props} />}
           {tab === "Gym" && <Exercises {...props} category="Gym" />}
           {tab === "Rehab" && <Rehab {...props} />}
           {tab === "Sleep" && <Sleep {...props} />}
+          {tab === "Food" && <Food {...track} />}
         </div>
       )}
       {opened && (

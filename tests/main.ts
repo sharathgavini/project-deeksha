@@ -697,17 +697,20 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
           await trend.getByText("Not logged", { exact: true }).count(),
           6,
         );
-        const addMeal = page.getByRole("button", { name: "Log meal" });
+        await page.getByRole("button", { name: "Food", exact: true }).click();
+        const addMeal = page.getByRole("button", { name: "Log food" });
         await addMeal.click();
-        const meal = page.getByRole("dialog", { name: "Log meal" });
-        await meal.getByLabel("Food").fill("Oat milk");
+        const meal = page.getByRole("dialog", { name: "Food" });
+        await meal.getByLabel("Name").fill("Oat milk");
         await meal.getByLabel("Quantity").fill("0");
         await meal.getByRole("combobox", { name: "Unit" }).selectOption("ml");
-        const saveMeal = meal.getByRole("button", { name: "Save meal" });
+        const saveMeal = meal.getByRole("button", {
+          name: "Save",
+          exact: true,
+        });
         await saveMeal.click();
-        await meal.getByRole("alert").waitFor();
+        assert.equal(await meal.locator("input:invalid").count(), 1);
         await meal.getByLabel("Quantity").fill("125.5");
-        assert.equal(await meal.getByRole("alert").count(), 0);
         await saveMeal.hover();
         const contrast = await saveMeal.evaluate((el) => {
           function luminance(rgb: string) {
@@ -727,7 +730,7 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
         assert(contrast >= 4.5, "Hovered meal action must remain readable");
         await snapshot("health-form");
         await saveMeal.click();
-        const portion = page.getByText("125.5 ml", { exact: true });
+        const portion = page.getByText(/125.5 ml · calories unknown/);
         await portion.waitFor();
         assert(
           await portion.evaluate(
@@ -742,7 +745,8 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
         await page.getByRole("button", { name: "Health entries" }).click();
         await page.getByText("+ New entry").waitFor();
         await page.getByRole("button", { name: "Health overview" }).click();
-        await portion.waitFor();
+        const foodToday = page.getByRole("region", { name: "Food today" });
+        await foodToday.waitFor();
 
         const button = (name: string) =>
           page.getByRole("button", { name, exact: true });
@@ -759,7 +763,7 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
             if (screen === "Today") await agenda.getByText(title).waitFor();
             if (screen === "Career") await referral.waitFor();
             if (screen === "Learn") await button("+ New topic").waitFor();
-            if (screen === "Health") await portion.waitFor();
+            if (screen === "Health") await foodToday.waitFor();
             const active = page.locator("nav:visible [aria-current]");
             const inMenu =
               screen === "Learn" || (width <= 850 && screen !== "Today");
@@ -1883,6 +1887,253 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
           );
           await navigate("Today");
         }
+        {
+          // Recipes and nutrition, on a phone first.
+          await page.setViewportSize({ width: 375, height: 800 });
+          await navigate("Health");
+          await button("Food").click();
+          const drawer = page.getByRole("dialog");
+          const keep = drawer.getByRole("button", {
+            name: "Save",
+            exact: true,
+          });
+          const press = (name: string | RegExp) =>
+            drawer.getByRole("button", { name }).click();
+          const recordsOf = async (kind: string) =>
+            (await read(a)).records.filter((r: any) => r.kind === kind);
+          await button("Recipes").click();
+          await press("New recipe");
+          await drawer.getByLabel("Recipe name").fill("Test porridge");
+          const part = (n: number) =>
+            drawer.getByRole("group", { name: "Ingredient " + n, exact: true });
+          const fillPart = async (
+            n: number,
+            name: string,
+            quantity: string,
+            values: Record<string, string>,
+          ) => {
+            await part(n).getByLabel("Name").fill(name);
+            await part(n).getByLabel("Quantity").fill(quantity);
+            await part(n)
+              .getByText(/^Nutrition for/)
+              .click();
+            for (const [label, value] of Object.entries(values))
+              await part(n).getByLabel(label).fill(value);
+          };
+          await fillPart(1, "Oats", "50", {
+            Calories: "190",
+            Protein: "6.5",
+            Carbohydrates: "33",
+            "Fat (g)": "3.5",
+            Fibre: "5",
+          });
+          await press("Add ingredient");
+          // Fibre is left out, and stays unknown.
+          await fillPart(2, "Milk", "200", {
+            Calories: "124",
+            Protein: "6.4",
+            Carbohydrates: "9.6",
+            "Fat (g)": "0",
+          });
+          await part(2)
+            .getByRole("combobox", { name: "Unit" })
+            .selectOption("ml");
+          await drawer.getByLabel("Instructions").fill("Simmer gently.");
+          await page.setInputFiles('.clip input[type="file"]', {
+            name: "stir.gif",
+            mimeType: "image/gif",
+            buffer: Buffer.from(sampleGif()),
+          });
+          await drawer.getByRole("button", { name: "Remove clip" }).waitFor();
+          await keep.click();
+          await press(/^Test porridge/);
+          const facts = drawer.getByRole("table", { name: "Nutrition" });
+          const fact = (name: string) =>
+            facts
+              .getByRole("row", { name: new RegExp("^" + name) })
+              .innerText();
+          assert.match(await fact("Calories"), /314 kcal/);
+          await drawer.getByLabel("Portions").fill("2");
+          await drawer.getByText("100 g", { exact: true }).waitFor();
+          await drawer.getByText("400 ml", { exact: true }).waitFor();
+          assert.match(await fact("Calories"), /314 kcal\s+628 kcal/);
+          assert.match(await fact("Fat"), /3.5 g\s+7 g/);
+          assert.match(await fact("Fibre"), /10 g\s+1 missing/);
+          await drawer.getByRole("button", { name: "Pause clip" }).waitFor();
+          await snapshot("recipe-375");
+          const recipe = (await recordsOf("recipe"))[0];
+          assert.equal(recipe.body.servings, 1);
+          assert.equal(recipe.body.items[1].fibre, null);
+          assert.equal(recipe.body.items[1].fat, 0);
+          // Plan two portions, then eat them with another milk.
+          await press("Plan this");
+          await drawer.getByLabel("Portions").fill("2");
+          await drawer
+            .getByRole("combobox", { name: "Meal", exact: true })
+            .selectOption("Lunch");
+          await drawer.getByLabel("Time").fill("13:00");
+          await keep.click();
+          await drawer.waitFor({ state: "hidden" });
+          const plan = (await recordsOf("meal"))[0];
+          assert.equal(plan.parent, recipe.id);
+          assert.equal(plan.body.items[0].quantity, 100);
+          await page
+            .getByText(/Planned · 13:00 · 2 portions · Not logged/)
+            .waitFor();
+          await page.getByRole("button", { name: "Log Test porridge" }).click();
+          await press("Substitute Milk");
+          assert(
+            await drawer
+              .getByLabel("Name")
+              .evaluate((el) => el === document.activeElement),
+          );
+          await drawer.getByLabel("Name").fill("Soy milk");
+          await drawer.getByLabel("Quantity").fill("300");
+          await drawer.getByText(/^Nutrition for/).click();
+          await drawer.getByLabel("Calories").fill("120");
+          await snapshot("substitute-375");
+          // Another device saves meanwhile. The substitute stays typed.
+          {
+            const { rev } = await read(a);
+            const elsewhere = await call(
+              "track",
+              {
+                rev,
+                changes: [
+                  { ...recipe, body: { ...recipe.body, diet: "Vegan" } },
+                ],
+              },
+              a,
+            );
+            assert.equal(elsewhere.status, 200);
+          }
+          await keep.click();
+          await drawer.getByText(/^Conflict/).waitFor();
+          assert.equal(
+            await drawer.getByLabel("Name").inputValue(),
+            "Soy milk",
+          );
+          await keep.click();
+          await drawer.waitFor({ state: "hidden" });
+          await page.getByText("Soy milk instead of Milk").waitFor();
+          const ate = (await recordsOf("food")).find(
+            (r: any) => r.parent === plan.id,
+          );
+          assert.equal(ate.body.items[1].instead, "Milk");
+          assert.equal(ate.body.items[1].protein, null);
+          assert.deepEqual((await recordsOf("meal"))[0], plan);
+          assert.deepEqual(
+            (await recordsOf("recipe"))[0].body.items,
+            recipe.body.items,
+          );
+          await page.locator(".foodCard .card", { hasText: "Planned" }).click();
+          const change = drawer.getByRole("table", {
+            name: "Planned against eaten",
+          });
+          assert.match(
+            await change.getByRole("row", { name: /^Calories/ }).innerText(),
+            /628 kcal\s+500 kcal\s+−128 kcal/,
+          );
+          assert.match(
+            await change.getByRole("row", { name: /^Protein/ }).innerText(),
+            /1 missing\s+–/,
+          );
+          await page.keyboard.press("Escape");
+          // Editing the recipe leaves both the plan and the log alone.
+          await button("Recipes").click();
+          await press(/^Test porridge/);
+          await press("Edit recipe");
+          await part(1).getByLabel("Quantity").fill("80");
+          await keep.click();
+          await drawer.getByText("80 g", { exact: true }).waitFor();
+          await page.keyboard.press("Escape");
+          assert.deepEqual((await recordsOf("meal"))[0], plan);
+          // Drinks, electrolytes and supplements.
+          const drinks = page.getByRole("region", {
+            name: "Drinks and electrolytes",
+          });
+          await drinks.getByRole("button", { name: "Log drink" }).click();
+          await keep.click();
+          await drawer.getByRole("alert").waitFor();
+          await drawer.getByLabel("Volume (ml)").fill("500");
+          await drawer.getByLabel("Sodium (mg)").fill("300");
+          await keep.click();
+          await drinks.getByText("Sodium 300 mg.").waitFor();
+          assert.equal(await drinks.getByText(/Potassium/).count(), 0);
+          await drinks
+            .getByRole("button", { name: /^Log again: Water/ })
+            .click();
+          const totals = page.getByRole("table", { name: "Day totals" });
+          await totals.getByText("1000 ml").waitFor();
+          const pills = page.getByRole("region", { name: "Supplements" });
+          await pills.getByRole("button", { name: "Log supplement" }).click();
+          await drawer
+            .getByLabel("Supplement", { exact: true })
+            .fill("Vitamin D3");
+          await drawer.getByLabel("Quantity").fill("2");
+          await keep.click();
+          await pills.getByText(/2 tablets/).waitFor();
+          await page.getByRole("button", { name: "Set targets" }).click();
+          await drawer.getByLabel("Calories").fill("2100");
+          await keep.click();
+          await totals.getByText("2100 kcal").waitFor();
+          assert.equal(await totals.getByText("Not set").count(), 5);
+          // An archived log leaves the totals and can come back.
+          await page.getByText("Soy milk instead of Milk").click();
+          await press("Archive food");
+          await page.getByText(/2 portions · Not logged/).waitFor();
+          await page.getByText("Archived (1)").click();
+          await page
+            .getByRole("button", { name: "Restore Test porridge" })
+            .click();
+          await page.getByText("Soy milk instead of Milk").waitFor();
+          await page.reload();
+          for (const theme of ["light", "dark"])
+            for (const width of [1320, 375]) {
+              await page.setViewportSize({ width, height: 900 });
+              await page.evaluate(
+                (t) => (document.documentElement.dataset.theme = t),
+                theme,
+              );
+              await navigate("Health");
+              await button("Food").click();
+              await page.getByText("Soy milk instead of Milk").waitFor();
+              assert(
+                await page.evaluate(
+                  () => document.documentElement.scrollWidth <= innerWidth,
+                ),
+              );
+              assert.deepEqual(
+                await page
+                  .locator(".career :is(button, input, summary):visible")
+                  .evaluateAll((all) =>
+                    all
+                      .filter((el) => {
+                        const { width, height } = el.getBoundingClientRect();
+                        return width < 44 || height < 44;
+                      })
+                      .map(
+                        (el) => el.getAttribute("aria-label") || el.textContent,
+                      ),
+                  ),
+                [],
+              );
+              await snapshot(`food-${theme}-${width}`);
+            }
+          assert(
+            !(await read(b)).records?.some((r: any) =>
+              [
+                "recipe",
+                "meal",
+                "food",
+                "drink",
+                "supplement",
+                "intake",
+              ].includes(r.kind),
+            ),
+          );
+          await navigate("Today");
+        }
         // Simulate the non-demo read contract without touching a production DB.
         await page.route("**/read", async (route) => {
           const response = await route.fetch();
@@ -1894,9 +2145,14 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
         await page.reload();
         await agenda.getByText(title).waitFor();
         await navigate("Health");
-        // Training is real everywhere. The meal log is still a demo fixture.
+        // Training and food are real everywhere.
         await page.getByRole("region", { name: "Cycling distance" }).waitFor();
-        assert.equal(await page.getByText("Meal log").count(), 0);
+        await page.getByRole("region", { name: "Food today" }).waitFor();
+        await button("Food").click();
+        await page
+          .getByText(/^Eaten.*2 portions/)
+          .first()
+          .waitFor();
         await navigate("Career");
         await referral.waitFor();
       } finally {

@@ -6,16 +6,10 @@
     border-bottom: 1px solid var(--line);
     padding: 12px 0 32px;
   }
-  h2 small {
-    font-weight: 400;
-    letter-spacing: 0;
-    margin-left: 8px;
-  }
   dl {
     margin: 22px 0 0;
   }
-  dl div,
-  .mealHeading {
+  dl div {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -48,8 +42,7 @@
     letter-spacing: -0.02em;
     color: var(--accent);
   }
-  ol,
-  ul {
+  ol {
     list-style: none;
     margin: 0;
     padding: 0;
@@ -82,42 +75,6 @@
   .trend li:last-child :is(time, svg) {
     color: var(--accent);
   }
-  .mealHeading {
-    margin: 26px 0 14px;
-  }
-  ul li {
-    display: grid;
-    grid-template-columns: 72px minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 16px;
-    border-top: 1px solid var(--line);
-    padding: 13px 0;
-  }
-  li div {
-    overflow-wrap: anywhere;
-    font-weight: 550;
-  }
-  li small {
-    display: block;
-    font-weight: 400;
-  }
-  strong {
-    white-space: nowrap;
-    font-weight: 500;
-  }
-  .mealForm {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 22px 14px;
-    margin: 30px 0;
-  }
-  .mealForm :is(label:nth-child(3), p, button) {
-    grid-column: 1/-1;
-  }
-  .mealForm p {
-    padding: 12px;
-    margin: 0;
-  }
   @media (max-width: 850px) {
     .overview {
       grid-template-columns: 1fr;
@@ -140,14 +97,6 @@
     .distance {
       font-size: 44px;
       margin: 10px 0 4px;
-    }
-    ul li {
-      grid-template-columns: 48px minmax(0, 1fr) auto;
-      gap: 10px;
-      font-size: 15px;
-    }
-    .mealHeading {
-      margin: 12px 0;
     }
   }
 }
