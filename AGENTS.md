@@ -6,5 +6,8 @@ Run npm run checkpoint. Read CHECKPOINT.md, then just the matching numbered sect
 3. After every iteration, including interruptions and model switches, update CHECKPOINT.md first, then replace the handoff line in CLAUDE.md with the slice ID, status and next action. Keep CHECKPOINT.md authoritative and under 350 words. Include changed paths, tests actually run and remaining risks there. Verify both files agree and commit them with reviewed work. Use git log for prior history. No publishing, hosting or external invitations as a side effect of tests.
 4. Switch models by opening this repo and sending the one-line resume prompt in README. Stop when acceptance passes. Avoid pasting entire conversations or the whole repo. For cost control use local models for bounded edits, fixed tests before another model turn, no autonomous retry loops. Escalate only a reproducible failing case.
 
+## Engineering
+Follow docs/ENGINEERING.md for code changes. Consult docs/ARCHITECTURE.md when changing module boundaries. Record consequential decisions and regression evidence for the final design and interview guide. Review each ENG milestone separately.
+
 ## UI implementation
 Use the active ID and manual allowance from CHECKPOINT.md. Read the corresponding row of docs/BUILD.md. Follow docs/DESIGN.md. Use local models and deterministic checks by default. Never invoke a hosted fallback. Count optional hosted UI requests manually and checkpoint after each pass. Two identical failed fixes trigger a handoff with a minimal reproduction. Keep edits focused and preserve accepted patterns. Record any skipped tests honestly.

@@ -58,11 +58,26 @@ Reuse the agenda and date controls for Planner. Use table and drawer patterns fo
 | 04A | Recipes and nutrition (scope 5) | Scale one recipe to two portions. Check macros, fibre and missing inputs. Log a substitution, hydration, electrolytes and supplements. Verify original plan and recipe remain intact. |
 | 04B | Weekly household meals (scope 5) | Share a seven-day plan, swap one meal and verify grocery totals for two portions without double counting. Check the list together. Verify private logs and targets stay isolated. |
 | 06A | Progress (scope 8, brought forward by request) | Check Overview against source records, set a decreasing goal, compare eight weeks in Patterns with missing data, and save a private reflection in Review. Verify matched weekdays, export and mobile layout. |
+| ENG-01 | Architecture audit and standards | Map existing ownership and failure modes in [Architecture](ARCHITECTURE.md). Agree on [engineering standards](ENGINEERING.md) and review stops. Documentation only. |
+| ENG-02 | Feature folders and boundaries | After 04B approval, pilot Progress. Verify imports, lazy loading, CSS order and test discovery. Review before moving other features in isolated commits. |
+| ENG-03 | Frontend decomposition | Separate the four Progress views, then extract app coordination and feature workflows incrementally. Verify drafts, conflicts, keyboard focus, layout and both themes. |
+| ENG-04 | Backend and contracts | Separate browser-safe contracts, request handling and domain persistence one area at a time. Verify old records, authorization, revisions, atomic writes and runtime packaging. |
+| ENG-05 | Independent test suites | Prove nested discovery first. Split fixtures, unit, integration and browser scenarios. Run each independently and together. Account for every previous scenario. |
+| ENG-06 | Quality checks and documentation | Automate formatting, lint and dependency checks. Verify with failing examples. Refresh diagrams and decision notes, rerun suites and compare resource and bundle evidence. |
 | 04C | Weekly measurements and progress (scope 5, 8) | Compare two dated check-ins across a missed week with mixed units and a missing measurement. Verify corrected deltas, aligned habit summaries, owner isolation, animation controls and equivalent static values with reduced motion. |
 | 05 | Life and create | Move wheelset, retain service history, attach receipt privately, link decision, publish film record, retrieve by search. |
 | 06 | Reporting and data | Aggregate per-user weekly targets, import preview, restore and migration from legacy export, archived data recovery. |
 | 07 | Access and integrations | Expiring invitations, permissions and revocation. Google personal calendar adapter with fixtures and scoped sync tests. MCP read/write contracts, controlled local-model test. |
 | 08 | Release | Validate Compose, migrations, backup and restore, session expiry, owner isolation and sharing, mobile accessibility, offline/failure states. |
 | 09 | Setup | NAS, private HTTPS, adapters approved by each user, real calendar round trip, backups and rollback. |
+| 10 | Final system design and interview guide | Deliver `docs/SYSTEM_DESIGN.md` against the final reviewed code and verify the diagrams, examples and claims against the implementation and tests. |
 
 If only a partial build is available on setup day, stage it privately with synthetic data. Keep the old dashboard and export. No destructive migration. First goal is a usable evening study routine.
+
+## Final system design and interview guide
+
+Start with a two-minute project walkthrough and an architecture diagram. Cover every shipped slice, including how the design evolved. For each major decision, explain the requirement, constraints, alternatives considered, trade-offs, failure modes and verification. Link to the relevant code, tests and commits. Distinguish recorded decisions from retrospective analysis.
+
+Include the data model, ownership and privacy boundaries, API contracts, UI state, accessibility, sequence diagrams, concurrency, recovery, performance, NAS resource limits, deployment, backups and scaling options. Use synthetic examples. Separate measured results, assumptions, known limits and future work.
+
+Include debugging case studies and interview questions with concise answers and deeper follow-ups. For household groceries, trace a delayed response after a successful write, explain why both screens could disagree, and show how the regression test verifies convergence.

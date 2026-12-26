@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: 04B delayed grocery response is fixed. Codex reviews 0ba4716..HEAD per CHECKPOINT.md. 06A approved. Hold engineering work, deferred items and 04C.
+Handoff: ENG-01 documented. Review 04B grocery sync 0ba4716..5fcb286 and ENG-01 before ENG-02 Progress folder pilot. Hold 04C and deferred items. Follow docs/ENGINEERING.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including
