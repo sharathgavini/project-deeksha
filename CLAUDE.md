@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: 02B Weekly planning complete: preview, copy, templates, swap, gaps and confirm, with drafts kept on conflict. Build, tests and Edge run passed. Stopped for Codex review. Keep the three 02A animation fixes in CHECKPOINT.md deferred until requested. Hold 04 for approval.
+Handoff: 02B review requires fixes for hidden week saves, conflicting swaps, wrong copy targets and missed clashes. See CHECKPOINT.md. Keep all three 02A animation findings deferred. Hold 04.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including
