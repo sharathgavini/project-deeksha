@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: 04A approved. 04B next on user direction. Pending 02A requires explicit acceptance of suggested animations. Replace exercise uploads with one-tap YouTube search and reusable links. Keep built-in icons, existing data and recipe media. Defer implementation and the 02B and 04 items.
+Handoff: 04B Weekly household meals is built: pairing by code, shared week with both portions, swap, copy, templates, shared groceries, meals on Today. Logs and targets stay private. The pending 02A YouTube and Use animation change is separate, on request. Keep 02B and 04 deferred items untouched. Stopped for Codex review of 5de0e4b..HEAD. Hold 04C.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including
