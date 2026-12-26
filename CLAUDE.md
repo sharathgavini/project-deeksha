@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: 04B review found three issues. Fix stale meal edits, grocery tap ordering and dated log matching per CHECKPOINT.md. Stop for Codex review before 04C. 06A reviewed. Keep deferred items untouched.
+Handoff: 04B review fixes are ready. Codex reviews b551f74..HEAD per CHECKPOINT.md. Stop before 04C. 06A reviewed. Keep deferred items untouched.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including
