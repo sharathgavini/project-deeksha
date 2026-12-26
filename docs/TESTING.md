@@ -1,0 +1,51 @@
+# Tests
+
+| Folder | What it covers | Needs |
+| --- | --- | --- |
+| `tests/unit` | Rules without a server or a screen: contracts, calculations, planning, state transitions | Nothing |
+| `tests/integration` | The server over HTTP and the statements against an in-memory database, plus the sample demo | Nothing |
+| `tests/e2e` | People using the built app in a browser | Edge on Windows, Chromium on Linux |
+| `tests/fixtures` | Made-up records. Never real data | |
+| `tests/helpers` | Starting a server, a database, a browser and a signed-in person | |
+
+## Commands
+
+- `npm test` runs unit and integration tests. It needs no browser.
+- `npm run test:e2e` builds the app and runs every browser scenario.
+- `node --test tests/e2e/week.test.ts` runs one file. Build first.
+- `TEST_DAY=2026-12-31` runs the browser scenarios on another day. The default is a fixed Wednesday, so results do not depend on when they run.
+- `UI_EVIDENCE=.git/evidence` keeps the pictures that the scenarios take.
+
+## Rules
+
+1. A scenario starts with `openApp(t, seed)`. It gets its own account and browser context. A file shares one server and one browser, which are closed at the end.
+2. Seed what the scenario needs over the API. Use the screen for what it tests.
+3. Wait for something a person can see or for a request. Never sleep.
+4. The name says what must stay true.
+5. An error on the page fails the scenario, also when every assertion passes.
+6. A test file ends in `.test.ts` and lives in one of the three test folders. `tests/unit/discovery.test.ts` fails otherwise.
+7. A fixed defect gets a test that fails without the fix.
+
+## Where the old browser test went
+
+Until ENG-05 one callback in `tests/main.test.ts` (2,884 lines at 431306e) held every browser scenario, and each step needed the ones before it. Line numbers refer to that version.
+
+| Old lines | Scenario | Now |
+| --- | --- | --- |
+| 1-104 | Regenerating a workday, template keys | `unit/planner` |
+| 105-316 | Accounts, imports, links, private uploads, quota, saves that succeed or fail together | `integration/api` |
+| 317-454 | Sign-in, theme, layouts, touch targets, capture, conflict | `e2e/today`, `e2e/layout` |
+| 455-640 | Learn and Career workflows, offers | `e2e/learn`, `e2e/career` |
+| 641-866 | Health: nothing recorded is not zero, unknown calories | `e2e/health` |
+| 867-978 | Dated plans and progress | `e2e/routines` |
+| 979-1204 | Demonstrations | `e2e/demonstrations` |
+| 1205-1345 | Interviews, recalls and study blocks | `e2e/interviews`, `e2e/learn` |
+| 1346-1400 | Drafts that outlive another device's save | `e2e/planner` |
+| 1401-1559 | Copying a week, swaps, templates | `e2e/week` |
+| 1560-1905 | Training, rehab, rides, sleep, goals | `e2e/training` |
+| 1906-2400 | Recipes, food, drinks, targets | `e2e/nutrition` |
+| 2401-2715 and 2789-2855 | Two people sharing a week | `e2e/household` |
+| 2716-2788 | Grocery taps that arrive late or out of order | `e2e/groceries` |
+| 2856-2884 | An account without the demo flag | `e2e/health` |
+
+Every other test of that version kept its name, except the Progress scenario, now "four views, a goal, a reflection and the export", and the file name check.

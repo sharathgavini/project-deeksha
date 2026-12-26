@@ -41,7 +41,7 @@ UI-04 corrected low-contrast hovered save buttons, a mobile save error covering 
 
 ### Local screenshot references
 
-Run the browser suite after building, with BROWSER_TEST=1 and UI_EVIDENCE=.git/ui-04. Captures are local to the checkout. Use the same synthetic account across all three widths. The comparison uses 375×900, 768×900 and 1320×900. Replace WIDTH with 375, 768 or 1320.
+Run `npm run test:e2e` with UI_EVIDENCE=.git/ui-04. Captures are local to the checkout. Use the same synthetic account across all three widths. The comparison uses 375×900, 768×900 and 1320×900. Replace WIDTH with 375, 768 or 1320.
 
 | Screen | Screenshot files in .git/ui-04/ | Synthetic scenario |
 |---|---|---|

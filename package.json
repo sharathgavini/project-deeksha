@@ -3,7 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test \"tests/**/*.test.ts\"",
+    "test": "node --test \"tests/unit/**/*.test.ts\" \"tests/integration/**/*.test.ts\"",
+    "test:unit": "node --test \"tests/unit/**/*.test.ts\"",
+    "test:integration": "node --test \"tests/integration/**/*.test.ts\"",
+    "test:e2e": "vite build web && node --test \"tests/e2e/**/*.test.ts\"",
     "build": "tsc --noEmit && vite build web",
     "start": "node src/server.ts",
     "checkpoint": "node scripts/checkpoint.mjs",

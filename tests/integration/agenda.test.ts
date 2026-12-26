@@ -1,0 +1,130 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { sampleChanges, sampleRoutine } from "../../scripts/sample.ts";
+import { refsOf, validChanges, type Rec } from "../../src/contracts/records.ts";
+import { write } from "../../src/planner.ts";
+import { missingRefs, readRecords, writeRecords } from "../../src/records.ts";
+import { planFrom, stepProgress } from "../../web/features/agenda/routines.ts";
+import { date, entry, pick } from "../fixtures/agenda.ts";
+import { createDatabase } from "../helpers/database.ts";
+
+async function database() {
+  const db = await createDatabase();
+  const rev = async (owner: number) =>
+    (await db.query<any>("SELECT rev FROM users WHERE id=$1", [owner])).rows[0]
+      .rev;
+  const records = async (owner = 1) =>
+    (await db.query<{ records: Rec[] }>(readRecords, [owner])).rows[0].records;
+  // The same order as the server: check links, then write.
+  const track = async (changes: Rec[], owner = 1) => {
+    assert(validChanges(changes));
+    const refs = JSON.stringify(refsOf(changes));
+    if ((await db.query(missingRefs, [refs, owner])).rows.length)
+      return "missing";
+    const args = [JSON.stringify(changes), owner, await rev(owner)];
+    return (await db.query(writeRecords, args)).rows.length;
+  };
+  const plan = async (items: unknown[], owner = 1) =>
+    db.query(write, [
+      JSON.stringify({ items, modes: {} }),
+      owner,
+      await rev(owner),
+    ]);
+  return { db, records, track, plan };
+}
+
+test("a dated plan and its log survive source edits and a moved block", async () => {
+  const { db, records, track, plan } = await database();
+  try {
+    await plan([entry]);
+    assert.equal(await track(sampleRoutine), 1);
+    const routine = pick(sampleRoutine, "routine");
+    const attached = planFrom(routine, sampleRoutine, entry);
+    assert.equal(attached.body.steps.length, 2);
+    assert.equal(attached.parent, routine.id);
+    assert.equal(await track([attached]), 1);
+    const [first, second] = attached.body.steps;
+    const log = (
+      key: string,
+      state: "Done" | "Partial",
+      actual: string,
+    ): Rec => ({
+      kind: "progress",
+      id: attached.id + "-" + key,
+      parent: attached.id,
+      archived: false,
+      body: { step: key, state, actual, note: "", day: date },
+    });
+    assert.equal(stepProgress(await records()).get("gym"), "0 of 2 steps");
+    await track([log(first.key, "Done", "")]);
+    assert.equal(stepProgress(await records()).get("gym"), "1 of 2 steps");
+    await track([log(second.key, "Partial", "2 of 3 sets")]);
+    assert.equal(
+      stepProgress(await records()).get("gym"),
+      "1 of 2 steps, 1 partly done",
+    );
+    const saved = await records();
+    // Edit the routine and the library item behind the first step, then move.
+    const item = saved.find((r) => r.id === first.item) as Rec<"library">;
+    await track([
+      { ...item, body: { ...item.body, instructions: "Changed" } },
+      { ...routine, body: { ...routine.body, steps: [routine.body.steps[1]] } },
+    ]);
+    await plan([{ ...entry, date: "2026-12-27", time: "11:00" }]);
+    const after = await records();
+    assert.deepEqual(pick(after, "plan"), attached);
+    assert.deepEqual(
+      after.filter((r) => r.kind === "progress"),
+      saved.filter((r) => r.kind === "progress"),
+    );
+    assert.notEqual(attached.body.steps[0].instructions, "Changed");
+    assert.equal(stepProgress(after).get("gym"), "1 of 2 steps, 1 partly done");
+    // A block has one plan in use. Replacing it keeps the earlier one.
+    const next = planFrom(pick(after, "routine"), after, entry);
+    await assert.rejects(track([next]));
+    assert.equal(await track([{ ...attached, archived: true }]), 1);
+    assert.equal(await track([next]), 1);
+    assert.equal(stepProgress(await records()).get("gym"), "0 of 1 step");
+    assert.equal((await records()).filter((r) => r.kind === "plan").length, 2);
+  } finally {
+    await db.close();
+  }
+});
+
+test("links to another account's blocks, routines and records are rejected", async () => {
+  const { db, records, track, plan } = await database();
+  try {
+    await plan([entry]);
+    await track([...sampleRoutine, ...sampleChanges(date)]);
+    const routine = pick(sampleRoutine, "routine");
+    const attached = planFrom(routine, sampleRoutine, entry);
+    const link = (kind: "study" | "prep", parent: string): Rec => ({
+      kind,
+      id: kind,
+      parent,
+      archived: false,
+      body: { entry: "gym" },
+    });
+    // The second account has no block, routine, topic or round of its own.
+    assert.equal(await track([attached], 2), "missing");
+    assert.equal(await track([link("study", "idempotency")], 2), "missing");
+    assert.equal(await track([routine], 2), "missing");
+    await plan([entry], 2);
+    await assert.rejects(track([link("study", "idempotency")], 2));
+    await assert.rejects(track([link("prep", "northstar-design")], 2));
+    assert.deepEqual(await records(2), []);
+    // The owner can link both, once each.
+    const own = [
+      link("study", "idempotency"),
+      link("prep", "northstar-design"),
+    ];
+    assert.equal(await track(own), 1);
+    await assert.rejects(track([{ ...own[0], id: "again" }]));
+    assert.equal(
+      await track([{ ...attached, body: { ...attached.body, entry: "none" } }]),
+      "missing",
+    );
+  } finally {
+    await db.close();
+  }
+});

@@ -34,7 +34,7 @@ Added after the ENG-02 review. Existing gaps are listed in [ARCHITECTURE.md](ARC
 1. Identify the affected workflow and write a test that protects its current behavior. For a bug, demonstrate the failure before fixing it. For a refactor, establish a passing baseline.
 2. Keep file moves, behavior changes and formatting separately reviewable. Update imports in application code, tests, scripts and docs together. Preserve the public API, serialized records, owner isolation, accessibility and Ember styling.
 3. Test edge cases relevant to the change. Examples include unknown versus zero, past snapshots after edits, stale revisions and two-account isolation. For timing problems, control request and response order independently. Avoid arbitrary sleeps.
-4. Run targeted tests, then `npm run build` and `npm test`. The standard command alone skips browser interactions. Follow the browser requirements in [AGENTS.md](../AGENTS.md) and state the platform actually used. Check affected screens at narrow and desktop widths, both themes and with a keyboard.
+4. Run targeted tests, then `npm run build` and `npm test`. For screens also run `npm run test:e2e` and state the platform actually used. [TESTING.md](TESTING.md) has the rules for tests. Check affected screens at narrow and desktop widths, both themes and with a keyboard.
 5. Use the installed Prettier on changed code. Review the diff and run `git diff --check`. Check lazy chunks when moving imports. Report measured regressions and any skipped checks. No new runtime service or dependency for code organization.
 
 ## Reviewing a milestone

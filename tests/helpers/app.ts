@@ -1,0 +1,124 @@
+import assert from "node:assert/strict";
+import { after, type TestContext } from "node:test";
+import type { Browser } from "@playwright/test";
+import type { Data, Item } from "../../src/contracts/plan.ts";
+import type { Kind, Rec } from "../../src/contracts/records.ts";
+import { shift } from "../../web/shared/dates.ts";
+import { launchBrowser } from "./browser.ts";
+import { startServer, type Server } from "./server.ts";
+
+// Every page believes that it is ten in the morning on this day. Another day
+// can be tried with TEST_DAY=2026-12-31.
+export const today = process.env.TEST_DAY || "2026-03-18";
+export const on = (days = 0) => shift(today, days);
+
+// One server and one browser for each test file, started by its first test.
+let running: Promise<[Server, Browser]> | undefined;
+let people = 0;
+const start = () => (running ??= Promise.all([startServer(), launchBrowser()]));
+after(async () => {
+  if (!running) return;
+  const [server, browser] = await running;
+  await browser.close();
+  await server.stop();
+});
+
+type Seed = {
+  width?: number;
+  // Leaves the sign-in form open.
+  signedOut?: boolean;
+  // Saved before the page opens.
+  items?: Item[];
+  modes?: Data["modes"];
+  records?: Rec[];
+};
+// Signs a new person in, in a browser context of their own, and opens the app.
+export async function openApp(t: TestContext, seed: Seed = {}) {
+  const [server, browser] = await start();
+  const name = "person" + ++people;
+  const cookie = await server.join(name);
+  // A request that has to succeed.
+  const send = async (path: string, body: object) => {
+    const answer = await server.call(path, body, cookie);
+    assert.equal(answer.status, 200, path);
+    return answer.json();
+  };
+  const read = () => server.read(cookie);
+  if (seed.items || seed.modes)
+    await send("save", {
+      rev: 0,
+      data: { items: seed.items ?? [], modes: seed.modes ?? {} },
+      ...(seed.records && { changes: seed.records }),
+    });
+  else if (seed.records) await send("track", { rev: 0, changes: seed.records });
+
+  const context = await browser.newContext({
+    viewport: { width: seed.width ?? 1320, height: 900 },
+  });
+  const [key, value] = cookie.split("=");
+  if (!seed.signedOut)
+    await context.addCookies([{ name: key, value, url: server.origin }]);
+  const page = await context.newPage();
+  page.setDefaultTimeout(8000);
+  await page.clock.setFixedTime(new Date(today + "T10:00:00+05:30"));
+  const problems: string[] = [];
+  page.on("pageerror", (error) => problems.push(String(error)));
+  t.after(async () => {
+    await context.close();
+    assert.deepEqual(problems, []);
+  });
+
+  const button = (label: string | RegExp) =>
+    page.getByRole("button", { name: label, exact: true });
+  const agenda = page.getByRole("region", { name: "Agenda" });
+  await page.goto(server.origin);
+  if (!seed.signedOut) await agenda.waitFor();
+  return {
+    server,
+    name,
+    cookie,
+    page,
+    agenda,
+    drawer: page.getByRole("dialog"),
+    button,
+    send,
+    read,
+    recordsOf: async <K extends Kind>(kind: K) =>
+      (await read()).records.filter((r) => r.kind === kind) as Rec<K>[],
+    itemsOf: async () => (await read()).data?.items ?? [],
+    // Opens an area from the header or from its More menu.
+    navigate: async (area: string) => {
+      await button("More").waitFor();
+      if (!(await button(area).isVisible())) await button("More").click();
+      await button(area).click();
+    },
+    // Saves one entry as another device of the same person would.
+    elsewhere: async (change: (items: Item[]) => object) => {
+      const { rev, data } = await read();
+      assert(data);
+      const items = [change(data.items)];
+      await send("save", { rev, data: { items, modes: {} } });
+    },
+    // Nothing may be wider than the screen. UI_EVIDENCE names a folder that
+    // also gets a picture.
+    snapshot: async (picture: string) => {
+      const width = () => document.documentElement.scrollWidth - innerWidth;
+      assert((await page.evaluate(width)) <= 0, picture + " is too wide");
+      if (process.env.UI_EVIDENCE)
+        await page.screenshot({
+          path: process.env.UI_EVIDENCE + "/" + picture + ".png",
+        });
+    },
+    // A finger needs 44 pixels each way.
+    smallTargets: (selector: string) =>
+      page.locator(selector).evaluateAll((all) =>
+        all
+          .filter((el) => {
+            const { width, height } = el.getBoundingClientRect();
+            return width > 0 && height > 0 && (width < 44 || height < 44);
+          })
+          .map((el) => el.getAttribute("aria-label") || el.textContent),
+      ),
+  };
+}
+export type App = Awaited<ReturnType<typeof openApp>>;

@@ -1,0 +1,119 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { on, openApp, today } from "../helpers/app.ts";
+import { routine } from "../../web/features/planner/schedule.ts";
+import { block } from "../fixtures/plan.ts";
+
+test("a changed template applies once and keeps moved blocks", async (t) => {
+  const { page, button, navigate, snapshot } = await openApp(t, {});
+  const save = button("Save");
+  await navigate("Planner");
+  await button("Edit template").click();
+  const template = page.getByRole("dialog", { name: "Work template" });
+  await template
+    .getByLabel("Routine", { exact: true })
+    .first()
+    .fill("Morning ride");
+  await button("Save template").click();
+  await template.waitFor({ state: "hidden" });
+  await page.reload();
+  await navigate("Planner");
+  await page.getByText(/Morning ride · Gym/).waitFor();
+  const dayInput = page.getByLabel("Day", { exact: true });
+  await dayInput.fill("2035-03-12");
+  await button("Apply template").click();
+  await page.getByText("Morning ride", { exact: true }).click();
+  await button("Edit block").click();
+  await page.getByLabel("Date", { exact: true }).fill("2035-03-13");
+  await save.click();
+  await button("Apply template").waitFor();
+  assert(await button("Apply template").isDisabled());
+  await button("+ Office block").click();
+  assert.equal(
+    await page.getByLabel("Time", { exact: true }).inputValue(),
+    "10:30",
+  );
+  await page.getByLabel("Duration (minutes)").fill("360");
+  await save.click();
+  await page.getByText("Office", { exact: true }).waitFor();
+  await page.reload();
+  await navigate("Planner");
+  const ride = page.getByRole("article").filter({ hasText: "Morning ride" });
+  await ride.getByText(/2035-03-13/).waitFor();
+  assert.equal(await ride.count(), 1);
+  await dayInput.fill("2035-03-12");
+  assert(await button("Apply template").isDisabled());
+  await page.setViewportSize({ width: 375, height: 900 });
+  await snapshot("planner");
+  await button("Edit template").click();
+  await snapshot("template");
+  await page.keyboard.press("Escape");
+  await dayInput.fill("2035-03-15");
+  await page.getByLabel("Day mode").selectOption("Minimum");
+  await page.getByText("Saved", { exact: true }).waitFor();
+  await dayInput.fill("2035-03-12");
+  await page.getByLabel("Repeat for 7 days").check();
+  await button("Apply template").click();
+  await page
+    .getByRole("article")
+    .filter({ hasText: "2035-03-15" })
+    .getByText("Study · 20 min")
+    .waitFor();
+  await page
+    .getByRole("article")
+    .filter({ hasText: "2035-03-16" })
+    .getByText("Study · 90 min")
+    .waitFor();
+  assert(await button("Apply template").isDisabled());
+});
+
+test("a form keeps its draft when another device saves first", async (t) => {
+  const { page, button, agenda, navigate, elsewhere } = await openApp(t, {
+    items: routine(today, "Normal"),
+  });
+  const save = button("Save");
+  const other = block("other", "From the phone", today, "05:30");
+  const note = page.getByLabel("Notes");
+  const conflict = page.getByRole("alert").getByText(/^Conflict/);
+  const editGym = async () => {
+    await agenda.getByRole("button", { name: /^Gym/ }).click();
+    await button("Edit block").click();
+  };
+  await editGym();
+  await note.fill("Bring the belt");
+  await elsewhere(() => ({ ...other, date: on() }));
+  await save.click();
+  await conflict.getByText(/Something else changed/).waitFor();
+  assert.equal(await note.inputValue(), "Bring the belt");
+  await save.click();
+  await agenda.getByText("From the phone").waitFor();
+  await editGym();
+  assert.equal(await note.inputValue(), "Bring the belt");
+  await note.fill("Bring the belt and straps");
+  await elsewhere((items) => ({
+    ...items.find((i) => i.title === "Gym with wife" && i.date === on()),
+    note: "Changed on the phone",
+  }));
+  await save.click();
+  await conflict.getByText(/also changed elsewhere/).waitFor();
+  assert.equal(await note.inputValue(), "Bring the belt and straps");
+  await save.click();
+  await note.waitFor({ state: "detached" });
+  // A record form in a drawer keeps its draft the same way.
+  await navigate("Learn");
+  await button("+ New topic").click();
+  await page.getByRole("dialog").getByLabel("Subject").fill("System Design");
+  const topicName = page.getByRole("dialog").getByLabel("Term or topic");
+  await topicName.fill("Consistent hashing");
+  await elsewhere(() => ({ ...other, date: on(), note: "Again" }));
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Save", exact: true })
+    .click();
+  await page
+    .getByRole("dialog")
+    .getByText(/^Conflict/)
+    .waitFor();
+  assert.equal(await topicName.inputValue(), "Consistent hashing");
+  await page.keyboard.press("Escape");
+});

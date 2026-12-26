@@ -22,7 +22,7 @@ The budget covers coding assistant usage while designing, implementing and revie
 
 | ID | Work and starting paths | Accept when |
 |---|---|---|
-| UI-01 | Today. Start in `web/main.tsx`, `web/style.css` and `tests/main.test.ts`. Extract shared tokens, shell, agenda row, form controls and status feedback into `web/ui/`. | Existing sign-in, quick capture, workday generation, editing, mode switch and reload pass. No new data contract. |
+| UI-01 | Today. Start in `web/main.tsx`, `web/style.css` and `tests/e2e/today.test.ts`. Extract shared tokens, shell, agenda row, form controls and status feedback into `web/ui/`. | Existing sign-in, quick capture, workday generation, editing, mode switch and reload pass. No new data contract. |
 | UI-02 | Career. Reuse the shell. Build a filterable job table, compact mobile list, detail drawer and interview timeline. | An isolated synthetic fixture with two applications for one posting opens the right rounds. Keyboard close restores focus. Production persistence belongs to 03. |
 | UI-03 | Health. Reuse forms and drawers. Add metric rows, a trend with text equivalent and a meal log. | Fixtures distinguish missing data from zero. Quantity and unit stay legible on a phone. Production persistence belongs to 04. |
 | UI-04 | Review the three screens together. Record the accepted component inventory and screenshot references in `docs/DESIGN.md`. | Resolve specific accessibility or layout failures, record approval status, freeze shared patterns and remove demo-only entry points from production. |
@@ -35,7 +35,7 @@ Reuse the agenda and date controls for Planner. Use table and drawer patterns fo
 
 1. In the same checkout, run `npm run checkpoint`. Use `AGENTS.md` and the active ID in `CHECKPOINT.md`. Read just its row and relevant source files. Do not paste the full chat, repository or logs.
 2. Work on one ID per pass. Add a small acceptance test first. Keep fixtures synthetic. Never expose personal records, tokens or database dumps to a coding model.
-3. Run `npm run build` and `npm test`. For browser changes also run `BROWSER_TEST=1 npm test` on supported Linux. Fix locally first. After two failed attempts with the same cause, save the reproduction and stop the retry loop.
+3. Run `npm run build` and `npm test`. For browser changes also run `npm run test:e2e`. Fix locally first. After two failed attempts with the same cause, save the reproduction and stop the retry loop.
 4. Update the checkpoint before switching models. Record ID, changed paths, checks and failures, approved UI decisions, hosted requests used, remaining allowance and the next smallest action. Commit reviewed work with the checkpoint. On abrupt interruption inspect the working tree first. Git stores code, not an assistant’s conversation.
 5. For a blocker, share only one failing case, expected result, short error and relevant files. Without paid credits, retain the blocker and proceed with an independent local task.
 

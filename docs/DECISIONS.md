@@ -9,7 +9,7 @@ Evidence for the final `docs/SYSTEM_DESIGN.md`. Each entry says what was recorde
 - **Chosen.** Tests with plain inputs for every measure, one browser scenario that runs alone, a check of the demo script, and one schema list used by the server and the tests.
 - **Evidence.** An independent reviewer changed `progressMetrics.ts` in 43 ways. The first version of the tests noticed 22. The missing protein, comparison, rehab and strength cases were then added.
 - **Lesson.** Coverage by name is not coverage of rules. Breaking the code on purpose shows which rules are unprotected.
-- **Source.** `tests/progress/`, `src/schema.ts`, commits f1bfa19 and 022ae19.
+- **Source.** `tests/unit/progress/`, `src/schema.ts`, commits f1bfa19 and 022ae19.
 
 ## ENG-03 · Feature folders, moved by a program
 
@@ -29,7 +29,7 @@ Evidence for the final `docs/SYSTEM_DESIGN.md`. Each entry says what was recorde
 - **Chosen.** Count changes on screen. If the count moved while the read was on its way, read again, at most three times. The counters stay as a second guard.
 - **Fundamental idea.** Version numbers order only the changes that raise them. For anything else the reader has to notice that its own view changed, as in optimistic concurrency control.
 - **Failure mode.** After three reads with changes during each, the last answer is used and the counters decide.
-- **Source.** `readSettled` and `afterRead` in `web/app/accountState.ts`, `tests/app.test.ts`.
+- **Source.** `readSettled` and `afterRead` in `web/app/accountState.ts`, `tests/unit/app.test.ts`.
 
 ## ENG-04 · One place decides who is asking
 
@@ -39,7 +39,7 @@ Evidence for the final `docs/SYSTEM_DESIGN.md`. Each entry says what was recorde
 - **Chosen.** `createApp(query, settings)` checks origin, session and size, then passes an owner to a table of typed handlers. Each area returns a status and a body and never sees the request.
 - **Evidence.** 208 requests went to the old and the new server, covering sign-in, conflicts, two people sharing, uploads and ranges. Status, headers and bodies differed only in 24 answers, all intended: malformed or empty bodies and one missing asset.
 - **Trade-off.** Media keeps access to the raw request, because it streams.
-- **Source.** `src/app.ts`, `src/http.ts`, `tests/server.test.ts`.
+- **Source.** `src/app.ts`, `src/http.ts`, `tests/integration/server.test.ts`.
 
 ## ENG-04 · Types and checks that cannot drift apart
 
@@ -50,6 +50,17 @@ Evidence for the final `docs/SYSTEM_DESIGN.md`. Each entry says what was recorde
 - **Limit.** It compares names, not meaning. A text check on a number still compiles.
 - **Source.** `src/contracts/checks.ts`.
 
+## ENG-05 · Browser scenarios that do not need each other
+
+- **Problem.** One browser callback of about 2,500 lines ran every workflow with shared state. A failure early on hid everything after it, one scenario could not run alone, and results depended on the real date.
+- **Constraints.** No new dependency, no test database to install, and every old scenario kept.
+- **Chosen.** Each scenario joins with a new account, seeds its records over the API and gets its own browser context. A file shares one server with an in-memory database and one browser. Node runs the files side by side. Every page starts at ten on a fixed day.
+- **Why not a server per scenario.** Accounts are already isolated by owner, which is what the app promises. Sharing a server also tests that promise. A new database for each of 42 scenarios would add start time and prove nothing more.
+- **Evidence.** The old browser test took about 100 seconds on the development machine and stopped at its first failure. The 42 scenarios take about 60 seconds there and one file a few seconds. They also pass on a Sunday and on the last day of a year.
+- **Found on the way.** Running steps alone showed hidden dependencies: a swap that needed the copy made by an earlier step, and an assertion that relied on the order in which two accounts were created.
+- **Trade-off.** More seeding code, and a second path (the API) that must stay valid. The seeds pass the same checks as the app.
+- **Source.** `tests/helpers/app.ts`, `tests/e2e/`, [TESTING.md](TESTING.md).
+
 ## Case study · A dropped connection that ended the server
 
 - **Symptom.** In the ENG-02 review, closing an idle database connection stopped the whole process.
@@ -57,4 +68,4 @@ Evidence for the final `docs/SYSTEM_DESIGN.md`. Each entry says what was recorde
 - **Fix.** One listener that logs. The pool replaces the connection on the next question.
 - **Regression test.** A socket server that speaks just enough of the PostgreSQL protocol, then hangs up. No Docker or real database is needed.
 - **Second finding.** The first version of the log took its source line from the raw stack, which begins with the message. The review showed that a crafted message could reach the log. The message is now cut off first.
-- **Source.** `src/database.ts`, `src/log.ts`, `tests/server.test.ts`.
+- **Source.** `src/database.ts`, `src/log.ts`, `tests/integration/server.test.ts`.
