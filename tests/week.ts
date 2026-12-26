@@ -572,3 +572,75 @@ test("a block moved into the source week is copied next to the usual one", () =>
   assert.equal(copyWeek(saved, [], empty, from, to, today).added.length, 0);
   assert(!(usual.id in draft.sources));
 });
+
+test("moved-in study and revision fit the day they are copied to", () => {
+  const next = shift(to, 7);
+  const modes = {
+    [shift(to, 1)]: "Minimum",
+    [shift(to, 2)]: "Recovery",
+    [next]: "Recovery",
+    [shift(next, 2)]: "Minimum",
+  } as const;
+  // Moved from the week before into Monday, Tuesday and Wednesday.
+  const moved = [0, 1, 2].flatMap((day) =>
+    routine(shift(from, day - 7), "Normal")
+      .filter((i) => /-[36]$/.test(i.id))
+      .map((i): Item => ({
+        ...i,
+        date: shift(from, day),
+        time: i.id.endsWith("-3") ? "19:10" : "20:10",
+        kind: "custom",
+      })),
+  );
+  const own = routine(from, "Normal");
+  const byHand: Item = {
+    ...moved[2],
+    id: shift(from, -3) + "-3",
+    time: "14:00",
+    title: "Study",
+    timing: { minutes: 45 },
+  };
+  const data: Data = { items: [...moved, ...own, byHand], modes };
+  const lengths = (items: Item[], week: string) =>
+    [0, 1, 2].map((day) =>
+      items
+        .filter(
+          (i) => i.date === shift(week, day) && /^(19|20):10$/.test(i.time),
+        )
+        .sort((a, b) => a.time.localeCompare(b.time))
+        .map((i) => i.title),
+    );
+  const normal = ["Study · 90 min", "Revision · 15 min"],
+    minimum = ["Study · 20 min", "Revision · 5 min"],
+    recovery = ["Study · optional", "Revision · optional"];
+  const copy = (d: Data, a: string, b: string) =>
+    resolve(d, copyWeek(d, [], empty, a, b, today));
+  const first = copy(data, from, to);
+  assert.deepEqual(lengths(first.added, to), [normal, minimum, recovery]);
+  // A copy of the copy starts from the full length again.
+  const saved = { ...data, items: first.items };
+  const second = copy(saved, to, next);
+  assert.deepEqual(lengths(second.added, next), [recovery, normal, minimum]);
+  // A length set by hand stays, whatever the day.
+  for (const { added } of [first, second]) {
+    const kept = added.find((i) => i.time === "14:00")!;
+    assert.deepEqual([kept.title, kept.timing], ["Study", { minutes: 45 }]);
+  }
+  // Every block keeps one ID, and neither copy adds anything twice.
+  const all = { ...data, items: second.items };
+  assert.equal(new Set(ids(all.items)).size, all.items.length);
+  assert.equal(first.added.length, data.items.length);
+  assert.equal(second.added.length, data.items.length);
+  assert.deepEqual(copy(all, from, to).added, []);
+  assert.deepEqual(copy(all, to, next).added, []);
+  // Swapping one onto another day refits it too.
+  const study = first.added.find(
+    (i) => i.date === to && i.time === "19:10",
+  )!.id;
+  const other = first.added.find(
+    (i) => i.date === shift(to, 1) && i.time === "20:10",
+  )!.id;
+  const swapped = resolve(saved, swap(saved, empty, study, other)).items;
+  assert.equal(find(swapped, study).title, "Study · 20 min");
+  assert.equal(find(swapped, other).title, "Revision · 15 min");
+});

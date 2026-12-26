@@ -35,6 +35,10 @@ export const empty: Draft = { added: [], moves: {}, sources: {} };
 // Template blocks are named by day and slot, copies of others by day and
 // original. The same block on the same day always gets the same ID.
 const named = (id: string) => id.match(/^(copy-)?(\d{4}-\d\d-\d\d)-(.+)$/);
+// A copy of a block that was moved in carries that block's whole ID, so its slot
+// comes after the last date.
+const slotOf = (id: string) =>
+  id.match(/^(?:(?:copy-)?\d{4}-\d\d-\d\d-)+(.+)$/)?.[1];
 const plain = (title: string) =>
   title
     .replace(/ · (?:optional|\d+ min)$/, "")
@@ -48,7 +52,7 @@ const place = ({ date, time }: { date: string; time: string }) => ({
 // Study and revision follow the mode of the day they are on. Other blocks, and
 // ones whose length was set by hand, stay as they are.
 function fit(item: Item, mode: Mode): Item {
-  const key = named(item.id)?.[3];
+  const key = slotOf(item.id);
   if (item.kind === "custom" && !item.timing?.normal) return item;
   if (item.kind !== "routine" && item.kind !== "custom") return item;
   const fitted = adjust(
