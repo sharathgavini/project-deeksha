@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: ENG-01 documented. Review 04B grocery sync 0ba4716..5fcb286 and ENG-01 before ENG-02 Progress folder pilot. Hold 04C and deferred items. Follow docs/ENGINEERING.md.
+Handoff: 04B approved and ENG-01 complete. ENG-02 Progress folder pilot only per docs/BUILD.md and docs/ENGINEERING.md. No functional changes. Stop for Codex review before other features, ENG-03 or 04C.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

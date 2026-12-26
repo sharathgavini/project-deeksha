@@ -27,4 +27,6 @@ For consequential decisions, record the requirement, alternatives considered, ch
 
 ## Reviewing a milestone
 
+Use the [functional audit](FUNCTIONAL_AUDIT.md) for workflow coverage. Track pre-existing product gaps separately from refactor regressions. Obtain agreement before changing behavior.
+
 Each milestone has a separate review stop. Include the changed boundary, evidence that workflows still pass, remaining risks and the next safe step in the handoff. A change is ready when another developer can locate its rule, explain why it exists, run the relevant test independently and undo the change without a data migration.

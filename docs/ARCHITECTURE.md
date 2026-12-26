@@ -1,6 +1,6 @@
 # Deeksha architecture
 
-ENG-01 audit of `5fcb286`. The first two sections describe the implementation at that commit. The migration plan describes future work. Review the grocery fix separately before moving code.
+ENG-01 audit of `5fcb286`. The first two sections describe the implementation at that commit. The migration plan describes future work. The 04B grocery fix passed independent review at `051cad9`.
 
 ## How a change reaches storage
 
@@ -27,11 +27,11 @@ The browser gets its initial state through [the server](../src/server.ts). The R
 | Check a grocery line | The server orders taps per page and line. The household tick counter tracks changes independently of meal edits. | Keep pending taps separate from confirmed state. Test delayed requests and delayed replies separately. |
 | Log a portion | A private food record points to the shared dish. | Moving the dish leaves the log on its original date. Match shared logs by dish and day. |
 
-### Interview case study in progress — grocery synchronization
+### Interview case study — grocery synchronization
 
 A checks milk. The server commits the change, but the reply is delayed. B sees the update and unchecks milk. A polls and receives B's newer state before A's reply arrives. The old client wrote A's pending choice over the received value while retaining the newer counter. Subsequent polls correctly reported no change, leaving the screen stale.
 
-Ordering incoming writes alone cannot fix that sequence. The proposed fix in [withPendingTicks](../web/household.ts) keeps the server snapshot separate from the displayed projection. Once the snapshot includes A's acknowledged write, it can also include later changes and must take precedence over that tap. A newer pending choice must still be visible. See [household tests](../tests/household.ts) and [browser regression](../tests/main.ts). Independent review of the fix is pending.
+Ordering incoming writes alone cannot fix that sequence. The fix in [withPendingTicks](../web/household.ts) keeps the server snapshot separate from the displayed projection. Once the snapshot includes A's acknowledged write, it can also include later changes and must take precedence over that tap. A newer pending choice must still be visible. See [household tests](../tests/household.ts) and [browser regression](../tests/main.ts). In the two-account Edge replay both clients agreed with the server after the delayed reply and a further poll without another write.
 
 ## Evidence and priorities
 
