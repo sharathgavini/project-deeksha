@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: 04B approved and ENG-01 complete. ENG-02 Progress folder pilot only per docs/BUILD.md and docs/ENGINEERING.md. No functional changes. Stop for Codex review before other features, ENG-03 or 04C.
+Handoff: ENG-02 Progress move and audits are done. Codex reviews d3e6215..HEAD per CHECKPOINT.md. Backlog in docs/BUILD.md is proposed only. Hold findings, ENG-03, 04C and deferred items.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including
