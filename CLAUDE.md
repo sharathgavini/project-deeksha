@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: Claude Code is working on 03. Continue the existing assignment. Carry forward the three deferred 02A animation findings in CHECKPOINT.md until the user requests them.
+Handoff: Claude Code is working on 02B Weekly planning. Continue 02B and stop for review. Keep all three 02A animation fixes deferred in CHECKPOINT.md until explicitly requested.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

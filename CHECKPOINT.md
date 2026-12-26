@@ -1,10 +1,10 @@
-# Deeksha handoff - slice 03 in progress with Claude Code
+# Deeksha handoff - 02B Weekly planning in progress with Claude Code
 
-Claude Code owns the current 03 work per user. Continue that assignment only. The original 03 Learn and Career implementation was already reviewed. Do not restart it or run a parallel implementation. Preserve the deferred items below in future handoffs until the user requests them.
+Claude Code is working on 02B Weekly planning. Continue that assignment only, following the 02B row in docs/BUILD.md, then stop for review. Slice 03 Learn and Career is complete and reviewed. Preserve the three deferred 02A findings below until the user requests them.
 
 Documentation only. Updated CHECKPOINT.md and CLAUDE.md. Ran npm run checkpoint and git diff --check. No app tests rerun. Patterns frozen in docs/DESIGN.md. No hosted UI allowance.
 
-02A animation review of f814605..4cc7c00. Only CHECKPOINT.md and CLAUDE.md changed in review. No 02B work.
+Previous 02A animation review of f814605..4cc7c00.
 
 Ran npm run checkpoint, git diff --check, npm run build, npm test and BROWSER_TEST=1 npm test on Windows Edge (19/19 both). Synthetic Edge evidence in .git/animReview covers uploads, isolation, reduced motion and persistence. Live sample on port 3010 verified Gym and Rehab motion, pause/play, non-exercise rows and seated row suggestion. No live NAS, production PostgreSQL, Linux, Safari or real phone videos tested here.
 
