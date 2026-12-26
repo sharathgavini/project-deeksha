@@ -10,7 +10,9 @@ import "./household.css";
 // visible. An open form keeps what it started from, so a clash still shows.
 function useRefresh(refresh: () => void) {
   const latest = useRef(refresh);
-  latest.current = refresh;
+  useEffect(() => {
+    latest.current = refresh;
+  });
   useEffect(() => {
     const look = () => {
       if (

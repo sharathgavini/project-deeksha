@@ -82,15 +82,16 @@ export function Workspace({
   // to the row it came from.
   const [edited, edit] = useState<Item>();
   const opener = useRef<string | null>(null);
+  const editing = !!edited;
   useEffect(() => {
-    if (edited) return;
+    if (editing) return;
     if (opener.current)
       (
         document.getElementById(opener.current) ??
         document.querySelector("main")
       )?.focus();
     opener.current = null;
-  }, [!!edited]);
+  }, [editing]);
   function openEditor(item: Item) {
     opener.current = document.activeElement?.id || "entry-" + item.id;
     edit(item);

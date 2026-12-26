@@ -30,10 +30,7 @@ export const dueOf = (records: Rec[], topic: Rec<"topic">) =>
       .filter(active)
       .map((l) => l.body),
   );
-export const newLog = (
-  topic: string,
-  patch: Partial<Bodies["log"]>,
-): Rec<"log"> => ({
+const newLog = (topic: string, patch: Partial<Bodies["log"]>): Rec<"log"> => ({
   kind: "log",
   id: crypto.randomUUID(),
   parent: topic,

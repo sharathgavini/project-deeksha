@@ -25,7 +25,7 @@ export const timeIssue = ({ body: b }: Rec<"round">) =>
     ? ""
     : `${b.time} ${instants(b.day, b.time, b.zone).length === 2 ? "happens twice" : "does not exist"} in ${b.zone} that day. Edit the round to check the time.`;
 
-export type Appointment = { round: Rec<"round">; item: Item };
+type Appointment = { round: Rec<"round">; item: Item };
 // Scheduled interviews in IST, with or without a linked preparation block. One
 // whose time needs checking stays on its saved day.
 export function appointments(records: Rec[]): Appointment[] {

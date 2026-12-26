@@ -8,7 +8,7 @@ import { changeText, plannedSets, sessionText } from "./sessions.ts";
 import "./training.css";
 
 // Sets as they are typed. Blank stays blank until something is entered.
-export type SetRow = {
+type SetRow = {
   key: string;
   reps: string;
   load: string;

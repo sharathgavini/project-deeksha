@@ -23,7 +23,7 @@ type Pose = {
   // Where the head points, when the neck bends.
   head?: number;
 };
-export type Movement = {
+type Movement = {
   label: string;
   group: "Gym" | "Rehab";
   // Names and aliases that suggest this movement.

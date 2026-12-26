@@ -10,7 +10,7 @@ import { withShared } from "./meals.ts";
 //    newer one by the other person, so from then on the server's state shows.
 // A later tap on a line replaces the earlier one here. The server skips an
 // earlier tap that arrives after it.
-export type PendingTick = {
+type PendingTick = {
   household: number;
   tapNumber: number;
   mark: Shared<"tick">;

@@ -1,0 +1,25 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "react", "import"],
+  "categories": {
+    "correctness": "error"
+  },
+  "rules": {
+    "eslint/no-unused-vars": "off",
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error"
+  },
+  "ignorePatterns": ["web/dist"],
+  "overrides": [
+    {
+      "files": [
+        "web/features/food/DayTotals.tsx",
+        "web/features/nutrition/FoodParts.tsx",
+        "web/features/nutrition/RecipeView.tsx"
+      ],
+      "rules": {
+        "react/jsx-key": "off"
+      }
+    }
+  ]
+}

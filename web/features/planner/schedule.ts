@@ -54,7 +54,7 @@ export function defaults(template: Template): Slot[] {
   return rows;
 }
 
-export const occurrenceKey = (date: string, key: string) => date + "-" + key;
+const occurrenceKey = (date: string, key: string) => date + "-" + key;
 
 export function routine(
   date: string,
