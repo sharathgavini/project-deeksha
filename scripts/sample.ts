@@ -6,7 +6,9 @@ import {
   type Kind,
   type Category,
   type Demo,
+  type FoodItem,
 } from "../src/trackTypes.ts";
+import { portionsOf, scale } from "../web/nutrition.ts";
 
 export const sampleJobs = {
   version: 1,
@@ -708,5 +710,280 @@ export function sampleTraining(today: string): Rec[] {
       when: "During exercise",
       note: "Eased after the first set.",
     }),
+  ];
+}
+
+// Two weeks of food. Some ingredients have no nutrition on purpose, and some
+// days have nothing logged.
+export function sampleFood(today: string): Rec[] {
+  const on = (offset: number) =>
+    new Date(Date.parse(today) + offset * 86400000).toISOString().slice(0, 10);
+  const make = <K extends Kind>(
+    kind: K,
+    id: string,
+    body: Bodies[K],
+    parent: string | null = null,
+  ) => ({ kind, id, parent, archived: false, body }) as Rec<K>;
+  type Values = [
+    number | null,
+    number | null,
+    number | null,
+    number | null,
+    number | null,
+  ];
+  const item = (
+    name: string,
+    quantity: number | null,
+    unit: FoodItem["unit"],
+    [kcal, protein, carbs, fat, fibre]: Values = [null, null, null, null, null],
+  ): FoodItem => ({
+    name,
+    quantity,
+    unit,
+    kcal,
+    protein,
+    carbs,
+    fat,
+    fibre,
+  });
+  const recipe = (
+    id: string,
+    title: string,
+    servings: number,
+    items: FoodItem[],
+    patch: Partial<Bodies["recipe"]> = {},
+  ) =>
+    make("recipe", id, {
+      title,
+      servings,
+      prep: 10,
+      cook: null,
+      items,
+      steps: "",
+      diet: "Vegetarian",
+      storage: "",
+      link: "",
+      clip: "",
+      ...patch,
+    });
+  const oats = recipe(
+    "sample-oats",
+    "Overnight oats",
+    1,
+    [
+      item("Rolled oats", 50, "g", [190, 6.5, 33, 3.5, 5]),
+      item("Milk", 200, "ml", [124, 6.4, 9.6, 6.2, 0]),
+      item("Chia seeds", 10, "g", [49, 1.7, 4.2, 3.1, 3.4]),
+      item("Banana", 1, "piece", [105, 1.3, 27, 0.4, 3.1]),
+    ],
+    {
+      steps:
+        "Stir the oats, milk and chia seeds together.\nChill overnight.\nSlice the banana on top.",
+      storage: "Keeps for two days in the fridge without the banana.",
+    },
+  );
+  const curry = recipe(
+    "sample-curry",
+    "Chickpea curry with rice",
+    4,
+    [
+      item("Cooked chickpeas", 480, "g", [787, 42.7, 131, 12.4, 36.5]),
+      item("Tomatoes", 400, "g", [72, 3.5, 15.6, 0.8, 4.8]),
+      item("Onion", 2, "piece", [88, 2.4, 20.6, 0.2, 3.7]),
+      item("Oil", 2, "tbsp", [239, 0, 0, 27, 0]),
+      item("Cooked rice", 600, "g", [780, 16.2, 169, 1.7, 2.4]),
+    ],
+    {
+      cook: 30,
+      steps:
+        "Fry the onion in the oil.\nAdd the tomatoes and cook them down.\nAdd the chickpeas and simmer for 15 minutes.\nServe with the rice.",
+      diet: "Vegan",
+      storage: "Three days in the fridge, or freeze without the rice.",
+    },
+  );
+  const wrap = recipe(
+    "sample-wrap",
+    "Paneer wrap",
+    2,
+    [
+      item("Paneer", 200, "g", [588, 37, 5, 47, 0]),
+      item("Whole wheat roti", 4, "piece", [420, 12, 72, 9, null]),
+      item("Mixed salad", 1, "cup"),
+      item("Mint chutney", null, "tbsp"),
+    ],
+    {
+      cook: 12,
+      steps: "Grill the paneer.\nWarm the rotis.\nFill and roll.",
+      diet: "Vegetarian, no egg",
+    },
+  );
+  const soup = recipe(
+    "sample-soup",
+    "Lentil soup",
+    3,
+    [
+      item("Red lentils", 200, "g"),
+      item("Carrot", 2, "piece"),
+      item("Water", 1, "L"),
+      item("Salt", null, "tsp"),
+    ],
+    { cook: 25, steps: "Simmer everything until soft.", diet: "Vegan" },
+  );
+  const portion = (r: Rec<"recipe">, portions: number) =>
+    portionsOf(r.body, portions);
+  const days = Array.from({ length: 14 }, (_, i) => i - 13);
+  const planned = days.flatMap((offset) =>
+    (
+      [
+        [oats, "Breakfast", "07:45"],
+        [offset % 3 ? curry : soup, "Lunch", "13:00"],
+        [offset % 2 ? wrap : curry, "Dinner", "20:00"],
+      ] as const
+    ).map(([r, slot, time]) =>
+      make(
+        "meal",
+        `sample-meal${offset}-${slot}`,
+        {
+          day: on(offset),
+          time,
+          slot,
+          title: r.body.title,
+          portions: 1,
+          items: portion(r, 1),
+          steps: r.body.steps,
+          note: "",
+        },
+        r.id,
+      ),
+    ),
+  );
+  const soy = {
+    ...item("Soy milk", 200, "ml", [80, 7, 4, 3.6, 1.2]),
+    instead: "Milk",
+  };
+  const eaten = planned.flatMap((m, i) => {
+    const offset = days[Math.floor(i / 3)];
+    const { steps, ...body } = m.body;
+    // Nothing on two days, a missed dinner, and later meals today still open.
+    if ([-9, -4].includes(offset) || (offset === -6 && i % 3 === 2)) return [];
+    if (offset === 0 && i % 3) return [];
+    const portions = offset === -2 && i % 3 === 1 ? 1.5 : 1;
+    return [
+      make(
+        "food",
+        m.id.replace("meal", "food"),
+        {
+          ...body,
+          portions,
+          items: scale(body.items, portions).map((x) =>
+            x.name === "Milk" && offset % 4 === 0 ? soy : x,
+          ),
+          note: "",
+        },
+        m.id,
+      ),
+    ];
+  });
+  const snacks = days
+    .filter((offset) => offset % 2 && offset !== -9)
+    .map((offset) =>
+      make("food", "sample-snack" + offset, {
+        day: on(offset),
+        time: "17:10",
+        slot: "Snack",
+        title: offset % 3 ? "Roasted peanuts" : "Office samosa",
+        portions: 1,
+        items: [
+          offset % 3
+            ? item("Roasted peanuts", 30, "g", [176, 7.7, 4.8, 14.9, 2.4])
+            : item("Office samosa", 1, "piece"),
+        ],
+        note: "",
+      }),
+    );
+  const drink = (
+    id: string,
+    offset: number,
+    time: string,
+    patch: Partial<Bodies["drink"]>,
+  ) =>
+    make("drink", id + offset, {
+      day: on(offset),
+      time,
+      title: "Water",
+      ml: null,
+      sodium: null,
+      potassium: null,
+      magnesium: null,
+      note: "",
+      ...patch,
+    });
+  const drinks = days
+    .filter((offset) => offset !== -9)
+    .flatMap((offset) => [
+      drink("sample-water-a", offset, "06:50", {
+        title: "Electrolyte drink",
+        ml: 750,
+        sodium: 500,
+        potassium: 200,
+      }),
+      drink("sample-water-b", offset, "08:15", { ml: 500 }),
+      ...(offset < 0
+        ? [
+            drink("sample-water-c", offset, "14:30", { ml: 750 }),
+            drink("sample-water-d", offset, "18:30", {
+              ml: offset % 3 ? 500 : 250,
+            }),
+          ]
+        : []),
+    ]);
+  const doses = days
+    .filter((offset) => offset % 5)
+    .flatMap((offset) => [
+      make("supplement", "sample-d3" + offset, {
+        day: on(offset),
+        time: "08:00",
+        title: "Vitamin D3",
+        quantity: 1,
+        unit: "tablet",
+        note: "",
+      }),
+      make("supplement", "sample-creatine" + offset, {
+        day: on(offset),
+        time: "08:00",
+        title: "Creatine",
+        quantity: 5,
+        unit: "g",
+        note: "",
+      }),
+    ]);
+  const targets = (
+    [
+      [-13, 2100, 110],
+      [-5, 2200, 120],
+    ] as const
+  ).map(([offset, kcal, protein]) =>
+    make("intake", "intake-" + on(offset), {
+      from: on(offset),
+      kcal,
+      protein,
+      carbs: 270,
+      fat: null,
+      fibre: 30,
+      water: 2500,
+      note: "",
+    }),
+  );
+  return [
+    oats,
+    curry,
+    wrap,
+    soup,
+    ...targets,
+    ...planned,
+    ...eaten,
+    ...snacks,
+    ...drinks,
+    ...doses,
   ];
 }

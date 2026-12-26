@@ -14,6 +14,7 @@ if (process.argv.includes("--sample")) {
     sampleRehab,
     sampleLogs,
     sampleTraining,
+    sampleFood,
   } = await import("./sample.ts");
   const { routine, day } = await import("../web/plan.ts");
   const { planFrom } = await import("../web/track.ts");
@@ -162,5 +163,6 @@ if (process.argv.includes("--sample")) {
       ...sampleLogs(plans.filter((p) => p.body.day < day())),
     ],
   });
+  await call("track", { rev: 4, changes: sampleFood(day()) });
   console.log("Sample account: sample / " + password);
 }
