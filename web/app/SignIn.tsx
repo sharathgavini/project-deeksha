@@ -1,0 +1,55 @@
+import { useState } from "react";
+import { ThemeToggle } from "../ui/ThemeToggle.tsx";
+
+export function SignIn({
+  busy,
+  error,
+  enter,
+}: {
+  busy: boolean;
+  error: string;
+  enter: (kind: "login" | "join", fields: Record<string, string>) => void;
+}) {
+  const [join, choose] = useState(false);
+  return (
+    <main className="auth">
+      <ThemeToggle />
+      <small>DEEKSHA / PERSONAL PLANNER</small>
+      <h1>{join ? "Join Deeksha" : "Welcome back"}</h1>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          const fields = new FormData(e.currentTarget);
+          enter(
+            join ? "join" : "login",
+            Object.fromEntries(
+              [...fields].map(([name, value]) => [name, String(value)]),
+            ),
+          );
+        }}
+      >
+        <label>
+          Username
+          <input name="name" required minLength={2} />
+        </label>
+        <label>
+          Password · 12+ characters
+          <input name="password" type="password" minLength={12} required />
+        </label>
+        {join && (
+          <label>
+            Invitation code
+            <input name="invite" type="password" required />
+          </label>
+        )}
+        {error && <p role="alert">{error}</p>}
+        <button disabled={busy} className="primary">
+          {join ? "Create account" : "Sign in"}
+        </button>
+        <button type="button" onClick={() => choose(!join)}>
+          {join ? "Back" : "Use invitation"}
+        </button>
+      </form>
+    </main>
+  );
+}

@@ -1,3 +1,4 @@
+import { shift } from "../../shared/dates.ts";
 import { useState } from "react";
 import {
   templates,
@@ -49,7 +50,7 @@ export function Planner({
         ? endTime(gym.time, gym.minutes)
         : "10:30";
   const dates = Array.from({ length: repeat ? 7 : 1 }, (_, i) =>
-    new Date(Date.parse(date) + 86400000 * i).toISOString().slice(0, 10),
+    shift(date, i),
   );
   const next = dates.reduce(
     (items, d) => routine(d, data.modes[d] ?? "Normal", items, slots),

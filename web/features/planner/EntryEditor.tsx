@@ -1,0 +1,208 @@
+import { areas, states, type Item } from "../../../src/planTypes.ts";
+import { Field } from "../../ui/Controls.tsx";
+
+// Moving a routine block by hand makes it an exception, which creating the
+// workday again leaves alone.
+export const asException = (edited: Item, saved?: Item): Item =>
+  edited.kind === "routine" &&
+  saved &&
+  (saved.time !== edited.time ||
+    saved.date !== edited.date ||
+    saved.area !== edited.area)
+    ? { ...edited, kind: "custom" }
+    : edited;
+
+export function EntryEditor({
+  entry: edit,
+  change,
+  busy,
+  save,
+  cancel,
+  suggestArea,
+}: {
+  entry: Item;
+  change: (entry: Item) => void;
+  busy: boolean;
+  save: (entry: Item) => void;
+  cancel: () => void;
+  // Only with a local model.
+  suggestArea?: () => void;
+}) {
+  return (
+    <form
+      className="editor"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (edit.title.trim()) save(edit);
+      }}
+    >
+      <Field label="Title">
+        <input
+          autoFocus
+          required
+          value={edit.title}
+          onChange={(e) =>
+            change({
+              ...edit,
+              title: e.target.value,
+              kind: edit.kind === "routine" ? "custom" : edit.kind,
+            })
+          }
+        />
+      </Field>
+      <section>
+        <label>
+          Area
+          <select
+            value={edit.area}
+            onChange={(e) => change({ ...edit, area: e.target.value })}
+          >
+            {areas.map((m) => (
+              <option key={m}>{m}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          State
+          <select
+            value={edit.status}
+            onChange={(e) =>
+              change({ ...edit, status: states[e.target.selectedIndex] })
+            }
+          >
+            {states.map((m) => (
+              <option key={m}>{m}</option>
+            ))}
+          </select>
+        </label>
+      </section>
+      <section>
+        <label>
+          Date
+          <input
+            type="date"
+            required={edit.kind === "block"}
+            value={edit.date}
+            onChange={(e) => change({ ...edit, date: e.target.value })}
+          />
+        </label>
+        <label>
+          Time
+          <input
+            type="time"
+            required={edit.kind === "block"}
+            value={edit.time}
+            onChange={(e) => change({ ...edit, time: e.target.value })}
+          />
+        </label>
+      </section>
+      <section>
+        {edit.kind !== "routine" && edit.kind !== "custom" && (
+          <Field label="Entry type">
+            <select
+              value={edit.kind ?? "task"}
+              onChange={(e) =>
+                change({
+                  ...edit,
+                  kind:
+                    e.target.value === "task"
+                      ? undefined
+                      : (e.target.value as "block" | "goal"),
+                })
+              }
+            >
+              <option value="task">Task</option>
+              <option value="block">Time block</option>
+              <option value="goal">Goal</option>
+            </select>
+          </Field>
+        )}
+        <Field label="Duration (minutes)">
+          <input
+            type="number"
+            min="1"
+            max="1440"
+            required={edit.kind === "block"}
+            value={edit.timing?.minutes ?? ""}
+            onChange={(e) =>
+              change({
+                ...edit,
+                kind: edit.kind === "routine" ? "custom" : edit.kind,
+                timing: e.target.value
+                  ? {
+                      ...edit.timing,
+                      minutes: Number(e.target.value),
+                    }
+                  : undefined,
+                title:
+                  edit.kind === "routine"
+                    ? edit.title.replace(/ · (?:optional|\d+ min)$/, "")
+                    : edit.title,
+              })
+            }
+          />
+        </Field>
+        {edit.timing && (
+          <>
+            <Field label="Actual minutes">
+              <input
+                type="number"
+                min="0"
+                max="1440"
+                value={edit.timing.actual ?? ""}
+                onChange={(e) =>
+                  change({
+                    ...edit,
+                    timing: {
+                      ...edit.timing!,
+                      actual:
+                        e.target.value === ""
+                          ? undefined
+                          : Number(e.target.value),
+                    },
+                  })
+                }
+              />
+            </Field>
+            <Field label="Count as focused time">
+              <select
+                value={edit.timing.focused ? "Yes" : "No"}
+                onChange={(e) =>
+                  change({
+                    ...edit,
+                    timing: {
+                      ...edit.timing!,
+                      focused: e.target.value === "Yes",
+                    },
+                  })
+                }
+              >
+                <option>No</option>
+                <option>Yes</option>
+              </select>
+            </Field>
+          </>
+        )}
+      </section>
+      <label>
+        Notes
+        <textarea
+          rows={4}
+          value={edit.note}
+          onChange={(e) => change({ ...edit, note: e.target.value })}
+        />
+      </label>
+      <button className="primary" disabled={busy}>
+        Save
+      </button>
+      <button type="button" onClick={cancel}>
+        Cancel
+      </button>
+      {suggestArea && (
+        <button type="button" onClick={suggestArea}>
+          Suggest area from title locally
+        </button>
+      )}
+    </form>
+  );
+}
