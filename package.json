@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test tests/*.ts",
+    "test": "node --test \"tests/**/*.test.ts\"",
     "build": "tsc --noEmit && vite build web",
     "start": "node src/server.ts",
     "checkpoint": "node scripts/checkpoint.mjs",

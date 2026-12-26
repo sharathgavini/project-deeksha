@@ -3,14 +3,7 @@ import { day } from "./plan";
 import { Drawer } from "./ui/Drawer";
 import { Field } from "./ui/Controls";
 import { Long, Notes, Pick, RecordForm, Text, shortDate } from "./ui/Records";
-import {
-  active,
-  children,
-  slots,
-  type FoodItem,
-  type Rec,
-  type Track,
-} from "./track";
+import { active, children, slots, type FoodItem, type Track } from "./track";
 import { ItemFields, MealForm, itemFrom, typed, totalText } from "./FoodForms";
 import { Compared, Items, plural, portionText } from "./FoodParts";
 import { logsOf, scale, total } from "./nutrition";

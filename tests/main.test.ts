@@ -10,8 +10,8 @@ import {
 } from "../web/plan.ts";
 import { monday, shift } from "../web/week.ts";
 import { planFrom, type Rec } from "../web/track.ts";
-import { spawn } from "node:child_process";
-import { once } from "node:events";
+import { launchBrowser } from "./support/browser.ts";
+import { password, startServer } from "./support/server.ts";
 import {
   sampleChanges,
   sampleGif,
@@ -79,30 +79,9 @@ test("templates keep stable keys, reduced durations and explicit exceptions", ()
   assert.equal(routine(date, "Normal", first, edited), first);
 });
 test("accounts, conflict, mobile interaction and persistence within a session", async () => {
-  const origin = "http://127.0.0.1:3101",
-    invite = "demo-test-invitation",
-    password = "Test-only-passphrase";
-  const proc = spawn(process.execPath, ["src/server.ts"], {
-    env: { ...process.env, ORIGIN: origin, DEMO: "1", INVITE: invite },
-    stdio: ["ignore", "pipe", "inherit"],
-  });
+  const server = await startServer(3101);
+  const { origin, call, join, read } = server;
   try {
-    await Promise.race([
-      once(proc.stdout, "data"),
-      once(proc, "exit").then(() => {
-        throw Error("Server stopped");
-      }),
-    ]);
-    const call = (p: string, body = {}, cookie = "") =>
-      fetch(origin + "/" + p, {
-        method: "POST",
-        headers: { origin, "Content-Type": "application/json", cookie },
-        body: JSON.stringify(body),
-      });
-    const join = async (name: string) =>
-      (await call("join", { name, password, invite })).headers
-        .get("set-cookie")!
-        .split(";")[0];
     const a = await join("user1"),
       b = await join("user2");
     const payload = { rev: 0, data: { items: [], modes: {} } };
@@ -127,8 +106,6 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
     assert.equal((await call("save", payload, a)).status, 409);
     assert.equal((await (await call("read", {}, b)).json()).data, null);
     assert.equal((await call("read")).status, 401);
-    const read = async (cookie: string) =>
-      (await call("read", {}, cookie)).json();
     const changes = sampleChanges(day());
     assert.equal((await call("track", { rev: 0, changes })).status, 401);
     for (const bad of [
@@ -315,15 +292,7 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
     assert.equal(await together("own-block", b), 200);
     assert.equal((await read(b)).records.at(-1).id, "drills-plan");
     if (process.env.BROWSER_TEST) {
-      const chromium = (await import("@sparticuz/chromium")).default;
-      const browser = await (
-        await import("@playwright/test")
-      ).chromium.launch({
-        ...(process.platform === "win32"
-          ? { channel: "msedge" }
-          : { executablePath: await chromium.executablePath() }),
-        args: ["--no-sandbox", "--disable-gpu"],
-      });
+      const browser = await launchBrowser();
       try {
         const page = await browser.newPage({
           viewport: { width: 375, height: 800 },
@@ -2909,6 +2878,6 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
       }
     }
   } finally {
-    proc.kill();
+    server.stop();
   }
 });

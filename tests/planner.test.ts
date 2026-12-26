@@ -1,14 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PGlite } from "@electric-sql/pglite";
-import { schema, write, read } from "../src/planner.ts";
+import { write, read } from "../src/planner.ts";
+import { accountSchema, databaseSchema } from "../src/schema.ts";
 import { defaults, routine } from "../web/plan.ts";
 test("migration is repeatable, editing one entry preserves unrelated rows and user isolation", async () => {
   const db = new PGlite();
   try {
-    await db.exec(
-      "CREATE TABLE users(id serial primary key,name text,rev int default 0,data jsonb);CREATE TABLE sessions(owner int,token text,expires timestamptz);INSERT INTO sessions VALUES(1,'a',now()+interval '1 day'),(2,'b',now()+interval '1 day')",
-    );
+    for (const sql of accountSchema) await db.query(sql);
     const date = "2026-12-25",
       first = routine(date, "Normal").map(({ timing, ...item }) => item);
     first.push({
@@ -25,7 +24,11 @@ test("migration is repeatable, editing one entry preserves unrelated rows and us
     await db.query("INSERT INTO users(name,data) VALUES('a',$1),('b',$1)", [
       legacy,
     ]);
-    for (let i = 0; i < 2; i++) for (const q of schema) await db.query(q);
+    await db.query(
+      "INSERT INTO sessions(owner,token,expires) VALUES(1,'a',now()+interval '1 day'),(2,'b',now()+interval '1 day')",
+    );
+    for (let i = 0; i < 2; i++)
+      for (const sql of databaseSchema) await db.query(sql);
     const patch = JSON.stringify({
       items: [{ ...first[0], status: "Done" }],
       templates: { Work: defaults("Work") },

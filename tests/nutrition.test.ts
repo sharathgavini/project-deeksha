@@ -1,14 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PGlite } from "@electric-sql/pglite";
-import { schema } from "../src/planner.ts";
-import {
-  trackSchema,
-  missingRefs,
-  readRecords,
-  writeRecords,
-} from "../src/track.ts";
-import { mediaSchema } from "../src/media.ts";
+import { createDatabase } from "./support/database.ts";
+import { missingRefs, readRecords, writeRecords } from "../src/track.ts";
 import {
   refsOf,
   validChanges,
@@ -376,12 +369,7 @@ test("the daily target in force is the latest one that has started", () => {
 });
 
 test("food records persist by owner and keep a planned meal after edits", async () => {
-  const db = new PGlite();
-  await db.exec(
-    "CREATE TABLE users(id serial primary key,name text,rev int default 0,data jsonb);CREATE TABLE sessions(owner int,token text,expires timestamptz);INSERT INTO users(name) VALUES('a'),('b')",
-  );
-  for (const sql of [...schema, ...trackSchema, ...mediaSchema])
-    await db.query(sql);
+  const db = await createDatabase();
   const write = async (owner: number, rev: number, changes: Rec[]) => {
     assert(validChanges(changes));
     return (await db.query(writeRecords, [JSON.stringify(changes), owner, rev]))

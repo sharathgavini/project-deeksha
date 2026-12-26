@@ -1196,6 +1196,7 @@ const mixPoint = (a: Point, b: Point): Point => [
 function halfLimb(a?: Limb, b?: Limb): Limb | undefined {
   if (!a || !b) return;
   if ("to" in a && "to" in b) return { to: mixPoint(a.to, b.to), bend: a.bend };
+  return;
 }
 // Turns from each parent joint: torso, then upper and lower for every limb.
 function joints(p: Pose) {

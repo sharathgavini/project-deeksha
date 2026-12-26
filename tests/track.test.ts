@@ -1,13 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PGlite } from "@electric-sql/pglite";
-import { schema } from "../src/planner.ts";
-import {
-  trackSchema,
-  readRecords,
-  writeRecords,
-  importRecords,
-} from "../src/track.ts";
+import { createDatabase } from "./support/database.ts";
+import { readRecords, writeRecords, importRecords } from "../src/track.ts";
 import {
   canonicalUrl,
   previewJobs,
@@ -25,12 +19,7 @@ import {
 import { sampleChanges, sampleJobs } from "../scripts/sample.ts";
 
 async function database() {
-  const db = new PGlite();
-  await db.exec(
-    "CREATE TABLE users(id serial primary key,name text,rev int default 0,data jsonb);CREATE TABLE sessions(owner int,token text,expires timestamptz);INSERT INTO users(name) VALUES('a'),('b')",
-  );
-  for (let i = 0; i < 2; i++)
-    for (const sql of [...schema, ...trackSchema]) await db.query(sql);
+  const db = await createDatabase();
   const records = async (owner = 1) =>
     (await db.query<{ records: Rec[] }>(readRecords, [owner])).rows[0].records;
   const save = async (rev: number, changes: Change[], owner = 1) => {

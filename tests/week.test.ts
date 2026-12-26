@@ -1,9 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PGlite } from "@electric-sql/pglite";
-import { schema, read } from "../src/planner.ts";
-import { trackSchema, readRecords, writeBoth } from "../src/track.ts";
-import { mediaSchema } from "../src/media.ts";
+import { createDatabase } from "./support/database.ts";
+import { read } from "../src/planner.ts";
+import { readRecords, writeBoth } from "../src/track.ts";
 import {
   adjust,
   defaults,
@@ -216,13 +215,11 @@ test("gaps name missing, clashing and free time for each day", () => {
 });
 
 test("a confirmed week lands once, with routines but no logs", async () => {
-  const db = new PGlite();
+  const db = await createDatabase(["a"]);
   try {
-    await db.exec(
-      "CREATE TABLE users(id serial primary key,name text,rev int default 0,data jsonb);CREATE TABLE sessions(owner int,token text,expires timestamptz);INSERT INTO users(name) VALUES('a');INSERT INTO sessions VALUES(1,'t',now()+interval '1 day')",
+    await db.query(
+      "INSERT INTO sessions(owner,token,expires) VALUES(1,'t',now()+interval '1 day')",
     );
-    for (const sql of [...schema, ...trackSchema, ...mediaSchema])
-      await db.query(sql);
     const state = async () => ({
       ...(await db.query<any>(read, ["t"])).rows[0],
       records: (await db.query<any>(readRecords, [1])).rows[0].records as Rec[],

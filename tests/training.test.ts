@@ -1,14 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PGlite } from "@electric-sql/pglite";
-import { schema, write } from "../src/planner.ts";
-import {
-  trackSchema,
-  missingRefs,
-  readRecords,
-  writeRecords,
-} from "../src/track.ts";
-import { mediaSchema } from "../src/media.ts";
+import { createDatabase } from "./support/database.ts";
+import { write } from "../src/planner.ts";
+import { missingRefs, readRecords, writeRecords } from "../src/track.ts";
 import { refsOf, validChanges, type Rec } from "../src/trackTypes.ts";
 import { planFrom } from "../web/track.ts";
 import { attachments, copyWeek, empty } from "../web/week.ts";
@@ -478,14 +472,8 @@ test("a ride target stays apart from the ride and follows a copied week", () => 
 });
 
 test("training records persist by owner and reject links to other accounts", async () => {
-  const db = new PGlite();
+  const db = await createDatabase();
   try {
-    await db.exec(
-      "CREATE TABLE users(id serial primary key,name text,rev int default 0,data jsonb);CREATE TABLE sessions(owner int,token text,expires timestamptz);INSERT INTO users(name) VALUES('a'),('b')",
-    );
-    for (let i = 0; i < 2; i++)
-      for (const sql of [...schema, ...trackSchema, ...mediaSchema])
-        await db.query(sql);
     const block = item("ride", today, { title: "Cycling" });
     await db.query(write, [
       JSON.stringify({ items: [block], modes: {} }),

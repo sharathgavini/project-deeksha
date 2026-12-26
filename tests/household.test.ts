@@ -1,8 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PGlite } from "@electric-sql/pglite";
-import { schema } from "../src/planner.ts";
-import { homeSchema, household } from "../src/home.ts";
+import { createDatabase } from "./support/database.ts";
+import { household } from "../src/home.ts";
 import { validShared, type Home, type Shared } from "../src/homeTypes.ts";
 import { validChanges, type FoodItem, type Rec } from "../web/track.ts";
 import {
@@ -339,11 +338,7 @@ test("the synthetic household is valid and matches the food logged", () => {
 });
 
 test("two accounts share a household and a third sees nothing", async () => {
-  const db = new PGlite();
-  await db.exec(
-    "CREATE TABLE users(id serial primary key,name text,rev int default 0,data jsonb);CREATE TABLE sessions(owner int,token text,expires timestamptz);INSERT INTO users(name) VALUES('a'),('b'),('c')",
-  );
-  for (const sql of [...schema, ...homeSchema]) await db.query(sql);
+  const db = await createDatabase(["a", "b", "c"]);
   const query = async (sql: string, args: string[]) =>
     (await db.query(sql, args)).rows as any[];
   const call = async (owner: number, path: string, body: object = {}) => {

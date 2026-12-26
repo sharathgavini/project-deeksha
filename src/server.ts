@@ -1,8 +1,8 @@
 import { validMutation } from "./planTypes.ts";
-import { schema, read, write } from "./planner.ts";
+import { read, write } from "./planner.ts";
+import { databaseSchema } from "./schema.ts";
 import { previewJobs, refsOf, validChanges } from "./trackTypes.ts";
 import {
-  trackSchema,
   missingRefs,
   readRecords,
   writeRecords,
@@ -16,10 +16,9 @@ import {
   limits,
   listMedia,
   mediaRow,
-  mediaSchema,
   readPart,
 } from "./media.ts";
-import { homeSchema, household, readHome } from "./home.ts";
+import { household, readHome } from "./home.ts";
 import { createServer, type IncomingMessage } from "node:http";
 import {
   randomBytes,
@@ -53,15 +52,7 @@ const query = async (sql: string, args: (string | Buffer)[] = []) =>
     ? await (db as import("@electric-sql/pglite").PGlite).query(sql, args)
     : await (db as pg.Pool).query(sql, args)
   ).rows as Record<string, any>[];
-for (const sql of [
-  "CREATE TABLE IF NOT EXISTS users(id serial primary key, name text unique, salt text, digest text, rev int default 0, data jsonb)",
-  "CREATE TABLE IF NOT EXISTS sessions(token text primary key, owner int references users(id), expires timestamptz)",
-  ...schema,
-  ...trackSchema,
-  ...mediaSchema,
-  ...homeSchema,
-])
-  await query(sql);
+for (const sql of databaseSchema) await query(sql);
 const token = () => randomBytes(32).toString("hex");
 const hash = (x: string) => createHash("sha256").update(x).digest("hex");
 const derive = async (x: string, s: string) =>

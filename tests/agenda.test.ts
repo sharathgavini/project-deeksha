@@ -1,13 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PGlite } from "@electric-sql/pglite";
-import { schema, write } from "../src/planner.ts";
-import {
-  trackSchema,
-  missingRefs,
-  readRecords,
-  writeRecords,
-} from "../src/track.ts";
+import { createDatabase } from "./support/database.ts";
+import { write } from "../src/planner.ts";
+import { missingRefs, readRecords, writeRecords } from "../src/track.ts";
 import { moves, refsOf, validChanges, type Rec } from "../src/trackTypes.ts";
 import {
   appointments,
@@ -26,7 +21,7 @@ import {
   sampleWebm,
   sampleWebp,
 } from "../scripts/sample.ts";
-import { inspect, mediaSchema } from "../src/media.ts";
+import { inspect } from "../src/media.ts";
 import {
   bandFrames,
   extent,
@@ -47,13 +42,7 @@ const entry = {
   note: "",
 };
 async function database() {
-  const db = new PGlite();
-  await db.exec(
-    "CREATE TABLE users(id serial primary key,name text,rev int default 0,data jsonb);CREATE TABLE sessions(owner int,token text,expires timestamptz);INSERT INTO users(name) VALUES('a'),('b')",
-  );
-  for (let i = 0; i < 2; i++)
-    for (const sql of [...schema, ...trackSchema, ...mediaSchema])
-      await db.query(sql);
+  const db = await createDatabase();
   const rev = async (owner: number) =>
     (await db.query<any>("SELECT rev FROM users WHERE id=$1", [owner])).rows[0]
       .rev;
