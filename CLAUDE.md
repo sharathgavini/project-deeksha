@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: 04B review fixes are ready. Codex reviews b551f74..HEAD per CHECKPOINT.md. Stop before 04C. 06A reviewed. Keep deferred items untouched.
+Handoff: 04B review at 9f2595e found one delayed grocery response issue. Follow CHECKPOINT.md, add regression first, fix and stop for Codex review. 06A approved. Hold engineering work, deferred items and 04C.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including
