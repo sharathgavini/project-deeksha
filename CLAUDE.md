@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: 06A Progress visual review complete (8b681a6). Review 04B separately (5de0e4b..1d8c4a7). Hold 04C until approved. Keep 02A, 02B and 04 deferred items untouched.
+Handoff: 04B review found three issues. Fix stale meal edits, grocery tap ordering and dated log matching per CHECKPOINT.md. Stop for Codex review before 04C. 06A reviewed. Keep deferred items untouched.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including
