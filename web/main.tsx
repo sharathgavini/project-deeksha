@@ -21,12 +21,15 @@ import type { Opened } from "./BlockDetails";
 import { dueTopics } from "./Recall";
 import { appointments, stepProgress, type Rec, type Track } from "./track";
 import { rideProgress } from "./training";
+import { mealsFor, withShared, type Home, type Shared } from "./household";
+import { onDay } from "./nutrition";
 import { empty, monday, same, shift, unchanged, type Draft } from "./week";
 const Health = React.lazy(() => import("./Health"));
 
 const Career = React.lazy(() => import("./Career"));
 const BlockDetails = React.lazy(() => import("./BlockDetails"));
 const Routines = React.lazy(() => import("./Routines"));
+const TodayMeals = React.lazy(() => import("./TodayMeals"));
 const Learn = React.lazy(() => import("./Learn"));
 const WeekPlan = React.lazy(() =>
   import("./WeekPlan").then((m) => ({ default: m.WeekPlan })),
@@ -41,11 +44,13 @@ async function api(path: string, b: any = {}) {
     throw Error(
       r.status === 409
         ? "Conflict. Reload before editing, or choose another username."
-        : r.status === 422
-          ? "Already saved. Look for it, including under Archived."
-          : r.status === 429
-            ? "Wait one minute and retry."
-            : "Could not complete request. Check your details or sign in again.",
+        : r.status === 404 && path === "home"
+          ? "That code is not valid or has expired. Ask for a new one."
+          : r.status === 422
+            ? "Already saved. Look for it, including under Archived."
+            : r.status === 429
+              ? "Wait one minute and retry."
+              : "Could not complete request. Check your details or sign in again.",
     );
   return r.json();
 }
@@ -78,6 +83,8 @@ function App() {
     else captureTrigger.current = document.activeElement as HTMLElement;
     showCapture(!captureOpen);
   }
+  // Ticks on their way to the server.
+  const ticking = React.useRef(0);
   const opener = React.useRef<string | null>(null);
   React.useEffect(() => {
     if (edit) return;
@@ -269,6 +276,7 @@ function App() {
     );
   }
   const records: Rec[] = user.records ?? [];
+  const home: Home | null = user.home ?? null;
   const track: Track = {
     records,
     media: user.media ?? [],
@@ -315,6 +323,68 @@ function App() {
             return !same(find(records), find(latest.records));
           }),
       ),
+    home,
+    share: (changes, after) =>
+      run(
+        async () => {
+          const r = await api("share", {
+            home: home!.id,
+            rev: home!.rev,
+            // The server notes who saved it.
+            changes: changes.map(({ author, ...change }) => change),
+          });
+          set({ ...user, home: { ...withShared(home!, changes), ...r } });
+          after?.();
+        },
+        true,
+        (latest) =>
+          changes.some(({ kind, id }) => {
+            const find = (at: Home | null) =>
+              at?.shared.find((s) => s.kind === kind && s.id === id);
+            return !same(find(home), find(latest.home));
+          }),
+      ),
+    // Shown at once and never held up by another save, since a list is ticked
+    // quickly and by two people.
+    tick: (id, body) => {
+      const mark: Shared = { kind: "tick", id, archived: false, body };
+      ticking.current++;
+      set((now: any) => ({ ...now, home: withShared(now.home, [mark]) }));
+      api("tick", { home: home!.id, id, body })
+        .then(({ ticks }) =>
+          set((now: any) => ({
+            ...now,
+            // Someone else ticked too, so the next look fetches it.
+            home:
+              now.home.ticks + 1 === ticks ? { ...now.home, ticks } : now.home,
+          })),
+        )
+        .catch(async () => {
+          const latest = await api("read").catch(() => null);
+          if (latest) set(latest);
+          err("The list did not save. Check it and tick again.");
+        })
+        .finally(() => ticking.current--);
+    },
+    household: (action, code, after) =>
+      run(async () => {
+        const r = await api("home", { action, code });
+        set((now: any) => ({ ...now, home: r.home }));
+        after?.(r.code);
+      }),
+    refresh: () => {
+      if (!home || busy || ticking.current) return;
+      const { id, rev, ticks } = home;
+      api("home", { id, rev, ticks })
+        .then((r) => {
+          if (!r.same && !ticking.current)
+            set((now: any) =>
+              // A save that finished meanwhile is newer than this answer.
+              now.home?.rev === rev ? { ...now, home: r.home } : now,
+            );
+        })
+        .catch(() => {});
+    },
     importJobs: (jobs, after) =>
       run(async () => {
         const { rev, added } = await api("import", { rev: user.rev, jobs });
@@ -372,6 +442,9 @@ function App() {
   const screenVisible = screen && !entriesOpen;
   const planner = view === "Planner" && !search;
   const today = view === "Today" && !search;
+  const meals = today
+    ? onDay([...records, ...mealsFor(home)], "meal", date)
+    : [];
   const due: Item | undefined = recalls
     ? {
         ...blank,
@@ -428,7 +501,9 @@ function App() {
       download={() => {
         const a = document.createElement("a");
         a.href = URL.createObjectURL(
-          new Blob([JSON.stringify({ ...data, records })]),
+          new Blob([
+            JSON.stringify({ ...data, records, ...(home && { home }) }),
+          ]),
         );
         a.download = "deeksha-" + day() + ".json";
         a.click();
@@ -857,6 +932,11 @@ function App() {
                     />
                   ))}
                 </section>
+                {today && meals.length > 0 && (
+                  <React.Suspense fallback={null}>
+                    <TodayMeals {...track} meals={meals} />
+                  </React.Suspense>
+                )}
               </>
             )}
           </div>

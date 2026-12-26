@@ -10,23 +10,21 @@ import {
   children,
   nutrients,
   slots,
-  type Eaten,
   type Rec,
   type Track,
 } from "./track";
 import {
   amountText,
-  compare,
   dayFood,
   doseText,
   drinkText,
+  logsOf,
   nutrientNames,
   originOf,
   portionsOf,
   recent,
   total,
   valueText,
-  type Sum,
 } from "./nutrition";
 import {
   DrinkForm,
@@ -37,68 +35,18 @@ import {
   clockNow,
   totalText,
 } from "./FoodForms";
-import { shift } from "./week";
-import "./nutrition.css";
-
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
-const portionText = (n: number) => plural(n, "portion");
-
-function Known({ sum, text }: { sum: Sum; text: (value: number) => string }) {
-  if (sum.value === null) return sum.missing ? "Unknown" : "–";
-  return (
-    <>
-      {text(sum.value)}
-      {sum.missing > 0 && <small>{sum.missing} missing</small>}
-    </>
-  );
-}
-function Figures({
-  name,
-  heads,
-  rows,
-}: {
-  name: string;
-  heads: string[];
-  rows: [string, ReactNode[]][];
-}) {
-  return (
-    <table className="figures" aria-label={name}>
-      <thead>
-        <tr>
-          <td />
-          {heads.map((h) => (
-            <th scope="col" key={h}>
-              {h}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map(([label, cells]) => (
-          <tr key={label}>
-            <th scope="row">{label}</th>
-            {cells.map((c, i) => (
-              <td key={i}>{c}</td>
-            ))}
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-}
-const Items = ({ items }: { items: Eaten[] }) => (
-  <ul className="foodItems">
-    {items.map((item, i) => (
-      <li key={i}>
-        <span>
-          {item.name}
-          {item.instead && <small>Instead of {item.instead}</small>}
-        </span>
-        <span>{amountText(item) || "No quantity"}</span>
-      </li>
-    ))}
-  </ul>
-);
+import {
+  Compared,
+  Figures,
+  Items,
+  Known,
+  plural,
+  portionText,
+} from "./FoodParts";
+import { SharedWeek } from "./SharedWeek";
+import { mealsFor } from "./household";
+import { MealDrawer } from "./MealDrawer";
+import { monday, shift } from "./week";
 
 function RecipeView({
   recipe,
@@ -278,26 +226,7 @@ function MealView({
       </section>
       <section aria-label="Planned against eaten">
         <h3>Nutrition</h3>
-        <Figures
-          name="Planned against eaten"
-          heads={["Planned", "Eaten", "Change"]}
-          rows={nutrients.map((n) => {
-            const by = compare(eaten[n], planned[n]);
-            return [
-              nutrientNames[n],
-              [
-                <Known sum={planned[n]} text={(v) => valueText(n, v)} />,
-                <Known sum={eaten[n]} text={(v) => valueText(n, v)} />,
-                by === null
-                  ? "–"
-                  : by === 0
-                    ? "Same"
-                    : (by > 0 ? "+" : "−") + valueText(n, Math.abs(by)),
-              ],
-            ];
-          })}
-        />
-        <p>A change is shown only when both sides are complete.</p>
+        <Compared planned={planned} eaten={eaten} />
       </section>
       <Notes items={[["Instructions", b.steps]]} />
     </>
@@ -356,7 +285,7 @@ function RecipeList({
 type Open =
   | { name: "recipes" }
   | { name: "recipe"; id: string; portions?: number }
-  | { name: "meal"; id: string }
+  | { name: "meal" | "shared"; id: string }
   | { name: "recipeForm"; record?: Rec<"recipe"> }
   | {
       name: "plan";
@@ -369,6 +298,7 @@ type Open =
       record?: Rec<"food">;
       source?: Rec<"recipe"> | Rec<"meal">;
       portions?: number;
+      dish?: string;
     }
   | { name: "drink"; record?: Rec<"drink"> }
   | { name: "supplement"; record?: Rec<"supplement"> }
@@ -396,9 +326,12 @@ const eatenText = (body: Rec<"food">["body"]) => {
     : "";
 };
 
+const views = ["Day", "Week", "Groceries"] as const;
 export default function Food(track: Track) {
   const { records, busy, error, save } = track;
   const [date, go] = useState(day());
+  const [view, show] = useState<(typeof views)[number]>("Day");
+  const [week, goWeek] = useState(monday(day()));
   const [opened, open] = useState<Open>();
   // Forms opened from a recipe or meal go back to it.
   const [from, back] = useState<Open>();
@@ -408,12 +341,12 @@ export default function Food(track: Track) {
     open(undefined);
     back(undefined);
   };
-  const food = dayFood(records, date);
+  const shared = mealsFor(track.home);
+  const isShared = (id: string) => shared.some((m) => m.id === id);
+  const food = dayFood(records, date, shared);
   const target = food.target?.body;
   const today = date === day();
   const logged = date <= day();
-  const logsOf = (meal: Rec<"meal">) =>
-    children(records, "food", meal.id).filter(active);
   const again = (r: Rec<"drink"> | Rec<"supplement">) =>
     save([
       {
@@ -489,8 +422,25 @@ export default function Food(track: Track) {
         (r) => r.body.day === date,
       ),
   );
+  const switcher = (
+    <div className="views" role="group" aria-label="Food views">
+      {views.map((v) => (
+        <button key={v} aria-pressed={v === view} onClick={() => show(v)}>
+          {v}
+        </button>
+      ))}
+    </div>
+  );
+  if (view !== "Day")
+    return (
+      <>
+        {switcher}
+        <SharedWeek {...track} view={view} week={week} go={goWeek} />
+      </>
+    );
   return (
     <>
+      {switcher}
       <div className="dayBar">
         <button aria-label="Day before" onClick={() => go(shift(date, -1))}>
           ‹
@@ -552,25 +502,38 @@ export default function Food(track: Track) {
                     <button
                       className="card"
                       aria-haspopup="dialog"
-                      onClick={() => open({ name: "meal", id: m.id })}
+                      onClick={() =>
+                        open({
+                          name: isShared(m.id) ? "shared" : "meal",
+                          id: m.id,
+                        })
+                      }
                     >
                       {m.body.title}
                       <small>
                         {[
-                          "Planned",
+                          isShared(m.id) ? "Planned together" : "Planned",
                           m.body.time,
                           portionText(m.body.portions),
-                          logged && !logsOf(m).length && "Not logged",
+                          logged &&
+                            !logsOf(records, m.id).length &&
+                            "Not logged",
                         ]
                           .filter(Boolean)
                           .join(" · ")}
                       </small>
                     </button>
-                    {logged && !logsOf(m).length && (
+                    {logged && !logsOf(records, m.id).length && (
                       <button
                         aria-label={"Log " + m.body.title}
                         aria-haspopup="dialog"
-                        onClick={() => open({ name: "food", source: m })}
+                        onClick={() =>
+                          open({
+                            name: "food",
+                            source: m,
+                            dish: isShared(m.id) ? m.id : undefined,
+                          })
+                        }
                       >
                         Log
                       </button>
@@ -748,129 +711,142 @@ export default function Food(track: Track) {
           );
         })}
       </section>
-      {opened && (
-        <Drawer
-          title={
-            recipe?.body.title ??
-            meal?.body.title ??
-            titles[opened.name as keyof typeof titles] ??
-            ""
-          }
-          subtitle={
-            meal
-              ? [meal.body.slot, shortDate(meal.body.day), meal.body.time]
-                  .filter(Boolean)
-                  .join(" · ")
-              : "Food"
-          }
-          onClose={close}
-        >
-          {error && ["recipes", "recipe", "meal"].includes(opened.name) && (
-            <p role="alert">{error}</p>
-          )}
-          {opened.name === "recipes" ? (
-            <RecipeList {...track} open={open} />
-          ) : recipe ? (
-            <>
-              <RecipeView
-                key={recipe.id}
-                {...track}
-                recipe={recipe}
-                edit={() => into({ name: "recipeForm", record: recipe })}
-                chosen={opened.name === "recipe" ? opened.portions : undefined}
-                use={(kind, portions) => {
-                  back({ name: "recipe", id: recipe.id, portions });
-                  open({
-                    name: kind === "meal" ? "plan" : "food",
-                    source: recipe,
-                    portions,
-                  } as Open);
-                }}
+      {opened?.name === "shared" ? (
+        <MealDrawer {...track} id={opened.id} close={close} />
+      ) : (
+        opened && (
+          <Drawer
+            title={
+              recipe?.body.title ??
+              meal?.body.title ??
+              titles[opened.name as keyof typeof titles] ??
+              ""
+            }
+            subtitle={
+              meal
+                ? [meal.body.slot, shortDate(meal.body.day), meal.body.time]
+                    .filter(Boolean)
+                    .join(" · ")
+                : "Food"
+            }
+            onClose={close}
+          >
+            {error && ["recipes", "recipe", "meal"].includes(opened.name) && (
+              <p role="alert">{error}</p>
+            )}
+            {opened.name === "recipes" ? (
+              <RecipeList {...track} open={open} />
+            ) : recipe ? (
+              <>
+                <RecipeView
+                  key={recipe.id}
+                  {...track}
+                  recipe={recipe}
+                  edit={() => into({ name: "recipeForm", record: recipe })}
+                  chosen={
+                    opened.name === "recipe" ? opened.portions : undefined
+                  }
+                  use={(kind, portions) => {
+                    back({ name: "recipe", id: recipe.id, portions });
+                    open({
+                      name: kind === "meal" ? "plan" : "food",
+                      source: recipe,
+                      portions,
+                    } as Open);
+                  }}
+                />
+                <button onClick={() => open({ name: "recipes" })}>
+                  All recipes
+                </button>
+              </>
+            ) : meal ? (
+              <MealView
+                meal={meal}
+                logs={logsOf(records, meal.id)}
+                open={into}
               />
-              <button onClick={() => open({ name: "recipes" })}>
-                All recipes
-              </button>
-            </>
-          ) : meal ? (
-            <MealView meal={meal} logs={logsOf(meal)} open={into} />
-          ) : opened.name === "recipeForm" ? (
-            <RecipeForm
-              {...track}
-              record={opened.record}
-              done={from ? leave : () => open({ name: "recipes" })}
-              cancel={from ? leave : () => open({ name: "recipes" })}
-            />
-          ) : opened.name === "plan" || opened.name === "food" ? (
-            <MealForm
-              {...form}
-              date={opened.name === "plan" ? date : form.date}
-              kind={opened.name === "plan" ? "meal" : "food"}
-              record={opened.record}
-              source={opened.source}
-              chosen={opened.portions}
-              done={from?.name === "meal" ? leave : close}
-              cancel={from ? leave : close}
-            />
-          ) : opened.name === "drink" ? (
-            <DrinkForm
-              {...form}
-              record={opened.record}
-              done={close}
-              cancel={close}
-            />
-          ) : opened.name === "supplement" ? (
-            <SupplementForm
-              {...form}
-              record={opened.record}
-              done={close}
-              cancel={close}
-            />
-          ) : opened.name === "intake" ? (
-            <>
-              <p>
-                {food.target
-                  ? `${shortDate(date)} uses the targets from ${shortDate(food.target.body.from)}.`
-                  : `No targets on ${shortDate(date)} yet.`}{" "}
-                Targets count from their start date. Earlier days keep the ones
-                they had.
-              </p>
-              <IntakeForm
+            ) : opened.name === "recipeForm" ? (
+              <RecipeForm
                 {...track}
-                date={date}
-                record={food.target}
+                record={opened.record}
+                done={from ? leave : () => open({ name: "recipes" })}
+                cancel={from ? leave : () => open({ name: "recipes" })}
+              />
+            ) : opened.name === "plan" || opened.name === "food" ? (
+              <MealForm
+                {...form}
+                date={opened.name === "plan" ? date : form.date}
+                kind={opened.name === "plan" ? "meal" : "food"}
+                record={opened.record}
+                source={opened.source}
+                chosen={opened.portions}
+                dish={opened.name === "food" ? opened.dish : undefined}
+                done={from?.name === "meal" ? leave : close}
+                cancel={from ? leave : close}
+              />
+            ) : opened.name === "drink" ? (
+              <DrinkForm
+                {...form}
+                record={opened.record}
                 done={close}
                 cancel={close}
               />
-              <Removed
-                items={children(records, "intake")}
-                busy={busy}
-                label={label}
-                restore={(r) => save([r])}
+            ) : opened.name === "supplement" ? (
+              <SupplementForm
+                {...form}
+                record={opened.record}
+                done={close}
+                cancel={close}
               />
-            </>
-          ) : null}
-          {record && record.kind !== "recipe" && opened.name !== "plan" && (
-            <button
-              disabled={busy}
-              onClick={() =>
-                save(
-                  [{ ...record, archived: true }],
-                  from?.name === "meal" ? leave : close,
-                )
-              }
-            >
-              Archive {record.kind === "meal" ? "planned meal" : record.kind}
-            </button>
-          )}
-          {opened.name === "intake" && food.target && (
-            <button
-              disabled={busy}
-              onClick={() => save([{ ...food.target!, archived: true }], close)}
-            >
-              Archive targets from {shortDate(food.target.body.from)}
-            </button>
-          )}
-        </Drawer>
+            ) : opened.name === "intake" ? (
+              <>
+                <p>
+                  {food.target
+                    ? `${shortDate(date)} uses the targets from ${shortDate(food.target.body.from)}.`
+                    : `No targets on ${shortDate(date)} yet.`}{" "}
+                  Targets count from their start date. Earlier days keep the
+                  ones they had.
+                </p>
+                <IntakeForm
+                  {...track}
+                  date={date}
+                  record={food.target}
+                  done={close}
+                  cancel={close}
+                />
+                <Removed
+                  items={children(records, "intake")}
+                  busy={busy}
+                  label={label}
+                  restore={(r) => save([r])}
+                />
+              </>
+            ) : null}
+            {record && record.kind !== "recipe" && opened.name !== "plan" && (
+              <button
+                disabled={busy}
+                onClick={() =>
+                  save(
+                    [{ ...record, archived: true }],
+                    from?.name === "meal" ? leave : close,
+                  )
+                }
+              >
+                Archive {record.kind === "meal" ? "planned meal" : record.kind}
+              </button>
+            )}
+            {opened.name === "intake" && food.target && (
+              <button
+                disabled={busy}
+                onClick={() =>
+                  save([{ ...food.target!, archived: true }], close)
+                }
+              >
+                Archive targets from {shortDate(food.target.body.from)}
+              </button>
+            )}
+          </Drawer>
+        )
       )}
     </>
   );
@@ -879,15 +855,17 @@ export default function Food(track: Track) {
 // The day at a glance, for the Health overview.
 export function FoodToday({
   records,
+  home,
   open,
-}: {
-  records: Rec[];
+}: Pick<Track, "records" | "home"> & {
   open: () => void;
 }) {
-  const { meals, foods, eaten, water, target } = dayFood(records, day());
-  const left = meals.filter(
-    (m) => !children(records, "food", m.id).some(active),
-  ).length;
+  const { meals, foods, eaten, water, target } = dayFood(
+    records,
+    day(),
+    mealsFor(home),
+  );
+  const left = meals.filter((m) => !logsOf(records, m.id).length).length;
   return (
     <section className="career" aria-label="Food today">
       <div>

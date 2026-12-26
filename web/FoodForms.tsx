@@ -79,11 +79,11 @@ const Num = ({
 );
 
 // A row being typed. Blank figures stay blank until they are saved as unknown.
-type Typed = Record<"name" | "quantity" | Nutrient, string> & {
+export type Typed = Record<"name" | "quantity" | Nutrient, string> & {
   unit: FoodItem["unit"];
   instead?: string;
 };
-const typed = (item?: Eaten): Typed => ({
+export const typed = (item?: Eaten): Typed => ({
   name: item?.name ?? "",
   quantity: String(item?.quantity ?? ""),
   unit: item?.unit ?? "g",
@@ -92,7 +92,7 @@ const typed = (item?: Eaten): Typed => ({
     nutrients.map((n) => [n, String(item?.[n] ?? "")]),
   ) as Record<Nutrient, string>),
 });
-const itemFrom = ({ instead, ...t }: Typed): Eaten => ({
+export const itemFrom = ({ instead, ...t }: Typed): Eaten => ({
   name: t.name.trim(),
   quantity: numberOrNull(t.quantity),
   unit: t.unit,
@@ -102,7 +102,7 @@ const itemFrom = ({ instead, ...t }: Typed): Eaten => ({
   ...(instead && { instead }),
 });
 
-function ItemFields({
+export function ItemFields({
   title,
   value,
   change,
@@ -224,6 +224,7 @@ export function MealForm({
   record,
   source,
   chosen,
+  dish,
   date,
   records,
   busy,
@@ -237,6 +238,8 @@ export function MealForm({
   source?: Rec<"meal"> | Rec<"recipe">;
   // Portions already picked on the recipe.
   chosen?: number;
+  // The shared meal being logged, when the source is one.
+  dish?: string;
   date: string;
 }) {
   const [picked, pick] = useState(source);
@@ -265,6 +268,7 @@ export function MealForm({
         ? "recipe"
         : "plan";
   const linked = origin !== "typed";
+  const shared = record ? record.body.dish : dish;
   const per = record
     ? record.body.portions
     : picked?.kind === "recipe"
@@ -332,9 +336,9 @@ export function MealForm({
                 )
               : make(
                   "food",
-                  body,
+                  { ...body, ...(shared && { dish: shared }) },
                   record as Rec<"food"> | undefined,
-                  picked?.kind === "meal" ? picked.id : null,
+                  picked?.kind === "meal" && !shared ? picked.id : null,
                 ),
           ],
           done,

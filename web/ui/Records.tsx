@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { day } from "../plan";
-import { active, type Rec } from "../track";
 import { Field } from "./Controls";
 
 export const shortDate = (date: string) =>
@@ -150,18 +149,18 @@ export function Notes({ items }: { items: [string, string][] }) {
 }
 
 // Archived children stay recoverable next to the ones in use.
-export function Removed({
+export function Removed<R extends { id: string; archived: boolean }>({
   items,
   label,
   busy,
   restore,
 }: {
-  items: Rec[];
-  label: (r: Rec) => string;
+  items: R[];
+  label: (r: R) => string;
   busy: boolean;
-  restore: (r: Rec) => void;
+  restore: (r: R) => void;
 }) {
-  const archived = items.filter((r) => !active(r));
+  const archived = items.filter((r) => r.archived);
   if (!archived.length) return null;
   return (
     <details>

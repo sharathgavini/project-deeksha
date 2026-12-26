@@ -1,0 +1,144 @@
+.career {
+  .views {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .views button {
+    border: 1px solid var(--edge);
+    color: var(--muted);
+  }
+  .views [aria-pressed="true"] {
+    color: var(--ink);
+    border-color: var(--accent);
+  }
+  .dayBar > button {
+    white-space: nowrap;
+  }
+  .dayBar h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 550;
+    text-align: center;
+  }
+  .weekDays {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 7%;
+    margin-bottom: 28px;
+  }
+  .weekDays .bar {
+    margin: 0;
+  }
+  .weekDays h3 {
+    margin: 0;
+    font-size: 17px;
+  }
+  .weekDays h3 small {
+    color: var(--muted);
+    font-weight: 400;
+  }
+  .weekDays [aria-current] h3 {
+    color: var(--accent);
+  }
+  .weekDays section > p,
+  .people p,
+  .join p,
+  .groceries > p {
+    margin: 0 0 12px;
+    color: var(--muted);
+  }
+  .people {
+    max-width: 620px;
+    margin-top: 36px;
+  }
+  .people h3 {
+    margin: 0 0 8px;
+  }
+  .people .code {
+    display: block;
+    color: var(--ink);
+    font-size: 24px;
+    letter-spacing: 0.08em;
+  }
+  .join {
+    display: grid;
+    gap: 12px;
+    justify-items: start;
+    margin-top: 20px;
+  }
+  .join input {
+    margin-bottom: 0;
+  }
+  .groceries {
+    max-width: 760px;
+  }
+  .groceries ul {
+    list-style: none;
+    margin: 0 0 20px;
+    padding: 0;
+  }
+  .groceries li {
+    border-top: 1px solid var(--line);
+  }
+  .groceries label {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) minmax(0, max-content);
+    align-items: center;
+    gap: 14px;
+    min-height: 56px;
+    padding: 8px 0;
+    color: var(--ink);
+    font-size: 16px;
+    cursor: pointer;
+  }
+  .groceries input {
+    width: 22px;
+    height: 22px;
+    min-height: 0;
+    margin: 0;
+  }
+  .groceries small {
+    display: block;
+    color: var(--muted);
+  }
+  .groceries b {
+    max-width: 40vw;
+    font-weight: 550;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .groceries :checked ~ :is(b, span) .name,
+  .groceries :checked ~ b {
+    color: var(--muted);
+    text-decoration: line-through;
+  }
+  .template {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 0;
+    border-top: 1px solid var(--line);
+  }
+  .template small {
+    display: block;
+    color: var(--muted);
+  }
+  .template .actions {
+    flex-wrap: nowrap;
+    margin: 0;
+  }
+  @media (max-width: 850px) {
+    .weekDays {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 24px;
+    }
+  }
+}
+.todayMeals {
+  margin-top: 32px;
+}
+.todayMeals h2 {
+  margin-bottom: 12px;
+}

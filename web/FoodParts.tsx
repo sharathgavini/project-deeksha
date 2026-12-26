@@ -1,0 +1,107 @@
+// Pieces the food screens share.
+import type { ReactNode } from "react";
+import { nutrients, type Eaten } from "./track";
+import {
+  amountText,
+  compare,
+  nutrientNames,
+  valueText,
+  type Sum,
+  type Total,
+} from "./nutrition";
+import "./nutrition.css";
+
+export const plural = (n: number, word: string) =>
+  `${n} ${word}${n === 1 ? "" : "s"}`;
+export const portionText = (n: number) => plural(n, "portion");
+
+export function Known({
+  sum,
+  text,
+}: {
+  sum: Sum;
+  text: (value: number) => string;
+}) {
+  if (sum.value === null) return sum.missing ? "Unknown" : "–";
+  return (
+    <>
+      {text(sum.value)}
+      {sum.missing > 0 && <small>{sum.missing} missing</small>}
+    </>
+  );
+}
+export function Figures({
+  name,
+  heads,
+  rows,
+}: {
+  name: string;
+  heads: string[];
+  rows: [string, ReactNode[]][];
+}) {
+  return (
+    <table className="figures" aria-label={name}>
+      <thead>
+        <tr>
+          <td />
+          {heads.map((h) => (
+            <th scope="col" key={h}>
+              {h}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(([label, cells]) => (
+          <tr key={label}>
+            <th scope="row">{label}</th>
+            {cells.map((c, i) => (
+              <td key={i}>{c}</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+export const Items = ({ items }: { items: Eaten[] }) => (
+  <ul className="foodItems">
+    {items.map((item, i) => (
+      <li key={i}>
+        <span>
+          {item.name}
+          {item.instead && <small>Instead of {item.instead}</small>}
+        </span>
+        <span>{amountText(item) || "No quantity"}</span>
+      </li>
+    ))}
+  </ul>
+);
+
+// What was planned next to what was eaten.
+export function Compared({ planned, eaten }: { planned: Total; eaten: Total }) {
+  return (
+    <>
+      <Figures
+        name="Planned against eaten"
+        heads={["Planned", "Eaten", "Change"]}
+        rows={nutrients.map((n) => {
+          const by = compare(eaten[n], planned[n]);
+          return [
+            nutrientNames[n],
+            [
+              <Known sum={planned[n]} text={(v) => valueText(n, v)} />,
+              <Known sum={eaten[n]} text={(v) => valueText(n, v)} />,
+              by === null
+                ? "–"
+                : by === 0
+                  ? "Same"
+                  : (by > 0 ? "+" : "−") + valueText(n, Math.abs(by)),
+            ],
+          ];
+        })}
+      />
+      <p>A change is shown only when both sides are complete.</p>
+    </>
+  );
+}

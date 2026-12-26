@@ -9,6 +9,7 @@ import {
   type Rec,
 } from "../src/trackTypes.ts";
 import type { Item } from "../src/planTypes.ts";
+import type { Home, Shared, SharedBodies } from "../src/homeTypes.ts";
 export * from "../src/trackTypes.ts";
 
 export type Track = {
@@ -19,6 +20,18 @@ export type Track = {
   busy: boolean;
   error: string;
   save: (changes: Rec[], after?: () => void) => void;
+  // The household, or null when the account is not in one.
+  home: Home | null;
+  share: (changes: Shared[], after?: () => void) => void;
+  tick: (id: string, body: SharedBodies["tick"]) => void;
+  // Starts, joins or leaves one. An invitation hands back its code.
+  household: (
+    action: "start" | "invite" | "join" | "leave",
+    code?: string,
+    after?: (code: string) => void,
+  ) => void;
+  // Takes in what the other person changed.
+  refresh: () => void;
   importJobs: (
     jobs: Bodies["posting"][],
     after: (added: number) => void,

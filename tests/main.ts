@@ -2382,6 +2382,256 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
           );
           await navigate("Today");
         }
+        {
+          // Two people plan a week, shop from one list and keep private logs.
+          await page.setViewportSize({ width: 375, height: 800 });
+          const other = await (
+            await browser.newContext({ viewport: { width: 375, height: 800 } })
+          ).newPage();
+          await other.goto(origin);
+          await other.getByLabel("Username").fill("user2");
+          await other.getByLabel(/^Password/).fill(password);
+          await other.getByRole("button", { name: "Sign in" }).click();
+          await other.getByRole("region", { name: "Agenda" }).waitFor();
+          const on = (p: typeof page) => {
+            const drawer = p.getByRole("dialog");
+            return {
+              drawer,
+              tap: (name: string | RegExp) =>
+                p.getByRole("button", { name, exact: true }).click(),
+              press: (name: string | RegExp) =>
+                drawer.getByRole("button", { name, exact: true }).click(),
+              list: p.getByRole("region", { name: "Grocery list" }),
+              line: (name: string) =>
+                p.locator(".groceries li", { hasText: name }),
+            };
+          };
+          const [mine, theirs] = [on(page), on(other)];
+          // Long enough to see what the other person changed arrive.
+          for (const p of [page, other]) p.setDefaultTimeout(12000);
+          const homeOf = async (cookie: string) => (await read(cookie)).home;
+          const dishes = async () =>
+            (await homeOf(a)).shared.filter(
+              (s: any) => s.kind === "dish" && !s.archived,
+            );
+          await navigate("Health");
+          await mine.tap("Food");
+          await mine.tap("Week");
+          await mine.tap("Start a household");
+          await mine.tap("Invite your partner");
+          const code = await page.locator(".code").innerText();
+          await other.getByRole("button", { name: "More" }).click();
+          await other
+            .getByRole("button", { name: "Health", exact: true })
+            .click();
+          await theirs.tap("Food");
+          await theirs.tap("Week");
+          const field = other.getByLabel("Code from your partner");
+          await field.fill("not-a-code");
+          await theirs.tap("Join household");
+          await other.getByText(/^That code is not valid/).waitFor();
+          await field.fill(code);
+          await theirs.tap("Join household");
+          await other.getByText(/^You share this plan .* user1/).waitFor();
+          assert.equal((await homeOf(b)).members.length, 2);
+          await page.getByText(/^You share this plan .* user2/).waitFor();
+
+          // Porridge for both today, from a recipe only one of them has.
+          const today = new Date(day()).toLocaleDateString("en-IN", {
+            weekday: "long",
+            timeZone: "UTC",
+          });
+          const oats = (await read(a)).records.find(
+            (r: any) => r.kind === "recipe" && r.body.title === "Test porridge",
+          );
+          const add = page.getByRole("button", {
+            name: "Add a meal on " + today,
+          });
+          await add.click();
+          await mine.drawer.getByLabel("Dish").selectOption("Test porridge");
+          await mine.drawer.getByLabel("Portions for user2").fill("0.5");
+          await mine.drawer.getByText("To cook, 1.5 portions").waitFor();
+          await mine.drawer.getByText("120 g", { exact: true }).waitFor();
+          await mine.press("Save");
+          await mine.drawer.waitFor({ state: "hidden" });
+          await add.click();
+          await mine.drawer.getByLabel("Title").fill("Rice bowl");
+          await mine.drawer
+            .getByRole("combobox", { name: "Meal" })
+            .selectOption("Lunch");
+          const part = mine.drawer.getByRole("group", { name: "Ingredient 1" });
+          await part.getByLabel("Name").fill("Rice");
+          await part.getByLabel("Quantity").fill("90");
+          await mine.press("Save");
+          await mine.drawer.waitFor({ state: "hidden" });
+          await snapshot("week-375");
+          const [porridge] = await dishes();
+          assert.equal(porridge.body.items[0].quantity, 80);
+          await mine.tap("Groceries");
+          await mine.line("Oats").getByText("120 g").waitFor();
+          await mine.line("Milk").getByText("300 ml").waitFor();
+          await mine.line("Rice").getByText("180 g").waitFor();
+          assert.equal(await page.locator(".groceries li").count(), 3);
+
+          // Both tick, and each sees the other's without reloading.
+          await theirs.tap("Groceries");
+          await theirs.line("Oats").getByRole("checkbox").check();
+          await mine.line("Milk").getByRole("checkbox").check();
+          await mine.list.getByText("2 of 3 bought").waitFor();
+          await mine
+            .line("Oats")
+            .getByText(/Bought by user2/)
+            .waitFor();
+          await theirs.list.getByText("2 of 3 bought").waitFor();
+          assert(
+            (
+              await page
+                .locator(".groceries label")
+                .evaluateAll((all) =>
+                  all.map((el) => el.getBoundingClientRect().height),
+                )
+            ).every((height) => height >= 44),
+          );
+          await snapshot("groceries-375");
+
+          // The partner swaps lunch, and only that changes on the list.
+          await theirs.tap("Week");
+          await other.getByRole("button", { name: /^Rice bowl/ }).click();
+          await theirs.press("Swap");
+          await theirs.drawer
+            .getByLabel("Swap for")
+            .selectOption("Test porridge");
+          assert.equal(
+            await theirs.drawer
+              .getByRole("combobox", { name: "Meal" })
+              .inputValue(),
+            "Lunch",
+          );
+          // Meanwhile the first one moves another meal, so this save is stale.
+          await mine.tap("Week");
+          await page.getByRole("button", { name: /^Test porridge/ }).click();
+          await mine.press("Edit");
+          await mine.drawer.getByLabel("Time").fill("19:45");
+          await mine.press("Save");
+          await mine.drawer.waitFor({ state: "hidden" });
+          await theirs.press("Save");
+          await theirs.drawer.getByText(/^Conflict/).waitFor();
+          assert.equal(
+            await theirs.drawer.getByLabel("Title").inputValue(),
+            "Test porridge",
+          );
+          await theirs.press("Save");
+          await theirs.drawer.waitFor({ state: "hidden" });
+          await mine.tap("Groceries");
+          await mine.line("Oats").getByText("280 g").waitFor();
+          await mine
+            .line("Oats")
+            .getByText(/More needed than the 120 g bought/)
+            .waitFor();
+          assert.equal(await mine.line("Rice").count(), 0);
+          await mine.list.getByText("0 of 2 bought").waitFor();
+          assert.equal(
+            (await dishes()).find((d: any) => d.id === porridge.id).body.time,
+            "19:45",
+          );
+
+          // Next week is copied and changed. This one and the recipe stay.
+          const before = await dishes();
+          await mine.tap("Week");
+          await mine.tap("Week after");
+          await mine.tap("Copy or use a template");
+          await mine.drawer.getByText("Adds 2 meals.").waitFor();
+          await mine.press("Copy last week");
+          await mine.drawer.waitFor({ state: "hidden" });
+          await page
+            .getByRole("button", { name: /^Test porridge/ })
+            .first()
+            .click();
+          await mine.press("Edit");
+          await mine.drawer.getByLabel("Your portions").fill("3");
+          await mine.press("Save");
+          await mine.drawer.waitFor({ state: "hidden" });
+          const after = await dishes();
+          assert.equal(after.length, 4);
+          for (const d of before)
+            assert.deepEqual(
+              after.find((x: any) => x.id === d.id),
+              d,
+            );
+          assert.deepEqual(
+            (await read(a)).records.find((r: any) => r.id === oats.id),
+            oats,
+          );
+          await mine.tap("Copy or use a template");
+          await mine.drawer.getByText(/^Nothing to add/).waitFor();
+          await mine.press("Save this week or a day");
+          await mine.drawer.getByLabel("Template name").fill("Usual week");
+          await mine.press("Save template");
+          await mine.drawer.getByText(/Whole week · Nothing to add/).waitFor();
+          await page.keyboard.press("Escape");
+
+          // From Today, one tap opens what to cook. The log is private.
+          await navigate("Today");
+          const meals = page.getByRole("region", { name: "Meals" });
+          await meals.getByRole("button", { name: /Dinner.*Shared/ }).click();
+          await mine.drawer.getByText("Simmer gently.").waitFor();
+          await mine.drawer.getByText("120 g", { exact: true }).waitFor();
+          await snapshot("cook-375");
+          await mine.press("Log as eaten");
+          await mine.press("Save");
+          await mine.drawer.waitFor({ state: "hidden" });
+          await meals
+            .getByRole("button", { name: /Dinner.*Shared · Logged/ })
+            .waitFor();
+          const eaten = (await read(a)).records.at(-1);
+          assert.equal(eaten.body.dish, porridge.id);
+          assert.equal(eaten.parent, null);
+          assert.equal(eaten.body.portions, 1);
+          assert.equal(eaten.body.items[0].quantity, 80);
+          const seen = JSON.stringify(await read(b));
+          for (const id of [eaten.id, oats.id, "intake-" + day()])
+            assert(!seen.includes(id), id);
+          await other.reload();
+          const row = other
+            .getByRole("region", { name: "Meals" })
+            .getByRole("button", { name: /Dinner/ });
+          assert.match(
+            await row.innerText(),
+            /0.5 portions · Shared · Not logged/,
+          );
+          await navigate("Health");
+          for (const theme of ["light", "dark"])
+            for (const width of [1320, 375]) {
+              await page.setViewportSize({ width, height: 900 });
+              await page.evaluate(
+                (t) => (document.documentElement.dataset.theme = t),
+                theme,
+              );
+              await navigate("Today");
+              await navigate("Health");
+              await mine.tap("Food");
+              for (const view of ["Week", "Groceries"]) {
+                await mine.tap(view);
+                await page.locator(".weekDays, .groceries").waitFor();
+                assert(
+                  await page.evaluate(
+                    () => document.documentElement.scrollWidth <= innerWidth,
+                  ),
+                );
+                await snapshot(`${view.toLowerCase()}-${theme}-${width}`);
+              }
+            }
+          // Leaving ends the sharing and keeps the log.
+          await mine.tap("Week");
+          await mine.tap("Leave household");
+          await mine.tap("Leave now");
+          await page.getByText("Plan meals together").waitFor();
+          assert.equal(await homeOf(a), null);
+          assert((await read(a)).records.some((r: any) => r.id === eaten.id));
+          assert.equal((await homeOf(b)).members.length, 1);
+          await other.context().close();
+          await navigate("Today");
+        }
         // Simulate the non-demo read contract without touching a production DB.
         await page.route("**/read", async (route) => {
           const response = await route.fetch();

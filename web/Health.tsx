@@ -253,7 +253,7 @@ function Overview(props: Props & { food: () => void }) {
         <DistanceTrend records={records} />
       </div>
       <Goals {...props} />
-      <FoodToday records={records} open={food} />
+      <FoodToday records={records} home={props.home} open={food} />
     </div>
   );
 }
