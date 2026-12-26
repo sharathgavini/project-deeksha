@@ -6,14 +6,18 @@ import { homeSchema, household } from "../src/home.ts";
 import { validShared, type Home, type Shared } from "../src/homeTypes.ts";
 import { validChanges, type FoodItem, type Rec } from "../web/track.ts";
 import {
+  confirmTick,
   cooked,
   copyWeek,
   covered,
+  dropTick,
   fillFrom,
   groceries,
   mealsFor,
   needText,
   templateOf,
+  withPendingTicks,
+  type PendingTicks,
 } from "../web/household.ts";
 import { sampleFood, sampleHome } from "../scripts/sample.ts";
 import { dayFood, logsOf } from "../web/nutrition.ts";
@@ -146,6 +150,40 @@ test("swapping one meal changes only its own ingredients", () => {
   assert(!covered(bought, undefined));
   // An amount nobody gave is not covered by an earlier tick of a known one.
   assert(!covered({ ...bought, unknown: 1 }, tick));
+});
+
+test("a tap shows until the server state includes it, then that state wins", () => {
+  const line = week + "|ml|milk";
+  const mark = (done: boolean): Shared<"tick"> => ({
+    kind: "tick",
+    id: line,
+    archived: false,
+    body: { week, done, quantity: 100, unknown: 0 },
+  });
+  const server = (ticks: number, done: boolean) => ({
+    ...home([mark(done)]),
+    ticks,
+  });
+  const tapped = (tapNumber: number, done: boolean): PendingTicks => ({
+    [line]: { household: 7, tapNumber, mark: mark(done) },
+  });
+  const shows = (at: Home, pending: PendingTicks) =>
+    (withPendingTicks(at, pending).shared[0] as Shared<"tick">).body.done;
+  const waiting = tapped(1, true);
+  assert.equal(shows(server(4, false), waiting), true);
+  const saved = confirmTick(waiting, line, 1, 5);
+  // An older state lacks the tap. A newer one has the partner's change to it.
+  assert.equal(shows(server(4, false), saved), true);
+  assert.equal(shows(server(6, false), waiting), true);
+  assert.equal(shows(server(6, false), saved), false);
+  // A late answer to an earlier tap, good or bad, leaves the newer one pending.
+  const newer = tapped(2, true);
+  assert.equal(confirmTick(newer, line, 1, 5), newer);
+  assert.equal(dropTick(newer, line, 1), newer);
+  assert.equal(shows(server(6, false), newer), true);
+  assert.equal(shows(server(6, false), dropTick(newer, line, 2)), false);
+  // Taps never carry over into another household.
+  assert.equal(shows({ ...server(0, false), id: 8 }, saved), false);
 });
 
 test("each person sees their own portion and keeps a private log", () => {

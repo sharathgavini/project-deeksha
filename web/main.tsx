@@ -22,11 +22,14 @@ import { dueTopics } from "./Recall";
 import { appointments, stepProgress, type Rec, type Track } from "./track";
 import { rideProgress } from "./training";
 import {
+  confirmTick,
+  dropTick,
   mealsFor,
   savedOf,
+  withPendingTicks,
   withShared,
   type Home,
-  type Shared,
+  type PendingTicks,
 } from "./household";
 import { onDay } from "./nutrition";
 import { empty, monday, same, shift, unchanged, type Draft } from "./week";
@@ -90,20 +93,14 @@ function App() {
     else captureTrigger.current = document.activeElement as HTMLElement;
     showCapture(!captureOpen);
   }
-  // Ticks the server has not confirmed yet, the latest for each line. They stay
-  // on top of whatever else arrives. Seen counts the confirmed ones.
-  const taps = React.useRef({
+  // Grocery taps of this page that the server's state may not include yet. How
+  // they combine with it is described in household.ts.
+  const [pendingTicks, changePendingTicks] = state<PendingTicks>({});
+  const tapCounter = React.useRef({
     client: crypto.randomUUID(),
-    n: 0,
-    seen: 0,
-    waiting: new Map<string, { n: number; mark: Shared }>(),
-  }).current;
-  const ticked = (home: Home | null) =>
-    home &&
-    withShared(
-      home,
-      [...taps.waiting.values()].map((t) => t.mark),
-    );
+    taps: 0,
+    latestOnLine: {} as Record<string, number>,
+  });
   const opener = React.useRef<string | null>(null);
   React.useEffect(() => {
     if (edit) return;
@@ -137,7 +134,7 @@ function App() {
       // Take in what was saved elsewhere. Open forms keep what was typed, and
       // saving again then builds on the latest version.
       const latest = conflict && (await api("read").catch(() => null));
-      if (latest) set({ ...latest, home: ticked(latest.home) });
+      if (latest) set(latest);
       err(
         !saving
           ? e.message
@@ -295,7 +292,9 @@ function App() {
     );
   }
   const records: Rec[] = user.records ?? [];
-  const home: Home | null = user.home ?? null;
+  const home: Home | null = user.home
+    ? withPendingTicks(user.home, pendingTicks)
+    : null;
   const track: Track = {
     records,
     media: user.media ?? [],
@@ -390,36 +389,31 @@ function App() {
     // Shown at once and never held up by another save, since a list is ticked
     // quickly and by two people.
     tick: (id, body) => {
-      const n = ++taps.n;
-      const mark: Shared = { kind: "tick", id, archived: false, body };
-      taps.waiting.set(id, { n, mark });
-      set((now: any) => ({ ...now, home: withShared(now.home, [mark]) }));
-      // A later tap on the line speaks for this one.
-      const settle = () => {
-        const last = taps.waiting.get(id)?.n === n;
-        if (last) taps.waiting.delete(id);
-        return last;
-      };
-      api("tick", { home: home!.id, id, body, client: taps.client, n })
-        .then(({ ticks }) => {
-          const last = settle();
-          taps.seen++;
-          set((now: any) =>
-            // With another tick in between, the next look fetches the list.
-            last && now.home && now.home.ticks + 1 === ticks
-              ? { ...now, home: { ...now.home, ticks } }
-              : now,
-          );
-        })
+      const { client } = tapCounter.current;
+      const tapNumber = ++tapCounter.current.taps;
+      const household = home!.id;
+      tapCounter.current.latestOnLine[id] = tapNumber;
+      changePendingTicks((pending) => ({
+        ...pending,
+        [id]: {
+          household,
+          tapNumber,
+          mark: { kind: "tick", id, archived: false, body },
+        },
+      }));
+      api("tick", { home: household, id, body, client, n: tapNumber })
+        .then(({ ticks }) =>
+          changePendingTicks((pending) =>
+            confirmTick(pending, id, tapNumber, ticks),
+          ),
+        )
         .catch(async () => {
-          if (!settle()) return;
+          // A later tap on the line speaks for this one.
+          if (tapCounter.current.latestOnLine[id] !== tapNumber) return;
+          // It may have been saved even so, which the latest state tells.
           const latest = await api("read").catch(() => null);
-          set((now: any) =>
-            latest
-              ? { ...latest, home: ticked(latest.home) }
-              : // Unknown now, so the next look fetches the list again.
-                { ...now, home: now.home && { ...now.home, ticks: -1 } },
-          );
+          if (latest) set(latest);
+          changePendingTicks((pending) => dropTick(pending, id, tapNumber));
           err("The list did not save. Check it and tick again.");
         });
     },
@@ -432,15 +426,16 @@ function App() {
     refresh: () => {
       if (!home || busy) return;
       const { id, rev, ticks } = home;
-      const { seen } = taps;
       api("home", { id, rev, ticks })
         .then((r) => {
-          // A tick confirmed meanwhile may be missing here. The next look has it.
-          if (!r.same && taps.seen === seen)
-            set((now: any) =>
-              // A save that finished meanwhile is newer than this answer.
-              now.home?.rev === rev ? { ...now, home: ticked(r.home) } : now,
-            );
+          if (r.same) return;
+          set((now: any) => {
+            // A save or a look that finished meanwhile is newer than this answer.
+            const older =
+              now.home?.rev !== rev ||
+              (r.home?.id === id && r.home.ticks < now.home.ticks);
+            return older ? now : { ...now, home: r.home };
+          });
         })
         .catch(() => {});
     },

@@ -2781,6 +2781,41 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
           await theirs.list.getByText("1 of 2 bought").waitFor();
           assert(await box.isChecked());
 
+          // The server saves a tick, but its answer is late. The partner's newer
+          // change must win on both phones without another tap or a reload.
+          await theirBox.uncheck();
+          await mine.list.getByText("0 of 2 bought").waitFor();
+          let releaseAnswer = () => {};
+          const answerReleased = new Promise<void>(
+            (done) => (releaseAnswer = done),
+          );
+          await page.route("**/tick", async (route) => {
+            const response = await route.fetch();
+            await answerReleased;
+            await route.fulfill({ response });
+          });
+          await box.check();
+          await theirs.list.getByText("1 of 2 bought").waitFor();
+          const partnerChangeSeen = page.waitForResponse(
+            async (r) =>
+              r.url().endsWith("/home") &&
+              (await r.json()).home?.shared.some(
+                (s: any) => /milk/.test(s.id) && !s.body.done,
+              ),
+          );
+          await theirBox.uncheck();
+          await partnerChangeSeen;
+          await Promise.all([saved(), releaseAnswer()]);
+          await page.unroute("**/tick");
+          await mine.list.getByText("0 of 2 bought").waitFor();
+          await page.waitForResponse(
+            async (r) =>
+              r.url().endsWith("/home") && (await r.json()).same === true,
+          );
+          assert(!(await box.isChecked()));
+          assert(!(await theirBox.isChecked()));
+          assert.equal(await milk(), false);
+
           // A logged meal moved to today is not logged today.
           const { id, rev } = await homeOf(a);
           const wrap = {
