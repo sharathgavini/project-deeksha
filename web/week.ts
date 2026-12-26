@@ -20,7 +20,12 @@ export const weekOf = (start: string) =>
 // so it still applies after newer entries arrive from another device.
 export type Draft = {
   added: Item[];
-  moves: Record<string, { date: string; time: string }>;
+  // Blocks swapped with each other share a group and move together or not at
+  // all. `was` is the block as it stood when the swap was made.
+  moves: Record<
+    string,
+    { date: string; time: string; group: string; was: Item }
+  >;
   // Blocks that take over the routine and topics of an earlier block.
   sources: Record<string, string>;
 };
@@ -34,7 +39,10 @@ const plain = (title: string) =>
     .replace(/ · (?:optional|\d+ min)$/, "")
     .trim()
     .toLowerCase();
-const place = ({ date, time }: Item) => ({ date, time });
+const place = ({ date, time }: { date: string; time: string }) => ({
+  date,
+  time,
+});
 
 // Study and revision follow the mode of the day they are on. Other blocks, and
 // ones whose length was set by hand, stay as they are.
@@ -49,14 +57,62 @@ function fit(item: Item, mode: Mode): Item {
   return { ...fitted, id: item.id, kind: item.kind };
 }
 
+// The same content, whatever order its fields arrived in.
+export const same = (a: unknown, b: unknown): boolean =>
+  a === b ||
+  (!!a &&
+    !!b &&
+    typeof a === "object" &&
+    typeof b === "object" &&
+    [...new Set([...Object.keys(a), ...Object.keys(b)])].every((k) =>
+      same((a as any)[k], (b as any)[k]),
+    ));
+
+// Swaps where a block has changed since. They wait until the person decides,
+// so that one side never moves without the other.
+export function held(data: Data, draft: Draft): Item[][] {
+  const now = new Map([...draft.added, ...data.items].map((i) => [i.id, i]));
+  const groups = new Map<string, string[]>();
+  for (const [id, { group }] of Object.entries(draft.moves))
+    groups.set(group, [...(groups.get(group) ?? []), id]);
+  return [...groups.values()]
+    .filter((ids) => {
+      const pairs = ids.map((id) => [draft.moves[id], now.get(id)] as const);
+      // Already saved, for example when the reply was lost.
+      if (pairs.every(([to, i]) => i?.date === to.date && i.time === to.time))
+        return false;
+      return pairs.some(
+        ([{ was }, i]) =>
+          !i ||
+          (["date", "time", "status", "title", "timing"] as const).some(
+            (k) => !same(was[k], i[k]),
+          ),
+      );
+    })
+    .map((ids) => ids.flatMap((id) => now.get(id) ?? []));
+}
+
+// Takes back the whole swap that a block is part of.
+export function unswap(draft: Draft, id: string): Draft {
+  const group = draft.moves[id]?.group;
+  return {
+    ...draft,
+    moves: Object.fromEntries(
+      Object.entries(draft.moves).filter(([, m]) => m.group !== group),
+    ),
+  };
+}
+
 export function resolve(data: Data, draft: Draft) {
   const mode = (date: string) => data.modes[date] ?? "Normal";
   const known = new Set(data.items.map((i) => i.id));
+  const waiting = new Set(held(data, draft).flatMap((g) => g.map((i) => i.id)));
   const move = (item: Item) => {
     const to = draft.moves[item.id];
-    if (!to || item.status !== "Pending") return item;
+    if (!to || item.status !== "Pending" || waiting.has(item.id)) return item;
+    if (item.date === to.date && item.time === to.time) return item;
     const kind = item.kind === "routine" ? "custom" : item.kind;
-    return fit({ ...item, ...to, kind }, mode(to.date));
+    return fit({ ...item, ...place(to), kind }, mode(to.date));
   };
   const added = draft.added
     .filter((i) => !known.has(i.id))
@@ -101,10 +157,14 @@ export function copyWeek(
     const id = name
       ? (name[1] ?? "") + shift(name[2], days) + "-" + name[3]
       : "copy-" + date + "-" + item.id;
+    const taken = planned.find((i) => i.id === id);
+    if (taken && !repeats(taken)) continue;
     const there =
-      planned.find((i) => i.id === id) ??
+      taken ??
       planned.find(
         (i) =>
+          repeats(i) &&
+          !prepared.has(i.id) &&
           i.date === date &&
           i.time === item.time &&
           plain(i.title) === plain(item.title),
@@ -130,21 +190,30 @@ export function templateDay(
 }
 
 export function swap(data: Data, draft: Draft, a: string, b: string): Draft {
+  // Swapping a waiting block again replaces the swap it was waiting in.
+  for (const group of held(data, draft))
+    if (group.some((i) => i.id === a || i.id === b))
+      draft = unswap(draft, group[0].id);
   const { items } = resolve(data, draft);
   const one = items.find((i) => i.id === a),
     two = items.find((i) => i.id === b);
   if (one?.status !== "Pending" || two?.status !== "Pending") return draft;
-  const moves = { ...draft.moves };
+  // Either block may already be part of a longer chain of swaps.
+  const joined = [draft.moves[a]?.group, draft.moves[b]?.group];
+  const group = joined[0] ?? joined[1] ?? crypto.randomUUID();
+  const moves = Object.fromEntries(
+    Object.entries(draft.moves).map(([id, m]) => [
+      id,
+      joined.includes(m.group) ? { ...m, group } : m,
+    ]),
+  );
   for (const [item, to] of [
     [one, place(two)],
     [two, place(one)],
   ] as const) {
-    const origin = [...data.items, ...draft.added].find(
-      (i) => i.id === item.id,
-    )!;
-    if (origin.date === to.date && origin.time === to.time)
-      delete moves[item.id];
-    else moves[item.id] = to;
+    const was = [...data.items, ...draft.added].find((i) => i.id === item.id)!;
+    if (was.date === to.date && was.time === to.time) delete moves[item.id];
+    else moves[item.id] = { ...to, group, was };
   }
   return { ...draft, moves };
 }
@@ -200,6 +269,7 @@ export function unchanged(draft: Draft, data: Data, records: Rec[]) {
   return (
     !added.length &&
     !changed.length &&
+    !held(data, draft).length &&
     !attachments(data, records, draft).length
   );
 }
@@ -224,7 +294,7 @@ export function gaps(
         !(mode === "Recovery" && ["3", "6"].includes(slot.key)) &&
         // A block moved to another day was moved on purpose.
         !all.some((i) => i.id === date + "-" + slot.key) &&
-        !day.some((i) => plain(i.title) === plain(slot.title)),
+        !day.some((i) => repeats(i) && plain(i.title) === plain(slot.title)),
     )
     .map((slot) => slot.title);
   const timed = live
@@ -238,7 +308,7 @@ export function gaps(
   const clashes = timed.flatMap((a, i) =>
     timed
       .slice(i + 1)
-      .filter((b) => b.start < a.end)
+      .filter((b) => b.start < a.end || b.start === a.start)
       .map((b) => a.title + " and " + b.title),
   );
   const free: string[] = [];

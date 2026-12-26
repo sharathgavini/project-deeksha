@@ -16,6 +16,8 @@ import {
   copyWeek,
   empty,
   gaps,
+  held,
+  leaveOut,
   monday,
   resolve,
   shift,
@@ -307,4 +309,159 @@ test("a week that already has blocks still gets last week's routines", () => {
   assert.deepEqual(copy.body.steps, plan.body.steps);
   assert.equal(copy.body.day, to);
   assert.equal(adjust(data.items[0], "Normal"), data.items[0]);
+});
+
+test("a swap waits as a pair when either side changed elsewhere", () => {
+  const data = { ...last(), items: routine(to, "Normal") };
+  const [ride, gym, study] = ["-0", "-1", "-3"].map((key) => to + key);
+  const draft = swap(data, empty, ride, gym);
+  const change = (id: string, with_: Partial<Item>, base = data): Data => ({
+    ...base,
+    items: base.items.map((i) => (i.id === id ? { ...i, ...with_ } : i)),
+  });
+  assert.equal(resolve(data, draft).changed.length, 2);
+  assert.deepEqual(held(data, draft), []);
+  for (const id of [ride, gym])
+    for (const other of [
+      { status: "Done" as const },
+      { status: "Skipped" as const },
+      { date: "2027-01-06" },
+      { time: "12:00" },
+      { title: "Something else" },
+      { timing: { minutes: 15 } },
+    ]) {
+      const latest = change(id, other);
+      const { items, changed } = resolve(latest, draft);
+      assert.deepEqual(changed, [], id + JSON.stringify(other));
+      assert.deepEqual(items, latest.items);
+      assert.deepEqual(
+        held(latest, draft).map((g) => ids(g).sort()),
+        [[ride, gym]],
+      );
+      assert(!unchanged(draft, latest, []));
+    }
+  // A note does not affect the swap, and is kept.
+  const noted = resolve(change(gym, { note: "Bring towel" }), draft);
+  assert.equal(noted.changed.length, 2);
+  assert.equal(find(noted.items, gym).note, "Bring towel");
+  // The database may return the same length with its fields in another order.
+  const timed = change(gym, { timing: { minutes: 60, normal: 90 } });
+  const reordered = change(gym, { timing: { normal: 90, minutes: 60 } });
+  const kept = swap(timed, empty, ride, gym);
+  assert.deepEqual(held(reordered, kept), []);
+  // Three blocks swapped in turn wait together. Others still move.
+  const chain = swap(data, draft, gym, study);
+  assert.equal(resolve(data, chain).changed.length, 3);
+  const both = swap(data, chain, to + "-4", to + "-5");
+  const latest = change(study, { status: "Done" });
+  assert.deepEqual(ids(resolve(latest, both).changed), [to + "-4", to + "-5"]);
+  assert.deepEqual(ids(held(latest, both)[0]).sort(), [ride, gym, study]);
+  // Swapping again after a look uses the latest times.
+  const later = change(gym, { time: "12:00" });
+  const again = resolve(later, swap(later, draft, ride, gym));
+  assert.equal(find(again.items, ride).time, "12:00");
+  assert.equal(find(again.items, gym).time, find(data.items, ride).time);
+  // A swap that already landed, though the reply was lost, is not a conflict.
+  const landed = { ...data, items: resolve(data, draft).items };
+  assert.deepEqual(held(landed, draft), []);
+  assert(unchanged(draft, landed, []));
+});
+
+test("a new block and a saved one wait together too", () => {
+  const data = { ...last(), items: routine(to, "Normal").slice(0, 1) };
+  const ride = to + "-0",
+    gym = to + "-1";
+  const added = templateDay(data, empty, to, defaults("No ride"));
+  const draft = swap(data, added, ride, gym);
+  const done: Data = {
+    ...data,
+    items: [{ ...data.items[0], status: "Done" }],
+  };
+  assert.equal(held(done, draft).length, 1);
+  // The new block goes back to its own time rather than doubling up.
+  const back = find(resolve(done, draft).items, gym);
+  assert.equal(back.time, find(resolve(data, added).items, gym).time);
+  assert.deepEqual(held(done, leaveOut(draft, ride)).length, 0);
+});
+
+test("a copy only matches blocks that repeat", () => {
+  const data = last();
+  const study = { ...block, id: "study", title: "Revise", time: "18:00" };
+  const source: Rec[] = [
+    {
+      kind: "topic",
+      id: "topic",
+      parent: null,
+      archived: false,
+      body: { title: "Sets" } as any,
+    },
+    {
+      kind: "study",
+      id: "link",
+      parent: "topic",
+      archived: false,
+      body: { entry: study.id },
+    },
+  ];
+  const id = "copy-" + to + "-" + study.id;
+  for (const kind of ["goal", undefined] as const) {
+    const other = { ...study, id: "other", kind, date: to };
+    const now = { ...data, items: [...data.items, study, other] };
+    const draft = copyWeek(now, source, empty, from, to, today);
+    assert(ids(draft.added).includes(id), String(kind));
+    assert.equal(draft.sources[other.id], undefined);
+    assert.deepEqual(
+      attachments(now, source, draft).map((r) => (r.body as any).entry),
+      [id],
+    );
+    // Saved, the copy is still recognised.
+    const saved = { ...now, items: resolve(now, draft).items };
+    assert(
+      ids(copyWeek(saved, source, empty, from, to, today).added).length === 0,
+    );
+  }
+  // Preparation for an interview is not the usual block either.
+  const prep = { ...study, id: "prep-block", date: to };
+  const now = { ...data, items: [...data.items, study, prep] };
+  const linked: Rec[] = [
+    ...source,
+    {
+      kind: "prep",
+      id: "prep",
+      parent: "round",
+      archived: false,
+      body: { entry: prep.id } as any,
+    },
+  ];
+  assert(ids(copyWeek(now, linked, empty, from, to, today).added).includes(id));
+  // An ID now used by a goal is left alone.
+  const taken = { ...study, id, kind: "goal" as const, date: to };
+  const reused = { ...data, items: [...data.items, study, taken] };
+  const draft = copyWeek(reused, source, empty, from, to, today);
+  assert.equal(draft.sources[id], undefined);
+  assert(!ids(draft.added).includes(id));
+  // Nor does a goal stand in for a missing block.
+  const goal = { ...study, title: "Study", kind: "goal" as const, date: to };
+  const day = routine(to, "Normal").filter((i) => i.id !== to + "-3");
+  assert.deepEqual(
+    gaps(to, [...day, goal], day, "Normal", defaults("Rest")).missing,
+    ["Study"],
+  );
+});
+
+test("a clash shows whichever entry comes first and has a length", () => {
+  const long = { ...block, title: "Office", status: "Pending" as const };
+  const short = { ...long, id: "call", title: "Call", timing: undefined };
+  const other = { ...short, id: "pay", title: "Pay" };
+  const clashes = (...day: Item[]) =>
+    gaps(from, day, day, "Normal", []).clashes.map((c) =>
+      c.split(" and ").sort(),
+    );
+  assert.deepEqual(clashes(long, short), [["Call", "Office"]]);
+  assert.deepEqual(clashes(short, long), [["Call", "Office"]]);
+  assert.deepEqual(clashes(short, other), [["Call", "Pay"]]);
+  assert.equal(clashes(short, long, other).length, 3);
+  // Inside a block, but not at its end.
+  assert.equal(clashes({ ...short, time: "12:00" }, long).length, 1);
+  assert.equal(clashes({ ...short, time: "17:30" }, long).length, 0);
 });
