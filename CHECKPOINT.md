@@ -1,6 +1,6 @@
 # Deeksha handoff - functional slice 04A Recipes and nutrition
 
-Codex approved 04A after reviewing 5281b5d..dfc684a on claude/project-thread-yvguub. 02A requirement updated in SCOPE.md, docs/BUILD.md, CHECKPOINT.md and CLAUDE.md. Saving with Enter may accept the displayed suggestion without separate confirmation. Documentation only. Checked with git diff --check. No app tests rerun. Preserve Ember, zero hosted UI allowance.
+Codex approved 04A after reviewing 5281b5d..dfc684a on claude/project-thread-yvguub. YouTube exercise requirements updated in SCOPE.md, docs/BUILD.md, docs/DESIGN.md, CHECKPOINT.md and CLAUDE.md. Documentation only. git diff --check, no app tests rerun. Preserve Ember, zero hosted UI allowance.
 
 Verified origin and portion handling in src/trackTypes.ts, web/nutrition.ts, web/FoodForms.tsx and web/Food.tsx. Plans, direct recipe logs and logs of plans retained Portions after removing every original ingredient. Changing to two portions kept hand-added toast at 50 g and 135 kcal.
 
@@ -10,9 +10,6 @@ Origin identifies the source type. Direct logs have no recipe ID. Older unmarked
 
 Known 02B limitation, do not fix unasked: changing the day mode after confirmation leaves moved-in copies at their saved durations. Set the destination mode before copying. Reload loses unconfirmed weeks. Changes elsewhere show only on conflict or reload. Swaps exchange start times only. Unused uploads consume quota.
 
-Deferred 02A findings (ae88d5e). Add regression tests and fix only when the user requests:
-
-1. web/ui/Demonstration.tsx: Save stays available during an upload, so a slow response can leave an old demo attached. Block submission and stale updates. Test delayed success and failure.
-2. DemoLink searches YouTube with the entire title and shows no destination on touch. Keep playback local, with external search behind a labelled opt-in.
+Pending 02A change, superseding the upload and search findings. Use YouTube only for Gym and Rehab videos. One tap searches by exercise name or opens an optional saved video link. No confirmation, uploads, downloads or NAS video storage. Retain optional built-in icons, written cues, existing data and recipe media. Current app still has uploads. Implement separately when requested.
 
 Next: 04B Weekly household meals (scope 5) approved to start on user direction. No implementation started.
