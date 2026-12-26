@@ -10,6 +10,8 @@ export const homeSchema = [
   // One household for each account, and two seats in each.
   "CREATE TABLE IF NOT EXISTS members(owner int PRIMARY KEY REFERENCES users(id), household int NOT NULL REFERENCES households(id), seat int NOT NULL CHECK (seat IN (1,2)), UNIQUE(household,seat))",
   "CREATE TABLE IF NOT EXISTS shared_records(household int REFERENCES households(id), kind text, id text, archived boolean NOT NULL, body jsonb NOT NULL, author int REFERENCES users(id), seq bigserial, PRIMARY KEY(household,kind,id))",
+  // The latest tap each open page made on a line, to tell when one arrives late.
+  "CREATE TABLE IF NOT EXISTS tick_order(household int REFERENCES households(id), id text, client text, n int NOT NULL, at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(household,id,client))",
 ];
 const counters =
   "SELECT h.id,h.rev,h.ticks FROM members m JOIN households h ON h.id=m.household WHERE m.owner=$1::int";
@@ -48,13 +50,21 @@ export const writeShared = `WITH changed AS (
  FROM changed c CROSS JOIN LATERAL jsonb_to_recordset($1::jsonb) AS x(kind text,id text,archived boolean,body jsonb)
  ON CONFLICT(household,kind,id) DO UPDATE SET archived=excluded.archived,body=excluded.body,author=excluded.author
 ) SELECT rev FROM changed`;
-// Not gated, so two people can tick at once. The last tap on a line counts.
-const writeTick = `WITH changed AS (
- UPDATE households h SET ticks=ticks+1 FROM members m WHERE m.owner=$2::int AND h.id=m.household AND h.id=$3::int RETURNING h.id,h.ticks
+// Not gated, so two people can tick at once. The last tap on a line counts, and
+// one that arrives after a later one from the same page changes nothing.
+const writeTick = `WITH mine AS (
+ SELECT household FROM members WHERE owner=$2::int AND household=$3::int
+), old AS (
+ DELETE FROM tick_order t USING mine WHERE t.household=mine.household AND t.id<>$4 AND t.at<now()-interval '1 day'
+), newest AS (
+ INSERT INTO tick_order AS t SELECT household,$4,$5,$6::int FROM mine
+ ON CONFLICT(household,id,client) DO UPDATE SET n=excluded.n,at=excluded.at WHERE t.n<excluded.n RETURNING t.household
+), changed AS (
+ UPDATE households h SET ticks=ticks+1 FROM newest WHERE h.id=newest.household RETURNING h.id,h.ticks
 ), r AS (
  INSERT INTO shared_records(household,kind,id,archived,body,author) SELECT id,'tick',$4,false,$1::jsonb,$2::int FROM changed
  ON CONFLICT(household,kind,id) DO UPDATE SET body=excluded.body,author=excluded.author
-) SELECT ticks FROM changed`;
+) SELECT (SELECT ticks FROM changed) AS ticks FROM mine`;
 
 type Query = (sql: string, args: string[]) => Promise<Record<string, any>[]>;
 const hash = (x: string) => createHash("sha256").update(x).digest("hex");
@@ -80,12 +90,14 @@ export async function household(
     return saved ? [200, saved] : [409];
   }
   if (path === "/tick") {
-    if (!number(b.home) || !validTick(b.id, b.body)) return [400];
+    if (!number(b.home) || !validTick(b)) return [400];
     const [saved] = await query(writeTick, [
       JSON.stringify(b.body),
       owner,
       String(b.home),
       b.id,
+      b.client,
+      String(b.n),
     ]);
     return saved ? [200, saved] : [409];
   }

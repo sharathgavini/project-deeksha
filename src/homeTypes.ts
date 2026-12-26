@@ -125,5 +125,12 @@ const tick = shape({
   quantity: orNull(upTo(1e9)),
   unknown: (n) => Number.isInteger(n) && n >= 0 && n <= 1000,
 });
-export const validTick = (key: unknown, body: unknown) =>
-  text(300)(key) && !!key && tick(body);
+// The client is one open page, and n counts its taps.
+export const validTick = (b: any) =>
+  text(300)(b.id) &&
+  !!b.id &&
+  tick(b.body) &&
+  id(b.client) &&
+  Number.isInteger(b.n) &&
+  b.n > 0 &&
+  b.n < 2 ** 31;

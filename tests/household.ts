@@ -347,11 +347,20 @@ test("two accounts share a household and a third sees nothing", async () => {
   assert.equal((await get(1)).shared[2].author, 2);
   // Ticks never conflict, not even with an older copy or with the plan.
   now = await get(1);
-  const tick = (owner: number, key: string, done = true) =>
+  let taps = 0;
+  const tick = (
+    owner: number,
+    key: string,
+    done = true,
+    n = ++taps,
+    client = "page-" + owner,
+  ) =>
     call(owner, "/tick", {
       home: now.id,
       id: week + "|" + key,
       body: { week, done, quantity: 100, unknown: 0 },
+      client,
+      n,
     });
   const ticked = await Promise.all([tick(1, "g|oats"), tick(2, "ml|milk")]);
   assert.deepEqual(
@@ -373,6 +382,24 @@ test("two accounts share a household and a third sees nothing", async () => {
     await call(1, "/home", { id: seen.id, rev: seen.rev, ticks: seen.ticks }),
     { status: 200, same: true },
   );
+  // A delayed tap never undoes a later one from the same page, whatever the
+  // other person did in between. Other pages and lines count on their own.
+  const oatsDone = async () => {
+    const all = (await get(2)).shared;
+    return all.find((s: any) => s.id === week + "|g|oats").body.done;
+  };
+  assert.equal((await tick(1, "g|oats", true, 102)).status, 200);
+  const late = await tick(1, "g|oats", false, 101);
+  assert.deepEqual([late.status, late.ticks], [200, null]);
+  assert.equal(await oatsDone(), true);
+  assert.equal((await tick(2, "g|oats", false, 1, "phone")).ticks, 5);
+  assert.equal((await tick(1, "g|oats", true, 100)).ticks, null);
+  assert.equal(await oatsDone(), false);
+  assert.equal((await tick(1, "ml|milk", true, 99)).ticks, 6);
+  assert.equal((await tick(1, "g|oats", true, 1, "laptop")).ticks, 7);
+  assert.equal(await oatsDone(), true);
+  assert.equal((await tick(1, "g|oats", true, 0)).status, 400);
+  assert.equal((await tick(1, "g|oats", true, 1, "")).status, 400);
   // A third account cannot read, plan or tick here, whatever ID it sends.
   await act(3, "start");
   assert.deepEqual((await get(3)).shared, []);

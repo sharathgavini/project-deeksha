@@ -90,8 +90,20 @@ function App() {
     else captureTrigger.current = document.activeElement as HTMLElement;
     showCapture(!captureOpen);
   }
-  // Ticks on their way to the server.
-  const ticking = React.useRef(0);
+  // Ticks the server has not confirmed yet, the latest for each line. They stay
+  // on top of whatever else arrives. Seen counts the confirmed ones.
+  const taps = React.useRef({
+    client: crypto.randomUUID(),
+    n: 0,
+    seen: 0,
+    waiting: new Map<string, { n: number; mark: Shared }>(),
+  }).current;
+  const ticked = (home: Home | null) =>
+    home &&
+    withShared(
+      home,
+      [...taps.waiting.values()].map((t) => t.mark),
+    );
   const opener = React.useRef<string | null>(null);
   React.useEffect(() => {
     if (edit) return;
@@ -125,7 +137,7 @@ function App() {
       // Take in what was saved elsewhere. Open forms keep what was typed, and
       // saving again then builds on the latest version.
       const latest = conflict && (await api("read").catch(() => null));
-      if (latest) set(latest);
+      if (latest) set({ ...latest, home: ticked(latest.home) });
       err(
         !saving
           ? e.message
@@ -220,7 +232,7 @@ function App() {
           data: { ...delta(next), templates },
         };
         const r = await api("save", mutation);
-        set({ ...user, ...r, data: next });
+        set((now: any) => ({ ...now, ...r, data: next }));
         if (capture) {
           T("");
           showCapture(false);
@@ -263,12 +275,12 @@ function App() {
         next.delete(i.id);
         return changed;
       });
-      set({
-        ...user,
+      set((now: any) => ({
+        ...now,
         ...r,
         data: { ...data, items: [...kept, ...next.values()] },
         records: [...records, ...changes],
-      });
+      }));
       // Changes made while this was saving stay in the draft.
       changeDrafts(({ [weekStart]: sent, ...rest }) =>
         sent === draft ? rest : { ...rest, [weekStart]: sent },
@@ -319,7 +331,11 @@ function App() {
             changed.delete(old.kind + "/" + old.id);
             return next ?? old;
           });
-          set({ ...user, ...r, records: [...kept, ...changed.values()] });
+          set((now: any) => ({
+            ...now,
+            ...r,
+            records: [...kept, ...changed.values()],
+          }));
           after?.();
         },
         true,
@@ -374,24 +390,38 @@ function App() {
     // Shown at once and never held up by another save, since a list is ticked
     // quickly and by two people.
     tick: (id, body) => {
+      const n = ++taps.n;
       const mark: Shared = { kind: "tick", id, archived: false, body };
-      ticking.current++;
+      taps.waiting.set(id, { n, mark });
       set((now: any) => ({ ...now, home: withShared(now.home, [mark]) }));
-      api("tick", { home: home!.id, id, body })
-        .then(({ ticks }) =>
-          set((now: any) => ({
-            ...now,
-            // Someone else ticked too, so the next look fetches it.
-            home:
-              now.home.ticks + 1 === ticks ? { ...now.home, ticks } : now.home,
-          })),
-        )
-        .catch(async () => {
-          const latest = await api("read").catch(() => null);
-          if (latest) set(latest);
-          err("The list did not save. Check it and tick again.");
+      // A later tap on the line speaks for this one.
+      const settle = () => {
+        const last = taps.waiting.get(id)?.n === n;
+        if (last) taps.waiting.delete(id);
+        return last;
+      };
+      api("tick", { home: home!.id, id, body, client: taps.client, n })
+        .then(({ ticks }) => {
+          const last = settle();
+          taps.seen++;
+          set((now: any) =>
+            // With another tick in between, the next look fetches the list.
+            last && now.home && now.home.ticks + 1 === ticks
+              ? { ...now, home: { ...now.home, ticks } }
+              : now,
+          );
         })
-        .finally(() => ticking.current--);
+        .catch(async () => {
+          if (!settle()) return;
+          const latest = await api("read").catch(() => null);
+          set((now: any) =>
+            latest
+              ? { ...latest, home: ticked(latest.home) }
+              : // Unknown now, so the next look fetches the list again.
+                { ...now, home: now.home && { ...now.home, ticks: -1 } },
+          );
+          err("The list did not save. Check it and tick again.");
+        });
     },
     household: (action, code, after) =>
       run(async () => {
@@ -400,14 +430,16 @@ function App() {
         after?.(r.code);
       }),
     refresh: () => {
-      if (!home || busy || ticking.current) return;
+      if (!home || busy) return;
       const { id, rev, ticks } = home;
+      const { seen } = taps;
       api("home", { id, rev, ticks })
         .then((r) => {
-          if (!r.same && !ticking.current)
+          // A tick confirmed meanwhile may be missing here. The next look has it.
+          if (!r.same && taps.seen === seen)
             set((now: any) =>
               // A save that finished meanwhile is newer than this answer.
-              now.home?.rev === rev ? { ...now, home: r.home } : now,
+              now.home?.rev === rev ? { ...now, home: ticked(r.home) } : now,
             );
         })
         .catch(() => {});
@@ -415,7 +447,7 @@ function App() {
     importJobs: (jobs, after) =>
       run(async () => {
         const { rev, added } = await api("import", { rev: user.rev, jobs });
-        set({ ...user, rev, records: [...records, ...added] });
+        set((now: any) => ({ ...now, rev, records: [...records, ...added] }));
         after(added.length);
       }, true),
   };

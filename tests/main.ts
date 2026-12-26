@@ -2740,6 +2740,44 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
           await mine.drawer.waitFor({ state: "hidden" });
           assert.deepEqual(await portions(), [1.5, 2]);
 
+          // Quick taps end on the last one, even if the first arrives last.
+          await theirs.tap("Groceries");
+          await mine.tap("Groceries");
+          const [box, theirBox] = [mine, theirs].map((x) =>
+            x.line("Milk").getByRole("checkbox"),
+          );
+          const milk = async () =>
+            (await homeOf(b)).shared.find((s: any) => /milk/.test(s.id)).body
+              .done;
+          const saved = () =>
+            page.waitForResponse((r) => r.url().endsWith("/tick"));
+          await Promise.all([saved(), box.check()]);
+          const first = await hold("tick");
+          await box.uncheck();
+          await first.held;
+          await Promise.all([saved(), box.check()]);
+          await first.release();
+          assert.equal(await milk(), true);
+          await theirs.list.getByText("1 of 2 bought").waitFor();
+          assert(await box.isChecked());
+          // The partner's tap after that also outlives a late one.
+          const second = await hold("tick");
+          await box.uncheck();
+          await second.held;
+          await Promise.all([saved(), box.check()]);
+          await theirBox.uncheck();
+          await mine.list.getByText("0 of 2 bought").waitFor();
+          await second.release();
+          assert.equal(await milk(), false);
+          assert(!(await theirBox.isChecked()));
+          // A look sent before a tap never puts the old state back.
+          const stale = await hold("home", (body) => !body.action);
+          await stale.held;
+          await Promise.all([saved(), box.check()]);
+          await stale.release();
+          await theirs.list.getByText("1 of 2 bought").waitFor();
+          assert(await box.isChecked());
+
           // Leaving ends the sharing and keeps the log.
           await mine.tap("Week");
           await mine.tap("Leave household");
