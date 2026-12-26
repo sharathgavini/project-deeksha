@@ -18,7 +18,7 @@ export const read = `SELECT u.id,u.name,u.rev,CASE WHEN u.rev>0 THEN jsonb_build
 'templates',COALESCE((SELECT jsonb_object_agg(name,slots) FROM routine_templates WHERE owner=u.id),'{}'::jsonb),
 'modes',COALESCE((SELECT jsonb_object_agg(day,mode) FROM day_modes WHERE owner=u.id),'{}'::jsonb)) END AS data
 FROM users u JOIN sessions s ON s.owner=u.id WHERE s.token=$1 AND s.expires>now()`;
-export const write = `WITH changed AS (
+export const writeEntries = `WITH changed AS (
  UPDATE users SET rev=rev+1 WHERE id=$2 AND rev=$3 RETURNING id,rev
 ), e AS (
  INSERT INTO entries SELECT c.id,x.id,x.title,x.area,x.date,x.time,x.status,x.note,x.kind,x.timing
@@ -30,4 +30,5 @@ export const write = `WITH changed AS (
 ), m AS (
  INSERT INTO day_modes SELECT id,key,value FROM changed CROSS JOIN LATERAL jsonb_each_text($1::jsonb->'modes')
  ON CONFLICT(owner,day) DO UPDATE SET mode=excluded.mode
-) SELECT rev FROM changed`;
+)`;
+export const write = writeEntries + " SELECT rev FROM changed";

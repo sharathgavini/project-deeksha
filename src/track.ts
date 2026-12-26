@@ -1,3 +1,4 @@
+import { writeEntries } from "./planner.ts";
 import { parents } from "./trackTypes.ts";
 // Every write is one statement gated by the account revision, so a change set
 // either lands completely or not at all.
@@ -18,12 +19,15 @@ const links = Object.entries(parents)
   .map(([kind, parent]) => `WHEN '${kind}' THEN '${parent}'`)
   .join(" ");
 // A record never moves to a different parent.
-export const writeRecords = `WITH ${gate}, r AS (
+const put = (param: string) => `r AS (
  INSERT INTO records(owner,kind,id,parent_kind,parent,archived,body)
  SELECT c.id,x.kind,x.id,CASE WHEN x.parent IS NOT NULL THEN CASE x.kind ${links} END END,x.parent,x.archived,x.body
- FROM changed c CROSS JOIN LATERAL jsonb_to_recordset($1::jsonb) AS x(kind text,id text,parent text,archived boolean,body jsonb)
+ FROM changed c CROSS JOIN LATERAL jsonb_to_recordset(${param}::jsonb) AS x(kind text,id text,parent text,archived boolean,body jsonb)
  ON CONFLICT(owner,kind,id) DO UPDATE SET archived=excluded.archived,body=excluded.body
-) SELECT rev FROM changed`;
+)`;
+export const writeRecords = `WITH ${gate}, ${put("$1")} SELECT rev FROM changed`;
+// Entries and records in one statement, so a planned week never lands in part.
+export const writeBoth = `${writeEntries}, ${put("$4")} SELECT rev FROM changed`;
 // Returns the first link that does not belong to this account. Nothing is ever
 // deleted, so a link that exists here still exists when the write runs.
 export const missingRefs = `SELECT r.kind FROM jsonb_to_recordset($1::jsonb) AS r(kind text,id text)

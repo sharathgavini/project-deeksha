@@ -6,6 +6,7 @@ import {
   missingRefs,
   readRecords,
   writeRecords,
+  writeBoth,
   importRecords,
 } from "./track.ts";
 import {
@@ -312,11 +313,23 @@ const server = createServer(async (req, res) => {
     }
     if (path === "/save") {
       if (!validMutation(b)) return reply(400);
-      const [updated] = await query(write, [
-        JSON.stringify(b.data),
-        String(u.id),
-        String(b.rev),
-      ]);
+      const { changes } = b as { changes?: unknown };
+      const args = [JSON.stringify(b.data), String(u.id), String(b.rev)];
+      if (changes !== undefined) {
+        if (!validChanges(changes)) return reply(400);
+        // A plan may belong to a block saved with it.
+        const saving = new Set(b.data.items.map((i) => i.id));
+        const refs = refsOf(changes).filter(
+          (r) => r.kind !== "entry" || !saving.has(r.id),
+        );
+        if (
+          refs.length &&
+          (await query(missingRefs, [JSON.stringify(refs), args[1]])).length
+        )
+          return reply(400);
+        args.push(JSON.stringify(changes));
+      }
+      const [updated] = await query(changes ? writeBoth : write, args);
       return updated ? reply(200, updated) : reply(409);
     }
     if (path === "/track") {
