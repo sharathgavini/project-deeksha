@@ -33,7 +33,7 @@ import {
 } from "./household";
 import { onDay } from "./nutrition";
 import { empty, monday, same, shift, unchanged, type Draft } from "./week";
-const Progress = React.lazy(() => import("./Progress"));
+const Progress = React.lazy(() => import("./features/progress/Progress"));
 const Health = React.lazy(() => import("./Health"));
 
 const Career = React.lazy(() => import("./Career"));

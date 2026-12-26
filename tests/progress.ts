@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { report, fraction, compareWeeks } from "../web/progressMetrics.ts";
+import {
+  report,
+  fraction,
+  compareWeeks,
+} from "../web/features/progress/progressMetrics.ts";
 import { type Rec, validChanges } from "../src/trackTypes.ts";
 import { shift } from "../web/week.ts";
 const end = "2026-12-23";

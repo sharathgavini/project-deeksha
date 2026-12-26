@@ -6,9 +6,9 @@ import {
   type Measure,
   type Track,
   type Rec,
-} from "./track";
-import { day, templates, type Data } from "./plan";
-import { shift, monday } from "./week";
+} from "../../track";
+import { day, templates, type Data } from "../../plan";
+import { shift, monday } from "../../week";
 import {
   report,
   metrics,
@@ -17,8 +17,8 @@ import {
   fraction,
   type Report,
 } from "./progressMetrics";
-import { goalProgress, goalUnit } from "./training";
-import { Drawer } from "./ui/Drawer";
+import { goalProgress, goalUnit } from "../../training";
+import { Drawer } from "../../ui/Drawer";
 import {
   RecordForm,
   Text,
@@ -26,9 +26,9 @@ import {
   Pick,
   shortDate,
   numberOrNull,
-} from "./ui/Records";
-import { Icon } from "./ui/Shell";
-import "./career.css";
+} from "../../ui/Records";
+import { Icon } from "../../ui/Shell";
+import "../../career.css";
 import "./progress.css";
 
 type Goal = Rec<"milestone">;

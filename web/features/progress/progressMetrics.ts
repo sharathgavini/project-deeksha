@@ -1,8 +1,14 @@
-import { active, children, type Rec, type Measure, measures } from "./track.ts";
-import type { Data, Item } from "./plan.ts";
-import { monday, shift } from "./week.ts";
-import { total, targetOn } from "./nutrition.ts";
-import { exercises } from "./training.ts";
+import {
+  active,
+  children,
+  type Rec,
+  type Measure,
+  measures,
+} from "../../track.ts";
+import type { Data, Item } from "../../plan.ts";
+import { monday, shift } from "../../week.ts";
+import { total, targetOn } from "../../nutrition.ts";
+import { exercises } from "../../training.ts";
 
 // Display name, measurement, units, minimum chart span and logging hint.
 export const metrics: Record<
