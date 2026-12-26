@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { day } from "./plan";
 import { Drawer } from "./ui/Drawer";
 import { Field } from "./ui/Controls";
@@ -24,6 +24,7 @@ import {
   type Home,
   type Shared,
 } from "./household";
+import { same } from "./week";
 import "./career.css";
 import "./household.css";
 
@@ -48,7 +49,7 @@ const rowOf = (item?: FoodItem): Row => ({
 export function DishForm({
   home,
   records,
-  dish,
+  dish: current,
   swap = false,
   date,
   slot,
@@ -66,6 +67,13 @@ export function DishForm({
   done: () => void;
   cancel: () => void;
 }) {
+  // As it was when the form opened. The other person may change it meanwhile.
+  const [dish] = useState(current);
+  const opened = useRef<Shared[]>(dish ? [dish] : []);
+  const changed =
+    dish &&
+    current &&
+    !(dish.archived === current.archived && same(dish.body, current.body));
   const b = dish?.body;
   const own = children(records, "recipe")
     .filter(active)
@@ -135,11 +143,30 @@ export function DishForm({
           },
         };
         share(
-          dish && swap ? [{ ...dish, archived: true }, next] : [next],
+          current && swap ? [{ ...current, archived: true }, next] : [next],
           done,
+          opened,
         );
       }}
     >
+      {changed && (
+        <p role="status">
+          Changed elsewhere since you opened this.{" "}
+          {current.archived
+            ? "It was removed from the plan."
+            : "Now " +
+              [
+                current.body.title,
+                current.body.slot,
+                shortDate(current.body.day),
+                current.body.time,
+                whoText(current.body, home),
+              ]
+                .filter(Boolean)
+                .join(" · ") +
+              "."}
+        </p>
+      )}
       {(swap || !dish) && own.length + earlier.length > 0 && (
         <Field label={swap ? "Swap for" : "Dish"}>
           <select

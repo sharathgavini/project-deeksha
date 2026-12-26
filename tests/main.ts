@@ -2666,6 +2666,80 @@ test("accounts, conflict, mobile interaction and persistence within a session", 
                 await snapshot(`${view.toLowerCase()}-${theme}-${width}`);
               }
             }
+          // Holds the next matching request until it is let go.
+          const hold = async (
+            path: string,
+            which: (body: any) => boolean = () => true,
+          ) => {
+            let release = () => {};
+            let arrived = () => {};
+            const free = new Promise<void>((done) => (release = done));
+            const held = new Promise<void>((done) => (arrived = done));
+            let answered = Promise.resolve<unknown>(undefined);
+            let taken = false;
+            await page.route("**/" + path, async (route) => {
+              if (taken || !which(route.request().postDataJSON()))
+                return route.continue();
+              taken = true;
+              arrived();
+              await free;
+              await route.continue();
+            });
+            return {
+              held,
+              release: async () => {
+                answered = page.waitForResponse(
+                  (r) => taken && r.url().endsWith("/" + path),
+                );
+                release();
+                await answered;
+                await page.unroute("**/" + path);
+              },
+            };
+          };
+          // A refresh that lands under an open form never hides that the other
+          // person changed the same meal.
+          await other.getByRole("button", { name: "More" }).click();
+          await other
+            .getByRole("button", { name: "Health", exact: true })
+            .click();
+          await theirs.tap("Food");
+          await theirs.tap("Week");
+          await mine.tap("Week");
+          const evening = (p: typeof page) =>
+            p
+              .getByRole("region", { name: today })
+              .getByRole("button", { name: /^Test porridge.*Dinner/ });
+          const portions = async () =>
+            Object.values(
+              (await dishes()).find((d: any) => d.id === porridge.id).body
+                .portions,
+            );
+          const look = await hold("home", (body) => !body.action);
+          await look.held;
+          await evening(page).click();
+          await mine.press("Edit");
+          await mine.drawer.getByLabel("Your portions").fill("1.5");
+          await evening(other).click();
+          await theirs.press("Edit");
+          await theirs.drawer.getByLabel("Your portions").fill("2");
+          await theirs.press("Save");
+          await theirs.drawer.waitFor({ state: "hidden" });
+          await look.release();
+          await mine.drawer.getByText(/^Changed elsewhere.*user2 2/).waitFor();
+          await mine.press("Save");
+          await mine.drawer.getByText(/^Conflict/).waitFor();
+          assert.deepEqual(await portions(), [1, 2]);
+          assert.equal(
+            await mine.drawer.getByLabel("Your portions").inputValue(),
+            "1.5",
+          );
+          await snapshot("conflict-375");
+          await mine.drawer.getByLabel("Portions for user2").fill("2");
+          await mine.press("Save");
+          await mine.drawer.waitFor({ state: "hidden" });
+          assert.deepEqual(await portions(), [1.5, 2]);
+
           // Leaving ends the sharing and keeps the log.
           await mine.tap("Week");
           await mine.tap("Leave household");

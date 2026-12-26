@@ -27,6 +27,8 @@ export function withShared(home: Home, changes: Shared[]): Home {
   });
   return { ...home, shared: [...kept, ...next.values()] };
 }
+export const savedOf = (home: Home | null, { kind, id }: Shared) =>
+  home?.shared.find((s) => s.kind === kind && s.id === id);
 const planned = (home: Home) =>
   sharedOf(home, "dish").filter((d) => !d.archived);
 export const inWeek = (home: Home, week: string) =>

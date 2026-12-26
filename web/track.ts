@@ -22,7 +22,13 @@ export type Track = {
   save: (changes: Rec[], after?: () => void) => void;
   // The household, or null when the account is not in one.
   home: Home | null;
-  share: (changes: Shared[], after?: () => void) => void;
+  // A form passes what it was opened with, since a refresh can land under it.
+  // On a conflict that moves on to the latest version, for saving again.
+  share: (
+    changes: Shared[],
+    after?: () => void,
+    opened?: { current: Shared[] },
+  ) => void;
   tick: (id: string, body: SharedBodies["tick"]) => void;
   // Starts, joins or leaves one. An invitation hands back its code.
   household: (

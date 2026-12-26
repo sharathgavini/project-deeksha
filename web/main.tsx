@@ -21,7 +21,13 @@ import type { Opened } from "./BlockDetails";
 import { dueTopics } from "./Recall";
 import { appointments, stepProgress, type Rec, type Track } from "./track";
 import { rideProgress } from "./training";
-import { mealsFor, withShared, type Home, type Shared } from "./household";
+import {
+  mealsFor,
+  savedOf,
+  withShared,
+  type Home,
+  type Shared,
+} from "./household";
 import { onDay } from "./nutrition";
 import { empty, monday, same, shift, unchanged, type Draft } from "./week";
 const Progress = React.lazy(() => import("./Progress"));
@@ -325,26 +331,46 @@ function App() {
           }),
       ),
     home,
-    share: (changes, after) =>
+    share: (changes, after, opened) => {
+      // Whether someone else changed any of these since they were opened.
+      const clash = (at: Home | null) =>
+        changes.some((c) => {
+          const from =
+            opened?.current.find((o) => o.kind === c.kind && o.id === c.id) ??
+            savedOf(home, c);
+          const now = savedOf(at, c);
+          return (
+            from?.archived !== now?.archived || !same(from?.body, now?.body)
+          );
+        });
       run(
         async () => {
+          if (clash(home)) throw Error("Conflict.");
           const r = await api("share", {
             home: home!.id,
             rev: home!.rev,
             // The server notes who saved it.
             changes: changes.map(({ author, ...change }) => change),
           });
-          set({ ...user, home: { ...withShared(home!, changes), ...r } });
+          set((now: any) =>
+            // A look that finished meanwhile can be newer than this answer.
+            now.home?.id === home!.id && now.home.rev < r.rev
+              ? { ...now, home: { ...withShared(now.home, changes), ...r } }
+              : now,
+          );
           after?.();
         },
         true,
-        (latest) =>
-          changes.some(({ kind, id }) => {
-            const find = (at: Home | null) =>
-              at?.shared.find((s) => s.kind === kind && s.id === id);
-            return !same(find(home), find(latest.home));
-          }),
-      ),
+        (latest) => {
+          const changed = clash(latest.home);
+          if (opened)
+            opened.current = opened.current.map(
+              (o) => savedOf(latest.home, o) ?? o,
+            );
+          return changed;
+        },
+      );
+    },
     // Shown at once and never held up by another save, since a list is ticked
     // quickly and by two people.
     tick: (id, body) => {
