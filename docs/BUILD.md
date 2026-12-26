@@ -74,6 +74,32 @@ Reuse the agenda and date controls for Planner. Use table and drawer patterns fo
 
 If only a partial build is available on setup day, stage it privately with synthetic data. Keep the old dashboard and export. No destructive migration. First goal is a usable evening study routine.
 
+## Proposed remediation backlog
+
+Proposed in ENG-02 and **not approved**. It does not change the board above until the owner agrees. Findings are in [FUNCTIONAL_AUDIT.md](FUNCTIONAL_AUDIT.md) (F) and [ARCHITECTURE.md](ARCHITECTURE.md) (AQ). Each row is a separate review stop.
+
+| Order | Milestone | Contents | Why here |
+| --- | --- | --- | --- |
+| 1 | ENG-02A Safety net (new, taken from ENG-05) | Nested test discovery proven with a failing test, tests for every Progress measure, one standalone Progress browser scenario, demo script smoke test, shared base schema, three compiler flags. AQ-02, 16, 17, 18, 24 | Later steps rely on tests that barely cover Progress today. No behavior change. |
+| 2 | FIX-01 History (new) | F1, F6, and F10 with AQ-11 once defined | These change or hide what was already recorded. Fix before daily use. |
+| 3 | ENG-02B Reliability (new) | AQ-04, 05, 06 | Three small behavior fixes, kept out of refactoring commits. |
+| 4 | FIX-02 Finding and removing entries (new) | F2, F3, F4, F7, F8 | The planner has to stay usable after a few months. |
+| 5 | ENG-03A Progress views | The four Progress views only | Small, and protected by 1. |
+| 6 | 04C | As on the board | Safe once 1 and 5 are done. The owner may choose it earlier. |
+| 7 | FIX-03 Small corrections (new) | F5 restore, F11, F12, F15 skip, F24, F26, F27 | Independent of each other and easy to review. |
+| 8 | ENG-03B App coordination | Shared dates, styles and form helpers, then the typed request map (from ENG-04), then state transitions. AQ-07, 08, 09, 12, 14 | Drafts and refresh need one place that owns requests. |
+| 9 | FIX-04 Drafts, sessions and refresh (new) | F9, F13, F14, F18, F28 | Uses 8 instead of patching each form. |
+| 10 | ENG-07 Bounded loading (new) | F20 with AQ-01, AQ-10 | Changes what the client holds, so after 8. Required before real history is imported (06) and before setup (09). |
+
+Changes to the existing engineering rows:
+
+- **ENG-03** is too large for one review. After 03B, move one area at a time, and only when it is next to change.
+- **ENG-04** keeps the app factory, contracts by area, entry limits and a schema version. Drop `src/modules/`. Finish the schema version before real data.
+- **ENG-05** only splits the remaining browser scenarios, each moving with the area it covers.
+- **ENG-06** import checks can start with ENG-03B, using the installed TypeScript compiler. A linter would be a new dependency and needs its own reason.
+
+The remaining findings stay with the later slices named in the audit.
+
 ## Final system design and interview guide
 
 Start with a two-minute project walkthrough and an architecture diagram. Cover every shipped slice, including how the design evolved. For each major decision, explain the requirement, constraints, alternatives considered, trade-offs, failure modes and verification. Link to the relevant code, tests and commits. Distinguish recorded decisions from retrospective analysis.

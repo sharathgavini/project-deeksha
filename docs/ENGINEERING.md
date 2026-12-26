@@ -17,6 +17,18 @@ For example, a comment on a grocery reconciliation rule should explain why an ol
 
 For consequential decisions, record the requirement, alternatives considered, chosen approach, cost, failure mode and evidence in [the architecture document](ARCHITECTURE.md). Include a synthetic example, source paths and regression test names. Record unresolved questions honestly. Use these notes for the final interview guide.
 
+## Rules that were missing
+
+Added after the ENG-02 review. Existing gaps are listed in [ARCHITECTURE.md](ARCHITECTURE.md).
+
+- **Errors.** Log time, path, status and error code on the server. Never log bodies, names, cookies or invitations. The interface tells signed out, conflict, refused and unavailable apart and keeps what was typed.
+- **Contracts.** A changed request or response updates the server, client, tests and `scripts/demo.mjs` in the same commit. Say what happens to pages that are already open.
+- **Growth.** A new list or read states how large it gets after one and three years. Show a bounded range with a way to go further back. Measure with synthetic years before claiming it is fine.
+- **Stored data.** Never rename a stored kind or field for style. A schema change works on existing rows and is tested against a copy of the old shape.
+- **Shared rules.** When two screens show the same fact, they call the same named function. If they differ on purpose, the names and labels say how.
+- **Test evidence.** Report what ran and on which platform. Say when the browser suite did not run. Compare test names before and after moving tests.
+- **File moves.** Compare the production build before and after. Explain any difference beyond file names.
+
 ## Protect behavior
 
 1. Identify the affected workflow and write a test that protects its current behavior. For a bug, demonstrate the failure before fixing it. For a refactor, establish a passing baseline.
