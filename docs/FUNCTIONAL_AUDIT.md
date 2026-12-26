@@ -2,7 +2,7 @@
 
 ENG-01 recorded F1 to F5 at `051cad9`. An independent audit during ENG-02 checked them again at `d3e6215`, corrected them and added the rest. It drove the built app in Chromium on Linux with two synthetic accounts and three years of generated history. No application code changed. **Nothing here is approved for implementation.** The proposed order is in [BUILD.md](BUILD.md).
 
-34 findings: 8 High, 16 Medium, 10 Low. By type: 17 confirmed defects, 12 missing requirements, 3 planned, 2 optional. No leak between accounts and no loss of saved rows was found. Findings starting with AQ are in [ARCHITECTURE.md](ARCHITECTURE.md). Paths are relative to the repository root.
+34 findings: 8 High, 16 Medium, 10 Low. By type: 17 confirmed defects, 12 missing requirements, 3 planned, 2 optional. No leak between accounts and no loss of saved rows was found. Findings starting with AQ are in [ARCHITECTURE.md](TECHNICAL_AUDIT.md). Paths are relative to the repository root.
 
 | Term | Meaning |
 | --- | --- |

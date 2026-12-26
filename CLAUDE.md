@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: ENG-02A to ENG-05 done. Next ENG-06 without review stops, per AGENTS.md. Hold functional fixes, deferred work and 04C.
+Handoff: ENG-02A to ENG-06 done. Stop for the owner's review. Hold functional fixes, deferred work and 04C.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

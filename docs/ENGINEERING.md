@@ -1,6 +1,23 @@
 # Engineering standards
 
-Apply these standards to new and changed code. Migrate existing code in the [engineering milestones](BUILD.md). Keep unrelated cleanup out of feature fixes.
+Apply these standards to new and changed code. Keep unrelated cleanup out of feature fixes. [ARCHITECTURE.md](ARCHITECTURE.md) says where new code goes.
+
+## Checks
+
+| Command | Fails when |
+| --- | --- |
+| `npm run check` | Any of the next four fails |
+| `npm run check:format` | Prettier would change a file. `npm run format` fixes it |
+| `npm run check:lint` | oxlint finds a likely mistake, above all in the use of React hooks |
+| `npm run check:types` | The app, server, scripts or tests do not compile |
+| `npm run check:structure` | A file imports against the folder rules, or files import each other in a circle |
+| `npm run build` | The app does not compile or build |
+| `npm run check:bundle` | The built app has outgrown the limits in `scripts/bundle.ts` |
+| `npm test` | A unit or integration test fails, or a test file sits where no command looks |
+| `npm run test:e2e` | A browser scenario fails |
+| `npm run verify` | Any of the above. Run it before handing over a milestone |
+
+Speed and memory have no automatic limit, because they depend on the machine. `node scripts/latency.ts` measures a running server, as described in [NAS.md](NAS.md).
 
 ## Make ownership clear
 
@@ -15,11 +32,11 @@ Document public module entry points where callers need to know units, ownership,
 
 For example, a comment on a grocery reconciliation rule should explain why an old acknowledgement cannot replace a more recent snapshot. A comment such as “update ticks” gives the next reader no way to judge a proposed change.
 
-For consequential decisions, record the requirement, alternatives considered, chosen approach, cost, failure mode and evidence in [the architecture document](ARCHITECTURE.md). Include a synthetic example, source paths and regression test names. Record unresolved questions honestly. Use these notes for the final interview guide.
+For consequential decisions, record the requirement, alternatives considered, chosen approach, cost, failure mode and evidence in [DECISIONS.md](DECISIONS.md). Include a synthetic example, source paths and regression test names. Record unresolved questions honestly. Use these notes for the final interview guide.
 
 ## Rules that were missing
 
-Added after the ENG-02 review. Existing gaps are listed in [ARCHITECTURE.md](ARCHITECTURE.md).
+Added after the ENG-02 review. Open gaps are listed in [AUDIT_STATUS.md](AUDIT_STATUS.md).
 
 - **Errors.** Log time, path, status and error code on the server. Never log bodies, names, cookies or invitations. The interface tells signed out, conflict, refused and unavailable apart and keeps what was typed.
 - **Contracts.** A changed request or response updates the server, client, tests and `scripts/demo.ts` in the same commit. Say what happens to pages that are already open.
@@ -34,8 +51,8 @@ Added after the ENG-02 review. Existing gaps are listed in [ARCHITECTURE.md](ARC
 1. Identify the affected workflow and write a test that protects its current behavior. For a bug, demonstrate the failure before fixing it. For a refactor, establish a passing baseline.
 2. Keep file moves, behavior changes and formatting separately reviewable. Update imports in application code, tests, scripts and docs together. Preserve the public API, serialized records, owner isolation, accessibility and Ember styling.
 3. Test edge cases relevant to the change. Examples include unknown versus zero, past snapshots after edits, stale revisions and two-account isolation. For timing problems, control request and response order independently. Avoid arbitrary sleeps.
-4. Run targeted tests, then `npm run build` and `npm test`. For screens also run `npm run test:e2e` and state the platform actually used. [TESTING.md](TESTING.md) has the rules for tests. Check affected screens at narrow and desktop widths, both themes and with a keyboard.
-5. Use the installed Prettier on changed code. Review the diff and run `git diff --check`. Check lazy chunks when moving imports. Report measured regressions and any skipped checks. No new runtime service or dependency for code organization.
+4. Run targeted tests, then `npm run check`, `npm run build` and `npm test`. For screens also run `npm run test:e2e` and state the platform actually used. [TESTING.md](TESTING.md) has the rules for tests. Check affected screens at narrow and desktop widths, both themes and with a keyboard.
+5. Review the diff and run `git diff --check`. Check lazy chunks when moving imports. Report measured regressions and any skipped checks. No new runtime service or dependency for code organization.
 
 ## Reviewing a milestone
 

@@ -61,6 +61,16 @@ Evidence for the final `docs/SYSTEM_DESIGN.md`. Each entry says what was recorde
 - **Trade-off.** More seeding code, and a second path (the API) that must stay valid. The seeds pass the same checks as the app.
 - **Source.** `tests/helpers/app.ts`, `tests/e2e/`, [TESTING.md](TESTING.md).
 
+## ENG-06 · Checks that run with one command
+
+- **Problem.** Folder rules, formatting and sizes were written down and checked by hand.
+- **Constraint.** New development packages only with a reason.
+- **Chosen.** Prettier and TypeScript were there. The import rules and the size limits are two short scripts. One package was added, oxlint, because neither TypeScript nor a test notices a React hook that runs conditionally or misses a value it depends on.
+- **Alternative.** ESLint with the React and TypeScript plugins finds the same, with several packages and their settings.
+- **Evidence.** Each check was seen to fail: a badly formatted file, a conditional hook, an import from `web/shared` into `web/ui`. oxlint found two hooks that relied on tolerated shortcuts, and no defect.
+- **Limit.** Accessibility rules stay off. They asked for other markup in 30 places, which would change approved screens.
+- **Source.** `scripts/structure.ts`, `scripts/bundle.ts`, `.oxlintrc.json`, `tests/unit/structure.test.ts`.
+
 ## Case study · A dropped connection that ended the server
 
 - **Symptom.** In the ENG-02 review, closing an idle database connection stopped the whole process.

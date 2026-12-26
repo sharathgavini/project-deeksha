@@ -1,6 +1,6 @@
 # Audit status
 
-The working record for the 34 functional and 28 technical findings. The findings themselves, with their evidence, stay in [FUNCTIONAL_AUDIT.md](FUNCTIONAL_AUDIT.md) (F) and [ARCHITECTURE.md](ARCHITECTURE.md) (AQ).
+The working record for the 34 functional and 28 technical findings. The findings themselves, with their evidence, stay in [FUNCTIONAL_AUDIT.md](FUNCTIONAL_AUDIT.md) (F) and [TECHNICAL_AUDIT.md](TECHNICAL_AUDIT.md) (AQ).
 
 ## Technical findings
 
@@ -80,4 +80,4 @@ In priority order. The owner decides when these start. Nothing here is implement
 
 Existing defects noticed during the engineering milestones. Recorded, not fixed.
 
-None so far.
+None. Two test weaknesses from before the split were noted and fixed in ENG-05: the width check could not see inside an open drawer, and the server kept running when no browser could start.

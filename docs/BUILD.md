@@ -76,7 +76,7 @@ If only a partial build is available on setup day, stage it privately with synth
 
 ## Proposed remediation backlog
 
-Proposed in ENG-02. On 26 December 2026 the owner approved ENG-02A and ENG-03 to ENG-06 as one sequence without review stops between them. The FIX, ENG-02B, ENG-07 and 04C rows below are **not approved**. [AUDIT_STATUS.md](AUDIT_STATUS.md) tracks each finding. Findings are in [FUNCTIONAL_AUDIT.md](FUNCTIONAL_AUDIT.md) (F) and [ARCHITECTURE.md](ARCHITECTURE.md) (AQ). Each row is a separate review stop.
+Proposed in ENG-02. On 26 December 2026 the owner approved ENG-02A and ENG-03 to ENG-06 as one sequence without review stops between them. All five are done and wait for the owner's review. The FIX, ENG-02B, ENG-07 and 04C rows below are **not approved**. [AUDIT_STATUS.md](AUDIT_STATUS.md) tracks each finding. Findings are in [FUNCTIONAL_AUDIT.md](FUNCTIONAL_AUDIT.md) (F) and [TECHNICAL_AUDIT.md](TECHNICAL_AUDIT.md) (AQ). Each row is a separate review stop.
 
 | Order | Milestone | Contents | Why here |
 | --- | --- | --- | --- |
@@ -101,6 +101,8 @@ Changes to the existing engineering rows:
 The remaining findings stay with the later slices named in the audit.
 
 ## Final system design and interview guide
+
+First version written in ENG-06: [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md). Extend it with every slice.
 
 Start with a two-minute project walkthrough and an architecture diagram. Cover every shipped slice, including how the design evolved. For each major decision, explain the requirement, constraints, alternatives considered, trade-offs, failure modes and verification. Link to the relevant code, tests and commits. Distinguish recorded decisions from retrospective analysis.
 
