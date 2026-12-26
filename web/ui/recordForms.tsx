@@ -1,0 +1,43 @@
+import type { Bodies, Rec } from "../../src/trackTypes.ts";
+import { day } from "../shared/dates.ts";
+import type { Track } from "../shared/records.ts";
+import { Text } from "./RecordForm.tsx";
+
+export type FormProps<K extends Rec["kind"]> = Track & {
+  record?: Rec<K>;
+  // The agenda block it belongs to.
+  entry?: { id: string; date: string };
+  done: () => void;
+  cancel: () => void;
+};
+export const make = <K extends Rec["kind"]>(
+  kind: K,
+  body: Bodies[K],
+  record?: Rec<K>,
+  parent: string | null = null,
+) =>
+  ({
+    kind,
+    id: record?.id ?? crypto.randomUUID(),
+    parent: record?.parent ?? parent,
+    archived: record?.archived ?? false,
+    body,
+  }) as Rec;
+// Logs are for days that have come.
+export const logDay = (date?: string) => (date && date < day() ? date : day());
+export const LogDate = ({
+  value,
+  label = "Date",
+}: {
+  value: string;
+  label?: string;
+}) => (
+  <Text
+    label={label}
+    name="day"
+    type="date"
+    max={day()}
+    value={value}
+    required
+  />
+);

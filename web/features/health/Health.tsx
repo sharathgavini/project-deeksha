@@ -1,0 +1,97 @@
+import { useState } from "react";
+import type { Item } from "../../../src/planTypes.ts";
+import type { Rec } from "../../../src/trackTypes.ts";
+import { children, type Track } from "../../shared/records.ts";
+import { Drawer } from "../../ui/Drawer.tsx";
+import Food from "../food/Food.tsx";
+import { ExerciseHistory, Exercises } from "./Exercises.tsx";
+import { GoalForm } from "./GoalForm.tsx";
+import { Overview } from "./Overview.tsx";
+import { Rehab } from "./Rehab.tsx";
+import { FtpForm, RideForm } from "./RideForms.tsx";
+import { Rides } from "./Rides.tsx";
+import { Sleep } from "./Sleep.tsx";
+import { SleepForm } from "./SleepForm.tsx";
+import { SymptomForm } from "./SymptomForm.tsx";
+import { kinds, type Kind, type Open } from "./healthView.ts";
+import "./training.css";
+import "../../ui/records.css";
+import "./health.css";
+
+const tabs = ["Overview", "Rides", "Gym", "Rehab", "Sleep", "Food"] as const;
+export default function Health({ items, ...track }: Track & { items: Item[] }) {
+  const { records, busy, save } = track;
+  const [tab, go] = useState<(typeof tabs)[number]>("Overview");
+  const [opened, open] = useState<Open>();
+  const props = { ...track, items, open };
+  const close = () => open(undefined);
+  const record =
+    opened?.id !== undefined
+      ? records.find((r) => r.kind === opened.kind && r.id === opened.id)
+      : undefined;
+  const form = { ...track, done: close, cancel: close };
+  return (
+    <>
+      <div className="career">
+        <div className="switcher" role="group" aria-label="Health views">
+          {tabs.map((t) => (
+            <button key={t} aria-pressed={t === tab} onClick={() => go(t)}>
+              {t}
+            </button>
+          ))}
+        </div>
+      </div>
+      {tab === "Overview" ? (
+        <Overview {...props} food={() => go("Food")} />
+      ) : (
+        <div className="career">
+          {tab === "Rides" && <Rides {...props} />}
+          {tab === "Gym" && <Exercises {...props} category="Gym" />}
+          {tab === "Rehab" && <Rehab {...props} />}
+          {tab === "Sleep" && <Sleep {...props} />}
+          {tab === "Food" && <Food {...track} />}
+        </div>
+      )}
+      {opened && (
+        <div className="career">
+          <Drawer
+            title={
+              opened.kind === "exercise"
+                ? (children(records, "library").find((l) => l.id === opened.id)
+                    ?.body.title ?? "Exercise")
+                : (record ? "Edit " : "Log ") + kinds[opened.kind]
+            }
+            subtitle={opened.kind === "exercise" ? opened.category : "Health"}
+            onClose={close}
+          >
+            {opened.kind === "exercise" ? (
+              <ExerciseHistory
+                records={records}
+                id={opened.id}
+                category={opened.category}
+              />
+            ) : opened.kind === "ride" ? (
+              <RideForm {...form} record={record as Rec<"ride">} />
+            ) : opened.kind === "ftp" ? (
+              <FtpForm {...form} record={record as Rec<"ftp">} />
+            ) : opened.kind === "goal" ? (
+              <GoalForm {...form} record={record as Rec<"goal">} />
+            ) : opened.kind === "sleep" ? (
+              <SleepForm {...form} record={record as Rec<"sleep">} />
+            ) : (
+              <SymptomForm {...form} record={record as Rec<"symptom">} />
+            )}
+            {record && (
+              <button
+                disabled={busy}
+                onClick={() => save([{ ...record, archived: true }], close)}
+              >
+                Archive {kinds[record.kind as Kind]}
+              </button>
+            )}
+          </Drawer>
+        </div>
+      )}
+    </>
+  );
+}

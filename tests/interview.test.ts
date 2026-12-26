@@ -1,9 +1,9 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
 import { validChanges } from "../src/trackTypes.ts";
 import { missingLessons } from "../web/features/learn/interview.ts";
 import { startPractice } from "../web/features/learn/practice.ts";
-import { nextRecall } from "../web/track.ts";
+import { nextRecall } from "../web/features/learn/schedule.ts";
 
 test("Interview lessons import once, respecting edits and archives", () => {
   const topics = missingLessons([]);

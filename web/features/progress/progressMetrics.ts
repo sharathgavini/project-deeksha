@@ -1,14 +1,9 @@
-import {
-  active,
-  children,
-  type Rec,
-  type Measure,
-  measures,
-} from "../../track.ts";
-import type { Data, Item } from "../../plan.ts";
-import { monday, shift } from "../../week.ts";
-import { total, targetOn } from "../../nutrition.ts";
-import { exercises } from "../../training.ts";
+import type { Data, Item } from "../../../src/planTypes.ts";
+import { measures, type Measure, type Rec } from "../../../src/trackTypes.ts";
+import { monday, shift } from "../../shared/dates.ts";
+import { active, children } from "../../shared/records.ts";
+import { exercises } from "../health/sessions.ts";
+import { targetOn, total } from "../nutrition/intake.ts";
 
 // Display name, measurement, units, minimum chart span and logging hint.
 export const metrics: Record<

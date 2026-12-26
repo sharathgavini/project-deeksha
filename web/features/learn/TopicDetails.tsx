@@ -1,0 +1,184 @@
+import type { Bodies, Rec } from "../../../src/trackTypes.ts";
+import { day, shortDate } from "../../shared/dates.ts";
+import { active, children, type Track } from "../../shared/records.ts";
+import {
+  Long,
+  Notes,
+  Pick,
+  RecordForm,
+  Removed,
+  Text,
+  numberOrNull,
+} from "../../ui/RecordForm.tsx";
+import { Recall } from "./Recall.tsx";
+import { TopicForm } from "./TopicForm.tsx";
+import { dueOf, logsOf, practiceChanges } from "./schedule.ts";
+
+export type Mode = "details" | "edit" | "attempt" | "recall";
+export const dueText = (due: string) =>
+  !due
+    ? "Not scheduled"
+    : due < day()
+      ? "Overdue since " + shortDate(due)
+      : due === day()
+        ? "Today"
+        : shortDate(due);
+
+export function TopicDetails({
+  topic,
+  mode,
+  go,
+  ...track
+}: Track & { topic: Rec<"topic">; mode: Mode; go: (mode: Mode) => void }) {
+  const { records, busy, error, save } = track;
+  const b = topic.body;
+  const logs = logsOf(records, topic.id);
+  const origin = children(records, "round").find((r) => r.id === topic.parent);
+  const back = () => go("details");
+  function log(patch: Partial<Bodies["log"]>) {
+    save(practiceChanges(topic, patch), back);
+  }
+  if (mode === "edit")
+    return <TopicForm {...track} topic={topic} done={back} cancel={back} />;
+  if (mode === "recall")
+    return (
+      <Recall topic={topic} busy={busy} error={error} log={log} cancel={back} />
+    );
+  if (mode === "attempt")
+    return (
+      <RecordForm
+        title="Log attempt"
+        busy={busy}
+        error={error}
+        cancel={back}
+        submit={(v) =>
+          log({
+            day: v("day"),
+            passed: v("result") === "Solved",
+            independent: v("help") === "On my own",
+            minutes: numberOrNull(v("minutes")),
+            note: v("note"),
+          })
+        }
+      >
+        <Text label="Date" name="day" type="date" value={day()} required />
+        <Text
+          label="Minutes spent"
+          name="minutes"
+          type="number"
+          min="1"
+          max="1440"
+        />
+        <Pick label="Result" name="result" options={["Solved", "Not solved"]} />
+        <Pick label="Help" name="help" options={["On my own", "With help"]} />
+        <Long label="Note" name="note" />
+      </RecordForm>
+    );
+  const describe = (l: Bodies["log"]) =>
+    l.type === "Recall"
+      ? (l.passed ? "Recalled" : "Missed") +
+        (l.direction ? " · " + l.direction : "")
+      : (l.passed ? "Solved" : "Not solved") +
+        (l.independent ? " on my own" : " with help") +
+        (l.minutes ? " · " + l.minutes + " min" : "");
+  const spent = logs
+    .filter(active)
+    .reduce((sum, l) => sum + (l.body.minutes ?? 0), 0);
+  return (
+    <>
+      <div className="actions">
+        <button className="primary" onClick={() => go("recall")}>
+          Start recall
+        </button>
+        <button onClick={() => go("attempt")}>Log attempt</button>
+        <button onClick={() => go("edit")}>Edit topic</button>
+      </div>
+      {b.answer !== undefined && (
+        <>
+          <Notes
+            items={[
+              ["Interview question", b.cue],
+              ["Practical exercise", b.exercise ?? ""],
+            ]}
+          />
+          <details>
+            <summary>Model answer</summary>
+            <p className="note">{b.answer}</p>
+          </details>
+          {!b.learned && (
+            <p>
+              Your first logged attempt or recall starts reviews on days 1, 3,
+              7, 14 and 30.
+            </p>
+          )}
+        </>
+      )}
+      <dl>
+        <div>
+          <dt>Next recall</dt>
+          <dd>{dueText(dueOf(records, topic))}</dd>
+        </div>
+        <div>
+          <dt>Confidence</dt>
+          <dd>{b.confidence ? b.confidence + " of 5" : "Not rated"}</dd>
+        </div>
+        <div>
+          <dt>Minutes</dt>
+          <dd>
+            {spent ? spent + " logged" : "None logged"}
+            {b.minutes && " · " + b.minutes + " planned"}
+          </dd>
+        </div>
+        <div>
+          <dt>Goodnotes</dt>
+          <dd>{b.notebook || "Not given"}</dd>
+        </div>
+      </dl>
+      {b.link && (
+        <p>
+          <a href={b.link} target="_blank" rel="noreferrer">
+            Open problem
+          </a>
+        </p>
+      )}
+      <Notes
+        items={[
+          ["Mistakes", b.mistakes],
+          ["From interview", origin ? origin.body.title : ""],
+        ]}
+      />
+      <h3>History</h3>
+      {!logs.some(active) && <p>No attempts or recalls yet.</p>}
+      {logs
+        .filter(active)
+        .sort((x, y) => y.body.day.localeCompare(x.body.day))
+        .map((l) => (
+          <div className="round" key={l.id}>
+            <time dateTime={l.body.day}>{shortDate(l.body.day)}</time>
+            <b>{describe(l.body)}</b>
+            {l.body.note && <p>{l.body.note}</p>}
+            <button
+              disabled={busy}
+              aria-label={"Archive entry: " + describe(l.body)}
+              onClick={() => save([{ ...l, archived: true }])}
+            >
+              Archive entry
+            </button>
+          </div>
+        ))}
+      <Removed
+        items={logs}
+        busy={busy}
+        label={(r) => describe((r as Rec<"log">).body)}
+        restore={(r) => save([r])}
+      />
+      {error && <p role="alert">{error}</p>}
+      <button
+        disabled={busy}
+        onClick={() => save([{ ...topic, archived: !topic.archived }])}
+      >
+        {topic.archived ? "Restore topic" : "Archive topic"}
+      </button>
+    </>
+  );
+}

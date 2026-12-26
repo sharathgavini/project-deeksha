@@ -1,0 +1,87 @@
+import { useEffect, useRef } from "react";
+import { day, monday, shift, shortDate } from "../../shared/dates.ts";
+import type { Track } from "../../shared/records.ts";
+import { Groceries } from "./Groceries.tsx";
+import { JoinForm, People } from "./People.tsx";
+import { Week } from "./WeekMeals.tsx";
+import "./household.css";
+
+// Looks for the other person's changes while a shared screen is open and
+// visible. An open form keeps what it started from, so a clash still shows.
+function useRefresh(refresh: () => void) {
+  const latest = useRef(refresh);
+  latest.current = refresh;
+  useEffect(() => {
+    const look = () => {
+      if (
+        document.visibilityState === "visible" &&
+        !document.querySelector(".drawer[open]")
+      )
+        latest.current();
+    };
+    look();
+    const timer = setInterval(look, 5000);
+    document.addEventListener("visibilitychange", look);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", look);
+    };
+  }, []);
+}
+
+export function SharedWeek({
+  view,
+  week,
+  go,
+  ...track
+}: Track & {
+  view: "Week" | "Groceries";
+  week: string;
+  go: (week: string) => void;
+}) {
+  const { home, household, busy } = track;
+  useRefresh(track.refresh);
+  if (!home)
+    return (
+      <section className="people" aria-label="Household">
+        <h3>Plan meals together</h3>
+        <p>
+          A household shares planned meals, both portions and one grocery list
+          between two accounts. Your targets, logs and recipes stay private.
+        </p>
+        <button
+          className="primary"
+          disabled={busy}
+          onClick={() => household("start")}
+        >
+          Start a household
+        </button>
+        <JoinForm {...track} alone={false} />
+      </section>
+    );
+  const now = monday(day());
+  return (
+    <>
+      <div className="dayBar">
+        <button aria-label="Week before" onClick={() => go(shift(week, -7))}>
+          ‹
+        </button>
+        <h3>
+          {shortDate(week)} to {shortDate(shift(week, 6))}
+        </h3>
+        <button aria-label="Week after" onClick={() => go(shift(week, 7))}>
+          ›
+        </button>
+        {week !== now && <button onClick={() => go(now)}>This week</button>}
+      </div>
+      {view === "Week" ? (
+        <>
+          <Week key={week} {...track} home={home} week={week} />
+          <People {...track} home={home} />
+        </>
+      ) : (
+        <Groceries {...track} home={home} week={week} />
+      )}
+    </>
+  );
+}

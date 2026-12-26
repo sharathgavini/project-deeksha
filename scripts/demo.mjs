@@ -17,8 +17,10 @@ if (process.argv.includes("--sample")) {
     sampleFood,
     sampleHome,
   } = await import("./sample.ts");
-  const { routine, day } = await import("../web/plan.ts");
-  const { planFrom } = await import("../web/track.ts");
+  const { routine, defaults } =
+    await import("../web/features/planner/schedule.ts");
+  const { day, monday, shift, weekOf } = await import("../web/shared/dates.ts");
+  const { planFrom } = await import("../web/features/agenda/routines.ts");
   const origin = process.env.ORIGIN;
   const password = randomBytes(9).toString("hex");
   let cookie = "";
@@ -39,8 +41,6 @@ if (process.argv.includes("--sample")) {
   cookie = joined.headers.get("set-cookie").split(";")[0];
   // Four weeks of logs up to today, and next week with only its fixed points, so
   // that a week can be planned.
-  const { monday, shift, weekOf } = await import("../web/week.ts");
-  const { defaults } = await import("../web/plan.ts");
   const start = monday(day());
   const [last, next] = [shift(start, -7), shift(start, 7)];
   const past = [-21, -14, -7, 0]
@@ -317,7 +317,8 @@ if (process.argv.includes("--sample")) {
     changes: shared,
   });
   // A few things already bought by the partner.
-  const { groceries, tickId } = await import("../web/household.ts");
+  const { groceries, tickId } =
+    await import("../web/features/household/groceryLines.ts");
   const now = (await read()).home;
   for (const line of groceries(now, start).slice(0, 3))
     await call("tick", {

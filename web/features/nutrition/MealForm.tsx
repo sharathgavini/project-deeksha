@@ -1,0 +1,307 @@
+import { useState } from "react";
+import {
+  slots,
+  type Bodies,
+  type Eaten,
+  type Rec,
+} from "../../../src/trackTypes.ts";
+import { clockNow, slotNow } from "../../shared/clock.ts";
+import { day } from "../../shared/dates.ts";
+import { active, children } from "../../shared/records.ts";
+import { Field } from "../../ui/Controls.tsx";
+import { Long, Pick, RecordForm, Text } from "../../ui/RecordForm.tsx";
+import { LogDate, make, type FormProps } from "../../ui/recordForms.tsx";
+import {
+  ItemFields,
+  itemFrom,
+  totalText,
+  typed,
+  type Typed,
+} from "./ItemFields.tsx";
+import { total } from "./intake.ts";
+import { amountText, followsPortions, originOf, scale } from "./portions.ts";
+
+type Row = { key: string; focus?: boolean } & (
+  { base: Eaten; typed?: undefined } | { typed: Typed; base?: undefined }
+);
+const typedRow = (item?: Eaten): Row => ({
+  key: crypto.randomUUID(),
+  typed: typed(item),
+});
+const baseRow = (item: Eaten): Row => ({
+  key: crypto.randomUUID(),
+  base: item,
+});
+
+// Plans a meal or logs what was eaten. What comes from a recipe or a plan is
+// copied, so a substitute or another portion only changes this record.
+export function MealForm({
+  kind,
+  record,
+  source,
+  chosen,
+  dish,
+  date,
+  records,
+  busy,
+  error,
+  save,
+  done,
+  cancel,
+}: Omit<FormProps<"meal" | "food">, "record"> & {
+  kind: "meal" | "food";
+  record?: Rec<"meal"> | Rec<"food">;
+  source?: Rec<"meal"> | Rec<"recipe">;
+  // Portions already picked on the recipe.
+  chosen?: number;
+  // The shared meal being logged, when the source is one.
+  dish?: string;
+  date: string;
+}) {
+  const [picked, pick] = useState(source);
+  // Rows from a recipe or plan follow the portions. Typed ones do not.
+  const rowsOf = (from?: Rec): Row[] => {
+    if (from?.kind === "recipe") return from.body.items.map(baseRow);
+    if (from?.kind !== "meal" && from?.kind !== "food") return [typedRow()];
+    const { items } = from.body;
+    // A plan typed by hand is itself what a log of it follows.
+    if (from.kind === "meal" && !record && !from.parent)
+      return items.map(baseRow);
+    const parent = records.find(
+      (r) =>
+        r.id === from.parent &&
+        r.kind === (from.kind === "meal" ? "recipe" : "meal"),
+    ) as Rec<"recipe"> | Rec<"meal"> | undefined;
+    const follows = followsPortions(from, parent);
+    return items.map((i, n) => (follows[n] ? baseRow(i) : typedRow(i)));
+  };
+  const [rows, set] = useState<Row[]>(() => rowsOf(record ?? source));
+  const origin = record
+    ? originOf(record)
+    : !picked
+      ? "typed"
+      : picked.kind === "recipe"
+        ? "recipe"
+        : "plan";
+  const linked = origin !== "typed";
+  const shared = record ? record.body.dish : dish;
+  const per = record
+    ? record.body.portions
+    : picked?.kind === "recipe"
+      ? picked.body.servings
+      : (picked?.body.portions ?? 1);
+  const first =
+    record?.body.portions ?? chosen ?? (picked?.kind === "meal" ? per : 1);
+  const [portions, setPortions] = useState(String(first));
+  const by = Number(portions) > 0 ? Number(portions) / per : 1;
+  const items = rows.map((r) =>
+    r.base
+      ? { ...scale([r.base], by)[0], portioned: true as const }
+      : itemFrom(r.typed),
+  );
+  const update = (key: string, next: Partial<Row>) =>
+    set(rows.map((r) => (r.key === key ? ({ key, ...next } as Row) : r)));
+  const recipes = children(records, "recipe").filter(active);
+  const b = record?.body ?? picked?.body;
+  const dated = record?.body ?? (picked?.kind === "meal" && picked.body);
+  const planning = kind === "meal";
+  return (
+    <RecordForm
+      title={
+        planning
+          ? record
+            ? "Edit planned meal"
+            : "Plan meal"
+          : record
+            ? "Edit food"
+            : "Log food"
+      }
+      busy={busy}
+      error={error}
+      cancel={cancel}
+      submit={(v) => {
+        const body = {
+          day: v("day"),
+          time: v("time"),
+          slot: v("slot") as Bodies["food"]["slot"],
+          title:
+            v("title") ||
+            items
+              .map((i) => i.name)
+              .join(", ")
+              .slice(0, 200),
+          portions: Number(portions),
+          items,
+          note: v("note"),
+          origin,
+        };
+        save(
+          [
+            planning
+              ? make(
+                  "meal",
+                  {
+                    ...body,
+                    steps:
+                      record?.kind === "meal"
+                        ? record.body.steps
+                        : (picked?.body.steps ?? ""),
+                  },
+                  record as Rec<"meal"> | undefined,
+                  picked?.kind === "recipe" ? picked.id : null,
+                )
+              : make(
+                  "food",
+                  { ...body, ...(shared && { dish: shared }) },
+                  record as Rec<"food"> | undefined,
+                  picked?.kind === "meal" && !shared ? picked.id : null,
+                ),
+          ],
+          done,
+        );
+      }}
+    >
+      {!record && !source && recipes.length > 0 && (
+        <Field label="Recipe">
+          <select
+            value={picked?.id ?? ""}
+            onChange={(e) => {
+              const next = recipes.find((r) => r.id === e.target.value);
+              pick(next);
+              set(rowsOf(next));
+              setPortions("1");
+            }}
+          >
+            <option value="">None, type the food</option>
+            {recipes.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.body.title}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
+      <Pick
+        label="Meal"
+        name="slot"
+        value={dated ? dated.slot : slotNow()}
+        options={slots}
+      />
+      {planning ? (
+        <Text
+          label="Date"
+          name="day"
+          type="date"
+          max="9999-12-25"
+          value={dated ? dated.day : date}
+          required
+        />
+      ) : (
+        <LogDate value={dated && dated.day < day() ? dated.day : date} />
+      )}
+      <Text
+        label="Time"
+        name="time"
+        type="time"
+        value={
+          dated && (record || planning)
+            ? dated.time
+            : planning || date !== day()
+              ? ""
+              : clockNow()
+        }
+      />
+      <Text
+        key={picked?.id}
+        label={linked ? "Title" : "Title (optional)"}
+        name="title"
+        value={b?.title}
+      />
+      {linked && (
+        <Field label={planning ? "Portions" : "Portions eaten"}>
+          <input
+            type="number"
+            inputMode="decimal"
+            min="0.05"
+            max="100"
+            step="any"
+            required
+            value={portions}
+            onChange={(e) => setPortions(e.target.value)}
+          />
+        </Field>
+      )}
+      {rows.map((r, i) =>
+        r.base ? (
+          <div className="foodRow" key={r.key}>
+            <span>
+              {r.base.name}
+              <small>{amountText(items[i]) || "No quantity"}</small>
+            </span>
+            <span className="actions">
+              <button
+                type="button"
+                aria-label={"Substitute " + r.base.name}
+                onClick={() =>
+                  update(r.key, {
+                    focus: true,
+                    typed: {
+                      ...typed(),
+                      unit: r.base.unit,
+                      instead: r.base.name,
+                    },
+                  })
+                }
+              >
+                Substitute
+              </button>
+              <button
+                type="button"
+                disabled={rows.length === 1}
+                aria-label={"Leave out " + r.base.name}
+                onClick={() => set(rows.filter((x) => x.key !== r.key))}
+              >
+                Leave out
+              </button>
+            </span>
+          </div>
+        ) : (
+          <ItemFields
+            key={r.key}
+            title={
+              r.typed.instead
+                ? "Instead of " + r.typed.instead
+                : "Food " + (i + 1)
+            }
+            focus={r.focus}
+            value={r.typed}
+            change={(next) => update(r.key, { typed: next })}
+            remove={
+              rows.length > 1
+                ? () => set(rows.filter((x) => x.key !== r.key))
+                : undefined
+            }
+          />
+        ),
+      )}
+      <div className="actions">
+        <button
+          type="button"
+          disabled={rows.length >= 50}
+          onClick={() => set([...rows, { ...typedRow(), focus: true }])}
+        >
+          + Add food
+        </button>
+      </div>
+      {linked && rows.some((r) => r.typed) && (
+        <p className="note">
+          Portions change only the food from the recipe or plan. Enter an added
+          food or a substitute as the whole amount{" "}
+          {planning ? "planned" : "eaten"}.
+        </p>
+      )}
+      <p role="status">{totalText(total(items))}</p>
+      <Long label="Note" name="note" value={record?.body.note} />
+    </RecordForm>
+  );
+}

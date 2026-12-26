@@ -1,0 +1,114 @@
+import { useRef, type ReactNode } from "react";
+import { areas } from "../../src/planTypes.ts";
+import { Icon } from "../ui/Icon.tsx";
+import { ThemeToggle } from "../ui/ThemeToggle.tsx";
+
+export function Shell({
+  demo,
+  children,
+  captureOpen,
+  toggleCapture,
+  view,
+  inbox,
+  account,
+  navigate,
+  logout,
+  download,
+}: {
+  demo: boolean;
+  children: ReactNode;
+  captureOpen: boolean;
+  toggleCapture: () => void;
+  view: string;
+  inbox: number;
+  account: string;
+  navigate: (name: string) => void;
+  logout: () => void;
+  download: () => void;
+}) {
+  const menu = useRef<HTMLDialogElement>(null);
+  const primary = [
+    "Today",
+    "Planner",
+    "Progress",
+    "Inbox",
+    ...(demo ? ["Career", "Health"] : []),
+  ];
+  const link = (name: string) => (
+    <button
+      key={name}
+      aria-current={view === name ? "page" : undefined}
+      onClick={() => {
+        menu.current?.close();
+        navigate(name);
+        document.querySelector("main")?.focus();
+      }}
+    >
+      <Icon name={name} />
+      {name === "Inbox" ? "Inbox " + inbox : name}
+    </button>
+  );
+  const destinations = (
+    <>
+      <nav aria-label="Workspace">
+        {["Today", "Planner", "Inbox", ...areas.slice(2), "Progress"].map(link)}
+      </nav>
+      <footer>
+        <small>{account}</small>
+        <button onClick={download}>Export JSON</button>
+        <button onClick={logout}>Sign out</button>
+      </footer>
+    </>
+  );
+  return (
+    <div className="layout">
+      <div className="topbar">
+        <div className="brand">Deeksha</div>
+        <nav aria-label="Primary">
+          {primary.map(link)}
+          <button
+            aria-current={!primary.includes(view) ? "true" : undefined}
+            aria-haspopup="dialog"
+            onClick={() => menu.current?.showModal()}
+          >
+            More <span aria-hidden="true">⌄</span>
+          </button>
+        </nav>
+        <ThemeToggle />
+        <button
+          className="quick"
+          aria-expanded={captureOpen}
+          onClick={toggleCapture}
+        >
+          <span aria-hidden="true">+</span> Quick capture
+        </button>
+      </div>
+      <main tabIndex={-1}>{children}</main>
+      <nav className="mobile" aria-label="Shortcuts">
+        {link("Today")}
+        {link("Planner")}
+        {link("Progress")}
+        <button aria-expanded={captureOpen} onClick={toggleCapture}>
+          <Icon name="Capture" />
+          Capture
+        </button>
+        <button
+          aria-current={
+            view !== "Today" && view !== "Planner" && view !== "Progress"
+              ? "true"
+              : undefined
+          }
+          aria-haspopup="dialog"
+          onClick={() => menu.current?.showModal()}
+        >
+          <Icon name="More" />
+          More
+        </button>
+      </nav>
+      <dialog ref={menu} aria-label="More">
+        <button onClick={() => menu.current?.close()}>Close</button>
+        {destinations}
+      </dialog>
+    </div>
+  );
+}

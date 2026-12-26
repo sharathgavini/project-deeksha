@@ -1,30 +1,31 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createDatabase } from "./support/database.ts";
+import { test } from "node:test";
+import { sampleGym, sampleRehab, sampleTraining } from "../scripts/sample.ts";
+import type { Item } from "../src/planTypes.ts";
 import { write } from "../src/planner.ts";
 import { missingRefs, readRecords, writeRecords } from "../src/track.ts";
 import { refsOf, validChanges, type Rec } from "../src/trackTypes.ts";
-import { planFrom } from "../web/track.ts";
-import { attachments, copyWeek, empty } from "../web/week.ts";
+import { planFrom } from "../web/features/agenda/routines.ts";
+import { sleepAverage, trend } from "../web/features/health/averages.ts";
+import { goalProgress } from "../web/features/health/goalProgress.ts";
+import {
+  ftpOn,
+  hours,
+  intensity,
+  rideProgress,
+  rideText,
+} from "../web/features/health/rideFigures.ts";
 import {
   adherence,
   changeText,
   exercises,
-  ftpOn,
-  goalProgress,
-  hours,
-  intensity,
   lastSession,
   plannedSets,
-  rideProgress,
-  rideText,
   sessionText,
   setsText,
-  sleepAverage,
-  trend,
-} from "../web/training.ts";
-import { sampleGym, sampleRehab, sampleTraining } from "../scripts/sample.ts";
-import type { Item } from "../web/plan.ts";
+} from "../web/features/health/sessions.ts";
+import { attachments, copyWeek, empty } from "../web/features/week/draft.ts";
+import { createDatabase } from "./support/database.ts";
 
 // A Saturday. The week runs 21 to 27 December.
 const today = "2026-12-26";

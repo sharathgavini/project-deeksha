@@ -1,10 +1,6 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import {
-  compareWeeks,
-  format,
-  report,
-} from "../../web/features/progress/progressMetrics.ts";
+import { test } from "node:test";
+import { validMutation, type Item } from "../../src/planTypes.ts";
 import {
   measures,
   validChanges,
@@ -12,8 +8,12 @@ import {
   type Kind,
   type Rec,
 } from "../../src/trackTypes.ts";
-import { validMutation, type Item } from "../../src/planTypes.ts";
-import { shift } from "../../web/week.ts";
+import {
+  compareWeeks,
+  format,
+  report,
+} from "../../web/features/progress/progressMetrics.ts";
+import { shift } from "../../web/shared/dates.ts";
 
 // A Wednesday, so its week has three days so far and the one before is compared
 // over the same three.

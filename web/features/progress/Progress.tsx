@@ -1,34 +1,27 @@
-import { useState, useMemo, useRef } from "react";
+import { useMemo, useRef, useState } from "react";
+import { templates, type Data } from "../../../src/planTypes.ts";
+import { measures, type Measure, type Rec } from "../../../src/trackTypes.ts";
+import { day, monday, shift, shortDate } from "../../shared/dates.ts";
+import { active, children, type Track } from "../../shared/records.ts";
+import { Drawer } from "../../ui/Drawer.tsx";
+import { Icon } from "../../ui/Icon.tsx";
 import {
-  active,
-  children,
-  measures,
-  type Measure,
-  type Track,
-  type Rec,
-} from "../../track";
-import { day, templates, type Data } from "../../plan";
-import { shift, monday } from "../../week";
+  Long,
+  Pick,
+  RecordForm,
+  Text,
+  numberOrNull,
+} from "../../ui/RecordForm.tsx";
+import { goalProgress, goalUnit } from "../health/goalProgress.ts";
 import {
-  report,
-  metrics,
   compareWeeks,
   format,
   fraction,
+  metrics,
+  report,
   type Report,
-} from "./progressMetrics";
-import { goalProgress, goalUnit } from "../../training";
-import { Drawer } from "../../ui/Drawer";
-import {
-  RecordForm,
-  Text,
-  Long,
-  Pick,
-  shortDate,
-  numberOrNull,
-} from "../../ui/Records";
-import { Icon } from "../../ui/Shell";
-import "../../career.css";
+} from "./progressMetrics.ts";
+import "../../ui/records.css";
 import "./progress.css";
 
 type Goal = Rec<"milestone">;

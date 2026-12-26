@@ -1,16 +1,5 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createDatabase } from "./support/database.ts";
-import { write } from "../src/planner.ts";
-import { missingRefs, readRecords, writeRecords } from "../src/track.ts";
-import { moves, refsOf, validChanges, type Rec } from "../src/trackTypes.ts";
-import {
-  appointments,
-  planFrom,
-  stepProgress,
-  stepsFrom,
-  youtube,
-} from "../web/track.ts";
+import { test } from "node:test";
 import {
   sampleChanges,
   sampleGif,
@@ -22,6 +11,15 @@ import {
   sampleWebp,
 } from "../scripts/sample.ts";
 import { inspect } from "../src/media.ts";
+import { write } from "../src/planner.ts";
+import { missingRefs, readRecords, writeRecords } from "../src/track.ts";
+import { moves, refsOf, validChanges, type Rec } from "../src/trackTypes.ts";
+import {
+  planFrom,
+  stepProgress,
+  stepsFrom,
+} from "../web/features/agenda/routines.ts";
+import { appointments } from "../web/features/career/applications.ts";
 import {
   bandFrames,
   extent,
@@ -29,7 +27,9 @@ import {
   movements,
   search,
   suggest,
-} from "../web/moves.ts";
+} from "../web/features/exercises/moves.ts";
+import { youtube } from "../web/features/exercises/youtube.ts";
+import { createDatabase } from "./support/database.ts";
 
 const date = "2026-12-25";
 const entry = {

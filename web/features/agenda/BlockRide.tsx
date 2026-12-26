@@ -1,0 +1,56 @@
+import type { Item } from "../../../src/planTypes.ts";
+import type { Rec } from "../../../src/trackTypes.ts";
+import { active, children } from "../../shared/records.ts";
+import { againstTarget, rideText } from "../health/rideFigures.ts";
+import type { Form } from "./opened.ts";
+
+export const ridden = (item: Item) =>
+  item.area === "Health" &&
+  /\b(rid(e|es|ing)|cycl\w*|bike)\b/i.test(item.title);
+export function Ride({
+  item,
+  records,
+  open,
+}: {
+  item: Item;
+  records: Rec[];
+  open: (form: Form) => void;
+}) {
+  const target = children(records, "rideTarget").find(
+    (r) => active(r) && r.body.entry === item.id,
+  );
+  const rides = children(records, "ride").filter(
+    (r) => active(r) && r.body.entry === item.id,
+  );
+  return (
+    <section aria-label="Ride">
+      <h3>Ride</h3>
+      <p>Target: {target ? rideText(target.body) : "Not set"}</p>
+      {target?.body.note && <p className="note">{target.body.note}</p>}
+      {!rides.length && <p>Ridden: Not logged</p>}
+      {rides.map((r) => {
+        const change = target && againstTarget(r.body, target.body);
+        return (
+          <div key={r.id}>
+            <p className="logged">Ridden: {rideText(r.body)}</p>
+            {change && <p>Against target: {change}</p>}
+            {r.body.note && <p className="note">{r.body.note}</p>}
+          </div>
+        );
+      })}
+      <div className="actions">
+        <button onClick={() => open({ name: "ride" })}>
+          {rides.length ? "Log another ride" : "Log ride"}
+        </button>
+        {rides.map((r) => (
+          <button key={r.id} onClick={() => open({ name: "ride", record: r })}>
+            Edit ride
+          </button>
+        ))}
+        <button onClick={() => open({ name: "target", record: target })}>
+          {target ? "Change target" : "Set target"}
+        </button>
+      </div>
+    </section>
+  );
+}

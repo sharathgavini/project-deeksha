@@ -1,48 +1,55 @@
-import type { Mutation } from "../src/planTypes";
-import { Shell, Icon, ThemeToggle } from "./ui/Shell";
-import { AgendaRow, NextAction } from "./ui/Agenda";
-import { Feedback, Capture, Field } from "./ui/Controls";
 import React, { useState as state } from "react";
 import { createRoot } from "react-dom/client";
-import { Planner } from "./Planner";
+import type { Home } from "../src/homeTypes.ts";
 import {
   areas,
-  routine,
-  adjust,
-  day,
   modes,
   states,
-  type Item,
   type Data,
-} from "./plan";
-import "./style.css";
-
-import type { Opened } from "./BlockDetails";
-import { dueTopics } from "./Recall";
-import { appointments, stepProgress, type Rec, type Track } from "./track";
-import { rideProgress } from "./training";
+  type Item,
+  type Mutation,
+} from "../src/planTypes.ts";
+import type { Rec } from "../src/trackTypes.ts";
+import { Shell } from "./app/Shell.tsx";
+import { AgendaRow, NextAction } from "./features/agenda/Agenda.tsx";
+import type { Opened } from "./features/agenda/opened.ts";
+import { stepProgress } from "./features/agenda/routines.ts";
+import { appointments } from "./features/career/applications.ts";
+import { rideProgress } from "./features/health/rideFigures.ts";
+import { mealsFor, savedOf, withShared } from "./features/household/meals.ts";
 import {
   confirmTick,
   dropTick,
-  mealsFor,
-  savedOf,
   withPendingTicks,
-  withShared,
-  type Home,
   type PendingTicks,
-} from "./household";
-import { onDay } from "./nutrition";
-import { empty, monday, same, shift, unchanged, type Draft } from "./week";
-const Progress = React.lazy(() => import("./features/progress/Progress"));
-const Health = React.lazy(() => import("./Health"));
+} from "./features/household/pendingTicks.ts";
+import { dueTopics } from "./features/learn/schedule.ts";
+import { onDay } from "./features/nutrition/intake.ts";
+import { Planner } from "./features/planner/Planner.tsx";
+import { adjust, routine } from "./features/planner/schedule.ts";
+import { empty, unchanged, type Draft } from "./features/week/draft.ts";
+import { day, monday, shift } from "./shared/dates.ts";
+import type { Track } from "./shared/records.ts";
+import { same } from "./shared/same.ts";
+import { Capture, Feedback, Field } from "./ui/Controls.tsx";
+import { Icon } from "./ui/Icon.tsx";
+import { ThemeToggle } from "./ui/ThemeToggle.tsx";
+import "./style.css";
 
-const Career = React.lazy(() => import("./Career"));
-const BlockDetails = React.lazy(() => import("./BlockDetails"));
-const Routines = React.lazy(() => import("./Routines"));
-const TodayMeals = React.lazy(() => import("./TodayMeals"));
-const Learn = React.lazy(() => import("./Learn"));
+const Progress = React.lazy(() => import("./features/progress/Progress.tsx"));
+const Health = React.lazy(() => import("./features/health/Health.tsx"));
+
+const Career = React.lazy(() => import("./features/career/Career.tsx"));
+const BlockDetails = React.lazy(
+  () => import("./features/agenda/BlockDetails.tsx"),
+);
+const Routines = React.lazy(() => import("./features/agenda/Routines.tsx"));
+const TodayMeals = React.lazy(
+  () => import("./features/household/TodayMeals.tsx"),
+);
+const Learn = React.lazy(() => import("./features/learn/Learn.tsx"));
 const WeekPlan = React.lazy(() =>
-  import("./WeekPlan").then((m) => ({ default: m.WeekPlan })),
+  import("./features/week/WeekPlan.tsx").then((m) => ({ default: m.WeekPlan })),
 );
 async function api(path: string, b: any = {}) {
   const r = await fetch("/" + path, {

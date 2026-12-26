@@ -1,0 +1,60 @@
+import { stages, type Rec } from "../../../src/trackTypes.ts";
+import { day } from "../../shared/dates.ts";
+import type { Track } from "../../shared/records.ts";
+import { Long, Pick, RecordForm, Text } from "../../ui/RecordForm.tsx";
+
+export function StageForm({
+  application,
+  edit,
+  busy,
+  error,
+  save,
+  back,
+}: Track & {
+  application: string;
+  edit?: Rec<"stage">;
+  back: () => void;
+}) {
+  return (
+    <RecordForm
+      title={edit ? "Edit stage" : "Add stage"}
+      busy={busy}
+      error={error}
+      cancel={back}
+      submit={(v) =>
+        save(
+          [
+            {
+              kind: "stage",
+              id: edit?.id ?? crypto.randomUUID(),
+              parent: application,
+              archived: edit?.archived ?? false,
+              body: {
+                stage: v("stage") as (typeof stages)[number],
+                day: v("day"),
+                note: v("note"),
+              },
+            },
+          ],
+          back,
+        )
+      }
+    >
+      <Pick
+        label="Stage"
+        name="stage"
+        value={edit?.body.stage}
+        options={stages}
+      />
+      <Text
+        label="Date"
+        name="day"
+        type="date"
+        max="9999-12-25"
+        value={edit?.body.day ?? day()}
+        required
+      />
+      <Long label="Note" name="note" value={edit?.body.note} />
+    </RecordForm>
+  );
+}

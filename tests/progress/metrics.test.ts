@@ -1,12 +1,13 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
+import { validChanges, type Rec } from "../../src/trackTypes.ts";
 import {
-  report,
-  fraction,
   compareWeeks,
+  fraction,
+  report,
 } from "../../web/features/progress/progressMetrics.ts";
-import { type Rec, validChanges } from "../../src/trackTypes.ts";
-import { shift } from "../../web/week.ts";
+import { shift } from "../../web/shared/dates.ts";
+
 const end = "2026-12-23";
 const check = (day: string, kg: number | null): Rec<"checkin"> => ({
   id: "checkin-" + day,

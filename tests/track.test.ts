@@ -1,22 +1,20 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createDatabase } from "./support/database.ts";
-import { readRecords, writeRecords, importRecords } from "../src/track.ts";
+import { test } from "node:test";
+import { sampleChanges, sampleJobs } from "../scripts/sample.ts";
+import { importRecords, readRecords, writeRecords } from "../src/track.ts";
 import {
   canonicalUrl,
+  instant,
+  instants,
   previewJobs,
   validChanges,
   type Change,
   type Rec,
 } from "../src/trackTypes.ts";
-import {
-  calendar,
-  instant,
-  instants,
-  nextRecall,
-  stageOf,
-} from "../web/track.ts";
-import { sampleChanges, sampleJobs } from "../scripts/sample.ts";
+import { stageOf } from "../web/features/career/applications.ts";
+import { calendar } from "../web/features/career/calendar.ts";
+import { nextRecall } from "../web/features/learn/schedule.ts";
+import { createDatabase } from "./support/database.ts";
 
 async function database() {
   const db = await createDatabase();

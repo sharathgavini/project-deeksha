@@ -1,15 +1,12 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createDatabase } from "./support/database.ts";
+import { test } from "node:test";
+import { sampleRoutine } from "../scripts/sample.ts";
+import type { Data, Item } from "../src/planTypes.ts";
 import { read } from "../src/planner.ts";
 import { readRecords, writeBoth } from "../src/track.ts";
-import {
-  adjust,
-  defaults,
-  routine,
-  type Data,
-  type Item,
-} from "../web/plan.ts";
+import type { Rec } from "../src/trackTypes.ts";
+import { planFrom } from "../web/features/agenda/routines.ts";
+import { adjust, defaults, routine } from "../web/features/planner/schedule.ts";
 import {
   attachments,
   copyWeek,
@@ -17,17 +14,14 @@ import {
   gaps,
   held,
   leaveOut,
-  monday,
   resolve,
-  shift,
   swap,
   templateDay,
   unchanged,
-  weekOf,
   type Draft,
-} from "../web/week.ts";
-import { planFrom, type Rec } from "../web/track.ts";
-import { sampleRoutine } from "../scripts/sample.ts";
+} from "../web/features/week/draft.ts";
+import { monday, shift, weekOf } from "../web/shared/dates.ts";
+import { createDatabase } from "./support/database.ts";
 
 // Monday to Sunday, planned from the Saturday before.
 const from = "2026-12-21",

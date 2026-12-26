@@ -1,0 +1,127 @@
+import { useState } from "react";
+import {
+  progressStates,
+  type Bodies,
+  type PlanStep,
+  type Rec,
+  type SetLog,
+} from "../../../src/trackTypes.ts";
+import { day } from "../../shared/dates.ts";
+import type { Track } from "../../shared/records.ts";
+import {
+  Long,
+  Pick,
+  RecordForm,
+  Text,
+  numberOrNull,
+} from "../../ui/RecordForm.tsx";
+import { SetFields, setRows, setsFrom } from "../health/SetFields.tsx";
+import { isExercise, lastSession } from "../health/sessions.ts";
+import { logOf, progress, size } from "./steps.ts";
+
+export function StepForm({
+  plan,
+  step,
+  records,
+  busy,
+  error,
+  save,
+  back,
+  next,
+}: Track & {
+  plan: Rec<"plan">;
+  step: PlanStep;
+  back: () => void;
+  // Set while a routine is running, and called once the step is saved.
+  next?: () => void;
+}) {
+  const entry = logOf(records, plan, step.key)?.body;
+  const exercise = isExercise(records, step);
+  const [date, setDate] = useState(entry?.day ?? day());
+  const last = exercise ? lastSession(records, plan, step, date) : undefined;
+  const [rows, setSets] = useState(() => setRows(entry?.sets, step.amount));
+  const [picked, setUnit] = useState<SetLog["unit"] | undefined>(
+    entry?.sets?.[0]?.unit,
+  );
+  const unit = picked ?? last?.body.sets?.[0]?.unit ?? "kg";
+  const state =
+    entry && (!next || entry.state !== "Pending")
+      ? entry.state
+      : next
+        ? "Done"
+        : "Partial";
+  return (
+    <RecordForm
+      title={"Log " + step.title}
+      heading={!next}
+      action={next ? "Save and continue" : "Save"}
+      extra={
+        next && (
+          <button name="skip" value="1" formNoValidate disabled={busy}>
+            Skip step
+          </button>
+        )
+      }
+      busy={busy}
+      error={error}
+      cancel={back}
+      submit={(v) =>
+        save(
+          [
+            progress(
+              plan,
+              step.key,
+              // Skipping leaves out what was typed but keeps an earlier log.
+              v("skip")
+                ? { ...entry, state: "Skipped", day: day() }
+                : {
+                    ...entry,
+                    state: v("state") as Bodies["progress"]["state"],
+                    actual: v("actual"),
+                    note: v("note"),
+                    day: v("day"),
+                    ...(exercise && {
+                      sets: setsFrom(rows, unit),
+                      discomfort: numberOrNull(v("discomfort")),
+                    }),
+                  },
+            ),
+          ],
+          next ?? back,
+        )
+      }
+    >
+      <Pick label="State" name="state" value={state} options={progressStates} />
+      <Text
+        label="Date"
+        name="day"
+        type="date"
+        max="9999-12-25"
+        value={entry?.day ?? day()}
+        onChange={(e) => setDate(e.target.value)}
+        required
+      />
+      {exercise && (
+        <SetFields
+          rows={rows}
+          change={(next) => {
+            setSets(next);
+            // A new date never changes the unit of what is typed.
+            setUnit(unit);
+          }}
+          unit={unit}
+          pickUnit={setUnit}
+          amount={step.amount}
+          last={last?.body}
+          discomfort={entry?.discomfort}
+        />
+      )}
+      <Text
+        label={"Actual" + (size(step) ? " (planned " + size(step) + ")" : "")}
+        name="actual"
+        value={entry?.actual}
+      />
+      <Long label="Note" name="note" value={entry?.note} />
+    </RecordForm>
+  );
+}

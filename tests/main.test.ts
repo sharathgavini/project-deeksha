@@ -1,23 +1,24 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import {
-  routine,
-  adjust,
-  day,
-  defaults,
-  templates,
-  endTime,
-} from "../web/plan.ts";
-import { monday, shift } from "../web/week.ts";
-import { planFrom, type Rec } from "../web/track.ts";
-import { launchBrowser } from "./support/browser.ts";
-import { password, startServer } from "./support/server.ts";
+import { test } from "node:test";
 import {
   sampleChanges,
   sampleGif,
   sampleJobs,
   sampleMp4,
 } from "../scripts/sample.ts";
+import { templates } from "../src/planTypes.ts";
+import type { Rec } from "../src/trackTypes.ts";
+import { planFrom } from "../web/features/agenda/routines.ts";
+import {
+  adjust,
+  defaults,
+  endTime,
+  routine,
+} from "../web/features/planner/schedule.ts";
+import { day, monday, shift } from "../web/shared/dates.ts";
+import { launchBrowser } from "./support/browser.ts";
+import { password, startServer } from "./support/server.ts";
+
 test("regenerating a workday preserves a manual move and a completed log", () => {
   const date = "2026-12-25";
   const first = routine(date, "Normal");

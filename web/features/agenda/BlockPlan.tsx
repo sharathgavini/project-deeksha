@@ -1,0 +1,99 @@
+import { useState } from "react";
+import type { PlanStep, Rec } from "../../../src/trackTypes.ts";
+import { day, shortDate } from "../../shared/dates.ts";
+import type { Track } from "../../shared/records.ts";
+import { DemoLink, useReducedMotion } from "../exercises/Demonstration.tsx";
+import { logText, stateText } from "../health/sessions.ts";
+import { logOf, progress, size } from "./steps.ts";
+
+export function Plan({
+  plan,
+  log,
+  records,
+  media,
+  busy,
+  save,
+}: Track & { plan: Rec<"plan">; log: (step: PlanStep) => void }) {
+  const { title, objective, steps, day: saved } = plan.body;
+  const [paused, pause] = useState(false);
+  const moving = !useReducedMotion() && steps.some((s) => s.demo);
+  return (
+    <section aria-label="Plan">
+      <h3>{title}</h3>
+      {objective && <p>{objective}</p>}
+      {moving && (
+        <div className="actions">
+          <button onClick={() => pause(!paused)}>
+            {paused ? "Play" : "Pause"} animations
+          </button>
+        </div>
+      )}
+      <ol className="steps">
+        {steps.map((step) => {
+          const entry = logOf(records, plan, step.key)?.body;
+          const done = entry?.state === "Done";
+          return (
+            <li key={step.key}>
+              <button
+                className="toggle"
+                aria-label={"Step done: " + step.title}
+                aria-pressed={done}
+                aria-disabled={busy}
+                onClick={() =>
+                  !busy &&
+                  save([
+                    progress(plan, step.key, {
+                      ...entry,
+                      state: done ? "Pending" : "Done",
+                      day: day(),
+                    }),
+                  ])
+                }
+              >
+                <span>{done ? "✓" : ""}</span>
+              </button>
+              <div>
+                <b>{step.title}</b>
+                {size(step) && <small>{size(step)}</small>}
+                {step.instructions && (
+                  <p className="note">{step.instructions}</p>
+                )}
+                {entry && (stateText(entry.state) || logText(entry)) && (
+                  <p className="logged">
+                    {[stateText(entry.state), logText(entry)]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                )}
+                {entry?.note && <p className="note">{entry.note}</p>}
+                <div className="actions">
+                  <button
+                    aria-label={"Log step: " + step.title}
+                    onClick={() => log(step)}
+                  >
+                    Log
+                  </button>
+                  {step.link && (
+                    <a href={step.link} target="_blank" rel="noreferrer">
+                      Open resource
+                    </a>
+                  )}
+                </div>
+              </div>
+              <DemoLink
+                title={step.title}
+                demo={step.demo}
+                media={media}
+                paused={paused}
+              />
+            </li>
+          );
+        })}
+      </ol>
+      <small>
+        {saved ? "Saved for " + shortDate(saved) + ". " : ""}
+        Later edits to the routine do not change this plan.
+      </small>
+    </section>
+  );
+}

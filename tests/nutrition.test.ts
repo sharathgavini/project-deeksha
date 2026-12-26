@@ -1,6 +1,6 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createDatabase } from "./support/database.ts";
+import { test } from "node:test";
+import { sampleFood } from "../scripts/sample.ts";
 import { missingRefs, readRecords, writeRecords } from "../src/track.ts";
 import {
   refsOf,
@@ -9,19 +9,21 @@ import {
   type Rec,
 } from "../src/trackTypes.ts";
 import {
-  amountText,
   compare,
   dayFood,
-  followsPortions,
-  originOf,
-  portionsOf,
   recent,
-  scale,
   targetOn,
   total,
   valueText,
-} from "../web/nutrition.ts";
-import { sampleFood } from "../scripts/sample.ts";
+} from "../web/features/nutrition/intake.ts";
+import {
+  amountText,
+  followsPortions,
+  originOf,
+  portionsOf,
+  scale,
+} from "../web/features/nutrition/portions.ts";
+import { createDatabase } from "./support/database.ts";
 
 const today = "2026-12-26";
 const make = <K extends Rec["kind"]>(

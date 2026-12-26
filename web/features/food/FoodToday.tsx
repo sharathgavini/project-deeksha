@@ -1,0 +1,47 @@
+import { day } from "../../shared/dates.ts";
+import { plural } from "../../shared/plural.ts";
+import type { Track } from "../../shared/records.ts";
+import { mealsFor } from "../household/meals.ts";
+import { totalText } from "../nutrition/ItemFields.tsx";
+import { dayFood, logsOf } from "../nutrition/intake.ts";
+
+// The day at a glance, for the Health overview.
+export function FoodToday({
+  records,
+  home,
+  open,
+}: Pick<Track, "records" | "home"> & {
+  open: () => void;
+}) {
+  const { meals, foods, eaten, water, target } = dayFood(
+    records,
+    day(),
+    mealsFor(home),
+  );
+  const left = meals.filter(
+    (m) => !logsOf(records, m.id, m.body.day).length,
+  ).length;
+  return (
+    <section className="career" aria-label="Food today">
+      <div>
+        <div className="bar sectionBar">
+          <h2>Food today</h2>
+          <button onClick={open}>Open food</button>
+        </div>
+        <p>{foods.length ? totalText(eaten) : "No food logged yet."}</p>
+        <p>
+          {[
+            left > 0 && plural(left, "planned meal") + " not logged",
+            water.value === null
+              ? "No drinks logged"
+              : water.value +
+                (target?.body.water ? ` of ${target.body.water}` : "") +
+                " ml drunk",
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+      </div>
+    </section>
+  );
+}

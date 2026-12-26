@@ -1,25 +1,28 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createDatabase } from "./support/database.ts";
+import { test } from "node:test";
+import { sampleFood, sampleHome } from "../scripts/sample.ts";
 import { household } from "../src/home.ts";
 import { validShared, type Home, type Shared } from "../src/homeTypes.ts";
-import { validChanges, type FoodItem, type Rec } from "../web/track.ts";
+import { validChanges, type FoodItem, type Rec } from "../src/trackTypes.ts";
+import {
+  covered,
+  groceries,
+  needText,
+} from "../web/features/household/groceryLines.ts";
+import { cooked, mealsFor } from "../web/features/household/meals.ts";
 import {
   confirmTick,
-  cooked,
-  copyWeek,
-  covered,
   dropTick,
-  fillFrom,
-  groceries,
-  mealsFor,
-  needText,
-  templateOf,
   withPendingTicks,
   type PendingTicks,
-} from "../web/household.ts";
-import { sampleFood, sampleHome } from "../scripts/sample.ts";
-import { dayFood, logsOf } from "../web/nutrition.ts";
+} from "../web/features/household/pendingTicks.ts";
+import {
+  copyWeek,
+  fillFrom,
+  templateOf,
+} from "../web/features/household/weekTemplates.ts";
+import { dayFood, logsOf } from "../web/features/nutrition/intake.ts";
+import { createDatabase } from "./support/database.ts";
 
 const week = "2026-12-28";
 const today = "2026-12-26";

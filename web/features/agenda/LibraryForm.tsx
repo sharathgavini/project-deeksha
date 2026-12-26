@@ -1,0 +1,116 @@
+import { useState } from "react";
+import type { Demo, Rec } from "../../../src/trackTypes.ts";
+import type { Track } from "../../shared/records.ts";
+import { Long, RecordForm, Text, numberOrNull } from "../../ui/RecordForm.tsx";
+import {
+  CategoryPick,
+  DemoPick,
+  candidate,
+} from "../exercises/Demonstration.tsx";
+import { categoryFor } from "../exercises/suggestCategory.ts";
+
+export function LibraryForm({
+  item,
+  media,
+  upload,
+  busy,
+  error,
+  save,
+  back,
+}: Track & { item?: Rec<"library">; back: () => void }) {
+  const b = item?.body;
+  const [title, setTitle] = useState(b?.title ?? "");
+  const [chosen, setCategory] = useState(b?.category);
+  const [picked, pick] = useState<Demo>();
+  const category = chosen ?? categoryFor(title);
+  const demo = category ? candidate(title, b ?? {}, picked) : "";
+  const unsaved = !!demo && demo !== b?.demo;
+  return (
+    <RecordForm
+      title={item ? "Edit library item" : "New library item"}
+      busy={busy}
+      error={error}
+      cancel={back}
+      action={unsaved ? "Use animation & save" : "Save"}
+      extra={
+        unsaved && (
+          <button name="without" value="1" disabled={busy}>
+            Save without animation
+          </button>
+        )
+      }
+      submit={(v) => {
+        save(
+          [
+            {
+              kind: "library",
+              id: item?.id ?? crypto.randomUUID(),
+              parent: null,
+              archived: item?.archived ?? false,
+              body: {
+                title: v("title"),
+                instructions: v("instructions"),
+                link: v("link"),
+                amount: v("amount"),
+                minutes: numberOrNull(v("minutes")),
+                category,
+                demo: !category ? b?.demo : v("without") ? "" : demo,
+                equipment: v("equipment"),
+              },
+            },
+          ],
+          back,
+        );
+      }}
+    >
+      <Text
+        label="Name"
+        name="title"
+        value={b?.title}
+        onChange={(e) => setTitle(e.target.value)}
+        required
+        pattern=".*\S.*"
+      />
+      <CategoryPick value={category} change={setCategory} />
+      {category && (
+        <DemoPick
+          title={title}
+          saved={b ?? {}}
+          picked={picked}
+          pick={(next) => {
+            pick(next);
+            // Keep the category that offered it if the name changes.
+            setCategory(category);
+          }}
+          media={media}
+          upload={upload}
+        />
+      )}
+      <Text label="Equipment" name="equipment" value={b?.equipment} />
+      <Text label="Usual quantity" name="amount" value={b?.amount} />
+      <Text
+        label="Usual minutes"
+        name="minutes"
+        type="number"
+        min="1"
+        max="1440"
+        value={b?.minutes}
+      />
+      <Text
+        label="Resource link"
+        name="link"
+        type="url"
+        pattern="https?://.+"
+        maxLength={2000}
+        value={b?.link}
+      />
+      <Long
+        label={
+          category === "Rehab" ? "Prescribed instructions" : "Instructions"
+        }
+        name="instructions"
+        value={b?.instructions}
+      />
+    </RecordForm>
+  );
+}

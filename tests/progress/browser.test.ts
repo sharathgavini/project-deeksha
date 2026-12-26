@@ -3,8 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { browserTest, launchBrowser } from "../support/browser.ts";
 import { password, startServer } from "../support/server.ts";
-import { day } from "../../web/plan.ts";
-import { monday, shift } from "../../web/week.ts";
+import { day, monday, shift } from "../../web/shared/dates.ts";
 
 // Runs alone, with its own server and account.
 test(

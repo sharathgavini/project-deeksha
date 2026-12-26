@@ -1,0 +1,229 @@
+import { useState } from "react";
+import { areas } from "../../../src/planTypes.ts";
+import type { Category, Demo, Rec } from "../../../src/trackTypes.ts";
+import { active, children, type Track } from "../../shared/records.ts";
+import { Field } from "../../ui/Controls.tsx";
+import { Long, RecordForm, Text, numberOrNull } from "../../ui/RecordForm.tsx";
+import {
+  CategoryPick,
+  DemoPick,
+  type Answer,
+} from "../exercises/Demonstration.tsx";
+import { categoryFor } from "../exercises/suggestCategory.ts";
+import { itemOf, stepsFrom } from "./routines.ts";
+
+type Row = {
+  key: string;
+  title: string;
+  source?: { id: string; title: string };
+  amount: string;
+  minutes: string;
+  category?: Category | "";
+  picked?: Demo;
+};
+const newRow = (): Row => ({
+  key: crypto.randomUUID(),
+  title: "",
+  amount: "",
+  minutes: "",
+});
+
+export function RoutineForm({
+  routine,
+  records,
+  media,
+  upload,
+  busy,
+  error,
+  save,
+  back,
+}: Track & { routine?: Rec<"routine">; back: () => void }) {
+  const library = children(records, "library");
+  const [rows, set] = useState<Row[]>(
+    () =>
+      routine?.body.steps.map((s) => {
+        const title = library.find((l) => l.id === s.item)?.body.title ?? "";
+        return {
+          key: crypto.randomUUID(),
+          title,
+          source: { id: s.item, title },
+          amount: s.amount,
+          minutes: s.minutes === null ? "" : String(s.minutes),
+        };
+      }) ?? [newRow()],
+  );
+  const [area, setArea] = useState(routine?.body.area ?? "Health");
+  // Health steps say whether they are exercises. Once a library item has its
+  // answers they are changed there, not in every routine that uses it.
+  const ask = (row: Row) => {
+    const saved: Answer = itemOf(row, library)?.body ?? {};
+    const category = row.category ?? saved.category ?? categoryFor(row.title);
+    const open =
+      area === "Health" &&
+      (saved.category === undefined ||
+        (!!saved.category && saved.demo === undefined));
+    return { saved, category, open };
+  };
+  const update = (key: string, patch: Partial<Row>) =>
+    set(rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+  function move(i: number, by: number) {
+    const next = [...rows];
+    next.splice(i + by, 0, ...next.splice(i, 1));
+    set(next);
+  }
+  return (
+    <RecordForm
+      title={routine ? "Edit routine" : "New routine"}
+      busy={busy}
+      error={error}
+      cancel={back}
+      submit={(v) => {
+        const { steps, items } = stepsFrom(
+          rows.map((r) => ({
+            title: r.title,
+            source: r.source,
+            amount: r.amount.trim(),
+            minutes: numberOrNull(r.minutes),
+            ...(ask(r).open && {
+              category: ask(r).category,
+              // An unconfirmed suggestion is left for later, not saved.
+              demo: ask(r).category ? r.picked : undefined,
+            }),
+          })),
+          records,
+        );
+        save(
+          [
+            ...items,
+            {
+              kind: "routine",
+              id: routine?.id ?? crypto.randomUUID(),
+              parent: null,
+              archived: routine?.archived ?? false,
+              body: {
+                title: v("title"),
+                area: v("area"),
+                objective: v("objective"),
+                steps,
+              },
+            },
+          ],
+          back,
+        );
+      }}
+    >
+      <Text
+        label="Routine name"
+        name="title"
+        value={routine?.body.title}
+        required
+        pattern=".*\S.*"
+      />
+      <Field label="Area">
+        <select
+          name="area"
+          value={area}
+          onChange={(e) => setArea(e.target.value)}
+        >
+          {areas.map((a) => (
+            <option key={a}>{a}</option>
+          ))}
+        </select>
+      </Field>
+      <Long
+        label="Objective"
+        name="objective"
+        value={routine?.body.objective}
+      />
+      {rows.map((row, i) => (
+        <fieldset key={row.key}>
+          <legend>Step {i + 1}</legend>
+          <Field label="Step">
+            <input
+              required
+              pattern=".*\S.*"
+              maxLength={200}
+              list="library"
+              value={row.title}
+              onChange={(e) => update(row.key, { title: e.target.value })}
+            />
+          </Field>
+          {ask(row).open && (
+            <CategoryPick
+              value={ask(row).category}
+              change={(category) => update(row.key, { category })}
+            />
+          )}
+          {ask(row).open && ask(row).category && (
+            <DemoPick
+              title={row.title}
+              saved={ask(row).saved}
+              picked={row.picked}
+              pick={(picked) =>
+                update(row.key, { picked, category: ask(row).category })
+              }
+              confirm
+              media={media}
+              upload={upload}
+            />
+          )}
+          <Field label="Quantity">
+            <input
+              maxLength={200}
+              placeholder="3 × 10"
+              value={row.amount}
+              onChange={(e) => update(row.key, { amount: e.target.value })}
+            />
+          </Field>
+          <Field label="Minutes">
+            <input
+              type="number"
+              min="1"
+              max="1440"
+              value={row.minutes}
+              onChange={(e) => update(row.key, { minutes: e.target.value })}
+            />
+          </Field>
+          <div className="actions">
+            <button
+              type="button"
+              disabled={!i}
+              aria-label={`Move step ${i + 1} up`}
+              onClick={() => move(i, -1)}
+            >
+              Up
+            </button>
+            <button
+              type="button"
+              disabled={i === rows.length - 1}
+              aria-label={`Move step ${i + 1} down`}
+              onClick={() => move(i, 1)}
+            >
+              Down
+            </button>
+            <button
+              type="button"
+              disabled={rows.length === 1}
+              aria-label={`Remove step ${i + 1}`}
+              onClick={() => set(rows.filter((r) => r.key !== row.key))}
+            >
+              Remove
+            </button>
+          </div>
+        </fieldset>
+      ))}
+      <datalist id="library">
+        {library.filter(active).map((l) => (
+          <option key={l.id} value={l.body.title} />
+        ))}
+      </datalist>
+      <button
+        type="button"
+        disabled={rows.length >= 50}
+        onClick={() => set([...rows, newRow()])}
+      >
+        + Add step
+      </button>
+    </RecordForm>
+  );
+}

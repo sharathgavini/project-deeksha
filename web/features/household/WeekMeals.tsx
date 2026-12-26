@@ -1,0 +1,109 @@
+import { useState } from "react";
+import type { Home } from "../../../src/homeTypes.ts";
+import { slots } from "../../../src/trackTypes.ts";
+import { day, shift, shortDate, weekOf, weekday } from "../../shared/dates.ts";
+import type { Track } from "../../shared/records.ts";
+import { Drawer } from "../../ui/Drawer.tsx";
+import { Removed } from "../../ui/RecordForm.tsx";
+import { DishForm } from "./DishForm.tsx";
+import { MealDrawer } from "./MealDrawer.tsx";
+import { Templates } from "./Templates.tsx";
+import { inWeek, sharedOf } from "./meals.ts";
+import { whoText } from "./people.ts";
+
+type Open = { id: string } | { day: string } | "templates";
+export function Week({
+  home,
+  week,
+  ...track
+}: Track & { home: Home; week: string }) {
+  const [opened, open] = useState<Open>();
+  const close = () => {
+    document.querySelector<HTMLDialogElement>(".drawer[open]")?.close();
+    open(undefined);
+  };
+  const dishes = inWeek(home, week);
+  const all = { ...track, home };
+  return (
+    <>
+      <div className="weekDays">
+        {weekOf(week).map((d) => (
+          <section
+            key={d}
+            aria-label={weekday(d)}
+            aria-current={d === day() ? "date" : undefined}
+          >
+            <div className="bar">
+              <h3>
+                {weekday(d)} <small>{shortDate(d)}</small>
+              </h3>
+              <button
+                aria-haspopup="dialog"
+                aria-label={"Add a meal on " + weekday(d)}
+                onClick={() => open({ day: d })}
+              >
+                + Meal
+              </button>
+            </div>
+            {!dishes.some((x) => x.body.day === d) && <p>Nothing planned.</p>}
+            {slots.flatMap((slot) =>
+              dishes
+                .filter((x) => x.body.day === d && x.body.slot === slot)
+                .sort((a, b) =>
+                  (a.body.time || "~").localeCompare(b.body.time || "~"),
+                )
+                .map((x) => (
+                  <button
+                    className="card"
+                    key={x.id}
+                    aria-haspopup="dialog"
+                    onClick={() => open({ id: x.id })}
+                  >
+                    {x.body.title}
+                    <small>
+                      {[slot, x.body.time].filter(Boolean).join(" · ")}
+                    </small>
+                    <small>{whoText(x.body, home)}</small>
+                  </button>
+                )),
+            )}
+          </section>
+        ))}
+      </div>
+      <div className="actions">
+        <button aria-haspopup="dialog" onClick={() => open("templates")}>
+          Copy or use a template
+        </button>
+      </div>
+      <Removed
+        items={sharedOf(home, "dish").filter(
+          (d) => d.body.day >= week && d.body.day < shift(week, 7),
+        )}
+        busy={track.busy}
+        label={(d) => d.body.title + ", " + shortDate(d.body.day)}
+        restore={(d) => track.share([d])}
+      />
+      {opened === "templates" ? (
+        <Drawer
+          title="Copy or use a template"
+          subtitle={"Week of " + shortDate(week)}
+          onClose={close}
+        >
+          <Templates {...all} week={week} close={close} />
+        </Drawer>
+      ) : opened && "id" in opened ? (
+        <MealDrawer {...all} id={opened.id} close={close} />
+      ) : (
+        opened && (
+          <Drawer
+            title="Plan a meal"
+            subtitle={weekday(opened.day) + ", " + shortDate(opened.day)}
+            onClose={close}
+          >
+            <DishForm {...all} date={opened.day} done={close} cancel={close} />
+          </Drawer>
+        )
+      )}
+    </>
+  );
+}
