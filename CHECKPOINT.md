@@ -1,17 +1,24 @@
-# Deeksha handoff - 02B Weekly planning in progress with Claude Code
+# Deeksha handoff - functional slice 02B Weekly planning
 
-Claude Code is working on 02B Weekly planning. Continue that assignment only, following the 02B row in docs/BUILD.md, then stop for review. Slice 03 Learn and Career is complete and reviewed. Preserve the three deferred 02A findings below until the user requests them.
+02B complete, awaiting Codex review. Slices 01, 02, 03, 02A and UI-01 to UI-04 done. Patterns frozen in docs/DESIGN.md. No hosted UI allowance.
 
-Documentation only. Updated CHECKPOINT.md and CLAUDE.md. Ran npm run checkpoint and git diff --check. No app tests rerun. Patterns frozen in docs/DESIGN.md. No hosted UI allowance.
+- web/week.ts: a draft holds only the person's choices and applies to the latest data. IDs come from day and slot, so repeating a copy or template adds nothing.
+- web/WeekPlan.tsx: Planner, Plan week. Preview, copy an earlier week, add templates, swap, leave out, discard, confirm. Shows missing, same-time and free stretches.
+- Copies take time blocks and routines, not tasks, goals, notes, states, day modes or interview preparation. Routines (as they are now) and topics come along. Past days are never filled.
+- src/track.ts `writeBoth`, src/server.ts `/save` with optional `changes`: blocks and records land together.
+- web/main.tsx: a conflict loads the latest version, keeps the draft and says when the same entry changed.
+- scripts/demo.mjs: two synthetic weeks, a reduced day, an interview.
 
-Previous 02A animation review of f814605..4cc7c00.
+Tests: tests/week.ts, tests/main.ts (cancel, swap, confirm twice, second-device conflicts, 375 and 1320 px). Build and all tests passed on Linux Chromium. The same run passed 26 of 26 on Windows Edge.
 
-Ran npm run checkpoint, git diff --check, npm run build, npm test and BROWSER_TEST=1 npm test on Windows Edge (19/19 both). Synthetic Edge evidence in .git/animReview covers uploads, isolation, reduced motion and persistence. Live sample on port 3010 verified Gym and Rehab motion, pause/play, non-exercise rows and seated row suggestion. No live NAS, production PostgreSQL, Linux, Safari or real phone videos tested here.
+Not tested: NAS, production PostgreSQL, Safari, real phones.
 
-Deferred 02A animation follow-up (ae88d5e). When explicitly requested, add regression tests and address these findings. This list does not block Claude's current assignment.
+Risks: an unconfirmed week is lost on reload. Swaps exchange start times only. Expected blocks come from the Rest template. Unused uploads consume quota. Movement variants are simplified.
 
-1. Reproduced in Planner > Routines > New item. Type Resistance band seated row, press Enter in Name and reopen. Seated or cable row is Selected without explicit confirmation. web/Routines.tsx and web/ui/Records.tsx should require explicit acceptance even with keyboard submission.
-2. web/ui/Demonstration.tsx tracks sending locally. Save remains available during upload, so a slow response can leave an old or suggested demo attached. Block submission and stale selection updates while pending. Test delayed success and failure.
-3. DemoLink makes every thumbnail a YouTube search with the entire title (web/track.ts). Visible UI gives no destination on touch. Keep playback local and separate any external search behind a clearly labelled opt-in. No external search performed in review.
+Deferred 02A findings (ae88d5e). Add regression tests and fix only when the user requests:
 
-Existing risks include unused uploads consuming quota, simplified movement variants and lost drafts after conflict reload. Preserve private media access and dated plans.
+1. Planner > Routines > New item. Typing a name and pressing Enter saves the suggested demonstration without explicit confirmation. Require acceptance in web/Routines.tsx and web/ui/Records.tsx.
+2. web/ui/Demonstration.tsx: Save stays available during an upload, so a slow response can leave an old demo attached. Block submission and stale updates. Test delayed success and failure.
+3. DemoLink searches YouTube with the entire title and shows no destination on touch. Keep playback local, with external search behind a labelled opt-in.
+
+Next: stop for Codex review of 02B. After user approval start 04 (scope 5).

@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: Claude Code is working on 02B Weekly planning. Continue 02B and stop for review. Keep all three 02A animation fixes deferred in CHECKPOINT.md until explicitly requested.
+Handoff: 02B Weekly planning complete: preview, copy, templates, swap, gaps and confirm, with drafts kept on conflict. Build, tests and Edge run passed. Stopped for Codex review. Keep the three 02A animation fixes in CHECKPOINT.md deferred until requested. Hold 04 for approval.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including
