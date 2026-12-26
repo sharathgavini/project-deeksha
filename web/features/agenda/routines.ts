@@ -1,5 +1,6 @@
-import type { Item } from "../../../src/planTypes.ts";
-import type { Category, Demo, Rec } from "../../../src/trackTypes.ts";
+import type { Item } from "../../../src/contracts/plan.ts";
+import type { Category, Demo } from "../../../src/contracts/exercises.ts";
+import type { Rec } from "../../../src/contracts/records.ts";
 import { active, children } from "../../shared/records.ts";
 
 export function planFrom(

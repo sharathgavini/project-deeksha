@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from "react";
-import { areas } from "../../src/planTypes.ts";
+import { areas } from "../../src/contracts/plan.ts";
 import { Icon } from "../ui/Icon.tsx";
 import { ThemeToggle } from "../ui/ThemeToggle.tsx";
 

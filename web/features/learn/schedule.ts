@@ -1,4 +1,4 @@
-import type { Bodies, Rec } from "../../../src/trackTypes.ts";
+import type { Bodies, Rec } from "../../../src/contracts/records.ts";
 import { day, indiaIso, shift } from "../../shared/dates.ts";
 import { active, children } from "../../shared/records.ts";
 import { startPractice } from "./practice.ts";

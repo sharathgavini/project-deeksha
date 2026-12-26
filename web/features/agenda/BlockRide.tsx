@@ -1,5 +1,5 @@
-import type { Item } from "../../../src/planTypes.ts";
-import type { Rec } from "../../../src/trackTypes.ts";
+import type { Item } from "../../../src/contracts/plan.ts";
+import type { Rec } from "../../../src/contracts/records.ts";
 import { active, children } from "../../shared/records.ts";
 import { againstTarget, rideText } from "../health/rideFigures.ts";
 import type { Form } from "./opened.ts";

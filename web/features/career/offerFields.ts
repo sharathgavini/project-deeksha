@@ -1,4 +1,4 @@
-import type { Offer } from "../../../src/trackTypes.ts";
+import type { Offer } from "../../../src/contracts/career.ts";
 
 export const money = (offer: Offer, value: number | null) =>
   value === null

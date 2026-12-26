@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import type { Move } from "../../../src/trackTypes.ts";
+import type { Move } from "../../../src/contracts/exercises.ts";
 import {
   bandFrames,
   extent,

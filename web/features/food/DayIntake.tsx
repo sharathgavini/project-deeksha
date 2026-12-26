@@ -1,4 +1,4 @@
-import type { Rec } from "../../../src/trackTypes.ts";
+import type { Rec } from "../../../src/contracts/records.ts";
 import { clockNow } from "../../shared/clock.ts";
 import { day } from "../../shared/dates.ts";
 import type { Track } from "../../shared/records.ts";

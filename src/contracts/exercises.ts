@@ -1,0 +1,92 @@
+// Movements, sets and what shows how to do an exercise.
+import { type Check, shape, orNull, whole, upTo, oneOf } from "./checks.ts";
+
+// The movements an exercise can demonstrate, drawn in web/moves.ts.
+export const moves = [
+  "squat",
+  "deadlift",
+  "lunge",
+  "stepUp",
+  "legPress",
+  "legExtension",
+  "legCurl",
+  "hipThrust",
+  "benchPress",
+  "pushUp",
+  "overheadPress",
+  "pulldown",
+  "pullUp",
+  "dip",
+  "row",
+  "bentRow",
+  "facePull",
+  "lateralRaise",
+  "bicepsCurl",
+  "tricepsExtension",
+  "calfRaise",
+  "carry",
+  "cycle",
+  "march",
+  "plank",
+  "sidePlank",
+  "curlUp",
+  "deadBug",
+  "birdDog",
+  "bridge",
+  "clamshell",
+  "sideLegRaise",
+  "straightLegRaise",
+  "heelSlide",
+  "anklePump",
+  "balance",
+  "wallSit",
+  "externalRotation",
+  "shoulderFlexion",
+  "hamstringStretch",
+  "calfStretch",
+  "hipFlexorStretch",
+  "sitToStand",
+  "kettlebellSwing",
+  "mountainClimber",
+  "jumpingJack",
+  "run",
+  "hangingLegRaise",
+  "wallPushUp",
+  "hipExtension",
+  "donkeyKick",
+  "kneeToChest",
+  "superman",
+  "pendulum",
+  "quadStretch",
+  "sideLyingLegRaise",
+  "sideStep",
+] as const;
+export type Move = (typeof moves)[number];
+export const categories = ["Gym", "Rehab"] as const;
+export type Category = (typeof categories)[number];
+// A confirmed demonstration: a built-in movement or an upload, by ID. Blank
+// means the choice was to have none.
+export type Demo = `move:${Move}` | `file:${string}` | "";
+export const demo: Check = (v) =>
+  typeof v === "string" &&
+  (v === "" ||
+    moves.some((m) => v === "move:" + m) ||
+    /^file:[a-f0-9-]{36}$/.test(v));
+export const loadUnits = ["kg", "lb"] as const;
+// One performed set. Null means it was not recorded, which is not zero.
+export type SetLog = {
+  reps: number | null;
+  load: number | null;
+  unit: (typeof loadUnits)[number];
+  // How long a hold lasted.
+  seconds: number | null;
+};
+const performed = shape<SetLog>({
+  reps: orNull(whole(0, 1000)),
+  load: orNull(upTo(2000)),
+  unit: oneOf(loadUnits),
+  seconds: orNull(whole(0, 86400)),
+});
+export const setLog: Check = (v) =>
+  performed(v) && [v.reps, v.load, v.seconds].some((part) => part !== null);
+export const rating = orNull(whole(0, 10));

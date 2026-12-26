@@ -5,7 +5,7 @@ import {
   type Item,
   type Slot,
   type Template,
-} from "../../../src/planTypes.ts";
+} from "../../../src/contracts/plan.ts";
 import { shift } from "../../shared/dates.ts";
 import { Field } from "../../ui/Controls.tsx";
 import { TemplateEditor } from "./TemplateEditor.tsx";

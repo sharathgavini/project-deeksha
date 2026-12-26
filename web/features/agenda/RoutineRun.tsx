@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import type { Item } from "../../../src/planTypes.ts";
-import type { PlanStep, Rec } from "../../../src/trackTypes.ts";
+import type { Item } from "../../../src/contracts/plan.ts";
+import type { Rec } from "../../../src/contracts/records.ts";
+import type { PlanStep } from "../../../src/contracts/routines.ts";
 import type { Track } from "../../shared/records.ts";
 import { DemoIcon, useReducedMotion } from "../exercises/Demonstration.tsx";
 import { preview } from "../exercises/StepIcon.tsx";

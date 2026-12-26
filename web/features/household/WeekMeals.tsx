@@ -1,6 +1,6 @@
 import { useState } from "react";
-import type { Home } from "../../../src/homeTypes.ts";
-import { slots } from "../../../src/trackTypes.ts";
+import type { Home } from "../../../src/contracts/household.ts";
+import { slots } from "../../../src/contracts/nutrition.ts";
 import { day, shift, shortDate, weekOf, weekday } from "../../shared/dates.ts";
 import type { Track } from "../../shared/records.ts";
 import { Drawer } from "../../ui/Drawer.tsx";

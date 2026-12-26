@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { templates } from "../../../src/planTypes.ts";
-import type { Measure, Rec } from "../../../src/trackTypes.ts";
+import { templates } from "../../../src/contracts/plan.ts";
+import type { Measure } from "../../../src/contracts/progress.ts";
+import type { Rec } from "../../../src/contracts/records.ts";
 import { shift, shortDate } from "../../shared/dates.ts";
 import type { Track } from "../../shared/records.ts";
 import {

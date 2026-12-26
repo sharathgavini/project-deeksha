@@ -1,5 +1,5 @@
-import { areas, type Item } from "../../../src/planTypes.ts";
-import type { Rec } from "../../../src/trackTypes.ts";
+import { areas, type Item } from "../../../src/contracts/plan.ts";
+import type { Rec } from "../../../src/contracts/records.ts";
 import { day, monday } from "../../shared/dates.ts";
 import { appointments } from "../career/applications.ts";
 import { rideProgress } from "../health/rideFigures.ts";

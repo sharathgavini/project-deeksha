@@ -1,9 +1,10 @@
 // How answers from the server change what is on screen. Plain functions of the
 // state before, so the order in which answers arrive can be tested.
 import type { Account, HomeAnswer, Revision } from "../../src/contracts/api.ts";
-import type { Home, Shared } from "../../src/homeTypes.ts";
-import type { Data, Item } from "../../src/planTypes.ts";
-import type { Media, Rec } from "../../src/trackTypes.ts";
+import type { Home, Shared } from "../../src/contracts/household.ts";
+import type { Data, Item } from "../../src/contracts/plan.ts";
+import type { Media } from "../../src/contracts/media.ts";
+import type { Rec } from "../../src/contracts/records.ts";
 import { savedOf, withShared } from "../features/household/meals.ts";
 import { same } from "../shared/same.ts";
 

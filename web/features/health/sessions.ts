@@ -1,13 +1,9 @@
 // Training, rehab and sleep figures. Everything here is worked out from what
 // was recorded. A missing value stays null and is never counted as zero.
-import type { Item } from "../../../src/planTypes.ts";
-import type {
-  Bodies,
-  Category,
-  PlanStep,
-  Rec,
-  SetLog,
-} from "../../../src/trackTypes.ts";
+import type { Item } from "../../../src/contracts/plan.ts";
+import type { Category, SetLog } from "../../../src/contracts/exercises.ts";
+import type { Bodies, Rec } from "../../../src/contracts/records.ts";
+import type { PlanStep } from "../../../src/contracts/routines.ts";
 import { plural } from "../../shared/plural.ts";
 import { active, children } from "../../shared/records.ts";
 import { signed } from "./rideFigures.ts";

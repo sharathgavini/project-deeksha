@@ -1,5 +1,10 @@
-import type { Home, Shared, SharedBodies } from "../../src/homeTypes.ts";
-import type { Bodies, Media, Rec } from "../../src/trackTypes.ts";
+import type {
+  Home,
+  Shared,
+  SharedBodies,
+} from "../../src/contracts/household.ts";
+import type { Media } from "../../src/contracts/media.ts";
+import type { Bodies, Rec } from "../../src/contracts/records.ts";
 
 export type Track = {
   records: Rec[];
@@ -14,7 +19,7 @@ export type Track = {
   // A form passes what it was opened with, since a refresh can land under it.
   // On a conflict that moves on to the latest version, for saving again.
   share: (
-    changes: Shared[],
+    changes: Shared<"dish" | "template">[],
     after?: () => void,
     opened?: { current: Shared[] },
   ) => void;

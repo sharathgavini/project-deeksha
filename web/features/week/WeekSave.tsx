@@ -1,4 +1,4 @@
-import type { Item } from "../../../src/planTypes.ts";
+import type { Item } from "../../../src/contracts/plan.ts";
 import { plural } from "../../shared/plural.ts";
 
 // What Confirm week would save. A swap whose blocks changed elsewhere has to be

@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { areas } from "../../../src/planTypes.ts";
-import type { Category, Demo, Rec } from "../../../src/trackTypes.ts";
+import { areas } from "../../../src/contracts/plan.ts";
+import type { Category, Demo } from "../../../src/contracts/exercises.ts";
+import type { Rec } from "../../../src/contracts/records.ts";
 import { active, children, type Track } from "../../shared/records.ts";
 import { Field } from "../../ui/Controls.tsx";
 import { Long, RecordForm, Text, numberOrNull } from "../../ui/RecordForm.tsx";

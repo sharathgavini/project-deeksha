@@ -1,4 +1,4 @@
-import type { Rec } from "../../../src/trackTypes.ts";
+import type { Rec } from "../../../src/contracts/records.ts";
 import { plural } from "../../shared/plural.ts";
 import { active, children, type Track } from "../../shared/records.ts";
 import { Removed } from "../../ui/RecordForm.tsx";

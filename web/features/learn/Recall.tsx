@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { directions, type Bodies, type Rec } from "../../../src/trackTypes.ts";
+import { directions } from "../../../src/contracts/learn.ts";
+import type { Bodies, Rec } from "../../../src/contracts/records.ts";
 
 export function Recall({
   topic,

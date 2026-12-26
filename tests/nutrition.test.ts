@@ -1,13 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { sampleFood } from "../scripts/sample.ts";
-import { missingRefs, readRecords, writeRecords } from "../src/track.ts";
-import {
-  refsOf,
-  validChanges,
-  type FoodItem,
-  type Rec,
-} from "../src/trackTypes.ts";
+import { missingRefs, readRecords, writeRecords } from "../src/records.ts";
+import type { FoodItem } from "../src/contracts/nutrition.ts";
+import { refsOf, validChanges, type Rec } from "../src/contracts/records.ts";
 import {
   compare,
   dayFood,

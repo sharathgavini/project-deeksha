@@ -1,5 +1,6 @@
 import { useState } from "react";
-import type { Demo, Rec } from "../../../src/trackTypes.ts";
+import type { Demo } from "../../../src/contracts/exercises.ts";
+import type { Rec } from "../../../src/contracts/records.ts";
 import type { Track } from "../../shared/records.ts";
 import { Long, RecordForm, Text, numberOrNull } from "../../ui/RecordForm.tsx";
 import {

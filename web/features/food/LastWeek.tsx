@@ -1,4 +1,4 @@
-import type { Rec } from "../../../src/trackTypes.ts";
+import type { Rec } from "../../../src/contracts/records.ts";
 import { day, shift, shortDate } from "../../shared/dates.ts";
 import { dayFood } from "../nutrition/intake.ts";
 import { totalText } from "../nutrition/ItemFields.tsx";

@@ -2,12 +2,11 @@
 // value stays null and is counted as missing, never as zero.
 import {
   nutrients,
-  type Bodies,
   type Eaten,
   type FoodItem,
   type Nutrient,
-  type Rec,
-} from "../../../src/trackTypes.ts";
+} from "../../../src/contracts/nutrition.ts";
+import type { Bodies, Rec } from "../../../src/contracts/records.ts";
 import { active, children } from "../../shared/records.ts";
 import { round, withUnit } from "./portions.ts";
 

@@ -1,8 +1,5 @@
-import {
-  canonicalUrl,
-  type Bodies,
-  type Rec,
-} from "../../../src/trackTypes.ts";
+import { canonicalUrl } from "../../../src/contracts/career.ts";
+import type { Bodies, Rec } from "../../../src/contracts/records.ts";
 import type { Track } from "../../shared/records.ts";
 import { Long, RecordForm, Text, type Values } from "../../ui/RecordForm.tsx";
 import { link, required } from "./careerForms.ts";

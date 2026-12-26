@@ -1,9 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { sampleFood, sampleHome } from "../scripts/sample.ts";
-import { household } from "../src/home.ts";
-import { validShared, type Home, type Shared } from "../src/homeTypes.ts";
-import { validChanges, type FoodItem, type Rec } from "../src/trackTypes.ts";
+import { householdRoutes } from "../src/household.ts";
+import {
+  validShared,
+  type Home,
+  type Shared,
+} from "../src/contracts/household.ts";
+import type { FoodItem } from "../src/contracts/nutrition.ts";
+import { validChanges, type Rec } from "../src/contracts/records.ts";
 import {
   covered,
   groceries,
@@ -22,7 +27,7 @@ import {
   templateOf,
 } from "../web/features/household/weekTemplates.ts";
 import { dayFood, logsOf } from "../web/features/nutrition/intake.ts";
-import { createDatabase } from "./support/database.ts";
+import { createDatabase, queryOf } from "./support/database.ts";
 
 const week = "2026-12-28";
 const today = "2026-12-26";
@@ -342,15 +347,18 @@ test("the synthetic household is valid and matches the food logged", () => {
 
 test("two accounts share a household and a third sees nothing", async () => {
   const db = await createDatabase(["a", "b", "c"]);
-  const query = async (sql: string, args: string[]) =>
-    (await db.query(sql, args)).rows as any[];
-  const call = async (owner: number, path: string, body: object = {}) => {
-    const [status, data] = await household(query, path, String(owner), body);
+  const routes = householdRoutes(queryOf(db));
+  const call = async (
+    owner: number,
+    path: "home" | "share" | "tick",
+    body: object = {},
+  ) => {
+    const [status, data] = await routes[path](String(owner), { ...body });
     return { status, ...(data as any) };
   };
   const act = (owner: number, action: string, more = {}) =>
-    call(owner, "/home", { action, ...more });
-  const get = async (owner: number) => (await call(owner, "/home")).home;
+    call(owner, "home", { action, ...more });
+  const get = async (owner: number) => (await call(owner, "home")).home;
   assert.equal(await get(1), null);
   assert.equal((await act(1, "invite")).status, 409);
   const { home: mine } = await act(1, "start");
@@ -361,7 +369,7 @@ test("two accounts share a household and a third sees nothing", async () => {
   const solo = await get(2);
   const early = dish("early", week, [milk], { portions: { 2: 1 } });
   const put = (owner: number, at: any, ...changes: Shared[]) =>
-    call(owner, "/share", { home: at.id, rev: at.rev, changes });
+    call(owner, "share", { home: at.id, rev: at.rev, changes });
   assert.equal((await put(2, solo, early)).status, 200);
   const old = await act(1, "invite");
   const { code } = await act(1, "invite");
@@ -397,7 +405,7 @@ test("two accounts share a household and a third sees nothing", async () => {
     n = ++taps,
     client = "page-" + owner,
   ) =>
-    call(owner, "/tick", {
+    call(owner, "tick", {
       home: now.id,
       id: week + "|" + key,
       body: { week, done, quantity: 100, unknown: 0 },
@@ -421,7 +429,7 @@ test("two accounts share a household and a third sees nothing", async () => {
     ],
   );
   assert.deepEqual(
-    await call(1, "/home", { id: seen.id, rev: seen.rev, ticks: seen.ticks }),
+    await call(1, "home", { id: seen.id, rev: seen.rev, ticks: seen.ticks }),
     { status: 200, same: true },
   );
   // A delayed tap never undoes a later one from the same page, whatever the

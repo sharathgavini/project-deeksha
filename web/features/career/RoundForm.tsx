@@ -1,10 +1,7 @@
 import { useState } from "react";
-import {
-  folds,
-  instants,
-  outcomes,
-  type Rec,
-} from "../../../src/trackTypes.ts";
+import { outcomes } from "../../../src/contracts/career.ts";
+import type { Rec } from "../../../src/contracts/records.ts";
+import { folds, instants } from "../../../src/contracts/zones.ts";
 import { day } from "../../shared/dates.ts";
 import type { Track } from "../../shared/records.ts";
 import { Field } from "../../ui/Controls.tsx";

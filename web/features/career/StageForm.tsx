@@ -1,4 +1,5 @@
-import { stages, type Rec } from "../../../src/trackTypes.ts";
+import { stages } from "../../../src/contracts/career.ts";
+import type { Rec } from "../../../src/contracts/records.ts";
 import { day } from "../../shared/dates.ts";
 import type { Track } from "../../shared/records.ts";
 import { Long, Pick, RecordForm, Text } from "../../ui/RecordForm.tsx";

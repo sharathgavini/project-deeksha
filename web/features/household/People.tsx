@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Home } from "../../../src/homeTypes.ts";
+import type { Home } from "../../../src/contracts/household.ts";
 import type { Track } from "../../shared/records.ts";
 import { Field } from "../../ui/Controls.tsx";
 

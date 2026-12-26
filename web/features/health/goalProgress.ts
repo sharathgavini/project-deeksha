@@ -1,4 +1,5 @@
-import type { Category, Rec } from "../../../src/trackTypes.ts";
+import type { Category } from "../../../src/contracts/exercises.ts";
+import type { Rec } from "../../../src/contracts/records.ts";
 import { monday } from "../../shared/dates.ts";
 import { between, sleepAverage, total } from "./averages.ts";
 import { ftpOn } from "./rideFigures.ts";

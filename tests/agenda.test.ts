@@ -10,10 +10,11 @@ import {
   sampleWebm,
   sampleWebp,
 } from "../scripts/sample.ts";
-import { inspect } from "../src/media.ts";
+import { inspect } from "../src/mediaInspect.ts";
 import { write } from "../src/planner.ts";
-import { missingRefs, readRecords, writeRecords } from "../src/track.ts";
-import { moves, refsOf, validChanges, type Rec } from "../src/trackTypes.ts";
+import { missingRefs, readRecords, writeRecords } from "../src/records.ts";
+import { moves } from "../src/contracts/exercises.ts";
+import { refsOf, validChanges, type Rec } from "../src/contracts/records.ts";
 import {
   planFrom,
   stepProgress,

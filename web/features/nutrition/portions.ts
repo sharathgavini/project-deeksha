@@ -1,10 +1,9 @@
 import {
   nutrients,
-  type Bodies,
   type Eaten,
   type FoodItem,
-  type Rec,
-} from "../../../src/trackTypes.ts";
+} from "../../../src/contracts/nutrition.ts";
+import type { Bodies, Rec } from "../../../src/contracts/records.ts";
 
 export const round = (n: number, places: number) =>
   Math.round(n * 10 ** places) / 10 ** places;

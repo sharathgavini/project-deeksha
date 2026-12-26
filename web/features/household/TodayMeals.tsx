@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Rec } from "../../../src/trackTypes.ts";
+import type { Rec } from "../../../src/contracts/records.ts";
 import type { Track } from "../../shared/records.ts";
 import { portionText } from "../nutrition/FoodParts.tsx";
 import { logsOf } from "../nutrition/intake.ts";

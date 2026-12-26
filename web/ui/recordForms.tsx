@@ -1,4 +1,4 @@
-import type { Bodies, Rec } from "../../src/trackTypes.ts";
+import type { Bodies, Rec } from "../../src/contracts/records.ts";
 import { day } from "../shared/dates.ts";
 import type { Track } from "../shared/records.ts";
 import { Text } from "./RecordForm.tsx";

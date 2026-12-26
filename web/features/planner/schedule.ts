@@ -1,4 +1,9 @@
-import type { Item, Mode, Slot, Template } from "../../../src/planTypes.ts";
+import type {
+  Item,
+  Mode,
+  Slot,
+  Template,
+} from "../../../src/contracts/plan.ts";
 
 // Keep the original workday slot keys even when a row is disabled or reordered.
 // Key 2 is reserved for legacy office blocks. New office blocks are manual.

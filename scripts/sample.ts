@@ -1,14 +1,9 @@
 // Synthetic records for tests and `npm run demo -- --sample`. No real people.
-import type { Dish, Shared } from "../src/homeTypes.ts";
-import {
-  canonicalUrl,
-  type Bodies,
-  type Category,
-  type Demo,
-  type FoodItem,
-  type Kind,
-  type Rec,
-} from "../src/trackTypes.ts";
+import type { Dish, Shared } from "../src/contracts/household.ts";
+import { canonicalUrl } from "../src/contracts/career.ts";
+import type { Category, Demo } from "../src/contracts/exercises.ts";
+import type { FoodItem } from "../src/contracts/nutrition.ts";
+import type { Bodies, Kind, Rec } from "../src/contracts/records.ts";
 import { portionsOf, scale } from "../web/features/nutrition/portions.ts";
 
 export const sampleJobs = {

@@ -1,4 +1,4 @@
-import type { Measure } from "../../../src/trackTypes.ts";
+import type { Measure } from "../../../src/contracts/progress.ts";
 import { metrics, type Report } from "./progressMetrics.ts";
 
 export const title = (k: Measure) => metrics[k].name;

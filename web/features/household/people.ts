@@ -1,4 +1,4 @@
-import type { Dish, Home } from "../../../src/homeTypes.ts";
+import type { Dish, Home } from "../../../src/contracts/household.ts";
 import { portionOf } from "./meals.ts";
 
 export const nameOf = (home: Home, id: number) =>

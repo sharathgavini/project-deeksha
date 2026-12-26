@@ -6,8 +6,8 @@ import {
   sampleJobs,
   sampleMp4,
 } from "../scripts/sample.ts";
-import { templates } from "../src/planTypes.ts";
-import type { Rec } from "../src/trackTypes.ts";
+import { templates } from "../src/contracts/plan.ts";
+import type { Rec } from "../src/contracts/records.ts";
 import { planFrom } from "../web/features/agenda/routines.ts";
 import {
   adjust,

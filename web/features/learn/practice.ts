@@ -1,4 +1,4 @@
-import type { Rec } from "../../../src/trackTypes.ts";
+import type { Rec } from "../../../src/contracts/records.ts";
 
 // Write alongside the first log so the study date and attempt commit together.
 export function startPractice(

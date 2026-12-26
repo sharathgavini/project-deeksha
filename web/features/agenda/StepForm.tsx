@@ -1,11 +1,10 @@
 import { useState } from "react";
+import type { SetLog } from "../../../src/contracts/exercises.ts";
+import type { Bodies, Rec } from "../../../src/contracts/records.ts";
 import {
   progressStates,
-  type Bodies,
   type PlanStep,
-  type Rec,
-  type SetLog,
-} from "../../../src/trackTypes.ts";
+} from "../../../src/contracts/routines.ts";
 import { day } from "../../shared/dates.ts";
 import type { Track } from "../../shared/records.ts";
 import {

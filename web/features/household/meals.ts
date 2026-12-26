@@ -1,7 +1,13 @@
 // The shared week worked out from what two people planned. Nothing here reads a
 // private record, so the list and the plan are the same for both.
-import type { Dish, Home, Shared, SharedKind } from "../../../src/homeTypes.ts";
-import type { FoodItem, Rec } from "../../../src/trackTypes.ts";
+import type {
+  Dish,
+  Home,
+  Shared,
+  SharedKind,
+} from "../../../src/contracts/household.ts";
+import type { FoodItem } from "../../../src/contracts/nutrition.ts";
+import type { Rec } from "../../../src/contracts/records.ts";
 import { shift } from "../../shared/dates.ts";
 import { scale } from "../nutrition/portions.ts";
 

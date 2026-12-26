@@ -1,4 +1,4 @@
-import type { Rec } from "../../../src/trackTypes.ts";
+import type { Rec } from "../../../src/contracts/records.ts";
 
 export type Form =
   | { name: "ride"; record?: Rec<"ride"> }

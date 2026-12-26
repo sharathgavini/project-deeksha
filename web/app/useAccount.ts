@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { Account } from "../../src/contracts/api.ts";
-import type { Home } from "../../src/homeTypes.ts";
-import type { Data, Item } from "../../src/planTypes.ts";
-import type { Rec } from "../../src/trackTypes.ts";
+import type { Home } from "../../src/contracts/household.ts";
+import type { Data, Item } from "../../src/contracts/plan.ts";
+import type { Rec } from "../../src/contracts/records.ts";
 import {
   confirmTick,
   dropTick,

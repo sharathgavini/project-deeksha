@@ -1,5 +1,6 @@
-import type { Item } from "../../../src/planTypes.ts";
-import type { Category, Rec } from "../../../src/trackTypes.ts";
+import type { Item } from "../../../src/contracts/plan.ts";
+import type { Category } from "../../../src/contracts/exercises.ts";
+import type { Rec } from "../../../src/contracts/records.ts";
 import { shortDate } from "../../shared/dates.ts";
 import { active, children, type Track } from "../../shared/records.ts";
 import { hours, rideText } from "./rideFigures.ts";

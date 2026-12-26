@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { nutrients, type Rec } from "../../../src/trackTypes.ts";
+import { nutrients } from "../../../src/contracts/nutrition.ts";
+import type { Rec } from "../../../src/contracts/records.ts";
 import { plural } from "../../shared/plural.ts";
 import { active, type Track } from "../../shared/records.ts";
 import { Field } from "../../ui/Controls.tsx";

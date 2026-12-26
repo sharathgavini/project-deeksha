@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
-import type { Dish, Home, Shared } from "../../../src/homeTypes.ts";
-import { slots, type FoodItem } from "../../../src/trackTypes.ts";
+import type { Dish, Home, Shared } from "../../../src/contracts/household.ts";
+import { slots, type FoodItem } from "../../../src/contracts/nutrition.ts";
 import { shortDate } from "../../shared/dates.ts";
 import { active, children, type Track } from "../../shared/records.ts";
 import { same } from "../../shared/same.ts";

@@ -1,5 +1,5 @@
 import { type RefObject } from "react";
-import { measures, type Measure } from "../../../src/trackTypes.ts";
+import { measures, type Measure } from "../../../src/contracts/progress.ts";
 import { shortDate } from "../../shared/dates.ts";
 import { GoalBar } from "./GoalBar.tsx";
 import { MeasureLabel } from "./MeasureLabel.tsx";

@@ -1,4 +1,4 @@
-import type { Item } from "../../../src/planTypes.ts";
+import type { Item } from "../../../src/contracts/plan.ts";
 import { endTime } from "../planner/schedule.ts";
 import { Swap } from "./Swap.tsx";
 

@@ -1,4 +1,5 @@
-import type { Category, Rec } from "../../../src/trackTypes.ts";
+import type { Category } from "../../../src/contracts/exercises.ts";
+import type { Rec } from "../../../src/contracts/records.ts";
 import { shortDate } from "../../shared/dates.ts";
 import { plural } from "../../shared/plural.ts";
 import { Table } from "./RecordTable.tsx";

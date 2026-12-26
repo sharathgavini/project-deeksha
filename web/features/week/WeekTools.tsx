@@ -1,6 +1,10 @@
 import { useState } from "react";
-import { templates, type Data, type Template } from "../../../src/planTypes.ts";
-import type { Rec } from "../../../src/trackTypes.ts";
+import {
+  templates,
+  type Data,
+  type Template,
+} from "../../../src/contracts/plan.ts";
+import type { Rec } from "../../../src/contracts/records.ts";
 import { day, monday, shift, shortDate, weekday } from "../../shared/dates.ts";
 import { Field } from "../../ui/Controls.tsx";
 import { defaults } from "../planner/schedule.ts";

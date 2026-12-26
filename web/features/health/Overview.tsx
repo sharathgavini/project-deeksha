@@ -1,4 +1,4 @@
-import type { Rec } from "../../../src/trackTypes.ts";
+import type { Rec } from "../../../src/contracts/records.ts";
 import { day, shift } from "../../shared/dates.ts";
 import { plural } from "../../shared/plural.ts";
 import { active, children } from "../../shared/records.ts";

@@ -1,4 +1,4 @@
-import type { Rec } from "../../../src/trackTypes.ts";
+import type { Rec } from "../../../src/contracts/records.ts";
 import { day } from "../../shared/dates.ts";
 import { Notes } from "../../ui/RecordForm.tsx";
 import { Compared, Items, portionText } from "./FoodParts.tsx";

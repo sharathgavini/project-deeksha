@@ -4,7 +4,7 @@ import {
   type Eaten,
   type FoodItem,
   type Nutrient,
-} from "../../../src/trackTypes.ts";
+} from "../../../src/contracts/nutrition.ts";
 import { Field } from "../../ui/Controls.tsx";
 import { Text, numberOrNull } from "../../ui/RecordForm.tsx";
 import { nutrientNames, valueText, type Total } from "./intake.ts";

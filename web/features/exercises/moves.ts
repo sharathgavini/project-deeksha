@@ -1,8 +1,8 @@
-import type { Move } from "../../../src/trackTypes.ts";
+import type { Move } from "../../../src/contracts/exercises.ts";
 
 // Demonstrations are poses, not pictures. Each movement gives the start and end
 // of one repetition for a small jointed figure, and StepIcon moves the joints.
-// To add one, name it in `moves` (src/trackTypes.ts) and describe it here.
+// To add one, name it in `moves` (src/contracts/exercises.ts) and describe it here.
 //
 // Units are the 32 wide drawing with the floor at 24 and its top edge at -3. Angles are in degrees,
 // clockwise from pointing right, so -90 is up. The figure faces right.

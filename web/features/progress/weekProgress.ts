@@ -1,7 +1,8 @@
 // What the Progress views say about one week, worked out from the report. The
 // views only show it, so every one of them gives the same answer.
-import type { Data } from "../../../src/planTypes.ts";
-import { measures, type Measure, type Rec } from "../../../src/trackTypes.ts";
+import type { Data } from "../../../src/contracts/plan.ts";
+import { measures, type Measure } from "../../../src/contracts/progress.ts";
+import type { Rec } from "../../../src/contracts/records.ts";
 import { daysBetween, shift } from "../../shared/dates.ts";
 import { active, children } from "../../shared/records.ts";
 import {

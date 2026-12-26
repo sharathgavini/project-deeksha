@@ -2,9 +2,9 @@ import { useState } from "react";
 import {
   doseUnits,
   nutrients,
-  type Bodies,
   type Nutrient,
-} from "../../../src/trackTypes.ts";
+} from "../../../src/contracts/nutrition.ts";
+import type { Bodies } from "../../../src/contracts/records.ts";
 import { clockNow } from "../../shared/clock.ts";
 import { day, shortDate } from "../../shared/dates.ts";
 import { active, children } from "../../shared/records.ts";

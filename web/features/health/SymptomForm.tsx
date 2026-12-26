@@ -1,8 +1,5 @@
-import {
-  symptomTimes,
-  symptomTypes,
-  type Bodies,
-} from "../../../src/trackTypes.ts";
+import { symptomTimes, symptomTypes } from "../../../src/contracts/health.ts";
+import type { Bodies } from "../../../src/contracts/records.ts";
 import { children } from "../../shared/records.ts";
 import { Field } from "../../ui/Controls.tsx";
 import {

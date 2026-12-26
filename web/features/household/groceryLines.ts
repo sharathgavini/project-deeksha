@@ -1,5 +1,5 @@
-import type { Home, SharedBodies } from "../../../src/homeTypes.ts";
-import type { FoodItem } from "../../../src/trackTypes.ts";
+import type { Home, SharedBodies } from "../../../src/contracts/household.ts";
+import type { FoodItem } from "../../../src/contracts/nutrition.ts";
 import { amountText } from "../nutrition/portions.ts";
 import { cooked, inWeek, portionsFor } from "./meals.ts";
 

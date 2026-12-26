@@ -1,4 +1,4 @@
-import type { Measure } from "../../../src/trackTypes.ts";
+import type { Measure } from "../../../src/contracts/progress.ts";
 import { shift, shortDate } from "../../shared/dates.ts";
 import { format, metrics, type Report } from "./progressMetrics.ts";
 import { title } from "./progressText.ts";

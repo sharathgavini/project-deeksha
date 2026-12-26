@@ -1,4 +1,4 @@
-import type { Home, Shared } from "../../../src/homeTypes.ts";
+import type { Home, Shared } from "../../../src/contracts/household.ts";
 import type { Track } from "../../shared/records.ts";
 import { covered, groceries, needText, tickId } from "./groceryLines.ts";
 import { sharedOf } from "./meals.ts";

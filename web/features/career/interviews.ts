@@ -1,4 +1,5 @@
-import { settled, type Rec } from "../../../src/trackTypes.ts";
+import { settled } from "../../../src/contracts/career.ts";
+import type { Rec } from "../../../src/contracts/records.ts";
 import { indiaIso, shortDate } from "../../shared/dates.ts";
 import { active } from "../../shared/records.ts";
 import { starts } from "./applications.ts";

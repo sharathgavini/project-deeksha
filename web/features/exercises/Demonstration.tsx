@@ -3,9 +3,9 @@ import {
   categories,
   type Category,
   type Demo,
-  type Media,
   type Move,
-} from "../../../src/trackTypes.ts";
+} from "../../../src/contracts/exercises.ts";
+import type { Media } from "../../../src/contracts/media.ts";
 import type { Track } from "../../shared/records.ts";
 import { Field } from "../../ui/Controls.tsx";
 import {

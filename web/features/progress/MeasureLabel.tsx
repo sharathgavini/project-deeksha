@@ -1,4 +1,4 @@
-import type { Measure } from "../../../src/trackTypes.ts";
+import type { Measure } from "../../../src/contracts/progress.ts";
 import { Icon } from "../../ui/Icon.tsx";
 import { metrics } from "./progressMetrics.ts";
 import { title } from "./progressText.ts";

@@ -1,5 +1,18 @@
-import { writeEntries } from "./planner.ts";
-import { parents } from "./trackTypes.ts";
+import { randomUUID } from "node:crypto";
+import type { Revision } from "./contracts/api.ts";
+import { previewJobs } from "./contracts/jobs.ts";
+import { validMutation } from "./contracts/plan.ts";
+import {
+  parents,
+  refsOf,
+  validChanges,
+  type Change,
+  type Rec,
+} from "./contracts/records.ts";
+import type { Query } from "./database.ts";
+import type { Routes } from "./http.ts";
+import { write, writeEntries } from "./planner.ts";
+
 // Every write is one statement gated by the account revision, so a change set
 // either lands completely or not at all.
 export const trackSchema = [
@@ -42,3 +55,69 @@ export const importRecords = `WITH ${gate}, r AS (
  FROM changed c CROSS JOIN LATERAL jsonb_to_recordset($1::jsonb) AS x(id text,body jsonb)
  ON CONFLICT DO NOTHING RETURNING *
 ) SELECT rev,(SELECT COALESCE(jsonb_agg(${shape} ORDER BY seq),'[]'::jsonb) FROM r) AS added FROM changed`;
+
+// Saving what one person owns. An answer of 409 means that the account changed
+// since the revision the page last read, and nothing was written.
+export function recordRoutes(
+  query: Query,
+): Routes<"save" | "track" | "import"> {
+  // Whether every link in these changes belongs to the owner. `saving` holds
+  // agenda blocks that are saved in the same request.
+  const linksExist = async (
+    changes: Change[],
+    owner: string,
+    saving = new Set<string>(),
+  ) => {
+    const refs = refsOf(changes).filter(
+      (r) => r.kind !== "entry" || !saving.has(r.id),
+    );
+    return (
+      !refs.length ||
+      !(await query(missingRefs, [JSON.stringify(refs), owner])).length
+    );
+  };
+  return {
+    save: async (owner, b) => {
+      if (!validMutation(b)) return [400];
+      const { changes } = b as { changes?: unknown };
+      const args = [JSON.stringify(b.data), owner, String(b.rev)];
+      if (changes !== undefined) {
+        if (!validChanges(changes)) return [400];
+        // A plan may belong to a block saved with it.
+        const saving = new Set(b.data.items.map((i) => i.id));
+        if (!(await linksExist(changes, owner, saving))) return [400];
+        args.push(JSON.stringify(changes));
+      }
+      const [updated] = await query<Revision>(
+        changes ? writeBoth : write,
+        args,
+      );
+      return updated ? [200, updated] : [409];
+    },
+    track: async (owner, b) => {
+      if (!Number.isSafeInteger(b.rev) || !validChanges(b.changes))
+        return [400];
+      if (!(await linksExist(b.changes, owner))) return [400];
+      const [updated] = await query<Revision>(writeRecords, [
+        JSON.stringify(b.changes),
+        owner,
+        String(b.rev),
+      ]);
+      return updated ? [200, updated] : [409];
+    },
+    import: async (owner, b) => {
+      if (!Number.isSafeInteger(b.rev) || !Array.isArray(b.jobs)) return [400];
+      if (!b.jobs.length || b.jobs.length > 500) return [400];
+      const rows = previewJobs(b.jobs, []);
+      if (rows.some((row) => row.state === "Invalid")) return [400];
+      const added = rows
+        .filter((row) => row.state === "New")
+        .map(({ body }) => ({ id: randomUUID(), body }));
+      const [updated] = await query<Revision & { added: Rec[] }>(
+        importRecords,
+        [JSON.stringify(added), owner, String(b.rev)],
+      );
+      return updated ? [200, updated] : [409];
+    },
+  };
+}

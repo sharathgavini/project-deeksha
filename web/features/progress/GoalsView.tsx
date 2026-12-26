@@ -1,4 +1,5 @@
-import type { Measure, Rec } from "../../../src/trackTypes.ts";
+import type { Measure } from "../../../src/contracts/progress.ts";
+import type { Rec } from "../../../src/contracts/records.ts";
 import { shortDate } from "../../shared/dates.ts";
 import { active, children } from "../../shared/records.ts";
 import { goalProgress, goalUnit } from "../health/goalProgress.ts";

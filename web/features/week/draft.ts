@@ -1,5 +1,5 @@
-import type { Data, Item, Mode, Slot } from "../../../src/planTypes.ts";
-import type { Rec } from "../../../src/trackTypes.ts";
+import type { Data, Item, Mode, Slot } from "../../../src/contracts/plan.ts";
+import type { Rec } from "../../../src/contracts/records.ts";
 import { daysBetween, monday, shift } from "../../shared/dates.ts";
 import { active, children } from "../../shared/records.ts";
 import { same } from "../../shared/same.ts";

@@ -1,4 +1,4 @@
-import type { Bodies } from "../../../src/trackTypes.ts";
+import type { Bodies } from "../../../src/contracts/records.ts";
 
 export const symptomText = (b: Bodies["symptom"]) =>
   [

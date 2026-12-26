@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { previewJobs, type JobRow } from "../../../src/trackTypes.ts";
+import { previewJobs, type JobRow } from "../../../src/contracts/jobs.ts";
 import type { Track } from "../../shared/records.ts";
 
 export function ImportJobs({ records, busy, error, importJobs }: Track) {

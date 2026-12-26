@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { goalMetrics, type Bodies } from "../../../src/trackTypes.ts";
+import { goalMetrics } from "../../../src/contracts/health.ts";
+import type { Bodies } from "../../../src/contracts/records.ts";
 import { day } from "../../shared/dates.ts";
 import { Field } from "../../ui/Controls.tsx";
 import { Long, RecordForm, Text } from "../../ui/RecordForm.tsx";

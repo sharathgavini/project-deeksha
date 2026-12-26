@@ -1,6 +1,6 @@
 // Pieces the food screens share.
 import type { ReactNode } from "react";
-import { nutrients, type Eaten } from "../../../src/trackTypes.ts";
+import { nutrients, type Eaten } from "../../../src/contracts/nutrition.ts";
 import { plural } from "../../shared/plural.ts";
 import {
   compare,

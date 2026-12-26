@@ -1,10 +1,6 @@
 import { useState } from "react";
-import {
-  slots,
-  type Bodies,
-  type Eaten,
-  type Rec,
-} from "../../../src/trackTypes.ts";
+import { slots, type Eaten } from "../../../src/contracts/nutrition.ts";
+import type { Bodies, Rec } from "../../../src/contracts/records.ts";
 import { clockNow, slotNow } from "../../shared/clock.ts";
 import { day } from "../../shared/dates.ts";
 import { active, children } from "../../shared/records.ts";
@@ -84,7 +80,7 @@ export function MealForm({
         ? "recipe"
         : "plan";
   const linked = origin !== "typed";
-  const shared = record ? record.body.dish : dish;
+  const shared = record ? record.kind === "food" && record.body.dish : dish;
   const per = record
     ? record.body.portions
     : picked?.kind === "recipe"
@@ -142,6 +138,8 @@ export function MealForm({
                   "meal",
                   {
                     ...body,
+                    // A plan is never made from another plan.
+                    origin: origin === "recipe" ? "recipe" : "typed",
                     steps:
                       record?.kind === "meal"
                         ? record.body.steps

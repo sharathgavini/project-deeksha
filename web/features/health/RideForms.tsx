@@ -1,4 +1,4 @@
-import type { Bodies } from "../../../src/trackTypes.ts";
+import type { Bodies } from "../../../src/contracts/records.ts";
 import { day } from "../../shared/dates.ts";
 import {
   Long,

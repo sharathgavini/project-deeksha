@@ -1,4 +1,5 @@
-import { slots, type Rec } from "../../../src/trackTypes.ts";
+import { slots } from "../../../src/contracts/nutrition.ts";
+import type { Rec } from "../../../src/contracts/records.ts";
 import { portionText } from "../nutrition/FoodParts.tsx";
 import type { Open } from "../nutrition/foodPanel.ts";
 import { logsOf, total, valueText, type dayFood } from "../nutrition/intake.ts";

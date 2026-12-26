@@ -1,4 +1,4 @@
-import type { Rec } from "../../../src/trackTypes.ts";
+import type { Rec } from "../../../src/contracts/records.ts";
 import { starts } from "./applications.ts";
 
 export function calendar(round: Rec<"round">, company: string) {

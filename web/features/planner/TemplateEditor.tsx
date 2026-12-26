@@ -1,5 +1,9 @@
 import { useState } from "react";
-import { areas, type Slot, type Template } from "../../../src/planTypes.ts";
+import {
+  areas,
+  type Slot,
+  type Template,
+} from "../../../src/contracts/plan.ts";
 import { Field } from "../../ui/Controls.tsx";
 import { Drawer } from "../../ui/Drawer.tsx";
 

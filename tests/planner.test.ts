@@ -2,7 +2,8 @@ import { PGlite } from "@electric-sql/pglite";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { read, write } from "../src/planner.ts";
-import { accountSchema, databaseSchema } from "../src/schema.ts";
+import { accountSchema } from "../src/accounts.ts";
+import { databaseSchema } from "../src/schema.ts";
 import { defaults, routine } from "../web/features/planner/schedule.ts";
 
 test("migration is repeatable, editing one entry preserves unrelated rows and user isolation", async () => {

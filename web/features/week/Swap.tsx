@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Item } from "../../../src/planTypes.ts";
+import type { Item } from "../../../src/contracts/plan.ts";
 import { weekday } from "../../shared/dates.ts";
 import { Field } from "../../ui/Controls.tsx";
 

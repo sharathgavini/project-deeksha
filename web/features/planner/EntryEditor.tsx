@@ -1,4 +1,4 @@
-import { areas, states, type Item } from "../../../src/planTypes.ts";
+import { areas, states, type Item } from "../../../src/contracts/plan.ts";
 import { Field } from "../../ui/Controls.tsx";
 
 // Moving a routine block by hand makes it an exception, which creating the

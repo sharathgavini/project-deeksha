@@ -1,4 +1,5 @@
-import type { Offer, Rec } from "../../../src/trackTypes.ts";
+import type { Offer } from "../../../src/contracts/career.ts";
+import type { Rec } from "../../../src/contracts/records.ts";
 import { shortDate } from "../../shared/dates.ts";
 import { active, children } from "../../shared/records.ts";
 import { money, offerFields } from "./offerFields.ts";

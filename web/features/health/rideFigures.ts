@@ -1,4 +1,4 @@
-import type { Bodies, Rec } from "../../../src/trackTypes.ts";
+import type { Bodies, Rec } from "../../../src/contracts/records.ts";
 import { active, children } from "../../shared/records.ts";
 
 export const tidy = (n: number) => Math.round(n * 100) / 100;

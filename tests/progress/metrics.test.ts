@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { validChanges, type Rec } from "../../src/trackTypes.ts";
+import { validChanges, type Rec } from "../../src/contracts/records.ts";
 import {
   compareWeeks,
   fraction,

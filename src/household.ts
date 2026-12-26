@@ -1,7 +1,11 @@
 // A household of two accounts. Every statement finds the household through the
 // signed-in account, so nothing here reads or writes anyone's own records.
 import { createHash, randomBytes } from "node:crypto";
-import { validShared, validTick } from "./homeTypes.ts";
+import { Attempts } from "./attempts.ts";
+import type { HomeAnswer, Revision } from "./contracts/api.ts";
+import { validShared, validTick, type Home } from "./contracts/household.ts";
+import type { Query } from "./database.ts";
+import type { Answer, Routes } from "./http.ts";
 
 export const homeSchema = [
   // rev guards the plan. ticks counts shopping separately, so that ticking the
@@ -42,7 +46,7 @@ const leave = `WITH gone AS (
  DELETE FROM members m WHERE owner=$1::int AND EXISTS(SELECT 1 FROM members x WHERE x.household=m.household AND x.owner<>m.owner) RETURNING household
 ) UPDATE households h SET rev=rev+1,code=NULL FROM gone WHERE h.id=gone.household RETURNING h.id`;
 // $3 is the household the change was made in, in case it is another one by now.
-export const writeShared = `WITH changed AS (
+const writeShared = `WITH changed AS (
  UPDATE households h SET rev=rev+1 FROM members m WHERE m.owner=$2::int AND h.id=m.household AND h.id=$3::int AND h.rev=$4::int RETURNING h.id,h.rev
 ), r AS (
  INSERT INTO shared_records(household,kind,id,archived,body,author)
@@ -66,72 +70,78 @@ const writeTick = `WITH mine AS (
  ON CONFLICT(household,kind,id) DO UPDATE SET body=excluded.body,author=excluded.author
 ) SELECT (SELECT ticks FROM changed) AS ticks FROM mine`;
 
-type Query = (sql: string, args: string[]) => Promise<Record<string, any>[]>;
 const hash = (x: string) => createHash("sha256").update(x).digest("hex");
-const tries = new Map<string, number[]>();
 const number = (v: unknown): v is number => Number.isSafeInteger(v);
 
-export async function household(
+export function householdRoutes(
   query: Query,
-  path: string,
-  owner: string,
-  b: any,
-): Promise<[number, unknown?]> {
-  const home = async () => (await query(readHome, [owner]))[0] ?? null;
-  if (path === "/share") {
-    if (!number(b.home) || !number(b.rev) || !validShared(b.changes))
-      return [400];
-    const [saved] = await query(writeShared, [
-      JSON.stringify(b.changes),
-      owner,
-      String(b.home),
-      String(b.rev),
-    ]);
-    return saved ? [200, saved] : [409];
-  }
-  if (path === "/tick") {
-    if (!number(b.home) || !validTick(b)) return [400];
-    const [saved] = await query(writeTick, [
-      JSON.stringify(b.body),
-      owner,
-      String(b.home),
-      b.id,
-      b.client,
-      String(b.n),
-    ]);
-    return saved ? [200, saved] : [409];
-  }
-  // Asked often while a shared screen is open, so an unchanged one is cheap.
-  if (b.action === undefined) {
-    const [now] = await query(counters, [owner]);
-    return [
-      200,
-      now && now.id === b.id && now.rev === b.rev && now.ticks === b.ticks
-        ? { same: true }
-        : { home: now ? await home() : null },
-    ];
-  }
-  if (b.action === "start") {
-    await query(start, [owner]);
-    return [200, { home: await home() }];
-  }
-  if (b.action === "invite") {
-    const code = randomBytes(6).toString("hex");
-    return (await query(invite, [owner, hash(code)])).length
-      ? [200, { code, home: await home() }]
-      : [409];
-  }
-  if (b.action === "join") {
-    const now = Date.now();
-    const recent = (tries.get(owner) ?? []).filter((t) => now - t < 60000);
-    if (recent.length >= 6) return [429];
-    tries.set(owner, [...recent, now]);
-    const code = String(b.code).trim().toLowerCase();
-    return (await query(join, [owner, hash(code)])).length
-      ? [200, { home: await home() }]
-      : [404];
-  }
-  if (b.action === "leave")
-    return (await query(leave, [owner])).length ? [200, { home: null }] : [409];
-  return [400];
+): Routes<"home" | "share" | "tick"> {
+  const codeTries = new Attempts();
+  const homeOf = async (owner: string) =>
+    (await query<Home>(readHome, [owner]))[0] ?? null;
+  const change = {
+    start: async (owner: string): Promise<Answer<HomeAnswer>> => {
+      await query(start, [owner]);
+      return [200, { home: await homeOf(owner) }];
+    },
+    invite: async (owner: string): Promise<Answer<HomeAnswer>> => {
+      const code = randomBytes(6).toString("hex");
+      return (await query(invite, [owner, hash(code)])).length
+        ? [200, { code, home: await homeOf(owner) }]
+        : [409];
+    },
+    join: async (
+      owner: string,
+      given: unknown,
+    ): Promise<Answer<HomeAnswer>> => {
+      if (!codeTries.allow(owner)) return [429];
+      const code = String(given).trim().toLowerCase();
+      return (await query(join, [owner, hash(code)])).length
+        ? [200, { home: await homeOf(owner) }]
+        : [404];
+    },
+    leave: async (owner: string): Promise<Answer<HomeAnswer>> =>
+      (await query(leave, [owner])).length ? [200, { home: null }] : [409],
+  };
+  return {
+    home: async (owner, b) => {
+      if (b.action !== undefined)
+        return typeof b.action === "string" && Object.hasOwn(change, b.action)
+          ? change[b.action as keyof typeof change](owner, b.code)
+          : [400];
+      // Asked often while a shared screen is open, so an unchanged one is cheap.
+      const [now] = await query<Pick<Home, "id" | "rev" | "ticks">>(counters, [
+        owner,
+      ]);
+      return now &&
+        now.id === b.id &&
+        now.rev === b.rev &&
+        now.ticks === b.ticks
+        ? [200, { same: true }]
+        : [200, { home: now ? await homeOf(owner) : null }];
+    },
+    share: async (owner, b) => {
+      if (!number(b.home) || !number(b.rev) || !validShared(b.changes))
+        return [400];
+      const [saved] = await query<Revision>(writeShared, [
+        JSON.stringify(b.changes),
+        owner,
+        String(b.home),
+        String(b.rev),
+      ]);
+      return saved ? [200, saved] : [409];
+    },
+    tick: async (owner, b) => {
+      if (!validTick(b)) return [400];
+      const [saved] = await query<{ ticks: number }>(writeTick, [
+        JSON.stringify(b.body),
+        owner,
+        String(b.home),
+        b.id,
+        b.client,
+        String(b.n),
+      ]);
+      return saved ? [200, saved] : [409];
+    },
+  };
 }

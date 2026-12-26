@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
-import type { Data } from "../../../src/planTypes.ts";
-import { measures, type Measure } from "../../../src/trackTypes.ts";
+import type { Data } from "../../../src/contracts/plan.ts";
+import { measures, type Measure } from "../../../src/contracts/progress.ts";
 import { day, monday, shift, shortDate } from "../../shared/dates.ts";
 import type { Track } from "../../shared/records.ts";
 import { Drawer } from "../../ui/Drawer.tsx";

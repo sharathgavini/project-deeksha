@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Account } from "../src/contracts/api.ts";
-import type { Shared } from "../src/homeTypes.ts";
-import type { Item } from "../src/planTypes.ts";
-import type { Rec } from "../src/trackTypes.ts";
+import type { Shared } from "../src/contracts/household.ts";
+import type { Item } from "../src/contracts/plan.ts";
+import type { Rec } from "../src/contracts/records.ts";
 import {
   afterLook,
   afterRead,

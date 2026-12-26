@@ -1,4 +1,4 @@
-import { modes, type Mode } from "../../src/planTypes.ts";
+import { modes, type Mode } from "../../src/contracts/plan.ts";
 import { Icon } from "../ui/Icon.tsx";
 
 // What the way back from a screen's entries is called.

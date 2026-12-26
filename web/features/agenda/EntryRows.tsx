@@ -1,4 +1,4 @@
-import type { Item, Mode } from "../../../src/planTypes.ts";
+import type { Item, Mode } from "../../../src/contracts/plan.ts";
 import { plural } from "../../shared/plural.ts";
 import { AgendaRow } from "./Agenda.tsx";
 import type { EntryList } from "./entryList.ts";

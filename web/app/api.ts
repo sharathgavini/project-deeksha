@@ -1,6 +1,6 @@
 import type { Api } from "../../src/contracts/api.ts";
-import { maxUploadBytes } from "../../src/contracts/limits.ts";
-import type { Media } from "../../src/trackTypes.ts";
+import { maxUploadBytes } from "../../src/contracts/media.ts";
+import type { Media } from "../../src/contracts/media.ts";
 
 // Keeps the status, so callers never read the reason out of the message.
 export class RequestError extends Error {

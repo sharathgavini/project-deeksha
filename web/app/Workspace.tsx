@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { Account } from "../../src/contracts/api.ts";
-import { areas, type Item } from "../../src/planTypes.ts";
+import { areas, type Item } from "../../src/contracts/plan.ts";
 import { NextAction } from "../features/agenda/Agenda.tsx";
 import { EntryRows } from "../features/agenda/EntryRows.tsx";
 import { entryList, newEntry } from "../features/agenda/entryList.ts";

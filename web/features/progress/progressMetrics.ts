@@ -1,5 +1,6 @@
-import type { Data, Item } from "../../../src/planTypes.ts";
-import { measures, type Measure, type Rec } from "../../../src/trackTypes.ts";
+import type { Data, Item } from "../../../src/contracts/plan.ts";
+import { measures, type Measure } from "../../../src/contracts/progress.ts";
+import type { Rec } from "../../../src/contracts/records.ts";
 import { monday, shift } from "../../shared/dates.ts";
 import { active, children } from "../../shared/records.ts";
 import { exercises, kilograms } from "../health/sessions.ts";

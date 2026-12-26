@@ -1,4 +1,4 @@
-import { measures, type Measure } from "../../../src/trackTypes.ts";
+import { measures, type Measure } from "../../../src/contracts/progress.ts";
 import { shift, shortDate } from "../../shared/dates.ts";
 import { downloadJson } from "../../shared/downloadJson.ts";
 import { format } from "./progressMetrics.ts";

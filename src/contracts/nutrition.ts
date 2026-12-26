@@ -1,0 +1,196 @@
+// Recipes, meals, drinks, supplements and daily targets.
+import {
+  type Check,
+  orNull,
+  upTo,
+  named,
+  above,
+  oneOf,
+  day,
+  orBlank,
+  clock,
+  listOf,
+  withOptional,
+  long,
+  type Checks,
+  shape,
+  minutes,
+  line,
+  web,
+  id,
+  some,
+} from "./checks.ts";
+import { demo } from "./exercises.ts";
+
+export const nutrients = ["kcal", "protein", "carbs", "fat", "fibre"] as const;
+export type Nutrient = (typeof nutrients)[number];
+// Calories in kcal and the rest in grams, as entered. Null means unknown.
+type Nutrition = Record<Nutrient, number | null>;
+export const slots = ["Breakfast", "Lunch", "Dinner", "Snack"] as const;
+export const foodUnits = [
+  "g",
+  "kg",
+  "ml",
+  "L",
+  "tsp",
+  "tbsp",
+  "cup",
+  "piece",
+  "slice",
+  "serving",
+] as const;
+export const doseUnits = [
+  "tablet",
+  "capsule",
+  "scoop",
+  "drop",
+  "g",
+  "mg",
+  "mcg",
+  "IU",
+  "ml",
+] as const;
+// An ingredient or a food. The nutrition is for the whole quantity given.
+export type FoodItem = Nutrition & {
+  name: string;
+  quantity: number | null;
+  unit: (typeof foodUnits)[number];
+};
+export type Eaten = FoodItem & {
+  // What the recipe or plan had here.
+  instead?: string;
+  // Came from the recipe or plan, so another portion scales it. Without it the
+  // amount was entered by hand and stays as entered.
+  portioned?: true;
+};
+type Meal = {
+  day: string;
+  time: string;
+  slot: (typeof slots)[number];
+  title: string;
+  portions: number;
+  // For all the portions together. A copy, so later edits never reach it.
+  items: Eaten[];
+  note: string;
+  // Where it started, kept even when none of that food is left. Absent only on
+  // records saved before it was written down.
+  origin?: "recipe" | "plan" | "typed";
+  // The shared household meal this logs. Only a pointer for the owner, and the
+  // food itself is copied, so the log outlives the household.
+  dish?: string;
+};
+export const nutrition = Object.fromEntries(
+  nutrients.map((n) => [n, orNull(upTo(100000))]),
+) as Record<Nutrient, Check>;
+export const foodItem = {
+  name: named,
+  quantity: orNull(above(100000)),
+  unit: oneOf(foodUnits),
+  ...nutrition,
+};
+const mealFields = {
+  day,
+  time: orBlank(clock),
+  slot: oneOf(slots),
+  title: named,
+  portions: above(100),
+  items: listOf(
+    withOptional<Eaten>(foodItem, {
+      instead: named,
+      portioned: (v) => v === true,
+    }),
+  ),
+  note: long,
+};
+
+export type NutritionBodies = {
+  // The items make this many servings.
+  recipe: {
+    title: string;
+    servings: number;
+    prep: number | null;
+    cook: number | null;
+    items: FoodItem[];
+    steps: string;
+    diet: string;
+    storage: string;
+    link: string;
+    clip: `file:${string}` | "";
+  };
+  // What is planned, and separately what was eaten. A plan can come from a
+  // recipe and a log can come from a plan.
+  meal: Omit<Meal, "origin" | "dish"> & {
+    steps: string;
+    origin?: "recipe" | "typed";
+  };
+  food: Meal;
+  // Electrolytes in mg. A capsule on its own has no volume.
+  drink: {
+    day: string;
+    time: string;
+    title: string;
+    ml: number | null;
+    sodium: number | null;
+    potassium: number | null;
+    magnesium: number | null;
+    note: string;
+  };
+  supplement: {
+    day: string;
+    time: string;
+    title: string;
+    quantity: number | null;
+    unit: (typeof doseUnits)[number];
+    note: string;
+  };
+  // Daily targets from a day on, with water in ml.
+  intake: Nutrition & { from: string; water: number | null; note: string };
+};
+export const nutritionChecks: Checks<NutritionBodies> = {
+  recipe: shape<NutritionBodies["recipe"]>({
+    title: named,
+    servings: above(100),
+    prep: orNull(minutes),
+    cook: orNull(minutes),
+    items: listOf(shape<FoodItem>(foodItem)),
+    steps: long,
+    diet: line,
+    storage: long,
+    link: orBlank(web),
+    clip: (v) => demo(v) && !v.startsWith("move:"),
+  }),
+  meal: withOptional<NutritionBodies["meal"]>(
+    { ...mealFields, steps: long },
+    { origin: oneOf(["recipe", "typed"]) },
+  ),
+  food: withOptional<NutritionBodies["food"]>(mealFields, {
+    origin: oneOf(["recipe", "plan", "typed"]),
+    dish: id,
+  }),
+  drink: (v) =>
+    shape<NutritionBodies["drink"]>({
+      day,
+      time: orBlank(clock),
+      title: named,
+      ml: orNull(above(20000)),
+      sodium: orNull(upTo(100000)),
+      potassium: orNull(upTo(100000)),
+      magnesium: orNull(upTo(100000)),
+      note: long,
+    })(v) && some("ml", "sodium", "potassium", "magnesium")(v),
+  supplement: shape<NutritionBodies["supplement"]>({
+    day,
+    time: orBlank(clock),
+    title: named,
+    quantity: orNull(above(1000000)),
+    unit: oneOf(doseUnits),
+    note: long,
+  }),
+  intake: (v) =>
+    shape<NutritionBodies["intake"]>({
+      from: day,
+      ...nutrition,
+      water: orNull(above(20000)),
+      note: long,
+    })(v) && some(...nutrients, "water")(v),
+};

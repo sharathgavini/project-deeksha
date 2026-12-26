@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { sampleRoutine } from "../scripts/sample.ts";
-import type { Data, Item } from "../src/planTypes.ts";
+import type { Data, Item } from "../src/contracts/plan.ts";
 import { read } from "../src/planner.ts";
-import { readRecords, writeBoth } from "../src/track.ts";
-import type { Rec } from "../src/trackTypes.ts";
+import { readRecords, writeBoth } from "../src/records.ts";
+import type { Rec } from "../src/contracts/records.ts";
 import { planFrom } from "../web/features/agenda/routines.ts";
 import { adjust, defaults, routine } from "../web/features/planner/schedule.ts";
 import {

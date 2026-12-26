@@ -1,4 +1,5 @@
-import type { Bodies, PlanStep, Rec } from "../../../src/trackTypes.ts";
+import type { Bodies, Rec } from "../../../src/contracts/records.ts";
+import type { PlanStep } from "../../../src/contracts/routines.ts";
 import { day } from "../../shared/dates.ts";
 import { children } from "../../shared/records.ts";
 

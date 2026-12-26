@@ -1,8 +1,5 @@
-import {
-  loadUnits,
-  type Bodies,
-  type SetLog,
-} from "../../../src/trackTypes.ts";
+import { loadUnits, type SetLog } from "../../../src/contracts/exercises.ts";
+import type { Bodies } from "../../../src/contracts/records.ts";
 import { shortDate } from "../../shared/dates.ts";
 import { Field } from "../../ui/Controls.tsx";
 import { numberOrNull } from "../../ui/RecordForm.tsx";

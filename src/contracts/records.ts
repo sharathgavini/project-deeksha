@@ -1,0 +1,124 @@
+// Everything a person tracks is a record: a kind, an ID, perhaps a parent, and a
+// body in the shape its kind asks for. Each area describes its own kinds.
+import { type CareerBodies, careerChecks } from "./career.ts";
+import { type Check, plain, id } from "./checks.ts";
+import type { Demo } from "./exercises.ts";
+import { type HealthBodies, healthChecks } from "./health.ts";
+import { type LearnBodies, learnChecks } from "./learn.ts";
+import { type NutritionBodies, nutritionChecks } from "./nutrition.ts";
+import { type ProgressBodies, progressChecks } from "./progress.ts";
+import { type RoutineBodies, routineChecks } from "./routines.ts";
+
+export type Bodies = ProgressBodies &
+  CareerBodies &
+  LearnBodies &
+  RoutineBodies &
+  HealthBodies &
+  NutritionBodies;
+const bodies: Record<Kind, Check> = {
+  ...progressChecks,
+  ...careerChecks,
+  ...learnChecks,
+  ...routineChecks,
+  ...healthChecks,
+  ...nutritionChecks,
+};
+export type Kind = keyof Bodies;
+export type Rec<K extends Kind = Kind> = {
+  [P in K]: {
+    kind: P;
+    id: string;
+    parent: string | null;
+    archived: boolean;
+    body: Bodies[P];
+  };
+}[K];
+export type Change = Rec;
+export const parents: Record<Kind, Kind | null> = {
+  checkin: null,
+  reflection: null,
+  milestone: null,
+  posting: null,
+  application: "posting",
+  stage: "application",
+  round: "application",
+  // A topic can point back to the interview round it came from.
+  topic: "round",
+  log: "topic",
+  library: null,
+  routine: null,
+  plan: "routine",
+  progress: "plan",
+  study: "topic",
+  prep: "round",
+  ride: null,
+  rideTarget: null,
+  ftp: null,
+  goal: null,
+  sleep: null,
+  symptom: null,
+  recipe: null,
+  meal: "recipe",
+  food: "meal",
+  drink: null,
+  supplement: null,
+  intake: null,
+};
+// Kinds whose parent can be left out.
+const loose: Kind[] = ["topic", "meal", "food"];
+function validChange(c: unknown): c is Change {
+  if (!plain(c) || typeof c.kind !== "string" || !Object.hasOwn(bodies, c.kind))
+    return false;
+  const kind = c.kind as Kind;
+  return (
+    id(c.id) &&
+    typeof c.archived === "boolean" &&
+    (c.parent === null
+      ? parents[kind] === null || loose.includes(kind)
+      : parents[kind] !== null && id(c.parent)) &&
+    bodies[kind](c.body) &&
+    (!(kind === "checkin" || kind === "reflection") ||
+      c.id === kind + "-" + (c.body as Bodies["checkin"]).day) &&
+    // One progress record per step, whichever device logs it.
+    (kind !== "progress" ||
+      c.id === c.parent + "-" + (c.body as Bodies["progress"]).step) &&
+    // One record per night, so a correction never counts twice.
+    (kind !== "sleep" || c.id === "sleep-" + (c.body as Bodies["sleep"]).day)
+  );
+}
+// Links held inside a body. Parents are enforced by the database.
+export function refsOf(changes: Change[]) {
+  const own = new Set(changes.map((c) => c.kind + "/" + c.id));
+  const upload = (demo?: Demo) =>
+    demo?.startsWith("file:") ? [{ kind: "media", id: demo.slice(5) }] : [];
+  return changes
+    .flatMap((c) =>
+      c.kind === "library"
+        ? upload(c.body.demo)
+        : c.kind === "recipe"
+          ? upload(c.body.clip)
+          : c.kind === "routine"
+            ? c.body.steps.map((s) => ({ kind: "library", id: s.item }))
+            : c.kind === "plan"
+              ? [
+                  { kind: "entry", id: c.body.entry },
+                  ...c.body.steps.flatMap((s) => [
+                    { kind: "library", id: s.item },
+                    ...upload(s.demo),
+                  ]),
+                ]
+              : "entry" in c.body && c.body.entry
+                ? [{ kind: "entry", id: c.body.entry }]
+                : [],
+    )
+    .filter((r) => !own.has(r.kind + "/" + r.id));
+}
+export function validChanges(input: unknown): input is Change[] {
+  return (
+    Array.isArray(input) &&
+    input.length > 0 &&
+    input.length <= 500 &&
+    input.every(validChange) &&
+    new Set(input.map((c) => c.kind + "/" + c.id)).size === input.length
+  );
+}

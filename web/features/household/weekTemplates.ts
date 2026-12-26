@@ -3,7 +3,7 @@ import type {
   Home,
   Shared,
   SharedBodies,
-} from "../../../src/homeTypes.ts";
+} from "../../../src/contracts/household.ts";
 import { daysBetween, shift } from "../../shared/dates.ts";
 import { inWeek, planned, sharedOf } from "./meals.ts";
 

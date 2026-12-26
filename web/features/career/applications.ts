@@ -1,10 +1,7 @@
-import type { Item } from "../../../src/planTypes.ts";
-import {
-  instant,
-  instants,
-  settled,
-  type Rec,
-} from "../../../src/trackTypes.ts";
+import type { Item } from "../../../src/contracts/plan.ts";
+import { settled } from "../../../src/contracts/career.ts";
+import type { Rec } from "../../../src/contracts/records.ts";
+import { instant, instants } from "../../../src/contracts/zones.ts";
 import { indiaIso } from "../../shared/dates.ts";
 import { active, children } from "../../shared/records.ts";
 

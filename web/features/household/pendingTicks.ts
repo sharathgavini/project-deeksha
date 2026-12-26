@@ -1,4 +1,4 @@
-import type { Home, Shared } from "../../../src/homeTypes.ts";
+import type { Home, Shared } from "../../../src/contracts/household.ts";
 import { withShared } from "./meals.ts";
 
 // Grocery ticks show at once, before the server has them. To keep both people's

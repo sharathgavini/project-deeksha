@@ -1,8 +1,9 @@
 // What each address takes and returns. Types only, shared by the server, the
 // app, the tests and the demo script. The server still checks every request.
-import type { Home, Shared, SharedBodies } from "../homeTypes.ts";
-import type { Data, Mutation } from "../planTypes.ts";
-import type { Bodies, Media, Rec } from "../trackTypes.ts";
+import type { Home, SharedChange, TickRequest } from "./household.ts";
+import type { Data, Mutation } from "./plan.ts";
+import type { Media } from "./media.ts";
+import type { Bodies, Rec } from "./records.ts";
 
 // Everything one person sees. `rev` counts the changes to their own entries
 // and records. A household has counters of its own.
@@ -20,7 +21,7 @@ export type Account = {
 };
 export type Revision = { rev: number };
 
-export type HomeRequest =
+type HomeRequest =
   // A look for changes since these counters.
   | { id: number; rev: number; ticks: number }
   | { action: "start" | "invite" | "join" | "leave"; code?: string };
@@ -44,23 +45,13 @@ export type Api = {
   };
   home: { request: HomeRequest; response: HomeAnswer };
   share: {
-    request: { home: number; rev: number; changes: Omit<Shared, "author">[] };
+    request: { home: number; rev: number; changes: SharedChange[] };
     response: Revision;
   };
-  tick: {
-    // `client` and `n` order the taps of one open page.
-    request: {
-      home: number;
-      id: string;
-      body: SharedBodies["tick"];
-      client: string;
-      n: number;
-    };
-    response: { ticks: number };
-  };
+  tick: { request: TickRequest; response: { ticks: number } };
   login: { request: Credentials; response: object };
   join: { request: Credentials & { invite: string }; response: object };
   logout: { request: object; response: object };
   classify: { request: { text: string }; response: { category: string } };
 };
-export type Credentials = { name: string; password: string };
+type Credentials = { name: string; password: string };

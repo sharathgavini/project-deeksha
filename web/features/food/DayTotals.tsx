@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { nutrients } from "../../../src/trackTypes.ts";
+import { nutrients } from "../../../src/contracts/nutrition.ts";
 import { Figures, Known } from "../nutrition/FoodParts.tsx";
 import type { Open } from "../nutrition/foodPanel.ts";
 import { nutrientNames, valueText, type dayFood } from "../nutrition/intake.ts";

@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { validMutation, type Item } from "../../src/planTypes.ts";
+import { validMutation, type Item } from "../../src/contracts/plan.ts";
+import { measures } from "../../src/contracts/progress.ts";
 import {
-  measures,
   validChanges,
   type Bodies,
   type Kind,
   type Rec,
-} from "../../src/trackTypes.ts";
+} from "../../src/contracts/records.ts";
 import {
   compareWeeks,
   format,

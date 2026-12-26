@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { settled, stages, type Rec } from "../../../src/trackTypes.ts";
+import { settled, stages } from "../../../src/contracts/career.ts";
+import type { Rec } from "../../../src/contracts/records.ts";
 import { day, shortDate } from "../../shared/dates.ts";
 import { active, children, type Track } from "../../shared/records.ts";
 import { Drawer } from "../../ui/Drawer.tsx";

@@ -4,7 +4,6 @@ import {
   above,
   clock,
   day,
-  foodItem,
   id,
   listOf,
   long,
@@ -14,13 +13,12 @@ import {
   orNull,
   plain,
   shape,
-  slots,
   text,
   upTo,
   web,
   type Check,
-  type FoodItem,
-} from "./trackTypes.ts";
+} from "./checks.ts";
+import { foodItem, slots, type FoodItem } from "./nutrition.ts";
 
 export type Dish = {
   day: string;
@@ -64,6 +62,10 @@ export type Shared<K extends SharedKind = SharedKind> = {
     author?: number;
   };
 }[K];
+// What a person sends. The server knows who it is from, and ticks go apart.
+export type SharedChange = {
+  [K in "dish" | "template"]: Omit<Shared<K>, "author">;
+}["dish" | "template"];
 export type Home = {
   id: number;
   rev: number;
@@ -80,7 +82,7 @@ const dish = {
   slot: oneOf(slots),
   title: named,
   servings: above(100),
-  items: listOf(shape(foodItem)),
+  items: listOf(shape<FoodItem>(foodItem)),
   steps: long,
   link: orBlank(web),
   note: long,
@@ -91,20 +93,21 @@ const dish = {
     Object.values(v).some((n) => (n as number) > 0)) as Check,
 };
 const bodies: Record<"dish" | "template", Check> = {
-  dish: shape({ ...dish, day }),
+  dish: shape<Dish>({ ...dish, day }),
   template: (v) =>
-    shape({
+    shape<SharedBodies["template"]>({
       title: named,
       days: oneOf([1, 7]),
       dishes: listOf(
-        shape({ ...dish, offset: (n) => Number.isInteger(n) && n >= 0 }),
+        shape<SharedBodies["template"]["dishes"][number]>({
+          ...dish,
+          offset: (n) => Number.isInteger(n) && n >= 0,
+        }),
       ),
     })(v) && v.dishes.every((d: { offset: number }) => d.offset < v.days),
 };
 const only = ["kind", "id", "archived", "body"];
-export const validShared = (
-  input: unknown,
-): input is Shared<"dish" | "template">[] =>
+export const validShared = (input: unknown): input is SharedChange[] =>
   Array.isArray(input) &&
   input.length > 0 &&
   input.length <= 100 &&
@@ -119,18 +122,27 @@ export const validShared = (
   ) &&
   new Set(input.map((c) => c.kind + "/" + c.id)).size === input.length;
 
-const tick = shape({
+const tick = shape<SharedBodies["tick"]>({
   week: day,
   done: oneOf([true, false]),
   quantity: orNull(upTo(1e9)),
   unknown: (n) => Number.isInteger(n) && n >= 0 && n <= 1000,
 });
-// The client is one open page, and n counts its taps.
-export const validTick = (b: any) =>
+export type TickRequest = {
+  home: number;
+  id: string;
+  body: SharedBodies["tick"];
+  // One open page, and how many taps it has made.
+  client: string;
+  n: number;
+};
+export const validTick = (b: Record<string, unknown>): b is TickRequest =>
+  Number.isSafeInteger(b.home) &&
   text(300)(b.id) &&
   !!b.id &&
   tick(b.body) &&
   id(b.client) &&
+  typeof b.n === "number" &&
   Number.isInteger(b.n) &&
   b.n > 0 &&
   b.n < 2 ** 31;

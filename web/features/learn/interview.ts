@@ -1,4 +1,4 @@
-import type { Rec } from "../../../src/trackTypes.ts";
+import type { Rec } from "../../../src/contracts/records.ts";
 
 // IDs survive topic edits and reordering. Retired IDs must never be reused.
 type Lesson = [
