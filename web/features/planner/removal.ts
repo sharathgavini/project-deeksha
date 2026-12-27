@@ -112,3 +112,11 @@ export const unfinished = (items: Item[], today: string) =>
 // Without a day. The Inbox is a list of its own.
 export const unscheduled = (items: Item[]) =>
   items.filter((i) => isActive(i) && !i.date && i.area !== "Inbox");
+// The latest removal first, and of one day the latest time, as the server lists
+// them.
+export const removedFirst = (items: Item[]) =>
+  items
+    .filter((i) => i.removed)
+    .sort((a, b) =>
+      (b.removed! + b.time + b.id).localeCompare(a.removed! + a.time + a.id),
+    );

@@ -8,6 +8,7 @@ import {
 } from "../../src/contracts/plan.ts";
 import {
   loggedIn,
+  removedFirst,
   startAgain,
   stopRoutine,
   unfinished,
@@ -294,4 +295,19 @@ test("removing an old entry leaves nothing to go back to", () => {
     afterSave(opened(account), { rev: 5, items: [item] }).account.older;
   assert.deepEqual(older(old).areas, ["Health"]);
   assert.deepEqual(older(gone(old)), account.older);
+});
+
+test("the latest removal is the first of the list, whatever its own day", () => {
+  const on = (id: string, date: string, time: string, removed?: string) =>
+    block(id, id, date, time, removed ? { removed } : {});
+  const items = [
+    on("early", "2030-01-01", "09:00", "2026-03-10"),
+    on("kept", monday, "09:00"),
+    on("noon", "2025-01-01", "12:00", "2026-03-18"),
+    on("night", "2024-01-01", "22:00", "2026-03-18"),
+  ];
+  assert.deepEqual(
+    removedFirst(items).map((i) => i.id),
+    ["night", "noon", "early"],
+  );
 });

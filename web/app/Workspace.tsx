@@ -9,6 +9,7 @@ import { onDay } from "../features/nutrition/intake.ts";
 import { asException, EntryEditor } from "../features/planner/EntryEditor.tsx";
 import { EntryGroup } from "../features/agenda/EntryGroup.tsx";
 import {
+  removedFirst,
   isActive,
   loggedIn,
   startAgain,
@@ -456,7 +457,7 @@ function Screens({
       <Loaded {...pages}>
         <Suspense fallback={loading}>
           <RemovedEntries
-            items={items.filter((i) => i.removed && pages.shows(i))}
+            items={removedFirst(items).filter(pages.shows)}
             busy={busy}
             restore={(item) => bringBack(new Set([item.id]))}
           />
@@ -584,17 +585,20 @@ function Screens({
         error={planner && weekOpen && !edited ? "" : error}
         status={undo && status === "Saved" ? "" : status}
       >
-        {undo && !edited && (
-          <div aria-live="polite">
-            {undo.text}{" "}
-            <button
-              disabled={busy}
-              onClick={() => bringBack(undo.ids, undo.stopped)}
-            >
-              Undo
-            </button>
-          </div>
-        )}
+        {/* Always there, so that a screen reader hears the text arrive. */}
+        <div aria-live="polite">
+          {undo && !edited && (
+            <>
+              {undo.text}{" "}
+              <button
+                disabled={busy}
+                onClick={() => bringBack(undo.ids, undo.stopped)}
+              >
+                Undo
+              </button>
+            </>
+          )}
+        </div>
       </Feedback>
       {screenVisible ? (
         screen
