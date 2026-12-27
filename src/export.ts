@@ -15,6 +15,8 @@ const atOnce = 2;
 // Rows taken from the database at a time.
 const rowsAtOnce = 200;
 const stallMs = 60000;
+// In all, so a slow reader cannot keep its connection for good.
+const exportMs = 15 * 60000;
 
 const entries = `SELECT ${entryText("e")} AS row FROM entries e WHERE owner=$1::int ORDER BY day,at_time,id COLLATE "C"`;
 const records = `SELECT ${recordText("r")} AS row FROM records r WHERE owner=$1::int ORDER BY seq`;
@@ -63,6 +65,7 @@ export function exportRoute(database: Database) {
     if (running.has(owner) || running.size >= atOnce)
       return reply(res, [429, { error: "An export is running. Try again." }]);
     running.add(owner);
+    const limit = setTimeout(() => res.destroy(), exportMs);
     try {
       await database.snapshot(async (query) => {
         for await (const text of written(query, owner)) {
@@ -78,6 +81,7 @@ export function exportRoute(database: Database) {
       });
       res.end();
     } finally {
+      clearTimeout(limit);
       running.delete(owner);
     }
   };

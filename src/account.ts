@@ -14,7 +14,6 @@ import { day } from "./contracts/checks.ts";
 import { areas } from "./contracts/plan.ts";
 import type { Data } from "./contracts/plan.ts";
 import type { Query } from "./database.ts";
-import { monday, shift, today } from "./dates.ts";
 import type { Input } from "./http.ts";
 import { openEntry } from "./planner.ts";
 import { intakeLabel, intakeRow } from "./records.ts";
@@ -29,8 +28,6 @@ import {
 } from "./rows.ts";
 import { daysOf } from "./selections.ts";
 
-// Eight weeks with this one, which is what Progress shows.
-const firstDay = () => shift(monday(today()), -49);
 const older = `SELECT COALESCE((SELECT min(day) FROM entries WHERE owner=$1::int AND day<>'' AND day<$2),'') AS entry,
 ARRAY(SELECT a FROM unnest($3::text[]) WITH ORDINALITY AS x(a,n) WHERE EXISTS(SELECT 1 FROM entries WHERE owner=$1::int AND area=a AND day<$2 AND NOT (${openEntry})) ORDER BY n) AS areas,
 ARRAY(SELECT k FROM unnest($4::text[]) WITH ORDINALITY AS x(k,n) WHERE EXISTS(SELECT 1 FROM records WHERE owner=$1::int AND kind=k AND body->>'day'<$2) ORDER BY n) AS kinds`;
@@ -69,17 +66,13 @@ type Request = { from: string; keep: Ref[]; cursor?: Cursor; asked: unknown };
 export function readRequest(b: Input): Request | undefined {
   const { from, keep = [], after } = b;
   if (!only(b, "from", "keep", "after")) return;
-  if (from !== undefined && !day(from)) return;
-  if (!knownRefs(keep)) return;
-  const asked = ["read", from ?? "", keep];
-  if (after === undefined)
-    return { from: (from as string) ?? firstDay(), keep, asked };
-  const cursor = readCursor(asked, after, /^[abc]/);
-  // Without a day in the request, the first page may have been read on another
-  // one.
-  if (!cursor || !day(cursor.from) || cursor.from !== (from ?? cursor.from))
-    return;
-  return { from: cursor.from, keep, cursor, asked };
+  // A page from before this existed asks without a day, and would take the
+  // answer for everything there is.
+  if (!day(from) || !knownRefs(keep)) return;
+  const request = { from: from as string, keep, asked: ["read", from, keep] };
+  if (after === undefined) return request;
+  const cursor = readCursor(request.asked, after, /^[abc]/);
+  return cursor?.from === from ? { ...request, cursor } : undefined;
 }
 
 export type AccountRows = Pick<

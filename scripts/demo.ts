@@ -316,7 +316,8 @@ if (process.argv.includes("--sample")) {
   await call("track", { rev: 5, changes: progress });
   // A second account in the same household, with a private log of its own.
   const own = cookie;
-  const read = async (): Promise<Account> => (await call("read", {})).json();
+  const read = async (): Promise<Account> =>
+    (await call("read", { from: "0001-01-01" })).json();
   type Joined = { home: Home };
   const { home }: Joined = await (
     await call("home", { action: "start" })

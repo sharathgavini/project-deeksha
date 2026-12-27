@@ -6,9 +6,12 @@ import type { Status, Turning } from "../shared/history.ts";
 export function Loaded({
   state,
   retry,
+  outdated = false,
   keep = false,
   loading = "Loading…",
-  failed = "Could not load this. Check your connection.",
+  failed = outdated
+    ? "Could not load the latest changes. This may be out of date."
+    : "Could not load this.",
   children,
 }: Status & {
   keep?: boolean;
@@ -19,7 +22,7 @@ export function Loaded({
   return (
     <>
       {state === "loading" && <p role="status">{loading}</p>}
-      {state === "failed" && (
+      {(state === "failed" || outdated) && (
         <div role="alert">
           {failed}{" "}
           <button type="button" onClick={retry}>

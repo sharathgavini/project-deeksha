@@ -13,7 +13,7 @@ import {
 } from "../../src/contracts/history.ts";
 import type { Home, Shared } from "../../src/contracts/household.ts";
 import type { Data, Item } from "../../src/contracts/plan.ts";
-import type { Rec } from "../../src/contracts/records.ts";
+import { parents, type Kind, type Rec } from "../../src/contracts/records.ts";
 import { monday, shift } from "../shared/dates.ts";
 import {
   topicRequest,
@@ -31,7 +31,8 @@ import {
 
 export type Held = {
   account: Account;
-  // The revision of the last full read, and of each row saved here since.
+  // The revision of the last full read, and of each row that was saved here
+  // since or came along with one.
   readAt: number;
   saved: Record<string, number>;
   // What was saved here, the latest last. A full read asks for these again.
@@ -58,6 +59,15 @@ const itemKey = (item: Item) => "entry/" + item.id;
 const modeKey = (day: string) => "mode/" + day;
 const pagesOf = (held: Pick<Held, "scopes">) =>
   Object.values(held.scopes).flatMap((s) => s.pages ?? []);
+
+// The latest revision at which an answer held each row.
+function seenAt(held: Pick<Held, "scopes">) {
+  const seen = new Map<string, number>();
+  for (const page of pagesOf(held))
+    for (const key of [...page.items.map(itemKey), ...page.records.map(refKey)])
+      seen.set(key, Math.max(seen.get(key) ?? 0, page.rev));
+  return seen;
+}
 
 const inOrder = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const byPlace = (a: Item, b: Item) =>
@@ -158,8 +168,54 @@ export const keyOf = (request: HistoryRequest) => JSON.stringify(request);
 // New rows go after everything that the server has numbered.
 const firstPlace = 1e15;
 
-// Only the rows that were saved, so nothing of a scope gets stuck in the
-// account, and nothing that arrived meanwhile is lost.
+// Records that never go without their parent, such as the logs of a plan.
+const withParent: Partial<Record<Kind, Kind>> = {
+  plan: "progress",
+  meal: "food",
+  application: "stage",
+};
+// What the saved rows need beside them: the plan of a log, the job of an
+// interview, the routine of a block. The server sends these along as well. They
+// may be here only through an answer that leaves when its screen does.
+function closureOf(saved: Ref[], items: Item[], records: Rec[]) {
+  const byKey = new Map(records.map((r) => [refKey(r), r]));
+  const entries = new Set(items.map((i) => i.id));
+  const ofEntry = new Map<string, Rec[]>();
+  const ofParent = new Map<string, Rec[]>();
+  const list = (map: Map<string, Rec[]>, key: string, r: Rec) => {
+    const others = map.get(key);
+    if (others) others.push(r);
+    else map.set(key, [r]);
+  };
+  const entryOf = (r: Rec) => ("entry" in r.body && r.body.entry) || "";
+  for (const r of records) {
+    if (entryOf(r)) list(ofEntry, entryOf(r), r);
+    if (r.parent) list(ofParent, r.kind + "/" + r.parent, r);
+  }
+  const found = new Set<string>();
+  const waiting = [...saved];
+  for (let ref = waiting.pop(); ref; ref = waiting.pop()) {
+    const key = refKey(ref);
+    if (found.has(key)) continue;
+    found.add(key);
+    if (ref.kind === "entry") {
+      waiting.push(...(ofEntry.get(ref.id) ?? []));
+      continue;
+    }
+    const record = byKey.get(key);
+    if (!record) continue;
+    const kind = parents[ref.kind];
+    if (kind && record.parent) waiting.push({ kind, id: record.parent });
+    if (entries.has(entryOf(record)))
+      waiting.push({ kind: "entry", id: entryOf(record) });
+    const child = withParent[ref.kind];
+    if (child) waiting.push(...(ofParent.get(child + "/" + ref.id) ?? []));
+  }
+  return found;
+}
+
+// The rows that were saved and what they need. Nothing else of a scope gets
+// stuck in the account, and nothing that arrived meanwhile is lost.
 export function afterSave(
   held: Held,
   {
@@ -187,8 +243,31 @@ export function afterSave(
     ...account.records.map(refKey),
   ]);
   const put = (key: string) => !isRead || !has.has(key);
-  const newItems = items.filter((i) => put(itemKey(i)));
-  const newRecords = records.filter((r) => put(refKey(r)));
+  const refs: Ref[] = [
+    ...items.map((i) => ({ kind: "entry" as const, id: i.id })),
+    ...records.map(({ kind, id }) => ({ kind, id })),
+  ];
+  const now = new Set(refs.map(refKey));
+  const needed = closureOf(
+    refs,
+    withItems(all.items, items),
+    withRecords(all.records, records),
+  );
+  const comes = (key: string) =>
+    needed.has(key) && !now.has(key) && !has.has(key);
+  const newItems = [
+    ...items.filter((i) => put(itemKey(i))),
+    ...all.items.filter((i) => comes(itemKey(i))),
+  ];
+  const newRecords = [
+    ...records.filter((r) => put(refKey(r))),
+    ...all.records.filter((r) => comes(refKey(r))),
+  ];
+  // They are as old as the answer that they came with.
+  const seen = seenAt(held);
+  const along = [...newItems.map(itemKey), ...newRecords.map(refKey)]
+    .filter((key) => !now.has(key))
+    .map((key) => [key, seen.get(key) ?? readAt]);
   let place = Math.max(
     firstPlace,
     account.seqs.reduce((a, b) => Math.max(a, b), 0),
@@ -207,11 +286,6 @@ export function afterSave(
         children(records, "log", topic),
         !!held.scopes[keyOf(topicRequest(topic))]?.pages,
       );
-  const refs: Ref[] = [
-    ...items.map((i) => ({ kind: "entry" as const, id: i.id })),
-    ...records.map(({ kind, id }) => ({ kind, id })),
-  ];
-  const now = new Set(refs.map(refKey));
   return {
     ...held,
     account: {
@@ -231,14 +305,15 @@ export function afterSave(
       topics,
       older: olderWith(account.older, account.from, items, records),
     },
-    saved: isRead
-      ? held.saved
-      : {
-          ...held.saved,
-          ...Object.fromEntries(
-            [...now, ...Object.keys(modes).map(modeKey)].map((k) => [k, rev]),
-          ),
-        },
+    saved: {
+      ...held.saved,
+      ...Object.fromEntries([
+        ...along,
+        ...(isRead
+          ? []
+          : [...now, ...Object.keys(modes).map(modeKey)].map((k) => [k, rev])),
+      ]),
+    },
     kept: [...held.kept.filter((r) => !now.has(refKey(r))), ...refs].slice(
       -200,
     ),
@@ -319,19 +394,19 @@ export function isStale({ request, pages }: Scope, held: Held) {
 // and the revision they were seen at. That is an earlier one while a scope that
 // holds one of them still waits to be read again.
 export function claimOf(held: Held, refs: Ref[]) {
-  const { account, readAt } = held;
+  const { account, readAt, saved } = held;
   const own = new Set([
     ...(account.data?.items ?? []).map(itemKey),
     ...account.records.map(refKey),
   ]);
-  const seen = new Map<string, number>();
-  for (const page of pagesOf(held))
-    for (const key of [...page.items.map(itemKey), ...page.records.map(refKey)])
-      seen.set(key, Math.max(seen.get(key) ?? 0, page.rev));
-  const missing = refs.filter((r) => !own.has(refKey(r)));
-  const fresh = missing.filter((r) => !seen.has(refKey(r)));
-  const old = missing
-    .map((r) => seen.get(refKey(r)) ?? readAt)
+  const seen = seenAt(held);
+  const fresh = refs.filter((r) => !own.has(refKey(r)) && !seen.has(refKey(r)));
+  const old = refs
+    .map(refKey)
+    .map((key) => {
+      const here = own.has(key) ? (saved[key] ?? readAt) : 0;
+      return Math.max(here, seen.get(key) ?? 0) || readAt;
+    })
     .filter((rev) => rev < readAt);
   return {
     rev: Math.min(account.rev, ...old),
@@ -347,15 +422,38 @@ export function withWeeks(
 ): Home | null {
   if (!home) return null;
   const key = (s: Shared) => s.kind + "/" + s.id;
+  const own = new Set(home.shared.map(key));
   const all = new Map(home.shared.map((s) => [key(s), s]));
-  for (const week of Object.values(weeks))
+  // Of two weeks that hold the same meal, the one read later counts.
+  for (const week of Object.values(weeks).toSorted((a, b) => a.rev - b.rev))
     if (week.id === home.id)
       for (const s of week.shared)
-        if (!all.has(key(s)) || week.rev > home.rev) all.set(key(s), s);
+        if (!own.has(key(s)) || week.rev > home.rev) all.set(key(s), s);
   return all.size === home.shared.length && !Object.keys(weeks).length
     ? home
     : { ...home, shared: [...all.values()] };
 }
+
+// The revision that a change of these meals builds on. One of an earlier week
+// may have been read before the household as a whole.
+export const sharedClaim = (
+  home: Home,
+  weeks: Record<string, EarlierWeek>,
+  changes: Pick<Shared, "id">[],
+) =>
+  Math.min(
+    home.rev,
+    ...changes
+      .filter((c) => !home.shared.some((s) => s.id === c.id))
+      .flatMap((c) => {
+        const revs = Object.values(weeks)
+          .filter(
+            (w) => w.id === home.id && w.shared.some((s) => s.id === c.id),
+          )
+          .map((w) => w.rev);
+        return revs.length ? Math.max(...revs) : [];
+      }),
+  );
 
 // Also changes the earlier weeks, since the next look for changes leaves them
 // out of its answer.

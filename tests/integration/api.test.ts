@@ -39,7 +39,10 @@ test("entries are checked, saved once for a revision and private", async (t) => 
   }
   assert.equal((await call("save", payload, a)).status, 200);
   assert.equal((await call("save", payload, a)).status, 409);
-  assert.equal((await (await call("read", {}, b)).json()).data, null);
+  assert.equal(
+    (await (await call("read", { from: "2026-01-01" }, b)).json()).data,
+    null,
+  );
   assert.equal((await call("read")).status, 401);
 });
 

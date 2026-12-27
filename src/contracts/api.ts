@@ -71,7 +71,7 @@ export type Api = {
   // `keep` names rows that have to be in the answer whatever their day, such as
   // the ones that a refused save was about.
   read: {
-    request: { from?: string; keep?: Ref[]; after?: string };
+    request: { from: string; keep?: Ref[]; after?: string };
     response: Account;
   };
   history: {

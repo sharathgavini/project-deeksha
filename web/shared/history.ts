@@ -53,6 +53,8 @@ export const useHasOlder = () => {
 export type Status = {
   state: "ready" | "loading" | "failed";
   retry: () => void;
+  // The rows are here, but reading them again failed.
+  outdated?: boolean;
 };
 export const ready: Status = { state: "ready", retry() {} };
 // Several as one. Retry asks again for those that failed.
@@ -62,8 +64,11 @@ export const together = (...all: Status[]): Status => ({
     : all.some((s) => s.state === "loading")
       ? "loading"
       : "ready",
+  outdated: all.some((s) => s.outdated),
   retry: () =>
-    all.filter((s) => s.state === "failed").forEach((s) => s.retry()),
+    all
+      .filter((s) => s.state === "failed" || s.outdated)
+      .forEach((s) => s.retry()),
 });
 
 export const period = (lanes: Lane[], from: string, to = from) =>
@@ -98,6 +103,7 @@ export function useHistories(
       const scope = scopes[JSON.stringify(request)];
       return {
         state: scope?.pages ? "ready" : scope?.failed ? "failed" : "loading",
+        outdated: !!scope?.pages && scope.failed,
         retry: () => retry(request),
       };
     }),
@@ -174,12 +180,8 @@ export function useView<V extends HistoryView>(
   }, [key, view, asked]);
   const data = answer?.key === key ? answer?.data : undefined;
   return {
-    state:
-      !key || (data && failed !== asked)
-        ? "ready"
-        : failed === asked
-          ? "failed"
-          : "loading",
+    state: !key || data ? "ready" : failed === asked ? "failed" : "loading",
+    outdated: !!data && failed === asked,
     retry: () => again(attempt + 1),
     data,
   };
@@ -199,9 +201,11 @@ export function useSharedWeek(date: string): Status {
   const [failed, fail] = useState("");
   useEffect(() => {
     if (asked && failed !== asked) week(start).catch(() => fail(asked));
-  }, [asked, failed, week, start]);
+    // An answer that was asked for earlier can be older than the household.
+  }, [asked, failed, week, start, held]);
   return {
     state: held || !asked ? "ready" : failed === asked ? "failed" : "loading",
+    outdated: !!held && failed === asked && !!asked,
     retry: () => fail(""),
   };
 }

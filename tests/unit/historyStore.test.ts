@@ -15,6 +15,7 @@ import {
   merged,
   opened,
   readPages,
+  sharedClaim,
   topicAfter,
   withWeeks,
   type Held,
@@ -395,4 +396,53 @@ test("a failure waits for the person, and older rows are read again behind the s
   assert.equal(now().newest, 9);
   loader.refresh();
   assert.equal(asked.length, 3);
+});
+
+test("what comes along with a saved row is as old as its answer", () => {
+  const stage = (id: string): Rec<"stage"> => ({
+    ...{ kind: "stage", id, parent: "app", archived: false },
+    body: { stage: "Interviewing", day: "2025-03-01", note: "" },
+  });
+  const held = holding(opened(account(7)), [
+    page(5, { records: [stage("a"), stage("b")], seqs: [7, 8] }),
+  ]);
+  const app = { kind: "application", id: "app" } as Rec<"application">;
+  const kept = {
+    ...app,
+    parent: null,
+    archived: false,
+    body: {},
+  } as typeof app;
+  const saved = afterSave(held, { rev: 8, records: [kept] });
+  const alone = { ...saved, scopes: {} };
+  assert.deepEqual(ids(merged(alone).records), ["a", "b", "app"]);
+  // Nobody has looked at them since, so the server has to compare.
+  assert.deepEqual(claimOf(alone, [{ kind: "stage", id: "a" }]), { rev: 5 });
+  assert.deepEqual(claimOf(alone, [{ kind: "application", id: "app" }]), {
+    rev: 8,
+  });
+});
+
+test("a meal of an earlier week is as old as that week", () => {
+  const home = { ...homeWith([dish("now", from, [])]), rev: 6 };
+  const week = (rev: number, day: string) => ({
+    ...{ id: home.id, rev, ticks: 0 },
+    shared: [dish("old", day, [])],
+  });
+  const weeks = { a: week(5, "2025-03-04"), b: week(4, "2025-03-11") };
+  const claim = (...names: string[]) =>
+    sharedClaim(
+      home,
+      weeks,
+      names.map((id) => ({ id })),
+    );
+  assert.deepEqual(
+    [claim("now"), claim("new"), claim("now", "old")],
+    [6, 6, 5],
+  );
+  // It moved from one week to the other. The later answer counts.
+  const shown = withWeeks(home, { ...weeks, b: week(6, "2025-03-11") })!.shared;
+  const moved = shown.find((s) => s.id === "old");
+  assert(moved?.kind === "dish");
+  assert.equal(moved.body.day, "2025-03-11");
 });

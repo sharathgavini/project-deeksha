@@ -42,7 +42,7 @@ test("the sample demo starts with two accounts in one household", async () => {
         const login = await call("login", { name, password });
         assert.equal(login.status, 200, name);
         const cookie = login.headers.get("set-cookie")!.split(";")[0];
-        return (await call("read", {}, cookie)).json();
+        return (await call("read", { from: "0001-01-01" }, cookie)).json();
       }),
     );
     assert(sample.data.items.length > 100);

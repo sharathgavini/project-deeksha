@@ -224,6 +224,44 @@ test("a slow old answer does not undo a save", async (t) => {
   assert.equal(saved?.status, "Done");
 });
 
+test("a read that lands under an open form does not hide a conflict", async (t) => {
+  const { page, agenda, button, itemsOf, elsewhere } = await openApp(t, {
+    items: [
+      block("new", "New gym", today, "18:00"),
+      block("old", "Old gym", old, "18:00"),
+    ],
+  });
+  await elsewhere((items) => ({
+    ...items.find((i) => i.id === "new"),
+    note: "Their note",
+  }));
+  let release = () => {};
+  const free = new Promise<void>((done) => (release = done));
+  await page.route("**/read", async (route) => {
+    await free;
+    await route.continue();
+  });
+  // The old day shows that something was saved elsewhere.
+  const asked = page.waitForRequest("**/read");
+  await dayOf(page).fill(old);
+  await agenda.getByText("Old gym").waitFor();
+  await asked;
+  await dayOf(page).fill(today);
+  await agenda.getByRole("button", { name: /^New gym/ }).click();
+  await button("Edit block").click();
+  await page.getByLabel("Notes").fill("My note");
+  const read = page.waitForResponse("**/read");
+  release();
+  await (await read).finished();
+  await button("Save").click();
+  await page
+    .getByRole("alert")
+    .getByText(/^Conflict\. This was also changed elsewhere/)
+    .waitFor();
+  const note = (await itemsOf()).find((i) => i.id === "new")?.note;
+  assert.equal(note, "Their note");
+});
+
 test("a conflict on an old entry keeps the draft and reads little", async (t) => {
   const more = Array.from({ length: 300 }, (_, i) =>
     block("bulk-" + i, "Bulk " + i, on(-300 - (i % 90)), "07:00", {

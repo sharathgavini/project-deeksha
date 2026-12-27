@@ -32,6 +32,7 @@ import {
   claimOf,
   merged,
   opened,
+  sharedClaim,
   readPages,
   refKey,
   withWeeks,
@@ -128,7 +129,12 @@ export function useAccount() {
     if (busy || newest <= account.rev || tried.current >= newest || isEditing())
       return;
     tried.current = newest;
-    void readLatest().then((latest) => latest && takeRead(latest));
+    void readLatest().then((latest) => {
+      // A form that was opened meanwhile shows what was here before, so its save
+      // has to be refused. This is tried again later.
+      if (latest && !isEditing()) takeRead(latest);
+      else tried.current = 0;
+    });
   });
 
   // One request at a time. Everything saved is built on what was on screen when
@@ -328,7 +334,7 @@ export function useSaving(session: Session, held: Held) {
             throw new RequestError(409, "Conflict.");
           const saved = await request("share", {
             home: home!.id,
-            rev: home!.rev,
+            rev: sharedClaim(account.home!, weeks, changes),
             // The server notes who saved it.
             changes: changes.map(({ author, ...change }) => change),
           });

@@ -59,7 +59,7 @@ export async function openHistory() {
       assert.equal(answer.status, 200, `${path} ${JSON.stringify(body)}`);
       return JSON.parse(text);
     };
-    const { id: owner } = (await ask("read", {})) as Read;
+    const { id: owner } = (await ask("read", { from: "2026-01-01" })) as Read;
     const send = (path: string, body: object) => call(path, body, cookie);
     return { owner, name, ask, send };
   };
@@ -69,7 +69,7 @@ export async function openHistory() {
     join,
     // Saved over the API, in the order given.
     async save({ ask }: Person, { items, modes, records }: Account) {
-      let { rev } = (await ask("read", {})) as Read;
+      let { rev } = (await ask("read", { from: "2026-01-01" })) as Read;
       for (let i = 0; i < Math.max(items.length, 1); i += 2000) {
         const data = {
           items: items.slice(i, i + 2000),

@@ -430,6 +430,7 @@ function Screens({
           <input
             autoFocus
             type="search"
+            maxLength={200}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />

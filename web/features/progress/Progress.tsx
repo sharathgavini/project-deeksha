@@ -63,7 +63,7 @@ export default function Progress({
       end,
     ),
   );
-  const loaded = together(weeks, all.data ? { ...all, state: "ready" } : all);
+  const loaded = together(weeks, all);
   const lifts = all.data?.exercises;
   const r = useMemo(
     () =>

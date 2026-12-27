@@ -1,5 +1,6 @@
 // Run on a LAN client. Credentials belong to a synthetic account only.
-export {};
+import { monday, shift, today } from "../src/dates.ts";
+
 const origin = process.env.ORIGIN ?? "";
 if (
   !origin ||
@@ -12,6 +13,8 @@ if (
     "Specify ORIGIN, TEST_USER and TEST_PASSWORD for a synthetic account",
   );
 let cookie = "";
+// What a page starts with.
+const from = shift(monday(today()), -49);
 async function post(path: string, body = {}) {
   const res = await fetch(origin + path, {
     method: "POST",
@@ -36,10 +39,10 @@ cookie =
 if (!cookie) throw Error("No session cookie");
 try {
   const times: number[] = [];
-  await post("/read");
+  await post("/read", { from });
   for (let i = 0; i < 30; i++) {
     const start = performance.now();
-    await post("/read");
+    await post("/read", { from });
     times.push(performance.now() - start);
     await new Promise((done) => setTimeout(done, 500));
   }

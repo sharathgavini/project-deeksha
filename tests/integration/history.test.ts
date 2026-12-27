@@ -41,7 +41,7 @@ async function open(t: TestContext) {
       assert.equal(answer.status, 200, path + JSON.stringify(body));
       return answer.json();
     };
-    const { id: owner } = await ask<Account>("read", {});
+    const { id: owner } = await ask<Account>("read", { from });
     const view = <V extends HistoryView>(
       name: V,
       request: HistoryViews[V]["request"],
@@ -478,9 +478,9 @@ test("an account starts with what is in use, its last weeks, and what is still o
   });
   assert.deepEqual([start.from, start.next], [from, null]);
   assert.equal(start.seqs.length, start.records.length);
-  // Without a day it starts eight weeks back, as Progress does.
-  const usual = await ann.ask<Account>("read", {});
-  assert.equal(usual.from, shift(monday(today()), -49));
+  // A page from before this existed names no day. It would take these rows for
+  // everything there is, so it gets none.
+  assert.equal((await ann.send("read", {})).status, 400);
   // An empty account has nothing before anything.
   const ben = await person("ben");
   const none = await ben.open();
@@ -892,13 +892,14 @@ test("anything odd in a request is refused", async (t) => {
   for (const body of [
     { from: "yesterday" },
     { from: null },
-    { keep: "all" },
-    { keep: [{ kind: "nothing", id: "x" }] },
-    { keep: [{ kind: "ride", id: "x\0" }] },
-    { keep: [{ kind: "ride", id: "x", owner: 1 }] },
-    { keep: Array(1001).fill({ kind: "ride", id: "x" }) },
+    { from, keep: "all" },
+    { from, keep: [{ kind: "nothing", id: "x" }] },
+    { from, keep: [{ kind: "ride", id: "x\0" }] },
+    { from, keep: [{ kind: "ride", id: "x", owner: 1 }] },
+    { from, keep: Array(1001).fill({ kind: "ride", id: "x" }) },
     { after: page.next },
-    { owner: 2 },
+    { from: before(1), after: page.next },
+    { from, owner: 2 },
   ])
     assert.equal((await ann.send("read", body)).status, 400);
   for (const body of [
