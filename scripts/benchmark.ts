@@ -37,6 +37,7 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { gzipSync } from "node:zlib";
 import pg from "pg";
+import { monday, shift } from "../src/dates.ts";
 import { yearsOf } from "../tests/fixtures/years.ts";
 
 const { values: options } = parseArgs({
@@ -84,6 +85,33 @@ type Scenario = {
 };
 const json = <T>(body: Buffer) => JSON.parse(body.toString()) as T;
 const historyContract = "src/contracts/history.ts";
+// Mondays, counted from the week of the last day of the made-up history.
+const mondayBack = (weeks: number) => shift(monday(lastDay), -7 * weeks);
+const lanes = ["agenda", "food", "training", "learning", "review"];
+// All pages of a request, as a page of the app reads them.
+async function paged(page: Page, path: string, body: object) {
+  const answers: Buffer[] = [];
+  for (let after: string | null = null; ;) {
+    answers.push(await page.send(path, { ...body, ...(after && { after }) }));
+    ({ next: after } = json<{ next: string | null }>(answers.at(-1)!));
+    if (!after) return answers;
+  }
+}
+const history = (name: string, body: object, first = false): Scenario => ({
+  name,
+  needs: historyContract,
+  prepare: async (page) => () =>
+    first
+      ? page.send("/history", body).then((answer) => [answer])
+      : paged(page, "/history", body),
+});
+// Eight weeks of a screen, as many steps back as asked.
+const eightWeeks = (back: number, chosen = lanes) => ({
+  view: "period",
+  lanes: chosen,
+  from: mondayBack(8 * back + 7),
+  to: shift(mondayBack(8 * back - 1), -1),
+});
 
 // Add a request here to have it measured.
 const scenarios: Scenario[] = [
@@ -94,13 +122,74 @@ const scenarios: Scenario[] = [
     prepare: async (page) => async () => [await page.send("/read")],
   },
   {
+    name: "Open the app (`read`)",
+    needs: historyContract,
+    together: true,
+    prepare: async (page) => () =>
+      paged(page, "/read", { from: mondayBack(7) }),
+  },
+  history("Eight weeks before, Planner (`history`)", eightWeeks(1, ["agenda"])),
+  history("Eight weeks a year ago, Progress (`history`)", eightWeeks(6)),
+  history("One old day of Food (`history`)", {
+    ...{ view: "period", lanes: ["food"] },
+    ...{ from: mondayBack(40), to: mondayBack(40) },
+  }),
+  history(
+    "Search, first page (`history`)",
+    { view: "entries", text: "a" },
+    true,
+  ),
+  history("Search without a match (`history`)", {
+    ...{ view: "entries", text: "no such words" },
+  }),
+  history(
+    "Gym exercises (`history`)",
+    { view: "exercises", category: "Gym" },
+    true,
+  ),
+  history("Career (`history`)", { view: "career" }),
+  {
+    // As many steps as fit in five years, one after the other.
+    name: "Go back 32 times, eight weeks each (`history`)",
+    needs: historyContract,
+    prepare: async (page) => async () => {
+      const answers: Buffer[] = [];
+      for (let back = 1; back <= 32; back++)
+        answers.push(...(await paged(page, "/history", eightWeeks(back))));
+      return answers;
+    },
+  },
+  {
+    name: "Recover from a conflict (`save`, `read`)",
+    needs: historyContract,
+    prepare: async (page) => async () => {
+      const refused = await page
+        .send("/save", { rev: 0, data: { items: [], modes: {} } })
+        .then(
+          () => false,
+          (error: Error) => error.message === "Status 409",
+        );
+      if (!refused) throw Error("The save was not refused");
+      return paged(page, "/read", { from: mondayBack(7) });
+    },
+  },
+  {
+    name: "Export everything (`export`)",
+    needs: historyContract,
+    prepare: async (page) => async () => [await page.get("/export")],
+  },
+  {
     name: "Household after a change (`home`)",
     prepare: async (page) => {
       const [now] = await page.sql<{ id: number; rev: number; ticks: number }>(
         "SELECT id,rev,ticks FROM households",
       );
       // The page has seen all but the last change.
-      const seen = { ...now, rev: now.rev - 1 };
+      // A checkout from before the weeks existed does not know `from`.
+      const from = existsSync(path.join(app, historyContract))
+        ? { from: mondayBack(2) }
+        : {};
+      const seen = { ...now, rev: now.rev - 1, ...from };
       return async () => [await page.send("/home", seen)];
     },
   },

@@ -75,13 +75,14 @@ const foods: [string, FoodItem["unit"], number, (number | null)[]][] = [
   ["Mixed vegetables", "g", 150, [65, 2.6, 13, 0.5, 4.4]],
   ["Garden herbs", "cup", 1, [null, null, null, null, null]],
 ];
+// The herbs are in every other day only, so half of the days can be summed up.
 const dishes: [title: string, slot: Dish["slot"], items: number[]][] = [
   ["Overnight oats", "Breakfast", [0, 1, 8, 7]],
   ["Yoghurt bowl", "Breakfast", [7, 8, 0]],
   ["Chickpea curry with rice", "Lunch", [2, 3, 9, 10]],
   ["Lentils with roti", "Lunch", [6, 5, 9, 7]],
   ["Paneer wrap", "Dinner", [4, 5, 9, 10]],
-  ["Vegetable rice", "Dinner", [3, 9, 4, 7, 10]],
+  ["Vegetable rice", "Dinner", [3, 9, 4, 7]],
 ];
 const times = { Breakfast: "08:00", Lunch: "13:00", Dinner: "20:00" } as const;
 const mealSlots = ["Breakfast", "Lunch", "Dinner"] as const;
