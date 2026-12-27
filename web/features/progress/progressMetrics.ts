@@ -249,7 +249,7 @@ export function report(
     }
   }
   for (const i of items)
-    if (i.timing) {
+    if (i.timing && !i.removed) {
       const value = i.timing.actual;
       const text =
         i.title +

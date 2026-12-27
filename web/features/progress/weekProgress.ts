@@ -45,7 +45,9 @@ export function weekProgress(
   const reflection = children(records, "reflection").find(
     (c) => c.body.day === week,
   );
-  const entries = items.filter((i) => i.date >= week && i.date <= end);
+  const entries = items.filter(
+    (i) => !i.removed && i.date >= week && i.date <= end,
+  );
   const state = (m: Measure) => {
     const g = goalFor(m);
     return compareWeeks(

@@ -18,6 +18,7 @@ export function EntryEditor({
   busy,
   save,
   cancel,
+  remove,
   suggestArea,
 }: {
   entry: Item;
@@ -25,6 +26,8 @@ export function EntryEditor({
   busy: boolean;
   save: (entry: Item) => void;
   cancel: () => void;
+  // Only for an entry that is saved.
+  remove?: () => void;
   // Only with a local model.
   suggestArea?: () => void;
 }) {
@@ -198,6 +201,11 @@ export function EntryEditor({
       <button type="button" onClick={cancel}>
         Cancel
       </button>
+      {remove && (
+        <button type="button" disabled={busy} onClick={remove}>
+          Remove
+        </button>
+      )}
       {suggestArea && (
         <button type="button" onClick={suggestArea}>
           Suggest area from title locally

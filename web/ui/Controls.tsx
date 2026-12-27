@@ -14,7 +14,15 @@ export function Field({
     </label>
   );
 }
-export function Feedback({ error, status }: { error: string; status: string }) {
+export function Feedback({
+  error,
+  status,
+  children,
+}: {
+  error: string;
+  status: string;
+  children?: ReactNode;
+}) {
   return (
     <div className="feedback">
       {error && (
@@ -23,6 +31,7 @@ export function Feedback({ error, status }: { error: string; status: string }) {
         </div>
       )}
       <span role="status">{!error && status}</span>
+      {children}
     </div>
   );
 }

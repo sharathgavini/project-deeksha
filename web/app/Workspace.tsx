@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { areas, type Item } from "../../src/contracts/plan.ts";
+import { areas, type Data, type Item } from "../../src/contracts/plan.ts";
 import { NextAction } from "../features/agenda/Agenda.tsx";
 import { EntryRows } from "../features/agenda/EntryRows.tsx";
 import { entryList, newEntry } from "../features/agenda/entryList.ts";
@@ -7,10 +7,18 @@ import type { Opened } from "../features/agenda/opened.ts";
 import { mealsFor } from "../features/household/meals.ts";
 import { onDay } from "../features/nutrition/intake.ts";
 import { asException, EntryEditor } from "../features/planner/EntryEditor.tsx";
-import { Planner } from "../features/planner/Planner.tsx";
+import { EntryGroup } from "../features/agenda/EntryGroup.tsx";
+import {
+  isActive,
+  loggedIn,
+  stopRoutine,
+  templatesBefore,
+  unfinished,
+  unscheduled,
+} from "../features/planner/removal.ts";
 import { adjust, routine } from "../features/planner/schedule.ts";
 import type { Draft } from "../features/week/draft.ts";
-import { day, monday, shift } from "../shared/dates.ts";
+import { day, monday, shift, shortDate } from "../shared/dates.ts";
 import {
   HistoryContext,
   period,
@@ -25,6 +33,7 @@ import { request } from "./api.ts";
 import type { Held } from "./historyState.ts";
 import { Shell } from "./Shell.tsx";
 import { useSaving, type Session } from "./useAccount.ts";
+import { useToday } from "./useToday.ts";
 import { useEntryPages } from "./useEntryPages.ts";
 import { WorkspaceHeader } from "./WorkspaceHeader.tsx";
 
@@ -33,6 +42,16 @@ const Progress = lazy(() => import("../features/progress/Progress.tsx"));
 const Health = lazy(() => import("../features/health/Health.tsx"));
 const Career = lazy(() => import("../features/career/Career.tsx"));
 const Learn = lazy(() => import("../features/learn/Learn.tsx"));
+const Planner = lazy(() =>
+  import("../features/planner/Planner.tsx").then((m) => ({
+    default: m.Planner,
+  })),
+);
+const RemovedEntries = lazy(() =>
+  import("../features/planner/RemovedEntries.tsx").then((m) => ({
+    default: m.RemovedEntries,
+  })),
+);
 const BlockDetails = lazy(() => import("../features/agenda/BlockDetails.tsx"));
 const Routines = lazy(() => import("../features/agenda/Routines.tsx"));
 const TodayMeals = lazy(() => import("../features/household/TodayMeals.tsx"));
@@ -86,6 +105,14 @@ function Screens({
   const [drafts, changeDrafts] = useState<Record<string, Draft>>({});
   const draft = drafts[weekStart];
 
+  // An untouched view follows the calendar. A day that was picked stays.
+  const now = useToday((from, to) => {
+    if (date === from) pickDate(to);
+    const next = shift(monday(from), 7);
+    if (weekStart === next && !drafts[next] && !weekOpen)
+      goWeek(shift(monday(to), 7));
+  });
+
   const [captureOpen, showCapture] = useState(false);
   const [captured, capture] = useState("");
   const captureTrigger = useRef<HTMLElement | null>(null);
@@ -124,6 +151,49 @@ function Screens({
         : [...items, item],
     );
 
+  // Removed entries stay in `items`, because they keep their IDs and what was
+  // logged in them. Lists only see the others.
+  const active = useMemo(() => items.filter(isActive), [items]);
+  const [undo, setUndo] = useState<{
+    text: string;
+    ids: Set<string>;
+    templates: Data["templates"];
+  }>();
+  function takeOut(list: Item[], templates?: Data["templates"]) {
+    const ids = new Set(list.map((i) => i.id));
+    const logged = loggedIn(records);
+    const kept = list.some((i) => logged.has(i.id));
+    saveEntries(
+      items.map((i) => (ids.has(i.id) ? { ...i, removed: day() } : i)),
+      () => {
+        openDetails(undefined);
+        closeEditor();
+        setUndo({
+          text:
+            (list.length > 1 ? list.length + " entries" : list[0].title) +
+            " removed." +
+            (kept ? " What was logged stays." : ""),
+          ids,
+          templates: templatesBefore(data.templates, templates),
+        });
+        document.querySelector("main")?.focus();
+      },
+      data.modes,
+      templates,
+    );
+  }
+  const bringBack = (ids: Set<string>, templates?: Data["templates"]) =>
+    saveEntries(
+      items.map((i) => {
+        if (!ids.has(i.id)) return i;
+        const { removed: _, ...rest } = i;
+        return rest;
+      }),
+      () => setUndo(undefined),
+      data.modes,
+      templates,
+    );
+
   const blank = newEntry(view, date);
   const today = view === "Today" && !search;
   const planner = view === "Planner" && !search;
@@ -132,24 +202,42 @@ function Screens({
   const own = account.data?.items;
   const local = useMemo(() => new Set(own?.map((i) => i.id)), [own]);
   const pages = useEntryPages({
-    view: screenVisible || (planner && weekOpen) ? "" : view,
+    view: screenVisible ? "" : view,
     search,
     local,
   });
-  const list = entryList(items, records, {
+  const until = planner ? shift(date, 6) : "";
+  const list = entryList(active, records, {
     view,
     date,
     search,
     topics: account.topics,
-    range: pages.range,
+    until,
     shows: pages.shows,
   });
+  // Planner turns by weeks, and goes over weeks ahead that hold nothing.
+  const week = {
+    earlier: [account.older.entry, ...active.map((i) => i.date)].some(
+      (d) => d && d < date,
+    )
+      ? () => pickDate(shift(date, -7))
+      : undefined,
+    later:
+      list.next || until < now
+        ? () =>
+            pickDate(
+              until < account.from || !list.next || list.next < shift(date, 14)
+                ? shift(date, 7)
+                : list.next,
+            )
+        : undefined,
+  };
   // What a chosen day or week holds, which decides what can be added to it.
   const chosen = together(
     useHistories(
       today
         ? [period(["agenda"], date), period(["food"], date)]
-        : [planner ? period(["agenda"], date, shift(date, 6)) : null],
+        : [planner ? period(["agenda"], date, until) : null],
     ),
     useSharedWeek(today ? date : day()),
   );
@@ -206,6 +294,11 @@ function Screens({
         )
       }
       cancel={closeEditor}
+      remove={
+        items.some((i) => i.id === edited.id)
+          ? () => takeOut([edited])
+          : undefined
+      }
       suggestArea={
         account.model
           ? () =>
@@ -252,40 +345,62 @@ function Screens({
       />
     </Suspense>
   );
+  // Never moved to today by itself.
+  const late = (
+    <EntryGroup
+      title="Unfinished from earlier"
+      items={unfinished(active, now)}
+      {...actions}
+    />
+  );
   const entries = (
     <>
       {planner && (
-        <Planner
-          date={date}
-          data={data}
-          chosen={chosen}
-          busy={busy}
-          error={error}
-          save={(next, templates, after) =>
-            saveEntries(
-              next,
-              () => {
-                closeEditor();
-                after?.();
-              },
-              data.modes,
-              templates,
-            )
-          }
-          office={(time) =>
-            openEditor({ ...blank, kind: "block", title: "Office", time })
-          }
-          routines={() => showRoutines(true)}
-          week={() => showWeek(true)}
+        <Suspense fallback={loading}>
+          <Planner
+            date={date}
+            data={data}
+            chosen={chosen}
+            busy={busy}
+            error={error}
+            save={(next, templates, after) =>
+              saveEntries(
+                next,
+                () => {
+                  closeEditor();
+                  after?.();
+                },
+                data.modes,
+                templates,
+              )
+            }
+            office={(time) =>
+              openEditor({ ...blank, kind: "block", title: "Office", time })
+            }
+            routines={() => showRoutines(true)}
+            week={() => showWeek(true)}
+          />
+        </Suspense>
+      )}
+      {planner && late}
+      {planner && (
+        <EntryGroup
+          title="Unscheduled"
+          items={unscheduled(active)}
+          {...actions}
         />
       )}
-      {pages.label && (
+      {(planner || pages.label) && (
         <div className="turns">
-          <Turns what="entries" {...pages} />
-          <small>{pages.label}</small>
+          <Turns what="entries" {...(planner ? week : pages)} />
+          <small>
+            {planner
+              ? shortDate(date) + " to " + shortDate(until)
+              : pages.label}
+          </small>
         </div>
       )}
-      <Loaded {...(today ? chosen : pages)} keep={!!search}>
+      <Loaded {...(today || planner ? chosen : pages)} keep={!!search}>
         {today && (
           <NextAction
             items={list.visible}
@@ -295,6 +410,7 @@ function Screens({
             {...actions}
           />
         )}
+        {today && date === now && late}
         <EntryRows
           list={list}
           today={today}
@@ -305,7 +421,7 @@ function Screens({
                 ? pages.state === "ready"
                   ? "No matching entries."
                   : ""
-                : pages.later
+                : pages.later || planner
                   ? "No entries here."
                   : "Nothing here yet. Add an entry or capture an idea."
           }
@@ -321,8 +437,36 @@ function Screens({
           </Suspense>
         )}
       </Loaded>
+      {!today && !search && (
+        <button onClick={() => navigate("Removed")}>Removed entries</button>
+      )}
     </>
   );
+  const removed = (
+    <>
+      <Turns what="entries" {...pages} />
+      <Loaded {...pages}>
+        <Suspense fallback={loading}>
+          <RemovedEntries
+            items={items.filter((i) => i.removed && pages.shows(i))}
+            busy={busy}
+            restore={(item) => bringBack(new Set([item.id]))}
+          />
+        </Suspense>
+      </Loaded>
+    </>
+  );
+  function navigate(next: string) {
+    opener.current = null;
+    showEntries(false);
+    showSearch(false);
+    setView(next);
+    setSearch("");
+    closeEditor();
+    clearFeedback();
+    setUndo(undefined);
+    if (next === "Today") pickDate(day());
+  }
   const screen = (
     <Suspense fallback={loading}>
       {view === "Progress" ? (
@@ -349,19 +493,12 @@ function Screens({
       toggleCapture={toggleCapture}
       view={view}
       inbox={
-        own?.filter((i) => i.area === "Inbox" && i.status === "Pending")
-          .length ?? 0
+        own?.filter(
+          (i) => isActive(i) && i.area === "Inbox" && i.status === "Pending",
+        ).length ?? 0
       }
       account={account.name + " · " + (account.demo ? "Temporary demo" : "IST")}
-      navigate={(next) => {
-        opener.current = null;
-        showEntries(false);
-        showSearch(false);
-        setView(next);
-        setSearch("");
-        closeEditor();
-        clearFeedback();
-      }}
+      navigate={navigate}
       logout={session.leave}
       download={session.exportAll}
     >
@@ -437,8 +574,20 @@ function Screens({
       )}
       <Feedback
         error={planner && weekOpen && !edited ? "" : error}
-        status={status}
-      />
+        status={undo && status === "Saved" ? "" : status}
+      >
+        {undo && !edited && (
+          <div aria-live="polite">
+            {undo.text}{" "}
+            <button
+              disabled={busy}
+              onClick={() => bringBack(undo.ids, undo.templates)}
+            >
+              Undo
+            </button>
+          </div>
+        )}
+      </Feedback>
       {screenVisible ? (
         screen
       ) : (
@@ -453,7 +602,12 @@ function Screens({
                 pending
               </p>
             )}
-            {editor || (planner && weekOpen ? weekPlan : entries)}
+            {editor ||
+              (planner && weekOpen
+                ? weekPlan
+                : view === "Removed" && !search
+                  ? removed
+                  : entries)}
           </div>
         </div>
       )}
@@ -462,8 +616,14 @@ function Screens({
           <BlockDetails
             {...track}
             opened={opened}
-            items={items}
+            items={active}
             toggle={actions.toggle}
+            change={put}
+            remove={(item) => takeOut([item])}
+            stop={(item) => {
+              const stopped = stopRoutine(data, records, item, now);
+              if (stopped) takeOut(stopped.items, stopped.templates);
+            }}
             close={() => openDetails(undefined)}
             edit={(item) => {
               openDetails(undefined);

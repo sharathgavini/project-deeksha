@@ -1,4 +1,5 @@
 import { modes, type Mode } from "../../src/contracts/plan.ts";
+import { day } from "../shared/dates.ts";
 import { Icon } from "../ui/Icon.tsx";
 
 // What the way back from a screen's entries is called.
@@ -81,6 +82,9 @@ export function WorkspaceHeader({
           )}
           {(today || (planner && !weekOpen)) && (
             <>
+              {date !== day() && (
+                <button onClick={() => pickDate(day())}>Back to today</button>
+              )}
               <label
                 className={planner ? "plannerDate" : "datePicker"}
                 title="Choose day (IST)"

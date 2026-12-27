@@ -132,14 +132,15 @@ const isCore = (item: Item, from: string) =>
   (item.status === "Pending" && (!item.kind || item.kind === "goal"));
 
 function olderWith(older: Older, from: string, items: Item[], records: Rec[]) {
-  const past = items.filter((i) => i.date && i.date < from);
+  const present = items.filter((i) => !i.removed);
+  const past = present.filter((i) => i.date && i.date < from);
   return {
     entry:
       [older.entry, ...past.map((i) => i.date)].filter(Boolean).sort()[0] ?? "",
     areas: [
       ...new Set([
         ...older.areas,
-        ...items.filter((i) => !isCore(i, from)).map((i) => i.area),
+        ...present.filter((i) => !isCore(i, from)).map((i) => i.area),
       ]),
     ],
     kinds: listed.filter(

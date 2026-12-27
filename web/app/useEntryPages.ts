@@ -1,12 +1,10 @@
 import { useEffect, useState } from "react";
 import type { Item } from "../../src/contracts/plan.ts";
-import { shift, shortDate } from "../shared/dates.ts";
+import { shortDate } from "../shared/dates.ts";
 import {
-  period,
   ready,
   useAccountFacts,
   useHasOlder,
-  useHistory,
   usePages,
   type Status,
   type Turning,
@@ -22,19 +20,16 @@ function useSettled(text: string, wait = 250) {
   return settled;
 }
 
-const weeks = 8;
 type EntryPages = Status &
   Turning & {
-    // The days of an earlier part of Planner.
-    range?: { from: string; to: string };
     shows: (item: Item) => boolean;
     // Which entries these are. Blank while there are no others.
     label: string;
   };
 
-// Which part of a list of entries is shown, and the way to earlier ones. Planner
-// goes back eight weeks at a time. The list of an area and a search go back by
-// pages of the server. Without earlier entries nothing changes.
+// Which part of a list of entries is shown, and the way to earlier ones. The
+// list of an area, a search and the removed entries go back by pages of the
+// server. Planner has its own days. Without earlier entries nothing changes.
 export function useEntryPages({
   view,
   search,
@@ -50,24 +45,19 @@ export function useEntryPages({
   const hasOlder = useHasOlder();
   const kind = search
     ? "search"
-    : !view || view === "Today" || view === "Progress"
+    : !view || ["Today", "Planner", "Progress"].includes(view)
       ? ""
-      : view === "Planner"
-        ? "planner"
+      : view === "Removed"
+        ? "removed"
         : "area";
 
-  const [turned, turn] = useState({ kind, back: 0 });
-  // Coming back to Planner starts with the latest weeks.
-  if (turned.kind !== kind) turn({ kind, back: 0 });
-  const back = turned.kind === kind ? turned.back : 0;
-  const start = shift(from, -7 * weeks * back);
-  const end = shift(start, 7 * weeks - 1);
-  const past = useHistory(
-    kind === "planner" && back ? period(["agenda"], start, end) : null,
-  );
   const area = usePages(
     kind === "area" ? { view: "entries", area: view, from } : null,
     { older: older.areas.includes(view) },
+  );
+  const removed = usePages(
+    kind === "removed" ? { view: "entries", removed: true } : null,
+    { local: false },
   );
   const settled = useSettled(search);
   const searchable = !!search.trim() && search.length <= 200 && hasOlder;
@@ -82,23 +72,8 @@ export function useEntryPages({
     return (item: Item) => ids.has(item.id);
   };
   const recent = `From ${shortDate(from)} on, and what is still pending from before`;
-  if (kind === "planner")
-    return {
-      ...past,
-      ...(back
-        ? { range: { from: start, to: end }, shows: () => true }
-        : { shows: isHere }),
-      earlier:
-        older.entry && older.entry < start
-          ? () => turn({ kind, back: back + 1 })
-          : undefined,
-      later: back ? () => turn({ kind, back: back - 1 }) : undefined,
-      label: back
-        ? shortDate(start) + " to " + shortDate(end)
-        : older.entry
-          ? recent
-          : "",
-    };
+  if (kind === "removed")
+    return { ...removed, shows: onPage(removed.page), label: "" };
   if (kind === "area")
     return {
       ...area,

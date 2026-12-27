@@ -54,7 +54,8 @@ const readAccount = (from = firstDay(), keep: Ref[] = []) =>
     }),
   );
 // Someone typing in a form expects a warning when what they opened has changed.
-const isEditing = () => !!document.querySelector(".drawer[open], .editor");
+export const isEditing = () =>
+  !!document.querySelector(".drawer[open], .editor");
 
 // What is held now, beside the state of React, as each answer has to build on
 // the one before it at once.

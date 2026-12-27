@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import type { SharedChange } from "../../src/contracts/household.ts";
 import type { Rec } from "../../src/contracts/records.ts";
-import { monday, shortDate } from "../../web/shared/dates.ts";
+import { monday, shift, shortDate } from "../../web/shared/dates.ts";
 import { block } from "../fixtures/plan.ts";
 import { lifted, logsOf, planOf, session } from "../fixtures/replaced.ts";
 import { on, openApp, today, type App } from "../helpers/app.ts";
@@ -102,18 +102,18 @@ test("an account of two years starts with its last weeks only", async (t) => {
   await agenda.getByText("Old gym").waitFor();
   assert.equal(await agenda.getByText("New gym").count(), 0);
 
-  // Planner goes back eight weeks at a time.
+  // Planner shows seven days, and turns by a week from any day.
   await dayOf(page).fill(today);
   await navigate("Planner");
   await agenda.getByText("New gym").waitFor();
   assert.equal(await agenda.getByText("Old gym").count(), 0);
   assert(!(await button("Later entries").count()));
   const title = agenda.getByText("Old gym");
-  for (let i = 0; i < 9 && !(await title.count()); i++) {
-    await button("Earlier entries").click();
-    await agenda.waitFor();
-  }
+  await dayOf(page).fill(shift(old, 7));
+  await agenda.getByText("No entries here.").waitFor();
+  await button("Earlier entries").click();
   await title.waitFor();
+  assert.equal(await dayOf(page).inputValue(), old);
   assert.equal(await agenda.getByText("New gym").count(), 0);
   await page.setViewportSize({ width: 375, height: 900 });
   await snapshot("planner-earlier-375");

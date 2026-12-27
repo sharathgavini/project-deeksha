@@ -4,7 +4,7 @@ import { daysBetween, monday, shift } from "../../shared/dates.ts";
 import { active, children } from "../../shared/records.ts";
 import { same } from "../../shared/same.ts";
 import { planFrom } from "../agenda/routines.ts";
-import { adjust, endTime, routine } from "../planner/schedule.ts";
+import { adjust, endTime, plainTitle, routine } from "../planner/schedule.ts";
 
 // What a person has asked for but not confirmed. It holds only their choices,
 // so it still applies after newer entries arrive from another device.
@@ -32,11 +32,7 @@ const named = (id: string) => id.match(/^(copy-)?(\d{4}-\d\d-\d\d)-(.+)$/);
 // comes after the last date.
 const slotOf = (id: string) =>
   id.match(/^(?:(?:copy-)?\d{4}-\d\d-\d\d-)+(.+)$/)?.[1];
-const plain = (title: string) =>
-  title
-    .replace(/ · (?:optional|\d+ min)$/, "")
-    .trim()
-    .toLowerCase();
+const plain = (title: string) => plainTitle(title).toLowerCase();
 const place = ({ date, time }: { date: string; time: string }) => ({
   date,
   time,
@@ -71,9 +67,9 @@ export function held(data: Data, draft: Draft): Item[][] {
       return pairs.some(
         ([{ was }, i]) =>
           !i ||
-          (["date", "time", "status", "title", "timing"] as const).some(
-            (k) => !same(was[k], i[k]),
-          ),
+          (
+            ["date", "time", "status", "title", "timing", "removed"] as const
+          ).some((k) => !same(was[k], i[k])),
       );
     })
     .map((ids) => ids.flatMap((id) => now.get(id) ?? []));
@@ -96,7 +92,13 @@ export function resolve(data: Data, draft: Draft) {
   const waiting = new Set(held(data, draft).flatMap((g) => g.map((i) => i.id)));
   const move = (item: Item) => {
     const to = draft.moves[item.id];
-    if (!to || item.status !== "Pending" || waiting.has(item.id)) return item;
+    if (
+      !to ||
+      item.removed ||
+      item.status !== "Pending" ||
+      waiting.has(item.id)
+    )
+      return item;
     if (item.date === to.date && item.time === to.time) return item;
     const kind = item.kind === "routine" ? "custom" : item.kind;
     return fit({ ...item, ...place(to), kind }, mode(to.date));
@@ -113,9 +115,11 @@ export function resolve(data: Data, draft: Draft) {
   return { items: [...kept, ...added], added, changed };
 }
 
-// Time blocks and routines repeat. Tasks and goals belong to their own date.
+// Time blocks and routines repeat. Tasks and goals belong to their own date. One
+// that was removed is not copied, and its ID stays taken in its own week.
 const repeats = (item: Item) =>
-  item.kind === "routine" || item.kind === "custom" || item.kind === "block";
+  !item.removed &&
+  (item.kind === "routine" || item.kind === "custom" || item.kind === "block");
 // Preparation belongs to one interview.
 const prepared = (records: Rec[]) =>
   new Set(
@@ -317,7 +321,7 @@ export function gaps(
     .filter((i) => i.time)
     .sort((a, b) => a.time.localeCompare(b.time))
     .map((i) => ({
-      title: i.title.replace(/ · (?:optional|\d+ min)$/, ""),
+      title: plainTitle(i.title),
       start: minutesOf(i.time),
       end: minutesOf(i.time) + (i.timing?.minutes ?? 0),
     }));

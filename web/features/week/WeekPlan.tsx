@@ -86,14 +86,18 @@ export function WeekPlan({
   const moved = new Set(changed.map((i) => i.id));
   const locked = new Set(fixed.map((i) => i.id));
   const movable = (i: Item) =>
-    i.status === "Pending" && !!i.time && !!i.kind && i.date >= today;
+    !i.removed &&
+    i.status === "Pending" &&
+    !!i.time &&
+    !!i.kind &&
+    i.date >= today;
   function go(next: string) {
     say("");
     select("");
     goTo(next);
   }
   const inWeek = items
-    .filter((i) => i.date >= start && i.date <= dates[6])
+    .filter((i) => !i.removed && i.date >= start && i.date <= dates[6])
     .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   // The routine and topics of a block, including ones the draft would add.
   const contents = [

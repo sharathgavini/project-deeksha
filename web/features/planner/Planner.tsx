@@ -9,7 +9,6 @@ import {
 import { shift } from "../../shared/dates.ts";
 import type { Status } from "../../shared/history.ts";
 import { Field } from "../../ui/Controls.tsx";
-import { Loaded } from "../../ui/Loaded.tsx";
 import { TemplateEditor } from "./TemplateEditor.tsx";
 import { defaults, endTime, routine } from "./schedule.ts";
 import "./planner.css";
@@ -45,7 +44,11 @@ export function Planner({
   const [repeat, setRepeat] = useState(false);
   const slots = data.templates?.[name] ?? defaults(name);
   const loggedGym = data.items.find(
-    (i) => i.id === date + "-1" && i.date === date && i.status !== "Skipped",
+    (i) =>
+      i.id === date + "-1" &&
+      i.date === date &&
+      !i.removed &&
+      i.status !== "Skipped",
   );
   const gym = slots.find((s) => s.key === "1" && s.enabled);
   const officeStart =
@@ -101,7 +104,7 @@ export function Planner({
         />{" "}
         Repeat for 7 days
       </label>
-      <Loaded {...chosen}>
+      {chosen.state === "ready" && (
         <div className="templateBar">
           <button
             className="primary"
@@ -117,7 +120,7 @@ export function Planner({
             entries stay in place.
           </small>
         </div>
-      </Loaded>
+      )}
       {editing && (
         <TemplateEditor
           name={name}

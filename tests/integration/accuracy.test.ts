@@ -793,18 +793,22 @@ test("lists of entries in pages hold what the whole list holds", async () => {
     entryList(all.items, all.records, planner),
     entryList(whole.items, whole.records, planner),
   );
-  // One part of eight weeks at a time, as the screen turns them.
+  // One part at a time, as the screen turns them.
   for (let last = shift(held.from, -1); last > "2024-06-01";) {
     const range = { from: shift(last, -55), to: last };
     const one = await Held.open(me, end);
     const { items, records } = (
       await one.period(["agenda"], range.from, range.to)
     ).rows();
-    const shown = entryList(items, records, { ...planner, range });
+    const shown = entryList(items, records, {
+      ...planner,
+      date: range.from,
+      until: range.to,
+    });
     const expected = entryList(
       whole.items.filter((i) => i.date >= range.from && i.date <= range.to),
       whole.records,
-      { ...planner, range },
+      { ...planner, date: range.from, until: range.to },
     );
     assert.deepEqual(shown.visible, expected.visible);
     for (const { id } of shown.visible)

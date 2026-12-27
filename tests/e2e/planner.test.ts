@@ -38,6 +38,7 @@ test("a changed template applies once and keeps moved blocks", async (t) => {
   await page.getByText("Office", { exact: true }).waitFor();
   await page.reload();
   await navigate("Planner");
+  await dayInput.fill("2035-03-13");
   const ride = page.getByRole("article").filter({ hasText: "Morning ride" });
   await ride.getByText(/2035-03-13/).waitFor();
   assert.equal(await ride.count(), 1);

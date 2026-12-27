@@ -1,0 +1,37 @@
+import { useState } from "react";
+import type { Item } from "../../../src/contracts/plan.ts";
+import { AgendaRow } from "./Agenda.tsx";
+
+const step = 50;
+// Entries beside the days, behind a line with their number. The rows are only
+// made while it is open, and a long list a part at a time.
+export function EntryGroup({
+  title,
+  items,
+  ...actions
+}: {
+  title: string;
+  items: Item[];
+  busy: boolean;
+  edit: (item: Item) => void;
+  toggle: (item: Item) => void;
+}) {
+  const [shown, show] = useState(0);
+  if (!items.length) return null;
+  return (
+    <details
+      className="entryGroup"
+      onToggle={(e) => show(e.currentTarget.open ? shown || step : 0)}
+    >
+      <summary>
+        {title} · {items.length}
+      </summary>
+      {items.slice(0, shown).map((i) => (
+        <AgendaRow key={i.id} item={i} showDate {...actions} />
+      ))}
+      {shown > 0 && items.length > shown && (
+        <button onClick={() => show(shown + step)}>Show more</button>
+      )}
+    </details>
+  );
+}

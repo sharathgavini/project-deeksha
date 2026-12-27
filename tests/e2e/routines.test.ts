@@ -99,6 +99,7 @@ test("a dated plan is logged from Today and outlives its routine", async (t) => 
   await button("Archive routine: Upper body").click();
   await routines.getByText("Archived (1)").waitFor();
   await page.keyboard.press("Escape");
+  const dayInput = page.getByLabel("Day", { exact: true });
   const planned = page
     .getByRole("article")
     .filter({ hasText: "1 of 2 steps, 1 partly done" });
@@ -108,6 +109,7 @@ test("a dated plan is logged from Today and outlives its routine", async (t) => 
   await save.click();
   await page.reload();
   await navigate("Planner");
+  await dayInput.fill("2035-04-02");
   await planned.getByText(/2035-04-02/).waitFor();
   await planned.getByRole("button", { name: /^Gym with wife/ }).click();
   await gym.getByText("Pause at the top").waitFor();

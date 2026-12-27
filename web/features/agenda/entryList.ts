@@ -26,7 +26,7 @@ export function entryList(
     date,
     search,
     topics,
-    range,
+    until = "",
     shows = () => true,
   }: {
     view: string;
@@ -34,20 +34,19 @@ export function entryList(
     search: string;
     // The counts of all logs, when the records do not hold every one.
     topics?: Topics;
-    // The days that Planner lists, or all of them.
-    range?: { from: string; to: string };
+    // The last day that Planner lists, from `date` on. It lists all without one.
+    until?: string;
     // Whether an entry is on the page of the list that is open.
     shows?: (item: Item) => boolean;
   },
 ) {
   const today = day();
-  const within = (d: string) => !range || (d >= range.from && d <= range.to);
+  const within = (d: string) => !until || (d >= date && d <= until);
   const agenda = !search && (view === "Today" || view === "Planner");
-  const interviews = agenda
-    ? appointments(records)
-        .map((a) => a.item)
-        .filter((i) => (view === "Planner" ? within(i.date) : i.date === date))
-    : [];
+  const booked = agenda ? appointments(records).map((a) => a.item) : [];
+  const interviews = booked.filter((i) =>
+    view === "Planner" ? within(i.date) : i.date === date,
+  );
   // Completed in Career, so the list only shows them.
   const fixed = new Set(interviews.map((i) => i.id));
   const progress = new Map(agenda ? stepProgress(records) : []);
@@ -69,12 +68,20 @@ export function entryList(
             ? !!i.date && within(i.date)
             : i.area === view;
   const visible = items
-    .filter((i) => listed(i) && shows(i))
+    .filter((i) => !i.removed && listed(i) && shows(i))
     .concat(interviews)
     .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   return {
     visible,
     fixed,
+    // The day of the first entry after the ones that Planner lists.
+    next: until
+      ? items
+          .concat(booked)
+          .filter((i) => !i.removed && i.date > until)
+          .map((i) => i.date)
+          .sort()[0]
+      : undefined,
     progress,
     planned,
     done: visible.filter((i) => i.status === "Done").length,

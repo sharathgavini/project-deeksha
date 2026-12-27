@@ -13,8 +13,8 @@ test("a preparation block keeps its interview when either moves", async (t) => {
   const dayInput = page.getByLabel("Day", { exact: true });
   const referral = page.getByRole("button", { name: /Northstar, Referral/ });
 
-  await dayInput.fill(on(1));
   await navigate("Today");
+  await dayInput.fill(on(1));
   const interview = agenda.getByRole("button", {
     name: /^System design · Northstar/,
   });
@@ -66,6 +66,7 @@ test("a preparation block keeps its interview when either moves", async (t) => {
     await button("Edit round: System design").waitFor();
     await page.keyboard.press("Escape");
     await navigate("Today");
+    await dayInput.fill(on(1));
   };
   const openBlock = agenda.getByRole("button", {
     name: /^Prepare design/,

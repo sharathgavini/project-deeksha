@@ -563,3 +563,12 @@ article time {
   align-items: center;
   gap: 0 12px;
 }
+.entryGroup {
+  border-bottom: 1px solid var(--line);
+}
+.entryGroup summary {
+  min-height: 44px;
+  padding: 10px 0;
+  cursor: pointer;
+  color: var(--muted);
+}

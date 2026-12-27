@@ -54,6 +54,10 @@ export function defaults(template: Template): Slot[] {
   return rows;
 }
 
+// Study and revision say how long they are today.
+export const plainTitle = (title: string) =>
+  title.replace(/ · (?:optional|\d+ min)$/, "").trim();
+
 const occurrenceKey = (date: string, key: string) => date + "-" + key;
 
 export function routine(
@@ -98,7 +102,7 @@ export function adjust(item: Item, mode: Mode): Item {
     item.timing?.normal ?? item.timing?.minutes ?? (study ? 90 : 15);
   const minutes = mode === "Minimum" ? (study ? 20 : 5) : normal;
   const optional = mode === "Recovery";
-  const title = item.title.replace(/ · (?:optional|\d+ min)$/, "");
+  const title = plainTitle(item.title);
   return {
     ...item,
     title: title + " · " + (optional ? "optional" : minutes + " min"),

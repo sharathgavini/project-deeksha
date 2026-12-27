@@ -137,6 +137,5 @@ test("a part of Planner lists its days, and the first part what is still open", 
     }).visible.map((i) => i.id);
   assert.deepEqual(list({}), ["open", "then", "now"]);
   assert.deepEqual(list({ shows: (i) => i.id !== "then" }), ["open", "now"]);
-  const range = { from: "2025-02-01", to: "2025-03-28" };
-  assert.deepEqual(list({ range }), ["then"]);
+  assert.deepEqual(list({ date: "2025-02-01", until: "2025-03-28" }), ["then"]);
 });

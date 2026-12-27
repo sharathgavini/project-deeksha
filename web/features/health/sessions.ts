@@ -285,9 +285,11 @@ function keyed(steps: StepState[]) {
 const better = (a: State, b: State = "Pending") => (rank[a] > rank[b] ? a : b);
 // One block on one day, with every plan that counts for it. The plan in use
 // always counts. A replaced plan counts when something was done in it, and then
-// belongs to the same session, so that no block counts twice.
+// belongs to the same session, so that no block counts twice. A block that was
+// removed is no longer prescribed either, so it counts by the same rule.
 export function sessionsOf(records: Rec[], items: Item[], category: Category) {
   const dates = new Map(items.map((i) => [i.id, i.date]));
+  const removed = new Set(items.filter((i) => i.removed).map((i) => i.id));
   const library = new Map(
     children(records, "library").map((r) => [r.id, r.body]),
   );
@@ -312,7 +314,7 @@ export function sessionsOf(records: Rec[], items: Item[], category: Category) {
     const performed = rows.flatMap(({ log }) =>
       log && happened(log) ? [log.body.day] : [],
     );
-    const replaced = !active(plan);
+    const replaced = !active(plan) || removed.has(plan.body.entry);
     if (!rows.length || (replaced && !performed.length)) continue;
     // A plan follows its block. When the block moved after a replaced plan was
     // made, work done before the new day stays on the day it was done.
