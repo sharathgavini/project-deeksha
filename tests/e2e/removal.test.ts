@@ -254,6 +254,30 @@ test("undo of a stopped routine keeps a later change of its template", async (t)
   assert.equal(slots.find((s) => s.key === "0")?.enabled, true);
 });
 
+test("the keyboard keeps its place after a removal, undo and restore", async (t) => {
+  const { page, agenda, button, drawer, navigate } = await openApp(t, {
+    items: [task("a", "Pay rent", today)],
+  });
+  const focused = () => page.evaluate(() => document.activeElement?.tagName);
+  const remove = async () => {
+    await agenda.getByRole("button", { name: /^Pay rent/ }).click();
+    await drawer.getByRole("button", { name: "Remove", exact: true }).click();
+    await page.getByText("Pay rent removed.").waitFor();
+    await drawer.waitFor({ state: "detached" });
+  };
+  await remove();
+  assert.equal(await focused(), "MAIN");
+  await button("Undo").click();
+  await agenda.getByText("Pay rent").waitFor();
+  assert.equal(await focused(), "MAIN");
+  await remove();
+  await navigate("Planner");
+  await button("Removed entries").click();
+  await button("Restore Pay rent").click();
+  await page.getByText("No removed entries.").waitFor();
+  assert.equal(await focused(), "MAIN");
+});
+
 const midnight = async (page: App["page"], days: number, time = "00:00:05") => {
   await page.clock.setFixedTime(new Date(on(days) + `T${time}+05:30`));
   await page.evaluate(() =>

@@ -160,6 +160,10 @@ function Screens({
     ids: Set<string>;
     stopped?: Stopped;
   }>();
+  // Only once the drawer is gone, as nothing behind an open one takes the focus.
+  useEffect(() => {
+    if (undo) document.querySelector("main")?.focus();
+  }, [undo]);
   function takeOut(list: Item[], stopped?: Stopped) {
     const ids = new Set(list.map((i) => i.id));
     const logged = loggedIn(records);
@@ -177,7 +181,6 @@ function Screens({
           ids,
           stopped,
         });
-        document.querySelector("main")?.focus();
       },
       data.modes,
       stopped?.templates,
@@ -190,7 +193,11 @@ function Screens({
         const { removed: _, ...rest } = i;
         return rest;
       }),
-      () => setUndo(undefined),
+      () => {
+        setUndo(undefined);
+        // Its button goes away with it.
+        document.querySelector("main")?.focus();
+      },
       data.modes,
       stopped && startAgain(data.templates, stopped),
     );
