@@ -2,7 +2,7 @@
 
 A runbook for putting Deeksha on the TrueNAS host for two people. It needs no earlier experience with servers. Do the steps in order. Each ends with a check. **Go** means continue. **Stop** means do not continue before it is solved.
 
-**State on 27 December 2026: ready for review, not for real data.** Nothing here has been deployed. Until every item under [Still blocking](#still-blocking) is done, use only made-up records. [NAS.md](NAS.md) explains the limits and how to compare with Immich.
+**State on 27 December 2026: reviewed for synthetic rehearsal only.** Nothing here has been deployed. Until every item under [Still blocking](#still-blocking) is done, use only made-up records. [NAS.md](NAS.md) explains the limits and how to compare with Immich.
 
 | I want to | Go to |
 | --- | --- |
@@ -25,8 +25,8 @@ Never tried by anyone so far: building on Windows with Docker Desktop, anything 
 
 ## Still blocking
 
-1. The review by Codex, and the owner's decision to merge.
-2. `npm run verify` on the Windows PC with this version.
+1. The owner's decision to merge the reviewed branch.
+2. Rehearse the updated image with synthetic accounts. Windows verification, Edge and local PostgreSQL 17 passed applicable tests through 47b0721. The cloud Docker checks predate the review fixes.
 3. HTTPS on the private address, tried from the PC and both phones (A6).
 4. A backup from the NAS, restored on another machine (D3).
 5. Memory, times and Immich on the NAS (A9).

@@ -119,11 +119,16 @@ A second round by five reviewers and testers, each with an area of their own, on
 | Integration | Medium | A late answer still closed other drawers than the entry editor | Fixed. Same file |
 | Runbook | Medium | Going back past a data move started the new version on the restored data | Corrected in Part C |
 
+### Private launch review follow-up
+
+- **Household, medium, fixed.** A rejected join incremented the caller's revision three times. Rejected joins now preserve both households. Reciprocal joins deadlocked on PostgreSQL 17 before the fix. Both requests now lock households in ascending ID order. See `tests/integration/household.test.ts`.
+- **Test contracts, low, fixed.** Concurrency and isolation helpers infer successful responses from the route in `Api`.
+- **R1, medium, fixed.** A stalled request kept all saves busy. JSON requests now time out after 30 seconds and media after 90. A timed-out submission does not close the form or retry automatically. The server might already have committed. See `tests/e2e/lostAnswer.test.ts` and `tests/unit/api.test.ts`. R9 still applies.
+
 **For later approval.** Found and not changed:
 
 | ID | Severity | Finding |
 | --- | --- | --- |
-| R1 | Medium | A save that never gets an answer blocks all others until the page is reloaded. There is no time limit on requests |
 | R2 | Low | A name with a space, or an entry title of spaces only, is refused without saying why |
 | R3 | Low | Next up can show a block whose time has long passed (with F11) |
 | R4 | Low | A rehab block with logs that loses its date drops out of rehab figures until it has a date again |

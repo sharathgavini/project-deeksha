@@ -233,3 +233,9 @@ Evidence for the final `docs/SYSTEM_DESIGN.md`. Each entry says what was recorde
 - **Regression test.** A socket server that speaks just enough of the PostgreSQL protocol, then hangs up. No Docker or real database is needed.
 - **Second finding.** The first version of the log took its source line from the raw stack, which begins with the message. The review showed that a crafted message could reach the log. The message is now cut off first.
 - **Source.** `src/database.ts`, `src/log.ts`, `tests/integration/server.test.ts`.
+
+## Private launch follow-up — household joins and request deadlines
+
+- Locking both households by ID makes reciprocal joins wait in a consistent order. Validate eligibility before writes and compare both revisions after waiting. Retrying a refusal cannot repair an unintended revision increment. The old SQL reproduced both the revision change and PostgreSQL deadlock in synthetic tests.
+- Allow 30 seconds of active browser time for JSON and 90 seconds for uploads up to 5 MB. These are client deadlines, independent of database transaction limits. A timeout releases the editor without automatically replaying a potentially committed operation. File downloads keep their own limits.
+- The same form can reuse its row IDs after a lost response. This does not provide exactly-once delivery across reloads, recreated forms or uploads. An interrupted 200 upload response cannot be used as a media record.

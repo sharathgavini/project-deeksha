@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: private daily use readiness done and reviewed, waiting for Codex review of b3b4e81..HEAD. No merge or deployment before it. Hold F10, 04C, 05 and R1 to R14.
+Handoff: private daily use review and R1 complete locally through 47b0721. Windows, Edge and PostgreSQL 17 passed applicable checks. Await owner merge decision before synthetic NAS rehearsal. No real data. Hold R2–R14, F10, 04C, 05 and 02A.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

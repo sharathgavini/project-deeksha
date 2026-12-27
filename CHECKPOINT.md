@@ -1,19 +1,11 @@
-# Deeksha handoff - private daily use readiness, waiting for Codex
+# Deeksha handoff - private daily use review complete
 
-Branch claude/peaceful-ride-mzj0vh. Codex verified b3b4e81 on Windows. Review b3b4e81..HEAD. ENG-07 and FIX-02 are built and reviewed twice. Preserve Ember and NAS limits. Zero hosted UI allowance. Keep 04 wording deferred.
+Branch claude/peaceful-ride-mzj0vh. Codex reviewed b3b4e81..1640306 and fixed the review findings and R1 locally through 47b0721. Independent follow-up review caught an interrupted upload returning null, now fixed. No merge or deployment. Preserve Ember, NAS limits and zero hosted UI allowance.
 
-Fixed since: records saved twice after a lost answer, forms closed by a late answer, exports in Indian scripts, races between two people in a household, a clean stop, a wrong ORIGIN. Findings and R1 to R14 for later approval: docs/AUDIT_STATUS.md. Reasons: docs/DECISIONS.md. Runbook: docs/PRIVATE_LAUNCH.md.
+Changed: src/household.ts, web/app/{api,useAccount}.ts, tests/integration/{household,concurrency,isolation}.test.ts, tests/e2e/lostAnswer.test.ts, tests/unit/api.test.ts and docs/{AUDIT_STATUS,DECISIONS,SYSTEM_DESIGN,PRIVATE_LAUNCH}.md. Rejected joins leave revisions unchanged. Reciprocal joins lock in ID order. Typed API test responses. JSON and upload deadlines of 30 and 90 seconds. No automatic replay.
 
-Changed: src (household, export, rows, exerciseHistory, config, server), web/app, web/ui forms, web/shared/newId.ts, tests, docs. No change to the schema, compose.yaml or bundle limits.
+Windows npm run verify passed. 233 unit/integration passed, SIGTERM skipped on Windows, 91 Edge passed. Separate temporary local PostgreSQL 17 run: 93 integration passed, skipped Windows SIGTERM and PGlite-only plan. Reproduced 40P01 on old SQL. Database stopped. Initial compressed bundle has 22 bytes spare.
 
-Checked on Linux with Node 24: check, build, bundle limits, 232 unit and integration tests, 90 browser tests. Integration tests on PostgreSQL 17: 93 pass, 1 skipped with a reason. Final image: upgrade, restart, rollback, backup, restore.
+Next: owner's merge decision, then synthetic Docker/NAS rehearsal per docs/PRIVATE_LAUNCH.md. Docker unavailable here. Before real use verify private HTTPS, both iPhones, backup restore and resource limits alongside Immich. No real data yet. A timeout may follow a commit. Closing and recreating a form can still duplicate records (R9).
 
-Watch in review: 111 compressed bytes are left for the first load. Races show only with TEST_DATABASE_URL.
-
-Known 02B limitation, do not fix unasked: changing the day mode after confirmation leaves moved-in copies at their saved durations. Set the destination mode before copying. Reload loses unconfirmed weeks. Changes elsewhere show only on conflict or reload. Swaps exchange start times only. Unused uploads consume quota.
-
-Pending 02A change, superseding the upload and search findings. Use YouTube only for Gym and Rehab videos. One tap searches by exercise name or opens an optional saved video link. YouTube opens without a prompt. No exercise video uploads, downloads or NAS video storage. Restore explicit confirmation for suggested built-in animations via Use animation. Save and Enter in a text field must not assign suggestions. Allow saving without animation. Retain optional built-in icons, written cues, existing data and recipe media. Current app still has uploads. Implement separately when requested.
-
-Not tested: this version on Windows, NAS, HTTPS proxy, Edge, Safari, real phones.
-
-Next: Codex reviews and runs npm run verify. Then the NAS rehearsal with made-up records, after approval. No merge or deployment before that. Hold F10, 04C, 05 and R1 to R14.
+Hold R2–R14, F10, 04C, 05, 04 wording and 02A changes. Gym/Rehab demonstrations remain pending YouTube-only links/search, optional built-ins with explicit confirmation and preserved cues, existing data and recipe media. Unconfirmed weeks vanish on reload. Set destination modes before copying.
