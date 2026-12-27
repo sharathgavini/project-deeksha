@@ -15,6 +15,9 @@ import {
 import type { Item } from "../../src/contracts/plan.ts";
 import type { Bodies, Kind, Rec } from "../../src/contracts/records.ts";
 import type { SharedChange } from "../../src/contracts/household.ts";
+import type { Query } from "../../src/database.ts";
+import { readPage } from "../../src/rows.ts";
+import { daysOf, entryRows } from "../../src/selections.ts";
 import { exercises, history } from "../../web/features/health/sessions.ts";
 import { monday, shift, day as today } from "../../web/shared/dates.ts";
 import { hasOlder } from "../../web/shared/history.ts";
@@ -1286,5 +1289,70 @@ test("the removed list goes on without gaps over many entries of one day", async
   same(
     ids.slice(-10),
     items.slice(0, 10).map((i) => i.id),
+  );
+});
+
+// What PostgreSQL did for one statement of the server, as it says itself.
+type Step = {
+  "Node Type": string;
+  "Relation Name"?: string;
+  "Actual Rows": number;
+  "Actual Loops": number;
+  "Rows Removed by Filter"?: number;
+  Plans?: Step[];
+};
+async function stepsOf(
+  db: Awaited<ReturnType<typeof startServer>>["db"],
+  ask: (query: Query) => Promise<unknown>,
+) {
+  const steps: Step[] = [];
+  const list = (step: Step) => {
+    steps.push(step);
+    step.Plans?.forEach(list);
+  };
+  await ask(async <Row>(sql: string, args: (string | Buffer)[] = []) => {
+    const { rows } = await db.query<{ "QUERY PLAN": { Plan: Step }[] }>(
+      "EXPLAIN (ANALYZE,TIMING OFF,FORMAT JSON) " + sql,
+      args,
+    );
+    list(rows[0]["QUERY PLAN"][0].Plan);
+    return (await db.query<Row>(sql, args)).rows;
+  });
+  return steps;
+}
+
+test("a page opens only as many notes as it can hold, however well they compress", async (t) => {
+  const { server, person } = await open(t);
+  const ann = await person("ann");
+  const note = "n".repeat(100_000);
+  const items = Array.from({ length: 60 }, (_, i) =>
+    item("n" + (10 + i), from, { note, area: "Life" }),
+  );
+  await ann.fill({ items });
+  const owner = String(ann.owner);
+  const select = {
+    days: daysOf(owner, ["agenda"], from, from),
+    search: entryRows(owner, { text: "nnn" }),
+  };
+  for (const [name, selection] of Object.entries(select)) {
+    const steps = await stepsOf(server.db, (query) =>
+      readPage(query, selection),
+    );
+    // Each note that is opened is looked up on its own.
+    const opened = steps
+      .filter(
+        (s) =>
+          s["Node Type"] === "Limit" &&
+          s.Plans?.some((p) => p["Relation Name"] === "entries"),
+      )
+      .reduce((sum, s) => sum + s["Actual Loops"] * s["Actual Rows"], 0);
+    assert(opened >= 14 && opened <= 30, `${name} opened ${opened} notes`);
+  }
+  const pages = await ann.pages({
+    ...{ view: "period", lanes: ["agenda"], from, to: from },
+  });
+  assert.deepEqual(
+    pages.flatMap((p) => p.items),
+    items,
   );
 });

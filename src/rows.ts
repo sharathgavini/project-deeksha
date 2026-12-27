@@ -32,9 +32,11 @@ export const only = (v: Record<string, unknown>, ...fields: string[]) =>
 // entries, and entries before records. A blank day or time sorts first.
 //
 // What a selection returns for each row: its place, what it is, and the space
-// it takes, which is known without opening it.
+// it takes, which is known without opening it. Of a note that is its full
+// length, as one that repeats itself can be stored in a hundredth of it.
+// PostgreSQL knows only the stored size of a body.
 export const entryRow = (e: string) =>
-  `'b'||${e}.day||' '||${e}.at_time||' '||${e}.id AS k,'entry' AS kind,${e}.id,pg_column_size(${e}.note) AS size`;
+  `'b'||${e}.day||' '||${e}.at_time||' '||${e}.id AS k,'entry' AS kind,${e}.id,octet_length(${e}.note) AS size`;
 export const placeOf = (r: string) => `'c'||lpad(${r}.seq::text,19,'0') AS k`;
 export const recordRow = (r: string) =>
   `${placeOf(r)},${r}.kind,${r}.id,pg_column_size(${r}.body) AS size`;

@@ -245,7 +245,7 @@ export function entryRows(
     places: entriesOnPage,
     parts: [
       `found AS MATERIALIZED (
- SELECT id,${by}||' '||at_time||' '||id AS k,pg_column_size(note) AS size FROM entries
+ SELECT id,${by}||' '||at_time||' '||id AS k,octet_length(note) AS size FROM entries
  WHERE owner=$1::int AND ${filter} ${beyond}
  ORDER BY ${by} DESC,at_time DESC,id COLLATE "C" DESC LIMIT ${entriesOnPage + 1}
 )`,
