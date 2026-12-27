@@ -41,6 +41,7 @@ export default function BlockDetails({
   ...track
 }: Track & {
   opened: Opened;
+  // Also the removed ones, so that a form in here outlives a removal elsewhere.
   items: Item[];
   edit: (item: Item) => void;
   toggle: (item: Item) => void;
@@ -204,6 +205,8 @@ export default function BlockDetails({
               )}
             </div>
             <p>
+              {/* By another device, while this was open. */}
+              {item.removed && "Removed · "}
               {item.status}
               {plan && " · " + stepProgress(records).get(item.id)}
             </p>

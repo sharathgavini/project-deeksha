@@ -391,3 +391,22 @@ test("a form opened while something else is saved keeps what is typed", async (t
     assert.equal(await title.inputValue(), "Half a thought", action);
   }
 });
+
+test("a drawer keeps what is typed when its block was removed elsewhere", async (t) => {
+  const { page, agenda, drawer, elsewhere } = await openApp(t, {
+    items: [block("a", "Gym", today, "09:00")],
+  });
+  await agenda.getByRole("button", { name: /^Gym/ }).click();
+  await drawer.getByRole("button", { name: "Log symptom" }).click();
+  const note = drawer.getByLabel("Note", { exact: true });
+  await drawer.getByLabel("Body part").fill("Knee");
+  await note.fill("After the last set");
+  await elsewhere((items) => ({ ...items[0], removed: today }));
+  await drawer.getByRole("button", { name: "Save" }).click();
+  await drawer.getByText(/^Conflict/).waitFor();
+  assert.equal(await note.inputValue(), "After the last set");
+  await drawer.getByRole("button", { name: "Save" }).click();
+  await drawer.getByText("Removed · Pending").waitFor();
+  await page.keyboard.press("Escape");
+  await agenda.getByText("0 of 0 complete").waitFor();
+});

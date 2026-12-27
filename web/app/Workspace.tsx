@@ -631,7 +631,7 @@ function Screens({
           <BlockDetails
             {...track}
             opened={opened}
-            items={active}
+            items={items}
             toggle={actions.toggle}
             change={put}
             remove={(item) => takeOut([item])}
