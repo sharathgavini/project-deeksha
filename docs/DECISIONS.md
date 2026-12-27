@@ -85,10 +85,12 @@ Evidence for the final `docs/SYSTEM_DESIGN.md`. Each entry says what was recorde
 - **Chosen.** Work in one block on one day is one session. A replaced plan takes part when something in it is done or partly done. What was only skipped or pending in it is no longer prescribed.
 - **Rehab.** Each plan is judged by the rule that was there: done when every exercise is done. The plan in use takes over what was done in the ones before it, and the session shows the plan that got furthest. For the count of prescribed exercises, one that both plans hold is due once. What counts as completed rehab is still open (F10).
 - **Moved blocks.** A plan in use follows its block. When the block moved before the plan was replaced, work done before the new day stays on the day it was done, so doing the block again is a second session. Work done on or after the new day stays with the block.
+- **Last time.** The form of an exercise fills in and compares with the session before its own, found in the list that Health shows. The log being edited takes its place in that list on the date in the form, also before it is saved. Leaving out only the current plan, as before, found the replaced plan of the same session.
+- **By log or by block.** Exercises are dated by their logs, so one block done over two days holds two entries of an exercise if it was done on both. Goals and rehab count that block once.
 - **Alternatives.** Copying logs into the new plan would invent a record of something done under other instructions. Asking what to do on every replacement puts the burden on the person, and does nothing for plans already replaced.
 - **Compatibility.** Nothing stored changed. History that was hidden shows again.
 - **Trade-off.** Finishing a plan and then attaching another one leaves the block finished in Progress, while Health lists the new exercises as not logged.
-- **Source.** `sessionsOf` in `web/features/health/sessions.ts`, `tests/unit/replacedPlans.test.ts`.
+- **Source.** `sessionsOf`, `exercises` and `lastSession` in `web/features/health/sessions.ts`, `tests/unit/replacedPlans.test.ts`.
 
 ## Case study · A dropped connection that ended the server
 
