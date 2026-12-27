@@ -189,6 +189,48 @@ test("an export never holds many long rows at once", async (t) => {
   assert(most < 150_000, `${most} characters came at once`);
 });
 
+test("an export in another script goes on after its reader was slow", async (t) => {
+  const db = await createDatabase(["a"]);
+  t.after(() => db.close());
+  // Short notes. 200 of these rows are more bytes than a connection wants to
+  // hold, and fewer characters.
+  const items = Array.from({ length: 12_000 }, (_, i) => ({
+    ...item("a" + (10_000 + i), "2026-01-01"),
+    note: "न".repeat(120),
+  }));
+  await fill(db, 1, { items });
+  const database = Object.assign(
+    (async () => [{ owner: 1 }]) as unknown as Database,
+    { snapshot: queryOf(db).snapshot },
+  );
+  const settings = { origin: "", invitation: "", demo: true, model: null };
+  const server = createServer(createApp(database, settings));
+  let isFull: () => void = () => {};
+  const full = new Promise<void>((done) => (isFull = done));
+  // Tells when the system takes no more, as nobody reads.
+  server.prependListener("request", (_, res) => {
+    const write = res.write.bind(res) as (text: string | Buffer) => boolean;
+    res.write = (text: string | Buffer) => {
+      setImmediate(() => res.writableLength && isFull());
+      return write(text);
+    };
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const { port } = server.address() as { port: number };
+  const request = http.get({
+    ...{ port, host: "127.0.0.1", path: "/export", agent: false },
+  });
+  const [answer] = (await once(request, "response")) as [http.IncomingMessage];
+  answer.pause();
+  await full;
+  const parts: Buffer[] = [];
+  for await (const part of answer) parts.push(part);
+  const file = JSON.parse(Buffer.concat(parts).toString()) as Account["data"];
+  assert.deepEqual(file!.items, items);
+});
+
 test("a reader that takes nothing for too long is cut off", async () => {
   class Reader extends EventEmitter {
     destroyed = false;

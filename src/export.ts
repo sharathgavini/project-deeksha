@@ -121,7 +121,9 @@ export function exportRoute(database: Database) {
               "Content-Type": "application/json",
               "Content-Disposition": `attachment; filename="deeksha-${today()}.json"`,
             });
-          if (!res.write(text)) await drained(res, stallMs);
+          // As bytes. Node counts a string in bytes before it is sent and in
+          // characters after, and can then wait for a `drain` that never comes.
+          if (!res.write(Buffer.from(text))) await drained(res, stallMs);
         }
       });
       res.end();
