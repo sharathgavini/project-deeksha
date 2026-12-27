@@ -2,7 +2,7 @@
 
 [PRIVATE_LAUNCH.md](PRIVATE_LAUNCH.md) is the runbook: installation, HTTPS, update, backup, rollback. This file explains the limits and how to find out whether Deeksha disturbs Immich.
 
-Deeksha is a Compose project of its own, with its own database, volume and secrets. Leave Immich and its datasets untouched. This is a source repository, not a YAML-only TrueNAS app. Keep the service off the public internet.
+Deeksha is a Compose project of its own, with its own database, volume and secrets. Leave Immich and its datasets untouched. This is a source repository, not a YAML-only TrueNAS app. Never make the login page public. Access from outside goes only through [the certificate gate](PRIVATE_LAUNCH.md#the-certificate-gate).
 
 ## Limits and storage
 

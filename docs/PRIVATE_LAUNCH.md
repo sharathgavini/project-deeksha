@@ -2,7 +2,7 @@
 
 A runbook for putting Deeksha on the TrueNAS host for two people. It needs no earlier experience with servers. Do the steps in order. Each ends with a check. **Go** means continue. **Stop** means do not continue before it is solved.
 
-**State on 27 December 2026: reviewed for synthetic rehearsal only.** The synthetic NAS stack is running on loopback only. Until every item under [Still blocking](#still-blocking) is done, use only made-up records. [NAS.md](NAS.md) explains the limits and how to compare with Immich.
+**State on 27 December 2026: reviewed for synthetic rehearsal only.** The synthetic NAS stack listens on loopback only. A tunnel address leads to it behind [the certificate gate](#the-certificate-gate). Until every item under [Still blocking](#still-blocking) is done, use only made-up records. [NAS.md](NAS.md) explains the limits and how to compare with Immich.
 
 | I want to | Go to |
 | --- | --- |
@@ -21,7 +21,7 @@ A runbook for putting Deeksha on the TrueNAS host for two people. It needs no ea
 | No mark | The command ran on 27 December 2026 on a Linux cloud machine: Docker 29, PostgreSQL 17, the real image, the limits of `compose.yaml`, made-up data |
 | **[never ran]** | Written from documentation. Read it twice, and expect to adapt it |
 
-Windows Docker Desktop rehearsal passed on f59b72c with two synthetic accounts, restart, container replacement, rollback, backup and restored sign-in. The synthetic NAS deployment passed restart, invitation and local restore checks. Trusted HTTPS and iPhones are untested. In the cloud a small test proxy with a test certificate stood in for the real one. Sign-in, saving, a 5 MB upload and an export worked through it in Chromium.
+Windows Docker Desktop rehearsal passed on f59b72c with two synthetic accounts, restart, container replacement, rollback, backup and restored sign-in. The synthetic NAS deployment passed restart, invitation and local restore checks. The certificate gate was checked from the PC, and the owner reports that one iPhone works. The full iPhone list (A8) is open. In the cloud a small test proxy with a test certificate stood in for the real one. Sign-in, saving, a 5 MB upload and an export worked through it in Chromium.
 
 ## Still blocking
 

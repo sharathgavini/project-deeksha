@@ -239,3 +239,13 @@ Evidence for the final `docs/SYSTEM_DESIGN.md`. Each entry says what was recorde
 - Locking both households by ID makes reciprocal joins wait in a consistent order. Validate eligibility before writes and compare both revisions after waiting. Retrying a refusal cannot repair an unintended revision increment. The old SQL reproduced both the revision change and PostgreSQL deadlock in synthetic tests.
 - Allow 30 seconds of active browser time for JSON and 90 seconds for uploads up to 5 MB. These are client deadlines, independent of database transaction limits. A timeout releases the editor without automatically replaying a potentially committed operation. File downloads keep their own limits.
 - The same form can reuse its row IDs after a lost response. This does not provide exactly-once delivery across reloads, recreated forms or uploads. An interrupted 200 upload response cannot be used as a media record.
+
+## Private launch · Only phones with a certificate reach the login page
+
+- **Problem.** An existing tunnel address showed the login page to anyone. The earlier direction was remote access without a gate.
+- **Constraints.** Only the household's iPhones may connect, also away from home, and without an extra app.
+- **Alternatives.** A VPN app such as Tailscale was refused by the owner, who wants no extra app. A public login page was refused, since anyone could attack it. An email code before the login was not chosen: its page is public too.
+- **Chosen.** Cloudflare blocks every request to the address without a valid household certificate, one for each phone. Usernames, passwords and invitations stay behind it. No email step and no limit of two accounts.
+- **Evidence.** On 27 December 2026, from the PC: no certificate, a made-up one and a revoked one were refused, a valid one was admitted. The owner reports that one iPhone works in Safari and from the Home Screen icon. The next day, a restart and mobile data are not confirmed.
+- **Trade-off.** Cloudflare decrypts the traffic. Each device needs its own certificate, and a lost phone needs a revocation.
+- **Source.** [The certificate gate](PRIVATE_LAUNCH.md#the-certificate-gate). The rule lives in Cloudflare, not in this repository.
