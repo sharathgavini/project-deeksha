@@ -150,7 +150,7 @@ export function DishForm({
               "."}
         </p>
       )}
-      {(swap || !dish) && all.state === "failed" && (
+      {(swap || !dish) && (
         <Loaded {...all} failed="Could not load the dishes planned before." />
       )}
       {(swap || !dish) && own.length + earlier.length > 0 && (

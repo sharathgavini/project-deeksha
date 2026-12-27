@@ -34,15 +34,19 @@ export function Shell({
     "Inbox",
     ...(demo ? ["Career", "Health"] : []),
   ];
+  // The page tells what went wrong, and an open menu would cover it.
+  const closing = (action: () => void) => () => {
+    menu.current?.close();
+    action();
+  };
   const link = (name: string) => (
     <button
       key={name}
       aria-current={view === name ? "page" : undefined}
-      onClick={() => {
-        menu.current?.close();
+      onClick={closing(() => {
         navigate(name);
         document.querySelector("main")?.focus();
-      }}
+      })}
     >
       <Icon name={name} />
       {name === "Inbox" ? "Inbox " + inbox : name}
@@ -55,8 +59,8 @@ export function Shell({
       </nav>
       <footer>
         <small>{account}</small>
-        <button onClick={download}>Export JSON</button>
-        <button onClick={logout}>Sign out</button>
+        <button onClick={closing(download)}>Export JSON</button>
+        <button onClick={closing(logout)}>Sign out</button>
       </footer>
     </>
   );

@@ -1,6 +1,6 @@
 import { measures, type Measure } from "../../../src/contracts/progress.ts";
 import { shift, shortDate } from "../../shared/dates.ts";
-import { downloadJson } from "../../shared/downloadJson.ts";
+import { downloadFile } from "../../shared/download.ts";
 import { format } from "./progressMetrics.ts";
 import { delta, title } from "./progressText.ts";
 import { Trend } from "./Trend.tsx";
@@ -34,9 +34,10 @@ export function ReviewView({
         <h2>Week in review</h2>
         <button
           onClick={() =>
-            downloadJson(
+            downloadFile(
               "progress-" + week + ".json",
               JSON.stringify(weeklyNote, null, 2),
+              "application/json",
             )
           }
         >

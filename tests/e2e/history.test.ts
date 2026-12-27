@@ -182,6 +182,52 @@ test("old rows that fail to load can be tried again", async (t) => {
   assert.equal(await alert.count(), 0);
 });
 
+test("a search that failed never says that nothing matches", async (t) => {
+  const { page, button, navigate } = await openApp(t, {
+    items: [block("old", "Dentist visit", old, "18:00")],
+  });
+  await navigate("Planner");
+  await button("Search").click();
+  await page.route("**/history", (route) => route.abort());
+  await page.getByRole("searchbox").fill("dentist");
+  const failed = page.getByRole("alert").getByText("Could not load this.");
+  await failed.waitFor();
+  const none = page.getByText("No matching entries.");
+  assert.equal(await none.count(), 0);
+  await page.unroute("**/history");
+  await button("Retry").click();
+  await page.getByText("Dentist visit").waitFor();
+  await page.getByRole("searchbox").fill("plumber");
+  await none.waitFor();
+});
+
+test("an export that cannot start says so on the page", async (t) => {
+  const { page, button, server } = await openApp(t, { width: 390 });
+  const context = page.context();
+  const files: string[] = [];
+  page.on("download", (file) => files.push(file.url()));
+  const failed = page.getByRole("alert").getByText("Export failed.");
+  const exportAll = async () => {
+    await button("More").click();
+    await button("Export JSON").click();
+  };
+  await context.setOffline(true);
+  await exportAll();
+  // An open menu would cover the message.
+  await failed.waitFor();
+  assert.equal(await page.getByRole("dialog").count(), 0);
+  await context.setOffline(false);
+  const downloading = page.waitForEvent("download");
+  await exportAll();
+  assert.match((await downloading).suggestedFilename(), /^deeksha-.*\.json$/);
+  assert.equal(await failed.count(), 0);
+  await context.clearCookies();
+  await exportAll();
+  await failed.waitFor();
+  assert.equal(files.length, 1);
+  assert.equal(page.url(), server.origin + "/");
+});
+
 test("a slow old answer does not undo a save", async (t) => {
   const app = await openApp(t, {
     items: [
@@ -429,6 +475,38 @@ test("a week from long ago can be copied", async (t) => {
     copies.map((i) => [i.title, i.time, i.status]),
     [["Long run", "06:00", "Pending"]],
   );
+});
+
+test("a list of earlier dishes says while it is not complete", async (t) => {
+  const [mine, theirs] = await openTwo(t);
+  await sharePorridge(mine, theirs);
+  const home = await homeOf(mine);
+  const dish = home.shared.find((s) => s.id === "dinner")!;
+  assert(dish.kind === "dish");
+  const { author: _, ...change } = dish;
+  await mine.send("share", {
+    home: home.id,
+    rev: home.rev,
+    changes: [
+      {
+        ...change,
+        id: "curry",
+        body: { ...dish.body, day: on(-70), title: "Old curry" },
+      },
+    ],
+  });
+  await mine.page.reload();
+  await mine.openFood("Week");
+  const slow = await hold(mine, "home", (b) => "dishes" in b);
+  await mine.button(/^Add a meal on Friday/).click();
+  await slow.held;
+  await mine.drawer.getByRole("combobox", { name: "Dish" }).waitFor();
+  await mine.drawer.getByText("Loading…").waitFor();
+  await slow.release();
+  await mine.drawer.getByRole("option", { name: "Old curry" }).waitFor({
+    state: "attached",
+  });
+  assert.equal(await mine.drawer.getByText("Loading…").count(), 0);
 });
 
 test("two people open a shared week from before", async (t) => {

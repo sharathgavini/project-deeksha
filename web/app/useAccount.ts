@@ -11,6 +11,7 @@ import {
   type PendingTicks,
 } from "../features/household/pendingTicks.ts";
 import { day, monday, shift } from "../shared/dates.ts";
+import { downloadExport } from "../shared/download.ts";
 import type { HistorySource } from "../shared/history.ts";
 import type { Track } from "../shared/records.ts";
 import {
@@ -209,6 +210,15 @@ export function useAccount() {
           fields as { name: string; password: string; invite: string },
         );
         set(opened(await readAccount()));
+      }),
+    // A browser does not tell the page how a download went. A small question
+    // first shows whether the server is there and still knows this person.
+    exportAll: () =>
+      run(async () => {
+        await request("history", { view: "weeks", before: day() }).catch(() => {
+          throw Error("Export failed. Check your connection or sign in again.");
+        });
+        downloadExport();
       }),
     leave: () =>
       run(async () => {

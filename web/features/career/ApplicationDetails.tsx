@@ -1,5 +1,6 @@
 import type { Rec } from "../../../src/contracts/records.ts";
 import { shortDate } from "../../shared/dates.ts";
+import { downloadFile } from "../../shared/download.ts";
 import { active, children, type Track } from "../../shared/records.ts";
 import { Notes, Removed } from "../../ui/RecordForm.tsx";
 import { roundOrder, stageOf, starts, timeIssue } from "./applications.ts";
@@ -52,15 +53,13 @@ function RoundEntry({
         )}
         {upcoming(round) && (
           <button
-            onClick={() => {
-              const a = document.createElement("a");
-              a.href = URL.createObjectURL(
-                new Blob([calendar(round, company)], { type: "text/calendar" }),
-              );
-              a.download = "interview-" + b.day + ".ics";
-              a.click();
-              URL.revokeObjectURL(a.href);
-            }}
+            onClick={() =>
+              downloadFile(
+                "interview-" + b.day + ".ics",
+                calendar(round, company),
+                "text/calendar",
+              )
+            }
           >
             Calendar file
           </button>

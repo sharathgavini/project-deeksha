@@ -11,7 +11,6 @@ import { Planner } from "../features/planner/Planner.tsx";
 import { adjust, routine } from "../features/planner/schedule.ts";
 import type { Draft } from "../features/week/draft.ts";
 import { day, monday, shift } from "../shared/dates.ts";
-import { downloadExport } from "../shared/downloadJson.ts";
 import {
   HistoryContext,
   period,
@@ -303,9 +302,9 @@ function Screens({
             today
               ? ""
               : search
-                ? pages.state === "loading"
-                  ? ""
-                  : "No matching entries."
+                ? pages.state === "ready"
+                  ? "No matching entries."
+                  : ""
                 : pages.later
                   ? "No entries here."
                   : "Nothing here yet. Add an entry or capture an idea."
@@ -364,7 +363,7 @@ function Screens({
         clearFeedback();
       }}
       logout={session.leave}
-      download={downloadExport}
+      download={session.exportAll}
     >
       {captureOpen && (
         <div
