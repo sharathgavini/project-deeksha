@@ -17,6 +17,7 @@ import type { Bodies, Kind, Rec } from "../../src/contracts/records.ts";
 import type { SharedChange } from "../../src/contracts/household.ts";
 import { exercises, history } from "../../web/features/health/sessions.ts";
 import { monday, shift, day as today } from "../../web/shared/dates.ts";
+import { hasOlder } from "../../web/shared/history.ts";
 import { eaten, meal, oats, porridge } from "../fixtures/nutrition.ts";
 import { dish, oats as sharedOats } from "../fixtures/household.ts";
 import { lifted, logsOf, planOf } from "../fixtures/replaced.ts";
@@ -1183,7 +1184,7 @@ test("a removed entry leaves every list, keeps its rows and has a list of its ow
   assert.deepEqual(start.older, {
     entry: before(400),
     areas: [],
-    kinds: [],
+    kinds: ["progress"],
   });
   const { weeks } = await me.view("weeks", { before: from });
   assert.deepEqual(weeks, []);
@@ -1228,6 +1229,23 @@ test("a removed entry leaves every list, keeps its rows and has a list of its ow
   );
   assert.equal(after.items.length, items.length);
   assert.deepEqual(after.records, records);
+});
+
+test("an account tells of logs in old blocks that were all removed", async (t) => {
+  const { person } = await open(t);
+  const me = await person("asha");
+  const block = { ...item("gym", before(30)), removed: from };
+  const plan = { ...planOf("plan", block, "Gym", ["Row"]), parent: null };
+  await me.fill({
+    items: [block],
+    records: [plan, ...logsOf(plan, before(30), [{ sets: lifted(20) }])],
+  });
+  const { older } = await me.open();
+  // Screens only ask for exercises of all years when there is something older.
+  assert(hasOlder(older));
+  assert.equal(older.entry, "");
+  const { exercises } = await me.view("exercises", { category: "Gym" });
+  assert.equal(exercises.length, 1);
 });
 
 test("the removed list goes on without gaps over many entries of one day", async (t) => {

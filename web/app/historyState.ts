@@ -4,7 +4,7 @@
 // which answers arrive can be tested.
 import type { Account } from "../../src/contracts/api.ts";
 import {
-  listed,
+  olderKinds,
   type HistoryRequest,
   type Older,
   type Page,
@@ -143,7 +143,7 @@ function olderWith(older: Older, from: string, items: Item[], records: Rec[]) {
         ...present.filter((i) => !isCore(i, from)).map((i) => i.area),
       ]),
     ],
-    kinds: listed.filter(
+    kinds: olderKinds.filter(
       (kind) =>
         older.kinds.includes(kind) ||
         children(records, kind).some((r) => r.body.day < from),

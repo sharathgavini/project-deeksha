@@ -45,10 +45,9 @@ export const HistoryContext = createContext<HistorySource | null>(null);
 export const useAccountFacts = () => use(HistoryContext)!;
 
 // Whether logs can exist that did not come with the account.
-export const useHasOlder = () => {
-  const { older } = useAccountFacts();
-  return !!older.entry || older.areas.length > 0;
-};
+export const hasOlder = ({ entry, areas, kinds }: Account["older"]) =>
+  !!entry || areas.length > 0 || kinds.includes("progress");
+export const useHasOlder = () => hasOlder(useAccountFacts().older);
 
 export type Status = {
   state: "ready" | "loading" | "failed";

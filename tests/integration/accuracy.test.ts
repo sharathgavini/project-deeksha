@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { after, mock, test } from "node:test";
 import type { ExerciseLog } from "../../src/contracts/history.ts";
-import { listed } from "../../src/contracts/history.ts";
+import { listed, olderKinds } from "../../src/contracts/history.ts";
 import { categories } from "../../src/contracts/exercises.ts";
 import { goalMetrics } from "../../src/contracts/health.ts";
 import type { Home, Shared } from "../../src/contracts/household.ts";
@@ -773,7 +773,7 @@ test("lists of entries in pages hold what the whole list holds", async () => {
     assert.equal(start.older.entry, dated[0]?.date ?? "");
     assert.deepEqual(
       start.older.kinds.toSorted(),
-      listed
+      olderKinds
         .filter((kind) =>
           (children(whole.records, kind) as Rec<"ride">[]).some(
             (r) => r.body.day < from,

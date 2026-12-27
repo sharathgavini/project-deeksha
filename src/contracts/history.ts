@@ -28,6 +28,9 @@ export const careerKinds = [
 ] as const;
 export const listed = ["ride", "sleep", "symptom"] as const;
 export type Listed = (typeof listed)[number];
+// Kinds that a page is told of when there are any from before its days. Work can
+// be logged in blocks that were all removed, so the entries do not tell.
+export const olderKinds = [...listed, "progress"] as const;
 
 // Something a page names without having to send it.
 export type Ref = { kind: Kind | "entry"; id: string };
@@ -132,7 +135,7 @@ export type Older = {
   // The day of the oldest entry, or blank.
   entry: string;
   areas: string[];
-  kinds: Listed[];
+  kinds: (typeof olderKinds)[number][];
 };
 // What the forms suggest from all of the years.
 export type Suggested = {

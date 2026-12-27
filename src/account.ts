@@ -3,7 +3,7 @@
 import type { Account } from "./contracts/api.ts";
 import {
   lanes,
-  listed,
+  olderKinds,
   type Lane,
   type Older,
   type Ref,
@@ -116,7 +116,7 @@ export async function readAccount(
     from,
     next: last === null ? null : cursorFor(asked, { from, k: last }),
     older: first
-      ? await about<Older>(older, [from, list(areas), list(listed)])
+      ? await about<Older>(older, [from, list(areas), list(olderKinds)])
       : { entry: "", areas: [], kinds: [] },
     topics: first
       ? (await about<{ topics: Record<string, TopicLogs> }>(topics)).topics
