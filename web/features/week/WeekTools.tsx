@@ -49,7 +49,11 @@ export function WeekTools({
       data.items
         .filter(
           (i) =>
-            i.date >= from && i.date < start && i.kind && i.kind !== "goal",
+            !i.removed &&
+            i.date >= from &&
+            i.date < start &&
+            i.kind &&
+            i.kind !== "goal",
         )
         .map((i) => monday(i.date)),
     ),

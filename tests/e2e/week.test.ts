@@ -280,3 +280,15 @@ test("a template fills in what is missing and leaves the rest", async (t) => {
   await button("All entries").click();
   await button("+ New entry").waitFor();
 });
+
+test("a week with nothing but removed blocks is not offered to copy", async (t) => {
+  const { page, button, navigate } = await openApp(t, {
+    items: [
+      ...routine(on(-7), "Normal"),
+      ...routine(today, "Normal").map((i) => ({ ...i, removed: today })),
+    ],
+  });
+  await navigate("Planner");
+  await button("Plan week").click();
+  assert.equal(await page.getByLabel("Copy from").inputValue(), monday(on(-7)));
+});
