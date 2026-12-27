@@ -187,6 +187,21 @@ Evidence for the final `docs/SYSTEM_DESIGN.md`. Each entry says what was recorde
 - **Evidence.** 294 MB were exported with a peak of 182 MB, the reading test included. A five-year export took about 780 instead of 720 ms.
 - **Source.** `src/export.ts`, `tests/integration/export.test.ts`.
 
+## Readiness · A form keeps the IDs of the rows it makes
+
+- **Problem.** When the answer to a save was lost, saving the same form again made a second record. Totals of drinks, food and recalls became wrong.
+- **Chosen.** `withIds` in `web/shared/newId.ts` runs the submit of `RecordForm` and the answer of a recall with the IDs of the try before. Capture keeps one ID until it is saved.
+- **By kind.** A second try can find that a library item of the first one exists and no longer make it. Counting all IDs together would then give the routine the ID of that item.
+- **Alternatives.** Request keys kept by the server, or comparing the content of rows. The first needs storage and cleaning up. The second would merge two equal drinks that were both drunk.
+- **Failure mode.** Something that creates rows outside a form has to be safe in another way. Copying a week or filling in a template skips what is already there.
+- **Source.** `tests/e2e/lostAnswer.test.ts`, `tests/unit/newId.test.ts`.
+
+## Readiness · A late answer closes only its own form
+
+- **Problem.** A save on a slow connection closed whatever form was open when its answer came, and what was typed there was lost.
+- **Chosen.** The end of a save closes the form or drawer of its own entry, and never moves the focus out of a field.
+- **Source.** `web/app/Workspace.tsx`, "a form opened while something else is saved keeps what is typed" in `tests/e2e/removal.test.ts`.
+
 ## Case study · A dropped connection that ended the server
 
 - **Symptom.** In the ENG-02 review, closing an idle database connection stopped the whole process.

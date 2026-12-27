@@ -226,6 +226,18 @@ The browser was Chromium with an in-memory database behind it, one run each, aft
 
 **Upgrade and rollback.** Adding a column without a default changes only the catalog, whatever the size of the table. The version before works on the new table. This was run with the real image and PostgreSQL 17: upgrade, removal, rollback, a save by the old server, and forward again. The entry was still removed.
 
+### The drink that was counted twice
+
+**Symptom.** On a weak connection a drink of 500 ml became 1,000 ml. This document said that nothing is applied twice, and nobody had tried it.
+
+**Root cause.** The server had saved, and its answer was lost. The page said that saving failed. The next try was refused, since the revision had moved, and the one after it was accepted, with a new ID. Each step was right by itself. The form made its ID at each submit, so the second drink was a different row.
+
+**Design.** The ID is the idempotency key. A form draws its IDs once and keeps them while it is open, by kind and order, so each try writes the same rows. What was corrected in between replaces what was saved first. The next form draws new ones, so two equal drinks are still two.
+
+**Alternatives.** A table of request keys on the server would need its own cleaning up, and the rows already have keys. Sending again without asking would need the same IDs, and would hide a conflict.
+
+**Where it stops.** Buttons without a form, such as Log again, make a new ID for each tap. After a lost answer the next tap is refused and shows what was saved, so the person decides.
+
 ### The page that slept through midnight
 
 **Symptom.** A phone tab left open overnight showed yesterday, and new entries went there.
@@ -253,7 +265,7 @@ With more households, the order would be: compression in the proxy, more than on
 ## Questions to expect
 
 1. **Why not CRDTs for the grocery list?** A line says bought or not, for the amount that was needed then, and "the last tap wins" is what two people expect. The order of taps from one page and a counter are enough. Lists that merge text would be another matter.
-2. **What if the server dies after saving but before answering?** The page does not know. After a tick it reads again, and the saved state shows. After a save it says that saving failed and keeps the form open. Saving again carries the old revision, so the server answers 409, the page reads, and the person sees what is there. Nothing is applied twice.
+2. **What if the server dies after saving but before answering?** The page does not know. After a tick it reads again, and the saved state shows. After a save it says that saving failed and keeps the form open. Saving again carries the old revision, so the server answers 409, the page reads, and the person sees what is there. Saving once more writes the same rows, because a form keeps the IDs of what it makes for as long as it is open. Nothing is applied twice.
 3. **Why is a conflict refused and not merged?** Two versions of a meal cannot be merged without asking. The app keeps the draft and shows the other change.
 4. **How do you know the refactoring broke nothing?** Three kinds of proof: identical output for moves, old against new for rules and requests, and tests that were seen to fail.
 5. **What would you do first with real traffic?** Measure the start on the NAS, then stop sending finished topics. They are the only part of the start that grows with use.
