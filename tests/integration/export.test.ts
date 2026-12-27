@@ -158,6 +158,11 @@ test("an export never holds many long rows at once", async (t) => {
   const items = [
     item("a", "2026-01-01"),
     ...Array.from({ length: 30 }, (_, i) => long("b" + (10 + i))),
+    // Fewer characters, which take three bytes each.
+    ...Array.from({ length: 30 }, (_, i) => ({
+      ...item("b" + (50 + i), "2026-01-01"),
+      note: "न".repeat(20_000),
+    })),
     item("c", "2026-01-01"),
   ];
   await fill(db, 1, { items });

@@ -14,8 +14,9 @@ import { entryText, recordText } from "./rows.ts";
 const atOnce = 2;
 // Rows taken from the database at a time.
 const rowsAtOnce = 200;
-// A longer row is read on its own. Nothing limits the note of an entry but the
-// size of a request, and 200 of those would not fit in the memory of the server.
+// A row of more bytes is read on its own. Nothing limits the note of an entry
+// but the size of a request, and 200 of those would not fit in the memory of the
+// server. In bytes, since a character can take four of them.
 const longRow = 50000;
 const stallMs = 60000;
 // In all, so a slow reader cannot keep its connection for good.
@@ -52,7 +53,7 @@ async function* written(query: Query, owner: string) {
   async function* rows({ text: opened, kind, id, from, order }: Rows) {
     await query(
       `DECLARE exported NO SCROLL CURSOR FOR
-SELECT CASE WHEN length(row)<=${longRow} THEN row END AS row,kind,id
+SELECT CASE WHEN octet_length(row)<=${longRow} THEN row END AS row,kind,id
 FROM (SELECT (${opened})::text AS row,${kind} AS kind,${id} AS id FROM ${from} ORDER BY ${order}) x`,
       [owner],
     );
