@@ -76,12 +76,12 @@ If only a partial build is available on setup day, stage it privately with synth
 
 ## Proposed remediation backlog
 
-Proposed in ENG-02. On 26 December 2026 the owner approved ENG-02A and ENG-03 to ENG-06 as one sequence without review stops between them. All five are done and wait for the owner's review. The FIX, ENG-02B, ENG-07 and 04C rows below are **not approved**. [AUDIT_STATUS.md](AUDIT_STATUS.md) tracks each finding. Findings are in [FUNCTIONAL_AUDIT.md](FUNCTIONAL_AUDIT.md) (F) and [TECHNICAL_AUDIT.md](TECHNICAL_AUDIT.md) (AQ). Each row is a separate review stop.
+Proposed in ENG-02. On 26 December 2026 the owner approved ENG-02A and ENG-03 to ENG-06 as one sequence without review stops between them. All five are done and approved. FIX-01 (F1 and F6) was approved on 27 December 2026. The other FIX rows, ENG-02B, ENG-07 and 04C below are **not approved**. [AUDIT_STATUS.md](AUDIT_STATUS.md) tracks each finding. Findings are in [FUNCTIONAL_AUDIT.md](FUNCTIONAL_AUDIT.md) (F) and [TECHNICAL_AUDIT.md](TECHNICAL_AUDIT.md) (AQ). Each row is a separate review stop.
 
 | Order | Milestone | Contents | Why here |
 | --- | --- | --- | --- |
 | 1 | ENG-02A Safety net (new, taken from ENG-05) | Nested test discovery proven with a failing test, tests for every Progress measure, one standalone Progress browser scenario, demo script smoke test, shared base schema, three compiler flags. AQ-02, 16, 17, 18, 24 | Later steps rely on tests that barely cover Progress today. No behavior change. |
-| 2 | FIX-01 History (new) | F1, F6, and F10 with AQ-11 once defined | These change or hide what was already recorded. Fix before daily use. |
+| 2 | FIX-01 History (new) | F1 and F6, done 27 December 2026. F10 with AQ-11 once defined | These change or hide what was already recorded. Fix before daily use. |
 | 3 | ENG-02B Reliability (new) | AQ-04, 05, 06 | Three small behavior fixes, kept out of refactoring commits. |
 | 4 | FIX-02 Finding and removing entries (new) | F2, F3, F4, F7, F8 | The planner has to stay usable after a few months. |
 | 5 | ENG-03A Progress views | The four Progress views only | Small, and protected by 1. |

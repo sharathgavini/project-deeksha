@@ -128,6 +128,16 @@ Closing an idle database connection stopped the process, because an `error` even
 
 One browser test of about 2,500 lines ran every workflow in order. Splitting it into 42 kept every scenario by name, and all of them passed. A reviewer then broke the app on purpose and found five places where a new test still passed, for example because its week held no finished block whose status could be copied by mistake. A passing test shows little until it has been seen to fail. Source: `tests/e2e/week.test.ts`, [TESTING.md](TESTING.md).
 
+### Two screens, two totals
+
+**Symptom.** Health showed a 60 kg lift. Progress and the weekly export did not, after the plan of that block was replaced.
+
+**Root cause.** "Archived" had two meanings. For a log it means "this did not happen". For a plan it means "this is no longer what I will do", and the work in it did happen. One screen filtered plans, the other did not.
+
+**Fix.** One function decides which plans count and which work belongs together, and both screens ask it. Counting everything would only have changed the defect: a block done again with its new plan would have counted twice.
+
+**Regression tests.** One set of records goes through Health, goals, Progress and the export in the same test, so the screens cannot drift apart again. Source: `sessionsOf` in `web/features/health/sessions.ts`, `tests/unit/replacedPlans.test.ts`.
+
 ## Limits and growth
 
 Measured in ENG-02 with about 30 rows a day, the app at 0.5 CPU and 256 MiB, on a faster machine than the NAS:

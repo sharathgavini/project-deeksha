@@ -37,14 +37,14 @@ The working record for the 34 functional and 28 technical findings. The findings
 
 ## Functional backlog
 
-In priority order. The owner decides when these start. Nothing here is implemented during ENG-02A to ENG-06. Order follows severity, then the proposed milestone.
+In priority order. The owner decides when these start. FIX-01 resolved F1 and F6 after ENG-06. The rest is open. Order follows severity, then the proposed milestone.
 
 | ID | Severity | Finding | Type | Proposed milestone | Status |
 | --- | --- | --- | --- | --- | --- |
-| F1 | High | Unticking and reticking a step moves its history to today | Confirmed defect | FIX-01 | Open |
+| F1 | High | Unticking and reticking a step moves its history to today | Confirmed defect | FIX-01 | Resolved 27 December 2026. `logDay` in `web/features/agenda/steps.ts`. Tests: `tests/unit/stepLogs.test.ts`, `tests/e2e/exerciseHistory.test.ts`. Dates that were moved before the fix stay as they are, since the old date was not kept. |
 | F2 | High | An undated Planner entry disappears from every list | Confirmed defect | FIX-02 | Open |
 | F3 | High | Entries cannot be archived, deleted or restored | Missing requirement | FIX-02 | Open |
-| F6 | High | Replacing a block's plan removes its logged work from Progress but not from Health | Confirmed defect | FIX-01 | Open |
+| F6 | High | Replacing a block's plan removes its logged work from Progress but not from Health | Confirmed defect | FIX-01 | Resolved 27 December 2026. `sessionsOf` and `sessionKey` in `web/features/health/sessions.ts`. Tests: `tests/unit/replacedPlans.test.ts`, `tests/e2e/exerciseHistory.test.ts`. Existing replaced plans count again without a change to the data. |
 | F7 | High | Planner renders every dated entry ever made, oldest first | Confirmed defect | FIX-02 | Open |
 | F8 | High | Unfinished items from earlier days are not shown | Missing requirement | FIX-02 | Open |
 | F9 | High | Closing a drawer or navigating away discards typed work without warning | Confirmed defect | FIX-04, after ENG-03B | Open |

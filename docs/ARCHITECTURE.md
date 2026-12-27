@@ -53,6 +53,7 @@ The order of the features: week, agenda, career, progress, health, food, househo
 | Save entries or private records | The account's revision (`users.rev`) | All or nothing. A save built on an older revision is refused with 409. |
 | Edit a shared meal or template | The household's revision (`households.rev`) and membership | Compared with the meal as it was when the form opened. The draft stays through a conflict. |
 | Tick a grocery line | Household membership, and the order of taps from one page (`tick_order`) | Never conflicts with planning. Two people can tick at once. |
+| Log a step of a routine | The account, as a private record of a dated plan | Its date changes only when the date is edited. Replacing the plan leaves the work in place, and a block counts as one session a day. |
 | Log a portion of a shared meal | The account, as a private record that points to the meal | Moving or changing the meal leaves the log alone. |
 | Upload a file | The account's limit | Private to its owner. Someone else's file looks like a missing one. |
 

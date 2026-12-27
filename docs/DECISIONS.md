@@ -71,6 +71,25 @@ Evidence for the final `docs/SYSTEM_DESIGN.md`. Each entry says what was recorde
 - **Limit.** Accessibility rules stay off. They asked for other markup in dozens of places, which would change approved screens.
 - **Source.** `scripts/structure.ts`, `scripts/bundle.ts`, `.oxlintrc.json`, `tests/unit/structure.test.ts`.
 
+## FIX-01 · The date of a log belongs to the person
+
+- **Problem.** Ticking a step wrote today as its date. Two taps on an old session moved its sets into this week, and with them totals, goals and "last time".
+- **Chosen.** A log keeps its date through every tick, skip and correction. Only the date field changes it. A first log goes to the day of its block, or to today when that day is still to come.
+- **Trade-off.** Doing an old block late now records the day of the block, unless the date is edited. The form shows the date before saving. A tick does not.
+- **Limit.** Dates that moved before the fix cannot be found or restored, because the old value was overwritten.
+- **Source.** `logDay` in `web/features/agenda/steps.ts`.
+
+## FIX-01 · A block is one session, whatever happened to its plan
+
+- **Problem.** Replacing a plan archives it. Health read every plan, Progress only those in use, so a lift counted on one screen and not on the other. Counting archived plans everywhere would have been wrong in the other way: a block done again with its new plan would count twice.
+- **Chosen.** Work in one block on one day is one session. A replaced plan takes part when something in it is done or partly done. What was only skipped or pending in it is no longer prescribed.
+- **Rehab.** Each plan is judged by the rule that was there: done when every exercise is done. The session shows the plan that got furthest. For the count of prescribed exercises, one that both plans hold is due once. What counts as completed rehab is still open (F10).
+- **Moved blocks.** A plan in use follows its block. A replaced one stays where it was done if the block moved after that, so doing the block again on the new day is a second session.
+- **Alternatives.** Copying logs into the new plan would invent a record of something done under other instructions. Asking what to do on every replacement puts the burden on the person, and does nothing for plans already replaced.
+- **Compatibility.** Nothing stored changed. History that was hidden shows again.
+- **Trade-off.** Finishing a plan and then attaching another one leaves the block finished in Progress, while Health lists the new exercises as not logged.
+- **Source.** `sessionsOf` and `sessionKey` in `web/features/health/sessions.ts`, `tests/unit/replacedPlans.test.ts`.
+
 ## Case study · A dropped connection that ended the server
 
 - **Symptom.** In the ENG-02 review, closing an idle database connection stopped the whole process.
