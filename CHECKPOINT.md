@@ -2,9 +2,9 @@
 
 Branch claude/project-thread-yvguub. 04A, 04B, 06A, ENG-01 and ENG-02 approved. Preserve Ember and NAS limits. Zero hosted UI allowance. Keep 04 wording deferred.
 
-The owner approved ENG-02A to ENG-06 as one sequence on 26 December 2026. Independent reviews replace Codex stops. docs/AUDIT_STATUS.md tracks findings. The Learn interview pack (355f7e2) awaits separate review.
+Codex reviewed 4aa6c36..2e684a8. ENG-02A through ENG-06 pass local engineering review. On Windows npm run verify passed including format, lint, types, structure, build, bundle, 103 standard and 42 Edge tests. Changed only CHECKPOINT.md and CLAUDE.md. See docs/AUDIT_STATUS.md and docs/DECISIONS.md. Learn pack separate review pending.
 
-Done: ENG-02A (test discovery, shared schema, Progress measures). ENG-03 (web/app, web/features, web/shared, web/ui, no circular imports). ENG-04 (src/app.ts takes a database, src/server.ts only starts, src/contracts holds types and checks). ENG-05 (tests/unit, integration, e2e, fixtures, helpers; 42 independent browser scenarios; docs/TESTING.md maps the old test). ENG-06 (scripts in TypeScript, npm run check and verify, docs/SYSTEM_DESIGN.md, docs/TECHNICAL_AUDIT.md split from docs/ARCHITECTURE.md). Each had an independent review with all confirmed findings fixed. Evidence is in docs/DECISIONS.md. Intended server changes: malformed JSON gives 400, a missing asset 404, faults are logged without content, a dropped database connection no longer stops the app.
+F1 confirmed in web/features/agenda/BlockPlan.tsx and StepForm.tsx (today overwrites log date). F6 reproduced with synthetic 60 kg lift. Archive the plan and Health still reports 60 but Progress returns null. ENG-07 required before real history import. Audit reports memory exhaustion in two of three five-year runs.
 
 Known 02B limitation, do not fix unasked: changing the day mode after confirmation leaves moved-in copies at their saved durations. Set the destination mode before copying. Reload loses unconfirmed weeks. Changes elsewhere show only on conflict or reload. Swaps exchange start times only. Unused uploads consume quota.
 
@@ -14,4 +14,4 @@ Browser tests run with npm run test:e2e. BROWSER_TEST is gone.
 
 Run npm ci once, since oxlint is new. Not tested: NAS, Docker, PostgreSQL 17, Safari, real phones.
 
-Next: stop for the owner. Recommended after approval: FIX-01 (F1, F6). No functional fixes, 04C, push or merge until then.
+Next: recommend FIX-01 F1 and F6 after owner approval. Hold F10 counting policy, other findings, 04C and deployment.
