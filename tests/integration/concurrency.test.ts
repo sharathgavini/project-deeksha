@@ -3,7 +3,7 @@
 // PostgreSQL, where statements really overlap.
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
-import type { Account, HomeAnswer } from "../../src/contracts/api.ts";
+import type { Api } from "../../src/contracts/api.ts";
 import type { Page } from "../../src/contracts/history.ts";
 import type { Home } from "../../src/contracts/household.ts";
 import type { Item, Slot } from "../../src/contracts/plan.ts";
@@ -24,12 +24,15 @@ async function open(t: TestContext) {
   const rows = async <Row>(sql: string, args: unknown[] = []) =>
     (await server.db.query<Row>(sql, args)).rows;
   const device = (cookie: string) => {
-    const post = async <T = any>(path: string, body: object) => {
+    const post = async <P extends keyof Api>(path: P, body: object) => {
       const answer = await server.call(path, body, cookie);
-      return { status: answer.status, body: (await answer.json()) as T };
+      return {
+        status: answer.status,
+        body: (await answer.json()) as Api[P]["response"],
+      };
     };
-    const ok = async <T = any>(path: string, body: object) => {
-      const answer = await post<T>(path, body);
+    const ok = async <P extends keyof Api>(path: P, body: object) => {
+      const answer = await post(path, body);
       assert.equal(answer.status, 200, path);
       return answer.body;
     };
@@ -38,14 +41,14 @@ async function open(t: TestContext) {
       post,
       ok,
       read: () => server.read(cookie),
-      home: async () => (await ok<HomeAnswer>("home", { from })).home ?? null,
-      act: (action: string, code?: string) =>
-        post<HomeAnswer>("home", { action, code, from }),
+      home: async () => (await ok("home", { from })).home ?? null,
+      act: (action: "start" | "invite" | "join" | "leave", code?: string) =>
+        post("home", { action, code, from }),
     };
   };
   const person = async (name: string) => {
     const phone = device(await server.join(name));
-    const { id } = await phone.ok<Account>("read", { from });
+    const { id } = await phone.ok("read", { from });
     return {
       ...phone,
       id,
@@ -146,14 +149,22 @@ test("of saves with the same revision one lands whole and the others leave nothi
         ...{ url: "", canonical: "", description: "", gaps: "", notes: "" },
       };
       return {
-        save: { path: "save", body: { data }, keep: keepItems },
+        save: { path: "save" as const, body: { data }, keep: keepItems },
         both: {
-          path: "save",
+          path: "save" as const,
           body: { data, changes: logs },
           keep: () => (keepItems(), keepLogs()),
         },
-        track: { path: "track", body: { changes: logs }, keep: keepLogs },
-        import: { path: "import", body: { jobs: [job] }, keep: () => jobs++ },
+        track: {
+          path: "track" as const,
+          body: { changes: logs },
+          keep: keepLogs,
+        },
+        import: {
+          path: "import" as const,
+          body: { jobs: [job] },
+          keep: () => jobs++,
+        },
       }[how];
     });
     const answers = await Promise.all(
@@ -203,7 +214,7 @@ test("removing, restoring, editing and logging on two devices lose no step", asy
         // As the app does it: read, build on what is there, and after a
         // refusal read again.
         for (;;) {
-          const { rev, data } = await device.ok<Account>("read", { from });
+          const { rev, data } = await device.ok("read", { from });
           const { removed, ...rest } = data!.items.find((i) => i.id === id)!;
           const next: Item = { ...rest, note: rest.note + " " + mark };
           if (how === "remove") next.removed = day;
@@ -286,7 +297,7 @@ test("two people plan and shop at once: ticks never block a plan, and the last t
   const plan = async (who: Device, mark: string) => {
     for (const step of many(10))
       for (;;) {
-        const now = (await who.ok<HomeAnswer>("home", { from })).home!;
+        const now = (await who.ok("home", { from })).home!;
         const dinner = now.shared.find((s) => s.id === "dinner")!;
         assert(dinner.kind === "dish");
         const { author: _, ...sent } = dinner;
@@ -370,9 +381,7 @@ test("a code lets one person in once, and nobody loses a planned meal", async (t
     const tablet = await ben.another();
     const rivals = [ben, tablet, ...(round % 2 ? [cem] : [])];
     const joins = await Promise.all(
-      rivals.map((who) =>
-        who.post<HomeAnswer>("home", { action: "join", code, from }),
-      ),
+      rivals.map((who) => who.post("home", { action: "join", code, from })),
     );
     assert.deepEqual(
       joins.map((j) => j.status).sort(),
@@ -461,7 +470,9 @@ test("an export made while two devices save holds one moment", async (t) => {
   let exporting = true;
   const write = async () => {
     for (let n = 1; exporting; n++) {
-      const { rev } = await laptop.ok<Page>("history", { view: "career" });
+      const page = await laptop.ok("history", { view: "career" });
+      assert("rev" in page);
+      const { rev } = page;
       const title = "Mark " + n;
       await laptop.ok("save", {
         rev,
@@ -542,7 +553,9 @@ test("pages read while rows change repeat and miss no row that stayed", async (t
     const change = async () => {
       while (reading) {
         const n = 9 * random.whole(0, 99);
-        const { rev } = await laptop.ok<Page>("history", { view: "career" });
+        const page = await laptop.ok("history", { view: "career" });
+        assert("rev" in page);
+        const { rev } = page;
         const moved = { ...items[n], date: random.pick(items).date };
         if (random.chance(0.3)) moved.removed = day;
         const body = { rev, data: { items: [moved], modes: {} } };
@@ -551,12 +564,13 @@ test("pages read while rows change repeat and miss no row that stayed", async (t
       }
     };
     const read = async () => {
-      const pages: Page[] = [];
+      const pages: Pick<Page, "items" | "rev">[] = [];
       try {
         for (let after: string | null | undefined; after !== null;) {
           const page = await ann.ok(path, { ...request, after });
           // The same row never comes twice on one page.
-          const found: Item[] = page.items ?? page.data.items;
+          assert("items" in page || "data" in page);
+          const found = "items" in page ? page.items : page.data!.items;
           assert.equal(new Set(found.map((i) => i.id)).size, found.length);
           pages.push({ ...page, items: found });
           after = page.next;
@@ -603,7 +617,7 @@ test("a meal saved on one device while the other joins comes along or is refused
   await ann.act("start");
   const alone = (await ben.act("start")).body.home!;
   const { code } = (await ann.act("invite")).body;
-  const [shared, joined] = await held(alone.id, [
+  const [shared, joined] = await held<{ status: number }>(alone.id, [
     () =>
       tablet.post("share", {
         ...{ home: alone.id, rev: alone.rev },

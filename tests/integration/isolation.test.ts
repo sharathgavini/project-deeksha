@@ -6,8 +6,7 @@ import { readFileSync } from "node:fs";
 import { test, type TestContext } from "node:test";
 import ts from "typescript";
 import { sampleGif, sampleJobs } from "../../scripts/sample.ts";
-import type { Account, HomeAnswer } from "../../src/contracts/api.ts";
-import type { Page } from "../../src/contracts/history.ts";
+import type { Api } from "../../src/contracts/api.ts";
 import type { Item } from "../../src/contracts/plan.ts";
 import type { Rec } from "../../src/contracts/records.ts";
 import { dish, oats } from "../fixtures/household.ts";
@@ -122,12 +121,12 @@ async function open(t: TestContext) {
       const answer = await server.call(path, body, cookie);
       return { status: answer.status, text: await answer.text() };
     };
-    const ok = async <T = any>(path: string, body: object): Promise<T> => {
+    const ok = async <P extends keyof Api>(path: P, body: object) => {
       const { status, text } = await post(path, body);
       assert.equal(status, 200, path);
-      return JSON.parse(text) as T;
+      return JSON.parse(text) as Api[P]["response"];
     };
-    const { id } = await ok<Account>("read", { from });
+    const { id } = await ok("read", { from });
     if (name !== "eve")
       await fill(server.db, id, {
         ...{ modes, items: marked([...items, ...own], mark) },
@@ -170,8 +169,10 @@ async function open(t: TestContext) {
   const used: string[] = [];
   for (const who of [cem, ben]) {
     const { code } = await ann.ok("home", { action: "invite" });
+    assert(code);
     used.push(code);
     const { home } = await who.ok("home", { action: "join", code, from });
+    assert(home);
     await who.ok("share", {
       ...{ home: home.id, rev: home.rev },
       changes: [
@@ -180,7 +181,7 @@ async function open(t: TestContext) {
     });
     if (who === cem) await cem.ok("home", { action: "leave" });
   }
-  const { home } = await ann.ok<HomeAnswer>("home", { from });
+  const { home } = await ann.ok("home", { from });
   assert(home);
   const gif = sampleGif();
   const upload = async (who: typeof ann) => {
@@ -226,8 +227,10 @@ async function casesOf(world: World): Promise<Record<string, Case>> {
   const { ann, home, media, used, records } = world;
   const idOf = (kind: Rec["kind"]) => records.find((r) => r.kind === kind)!.id;
   const own = (body: object): Case => ({ body, hides: ann.mark });
-  const next = async (path: string, body: object) => {
-    const { next } = await ann.ok<Page>(path, body);
+  const next = async (path: "read" | "history", body: object) => {
+    const page = await ann.ok(path, body);
+    assert("next" in page);
+    const { next } = page;
     assert(next, "no second page of " + JSON.stringify(body));
     return { ...body, after: next };
   };
@@ -462,7 +465,7 @@ test("no request reaches the rows of another person, and none is without a case"
   }
   assert.deepEqual(await ownRows(), before.own);
   // Ann still has the home, with the meal that Ben changed in it.
-  const { home: now } = await ann.ok<HomeAnswer>("home", { from });
+  const { home: now } = await ann.ok("home", { from });
   assert.deepEqual(
     now!.shared.map((s) => s.id),
     ["of-cem", "of-ben", week + "|g|oats"],
