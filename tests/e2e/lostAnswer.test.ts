@@ -101,3 +101,35 @@ test("a recall and a capture whose answers were lost are saved once", async (t) 
   await text.waitFor({ state: "hidden" });
   assert.equal(await film(), 2);
 });
+
+test("a new idea never replaces one whose answer was lost", async (t) => {
+  const { page, agenda, button, itemsOf } = await openApp(t, {
+    items: [
+      {
+        ...{ id: "a", title: "Pay rent", area: "Life", date: today },
+        ...{ time: "", note: "", status: "Pending" },
+      },
+    ],
+  });
+  const text = page.getByRole("textbox", { name: "Quick capture" });
+  const send = page
+    .locator("form")
+    .filter({ has: text })
+    .getByRole("button", { name: "Capture", exact: true });
+  await button("Quick capture").click();
+  await text.fill("Film idea");
+  await loseFirstAnswer(page, "save");
+  await send.click();
+  await page.getByText(/^Save failed/).waitFor();
+  await button("Close").click();
+  // Something else is refused, and that brings the saved idea to the page.
+  await agenda.getByLabel("Toggle Pay rent").click();
+  await page.getByText(/^Conflict/).waitFor();
+  await button("Quick capture").click();
+  await text.fill("Call the bank");
+  await send.click();
+  await text.waitFor({ state: "hidden" });
+  const inbox = async () =>
+    (await itemsOf()).filter((i) => i.area === "Inbox").map((i) => i.title);
+  assert.deepEqual((await inbox()).sort(), ["Call the bank", "Film idea"]);
+});

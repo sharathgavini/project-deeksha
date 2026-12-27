@@ -29,6 +29,7 @@ import {
   useSharedWeek,
 } from "../shared/history.ts";
 import { plural } from "../shared/plural.ts";
+import { same } from "../shared/same.ts";
 import { Capture, Feedback, Field } from "../ui/Controls.tsx";
 import { Loaded, Turns } from "../ui/Loaded.tsx";
 import { request } from "./api.ts";
@@ -526,26 +527,28 @@ function Screens({
             busy={busy}
             text={captured}
             change={capture}
-            submit={() =>
+            submit={() => {
+              const next = {
+                ...blank,
+                id: captureId,
+                date: "",
+                title: captured.trim(),
+                area: "Inbox",
+              };
+              // The one before was saved after all, so this is another idea.
+              const known = items.find((i) => i.id === captureId);
+              if (known && !same(known, next)) next.id = crypto.randomUUID();
+              renewCapture(next.id);
               saveEntries(
-                [
-                  ...items.filter((i) => i.id !== captureId),
-                  {
-                    ...blank,
-                    id: captureId,
-                    date: "",
-                    title: captured.trim(),
-                    area: "Inbox",
-                  },
-                ],
+                [...items.filter((i) => i.id !== next.id), next],
                 () => {
                   capture("");
                   renewCapture(crypto.randomUUID());
                   showCapture(false);
                   captureTrigger.current?.focus();
                 },
-              )
-            }
+              );
+            }}
           />
           <button onClick={toggleCapture}>Close</button>
         </div>
