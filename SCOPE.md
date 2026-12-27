@@ -40,7 +40,7 @@ Deeksha answers “What do I do next?” The second purpose is to preserve a per
 - REST and versioned JSON imports with preview, deduplication and export. CSV for lists. Manual data entry always works. Preserve old Today JSON by exporting from the old app before migration. No direct database access for integrations.
 - Optional authenticated MCP adapter with separate permissions for summaries, pending items, schedule edits, jobs, applications and logs. Confirm writes with a visible diff, require a revision and idempotency key. Weekly jobs can use import until a real connector supports writes. Garmin read import and automatic job ingestion depend on access. Never claim untested connections.
 - Optional local model via configured OpenAI-compatible endpoint. Manual selected-text classification only, preview before saving. Off by default. No automatic inference, cloud fallback, model-dependent scheduling, full database uploads or required AI credits.
-- Independent Git repo. React / TypeScript, Node, PostgreSQL, one Compose stack. No dependency on Iksha. Named volumes, migrations, export, scheduled backups, off-host copy instructions and restore drill. Keep NAS administration private. No public exposure until HTTPS, authentication and access tests pass.
+- Independent Git repo. React / TypeScript, Node, PostgreSQL, one Compose stack. No dependency on Iksha. Keep persistent data outside containers in a named volume. Include migrations, export, nightly NAS-local backups outside the containers and a restore drill on the NAS. No off-host backup required. Keep NAS administration private. No public exposure until HTTPS, authentication and access tests pass.
 
 ## Explicit cuts
 

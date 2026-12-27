@@ -1,11 +1,11 @@
-# Deeksha handoff - private launch rehearsal in progress
+# Deeksha handoff - Windows Docker rehearsal passed
 
-Branch claude/peaceful-ride-mzj0vh. Pushed through c48edc7. Review complete, R1 fixed. Continue private launch with synthetic data. No real records, merge or deployment yet.
+Private launch, branch claude/peaceful-ride-mzj0vh. Tested app image f59b72c. Synthetic data only. No NAS changes or merge.
 
-Current iteration: scripts/nas-check.ts, tests/unit/nasCheck.test.ts, docs/NAS.md and handoffs. A container restart used to print a warning value but pass. Regression proved a false pass before the fix. The check now requires zero restarts for both containers.
+Changed src/database.ts, src/server.ts, tests/unit/startup.test.ts. Docker Compose restart of 376f49a caused ENOTFOUND db and one automatic restart. Bounded SELECT 1 probes before schema setup fixed it. No retries of writes or bad credentials. Updated SCOPE.md, docs/PRIVATE_LAUNCH.md and docs/SYSTEM_DESIGN.md.
 
-Windows npm run verify passed. 234 unit/integration passed, Windows SIGTERM skipped, 91 Edge passed. Local PostgreSQL 17 drill through the app on loopback with two synthetic accounts passed after restart and after starting a separate cold copy. Both private entries and household membership verified. Database stopped. This was not a pg_dump restore. Older disposable sample demo on port 3000 gave 43.7 ms p95 over 30 local reads. No NAS performance conclusions.
+Windows npm run verify passed with 236 unit/integration, one Windows SIGTERM skip and 91 Edge. Docker Desktop WSL2, PostgreSQL 17, linux/amd64 image as node. Upgrade, restart, replacement of both containers, rollback, pg_dump and pg_restore passed. Signed in to the restored copy with both accounts and checked private entries and household. Local TLS proxy test used an ephemeral certificate. Project stopped with volume retained. No unexpected restarts or OOM after fix. Initial bundle headroom 22 compressed bytes.
 
-Next: updated image build and synthetic rehearsal per docs/PRIVATE_LAUNCH.md. Docker unavailable here, NAS host and proxy unspecified. Verify NAS limits alongside Immich, HTTPS on both phones, nightly backups and off-host restore before real use. Keep Ember, NAS limits and zero hosted UI allowance. Initial compressed bundle has 22 bytes spare.
+Next: synthetic NAS rehearsal after secure transfer access and private DNS/TLS arrangement. Use dedicated storage outside containers and nightly backups on NAS only per owner. Restore locally on NAS. Same-pool loss remains a risk. Check both iPhones, HTTPS and Immich coexistence before real data. Keep host and domain values out of Git.
 
-Hold R2–R14, F10, 04C, 05, 04 wording and 02A changes. Gym/Rehab demonstrations remain pending YouTube-only links/search, optional built-ins with explicit confirmation and preserved cues, existing data and recipe media. Unconfirmed weeks vanish on reload. Set destination modes before copying. Closing and recreating a form after a timeout can duplicate records (R9).
+Preserve Ember, NAS limits and zero hosted UI allowance. Hold R2–R14, F10, 04C, 05, 04 wording and 02A changes. Gym/Rehab demonstrations pending YouTube-only search and links, optional built-ins with explicit confirmation and preserved cues, prior records and recipe media. Unconfirmed weeks vanish on reload. Set destination modes before copying. Closing and recreating a form after a timeout can duplicate records (R9).

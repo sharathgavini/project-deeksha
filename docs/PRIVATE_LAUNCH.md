@@ -21,14 +21,14 @@ A runbook for putting Deeksha on the TrueNAS host for two people. It needs no ea
 | No mark | The command ran on 27 December 2026 on a Linux cloud machine: Docker 29, PostgreSQL 17, the real image, the limits of `compose.yaml`, made-up data |
 | **[never ran]** | Written from documentation. Read it twice, and expect to adapt it |
 
-Never tried by anyone so far: building on Windows with Docker Desktop, anything on TrueNAS, a real HTTPS proxy with a real certificate, an iPhone. In the cloud a small test proxy with a test certificate stood in for the real one. Sign-in, saving, a 5 MB upload and an export worked through it in Chromium.
+Windows Docker Desktop rehearsal passed on f59b72c with two synthetic accounts, restart, container replacement, rollback, backup and restored sign-in. NAS deployment, trusted HTTPS and iPhones are untested. In the cloud a small test proxy with a test certificate stood in for the real one. Sign-in, saving, a 5 MB upload and an export worked through it in Chromium.
 
 ## Still blocking
 
 1. The owner's decision to merge the reviewed branch.
-2. Rehearse the updated image with synthetic accounts. Windows verification, Edge and local PostgreSQL 17 passed applicable tests through 47b0721. The cloud Docker checks predate the review fixes.
+2. Rehearse the updated image on the NAS with synthetic accounts.
 3. HTTPS on the private address, tried from the PC and both phones (A6).
-4. A backup from the NAS, restored on another machine (D3).
+4. A nightly NAS backup restored to a separate database on the same NAS (D3).
 5. Memory, times and Immich on the NAS (A9).
 6. The iPhone list (A8).
 
@@ -96,7 +96,7 @@ npm run verify
 
 ### A2. Build the image on the PC
 
-PC **[never ran on Windows]**, the same command ran on Linux:
+PC, tested on Windows with Docker Desktop using Linux containers:
 
 ```powershell
 docker buildx build --platform linux/amd64 --load -t deeksha:local -t deeksha:COMMIT .
@@ -311,7 +311,7 @@ docker inspect -f '{{.Name}} restarts={{.RestartCount}} out-of-memory={{.State.O
 
 ### A10. Go live
 
-1. Set up the nightly backup (D1), copy one backup elsewhere (D2) and restore it there (D3).
+1. Set up the nightly backup (D1), check its location (D2) and restore it into a separate database on the NAS (D3).
 2. Clear the made-up accounts ([F2](#f2-start-over-with-an-empty-database)).
 3. Each person creates the real account, with a password from a password manager. Nobody can recover it in the app. The owner can reset it ([F1](#f1-reset-a-lost-password)).
 4. Set up the household as in A7. Look through the templates in Planner (Edit template) before confirming the first week.
@@ -456,16 +456,9 @@ ls -l backups
 
 **Every night [never ran].** In the TrueNAS web page: System, Advanced Settings, Cron Jobs, Add. Command `sh FOLDER/backup.sh`, user `root`, a time outside the photo import. Leave standard output visible for the first days, so that you get a mail. Look at `ls -l backups` the next morning, and once a week after that. Nothing in Deeksha warns you when backups stop.
 
-### D2. A copy on another machine
+### D2. NAS-local retention
 
-A backup on the same disk as the data does not survive the disk. PC, at least once a week and before each update **[never ran]**:
-
-```powershell
-scp NASUSER@NASNAME:FOLDER/backups/deeksha-BACKUPDAY.dump .
-Get-FileHash deeksha-BACKUPDAY.dump
-```
-
-Compare with `sha256sum backups/deeksha-BACKUPDAY.dump` on the NAS. Keep the copy outside the repository, on an encrypted disk. Keep `compose.yaml` and `deeksha-image.tar` with it. With these three files Part E works without this repository.
+Keep the database in the persistent records volume and the nightly dumps in FOLDER/backups on the NAS. Check the mounted volume and backup dates before continuing. Store dumps outside both containers and outside the database directory. No off-host copy is planned. A pool loss can destroy both data and backups.
 
 ### D3. Restore drill
 
@@ -489,7 +482,7 @@ docker compose exec -T db psql -U deeksha -d deeksha -c "SELECT (SELECT count(*)
   docker compose exec -T db rm /tmp/restore.dump
   ```
 
-**On another machine.** Once before going live, do Part E on the PC, up to E3. It proves that the copy alone is enough.
+The local restore drill ends here. Part E only applies if the backup and deployment files survived the incident.
 
 ### D4. Use a backup for real
 
