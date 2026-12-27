@@ -27,7 +27,7 @@ Windows Docker Desktop rehearsal passed on f59b72c with two synthetic accounts, 
 
 1. The owner's decision to merge the reviewed branch.
 2. Keep real records out until the synthetic accounts are retired. The NAS rehearsal verified a third invitation, private entries, restart and a separate restore.
-3. HTTPS on the private address, tried from the PC and both phones (A6).
+3. The certificate gate proved shut, then tried on one iPhone with made-up data, then on the others (A6).
 4. A nightly NAS backup restored to a separate database on the same NAS (D3).
 5. Memory, times and Immich on the NAS (A9).
 6. The iPhone list (A8).
@@ -192,14 +192,16 @@ The NAS deployment uses a named volume backed by a dedicated host directory. Kee
 
 ### Family access
 
-Registration requires the shared deployment invitation and has no two-account limit. Anyone with that invitation can register until it is rotated. Each person signs in with their own username and password. Sharing household meals is a separate pairing step for two people. A public tunnel without an additional gate makes the login page reachable by anyone. Do not expose the database or management interface.
+Registration requires the shared deployment invitation and has no two-account limit. Anyone with that invitation can register until it is rotated. Each person signs in with their own username and password. Sharing household meals is a separate pairing step for two people. Do not expose the database or management interface.
+
+A public tunnel alone would show the login page to anyone. The owner therefore chose a gate in front of it: Cloudflare admits only devices that hold a certificate made for this household, and refuses everything else before it reaches the NAS. The phones need no extra app and no VPN. Usernames, passwords and the invitation stay as they are behind the gate.
 
 ### A6. HTTPS
 
 The app listens only on the NAS itself, at `127.0.0.1:8787`, without encryption. A proxy has to stand in front. Without HTTPS nobody can sign in. The proxy must:
 
 1. Serve `https://ADDRESS` with a certificate that the PC and both iPhones trust without a warning.
-2. Be reachable at home, or over your own VPN, and not from the internet. Do not forward a port in the router. A phone in a shop needs the VPN.
+2. Never show the login page to a device without a household certificate. Do not forward a port in the router. [The certificate gate](#the-certificate-gate) does this.
 3. Pass the `Origin` header on unchanged. Most do. The app ignores `X-Forwarded-For` and similar headers.
 4. Accept request bodies of 5 MB (5,242,880 bytes). nginx allows only 1 MB unless told.
 5. Allow 15 minutes for an answer, for a large export.
@@ -217,6 +219,118 @@ The app listens only on the NAS itself, at `127.0.0.1:8787`, without encryption.
   ```
 
   Do not solve it by changing `127.0.0.1:8787` to `0.0.0.0:8787`. That opens an unencrypted door to the whole network.
+
+For the certificate gate use neither. Its own tunnel container is described below.
+
+#### The certificate gate
+
+**[never ran]** as a whole. Written from the Cloudflare documentation on 27 December 2026. The free plan includes [100 client certificates](https://developers.cloudflare.com/ssl/client-certificates/create-a-client-certificate/) and [five custom rules](https://developers.cloudflare.com/waf/custom-rules/). This needs one rule and one certificate for each device. Menu names can differ.
+
+The order matters. The gate is built and proved shut while nothing stands behind it. Starting the tunnel container is the last step and the only one that makes Deeksha reachable. Leave the DNS records, tunnels and rules that exist already as they are.
+
+**1. Look first.** In the Cloudflare dashboard the domain is Active. No DNS record exists for `ADDRESS`, and no wildcard record or existing tunnel route covers it. One custom rule is free. No existing Skip rule or Access policy covers `ADDRESS`.
+
+**If `ADDRESS` already leads to Deeksha through a tunnel**, the login page is public now. Do steps 2 and 3 at once, then 4 and 6, and skip 5 and 7. In step 6 a valid certificate then gets `200` in place of `530`.
+
+**2. Ask for certificates.** SSL/TLS, Client Certificates, Hosts, Edit: add `ADDRESS`. This makes Cloudflare ask a device for its certificate. It blocks nobody.
+
+**3. Block.** Security, custom rules, a new rule in first place with the action Block:
+
+```text
+(lower(http.host) contains "ADDRESS" and (not cf.tls_client_auth.cert_verified or cf.tls_client_auth.cert_revoked))
+```
+
+Both halves are needed. A revoked certificate still counts as [verified](https://developers.cloudflare.com/ruleset-engine/rules-language/fields/reference/cf.tls_client_auth.cert_revoked/), so without the second half a lost phone could not be shut out.
+
+**4. Make the certificates.** One for each device, never shared, and one named `throwaway` for the check. On the PC, in Git Bash, in a folder outside this repository:
+
+```sh
+export MSYS_NO_PATHCONV=1
+openssl req -new -newkey rsa:2048 -nodes -keyout phone-1.key -out phone-1.csr -subj "/CN=phone-1"
+```
+
+In Client Certificates choose Add Certificate, then your own private key and CSR. Paste the `.csr` file only. The key never leaves the PC. Choose a long validity and write its last day in a calendar, a month early: on that day the phone is locked out. Save the answer as `phone-1.pem`.
+
+**5. Prepare the tunnel, do not start it.** Networking, Tunnels: make a new tunnel for Deeksha alone, so that it can be stopped without touching anything else. Add a published application: `ADDRESS`, service `http://app:3000`. This also creates the DNS record. If the dashboard insists on a running connector first, stop and find out why. Do not start one before step 6 has passed.
+
+**6. Prove that the gate is shut.** On the PC, in Git Bash, from a network outside home as well, such as the hotspot of a phone:
+
+```sh
+code() { curl -s -o /dev/null -w '%{http_code}\n' "$@"; }
+code https://ADDRESS/
+code http://ADDRESS/
+code https://ADDRESS:8443/
+code -X POST https://ADDRESS/login
+code --cert throwaway.pem --key throwaway.key https://ADDRESS/
+code --cert phone-1.pem --key phone-1.key https://ADDRESS/
+```
+
+If curl on Windows does not accept `--cert` with two files, run the last two lines on a Linux machine.
+
+- You see: `403` four times, then `530` twice. `530` means that the certificate was accepted and no tunnel is running.
+- Revoke `throwaway` in the dashboard, wait a minute and repeat its line. It must now say `403`.
+- **Go**: exactly this. In Security, Events the blocked requests name the new rule.
+- **Stop**: any other number without a certificate, also `301` or `530`. Something answers before the rule. `403` with a valid certificate means that Cloudflare does not ask for it: check step 2. That is shut for everyone, so it is safe, but unusable.
+
+**7. Open it for one phone, with made-up accounts only.** Set `ORIGIN=https://ADDRESS` in `.env` on the NAS, and add a line `TUNNEL_TOKEN=` with the token of the new tunnel. The token is a password. Beside `compose.yaml` create `compose.override.yaml`, with a fixed version of cloudflared in place of `VERSION`:
+
+```yaml
+services:
+  app:
+    networks: [default, edge]
+  tunnel:
+    image: cloudflare/cloudflared:VERSION
+    command: tunnel --no-autoupdate run
+    restart: unless-stopped
+    cpus: 0.25
+    mem_limit: 128m
+    logging:
+      driver: local
+      options: { max-size: "5m", max-file: "3" }
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?Set the tunnel token}
+    networks: [edge]
+networks:
+  edge:
+```
+
+The tunnel reaches the app and not the database, since only the app is in both networks. Compose reads this file by itself. Keep it on the NAS. Then:
+
+```sh
+docker compose config --quiet
+docker compose up -d
+docker compose logs --tail 20 tunnel
+```
+
+Repeat step 6 at once. The first four lines and the revoked one must still say `403`. The valid certificate now gets `200`. **Stop** otherwise, with `docker compose stop tunnel`. That line also takes Deeksha off the internet at any other time.
+
+**8. Put the certificate on the phone.** In Git Bash:
+
+```sh
+openssl pkcs12 -export -legacy -inkey phone-1.key -in phone-1.pem -name phone-1 -out phone-1.p12
+```
+
+Choose a long password. Bring the `.p12` file to the phone through Files or AirDrop, not by mail or chat. Open it there, then Settings, Profile Downloaded, Install. iOS says that the profile is not signed, which is expected here. Afterwards delete the `.p12` and `.key` files everywhere. A lost certificate is replaced by a new one.
+
+**9. One iPhone, before any other.** With Wi-Fi off:
+
+- [ ] A second phone without a certificate sees Cloudflare's block page, not the login page.
+- [ ] Safari opens the login page. Note whether it asks which certificate to use, and whether it asks again the next day. If the page is refused right after the installation, close Safari fully and open it again.
+- [ ] Sign in, add, tick and remove an entry, upload a picture, export a week.
+- [ ] Add to Home Screen, open it from the icon, sign in there once more. Lock the phone, open it the next morning from the icon.
+- [ ] Restart the phone and change between Wi-Fi and mobile data. The icon still opens.
+
+**The icon is the open question.** Apple does not document whether a page opened from the Home Screen sends the certificate. [One report](https://github.com/get-bb/bb/issues/8667) says it works and [an older discussion](https://github.com/home-assistant/iOS/discussions/1788) has both answers. If it fails, use a Safari bookmark. If that is not good enough, stop here and choose another gate. Do not weaken the rule.
+
+**Go**: everything above for two days. Then make a certificate for each other device. A PC needs one too, or it sees the block page, also at home.
+
+**A phone is lost.** Revoke its certificate in the dashboard, then reset the password as in [F1](#f1-reset-a-lost-password), which signs it out.
+
+**What remains.** Cloudflare decrypts the traffic to check it and could technically read it. Anyone who can unlock a phone with a certificate reaches the login page, and the Deeksha password still stands there. Whoever controls the Cloudflare account controls the gate, so protect that account with two-factor sign-in. Cloudflare gives up on an answer that does not begin within about two minutes, which matters only for a very large export.
+
+#### Without the internet
+
+For use only at home or over your own VPN, a local proxy does the same without Cloudflare.
 
 **Worked example [never ran]**: Nginx Proxy Manager as a container on the NAS, and a domain of your own.
 
@@ -236,7 +350,7 @@ The app listens only on the NAS itself, at `127.0.0.1:8787`, without encryption.
 
 5. If TrueNAS itself uses port 443, the proxy has another one. Then the port belongs in `ADDRESS`, and in `ORIGIN`.
 
-**Check**, on the NAS or any Linux machine:
+**Check**, on the NAS or any Linux machine. Behind the certificate gate add `--cert phone-1.pem --key phone-1.key` to each `curl`, before the key is deleted:
 
 ```sh
 curl -s -o /dev/null -w '%{http_code}\n' https://ADDRESS/
@@ -249,7 +363,8 @@ head -c 5242880 /dev/zero | curl -s -o /dev/null -w '%{http_code}\n' -H 'Origin:
 | `200`, `400`, `401` | **Go.** The proxy works, the address matches, and 5 MB get through. Nothing was stored |
 | `000` | No connection, or the certificate is not trusted. Run the first line with `-v` instead of `-s` to see why |
 | `502` or `504` | The proxy does not reach the app. Check the target, and `docker compose ps` |
-| `403` on the second line | `ORIGIN` in `.env` is not this address, or the proxy changes the `Origin` header |
+| `403` on every line | The certificate gate refused you. Add the certificate |
+| `403` on the second line only | `ORIGIN` in `.env` is not this address, or the proxy changes the `Origin` header |
 | `413` on the third line | The proxy allows less than 5 MB |
 
 Then open `https://ADDRESS` on the PC and on both phones. **Stop** at any certificate warning. Do not click it away.
@@ -296,7 +411,7 @@ iPhone, in Safari, on both phones. Safari was never tested, so look closely:
 - [ ] Date and time fields, and numbers with a decimal comma or point.
 - [ ] Lock the phone on Today in the evening and unlock it in the morning: the new day. The same with a half-written entry: it is still there, and the day follows after saving.
 - [ ] Remove a task, tap Undo. Remove it again, restore it from Removed entries.
-- [ ] Tick groceries together with the other phone, and once in a shop over the VPN with a weak connection.
+- [ ] Tick groceries together with the other phone, and once in a shop with a weak connection.
 - [ ] Add to Home Screen opens the page. You may have to sign in there once more.
 
 ### A9. Memory and Immich
