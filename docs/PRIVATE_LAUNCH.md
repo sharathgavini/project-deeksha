@@ -2,7 +2,7 @@
 
 A runbook for putting Deeksha on the TrueNAS host for two people. It needs no earlier experience with servers. Do the steps in order. Each ends with a check. **Go** means continue. **Stop** means do not continue before it is solved.
 
-**State on 27 December 2026: reviewed for synthetic rehearsal only.** Nothing here has been deployed. Until every item under [Still blocking](#still-blocking) is done, use only made-up records. [NAS.md](NAS.md) explains the limits and how to compare with Immich.
+**State on 27 December 2026: reviewed for synthetic rehearsal only.** The synthetic NAS stack is running on loopback only. Until every item under [Still blocking](#still-blocking) is done, use only made-up records. [NAS.md](NAS.md) explains the limits and how to compare with Immich.
 
 | I want to | Go to |
 | --- | --- |
@@ -21,12 +21,12 @@ A runbook for putting Deeksha on the TrueNAS host for two people. It needs no ea
 | No mark | The command ran on 27 December 2026 on a Linux cloud machine: Docker 29, PostgreSQL 17, the real image, the limits of `compose.yaml`, made-up data |
 | **[never ran]** | Written from documentation. Read it twice, and expect to adapt it |
 
-Windows Docker Desktop rehearsal passed on f59b72c with two synthetic accounts, restart, container replacement, rollback, backup and restored sign-in. NAS deployment, trusted HTTPS and iPhones are untested. In the cloud a small test proxy with a test certificate stood in for the real one. Sign-in, saving, a 5 MB upload and an export worked through it in Chromium.
+Windows Docker Desktop rehearsal passed on f59b72c with two synthetic accounts, restart, container replacement, rollback, backup and restored sign-in. The synthetic NAS deployment passed restart, invitation and local restore checks. Trusted HTTPS and iPhones are untested. In the cloud a small test proxy with a test certificate stood in for the real one. Sign-in, saving, a 5 MB upload and an export worked through it in Chromium.
 
 ## Still blocking
 
 1. The owner's decision to merge the reviewed branch.
-2. Rehearse the updated image on the NAS with synthetic accounts.
+2. Keep real records out until the synthetic accounts are retired. The NAS rehearsal verified a third invitation, private entries, restart and a separate restore.
 3. HTTPS on the private address, tried from the PC and both phones (A6).
 4. A nightly NAS backup restored to a separate database on the same NAS (D3).
 5. Memory, times and Immich on the NAS (A9).
@@ -188,7 +188,11 @@ docker compose port db 5432
 - **Go**: all of this.
 - **Stop**: `app` says `Restarting`. Look up the message in [Part G](#part-g-when-something-is-wrong).
 
-The project is called `deeksha` in `compose.yaml` itself. The volume is therefore always `deeksha_records`, whatever the folder is called. A copy of the folder under another name uses the same database. It is not a second installation.
+The NAS deployment uses a named volume backed by a dedicated host directory. Keep the NAS-specific driver options when updating Compose and verify the mount before starting. The project is called `deeksha` in `compose.yaml` itself. The volume is therefore always `deeksha_records`, whatever the folder is called. A copy of the folder under another name uses the same database. It is not a second installation.
+
+### Family access
+
+Registration requires the shared deployment invitation and has no two-account limit. Anyone with that invitation can register until it is rotated. Each person signs in with their own username and password. Sharing household meals is a separate pairing step for two people. A public tunnel without an additional gate makes the login page reachable by anyone. Do not expose the database or management interface.
 
 ### A6. HTTPS
 
