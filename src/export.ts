@@ -14,26 +14,71 @@ import { entryText, recordText } from "./rows.ts";
 const atOnce = 2;
 // Rows taken from the database at a time.
 const rowsAtOnce = 200;
+// A longer row is read on its own. Nothing limits the note of an entry but the
+// size of a request, and 200 of those would not fit in the memory of the server.
+const longRow = 50000;
 const stallMs = 60000;
 // In all, so a slow reader cannot keep its connection for good.
 const exportMs = 15 * 60000;
 
-const entries = `SELECT ${entryText("e")} AS row FROM entries e WHERE owner=$1::int ORDER BY day,at_time,id COLLATE "C"`;
-const records = `SELECT ${recordText("r")} AS row FROM records r WHERE owner=$1::int ORDER BY seq`;
+// Rows of one table: what to write for each, and how to find one of them again.
+type Rows = {
+  text: string;
+  kind: string;
+  id: string;
+  from: string;
+  order: string;
+};
+const entries: Rows = {
+  text: entryText("e"),
+  kind: "'entry'",
+  id: "e.id",
+  from: "entries e WHERE owner=$1::int",
+  order: `day,at_time,id COLLATE "C"`,
+};
+const records: Rows = {
+  text: recordText("r"),
+  kind: "r.kind",
+  id: "r.id",
+  from: "records r WHERE owner=$1::int",
+  order: "seq",
+};
 const small = `SELECT (SELECT COALESCE(json_object_agg(day,mode ORDER BY day),'{}') FROM day_modes WHERE owner=$1::int)::text AS modes,
 (SELECT COALESCE(json_object_agg(name,slots),'{}') FROM routine_templates WHERE owner=$1::int)::text AS templates`;
 
 // Parts of the file, in order.
 async function* written(query: Query, owner: string) {
   // The database keeps its place in the rows, so none are sorted twice.
-  async function* rows(sql: string) {
-    await query("DECLARE exported NO SCROLL CURSOR FOR " + sql, [owner]);
-    for (let separator = ""; ; separator = ",") {
-      const next = await query<{ row: string }>(
-        `FETCH ${rowsAtOnce} FROM exported`,
-      );
+  async function* rows({ text: opened, kind, id, from, order }: Rows) {
+    await query(
+      `DECLARE exported NO SCROLL CURSOR FOR
+SELECT CASE WHEN length(row)<=${longRow} THEN row END AS row,kind,id
+FROM (SELECT (${opened})::text AS row,${kind} AS kind,${id} AS id FROM ${from} ORDER BY ${order}) x`,
+      [owner],
+    );
+    for (let separator = ""; ;) {
+      const next = await query<{
+        row: string | null;
+        kind: string;
+        id: string;
+      }>(`FETCH ${rowsAtOnce} FROM exported`);
       if (!next.length) break;
-      yield separator + next.map((r) => r.row).join(",");
+      let text = "";
+      for (const r of next) {
+        if (r.row !== null) {
+          text += separator + r.row;
+        } else {
+          if (text) yield text;
+          text = "";
+          const [long] = await query<{ row: string }>(
+            `SELECT (${opened})::text AS row FROM ${from} AND ${kind}=$2 AND ${id}=$3`,
+            [owner, r.kind, r.id],
+          );
+          yield separator + long.row;
+        }
+        separator = ",";
+      }
+      if (text) yield text;
     }
     await query("CLOSE exported");
   }

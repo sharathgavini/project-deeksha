@@ -47,7 +47,13 @@ const readDishes = `SELECT COALESCE(json_agg(${sharedText} ORDER BY seq),'[]') A
  SELECT DISTINCT ON (lower(s.body->>'title')) s.* FROM members m JOIN shared_records s ON s.household=m.household
  WHERE m.owner=$1::int AND s.kind='dish' ORDER BY lower(s.body->>'title'),s.seq DESC
 ) s`;
-export const exportedShared = `SELECT ${sharedText}::text AS row FROM members m JOIN shared_records s ON s.household=m.household WHERE m.owner=$1::int ORDER BY s.seq`;
+export const exportedShared = {
+  text: sharedText,
+  kind: "s.kind",
+  id: "s.id",
+  from: "members m JOIN shared_records s ON s.household=m.household WHERE m.owner=$1::int",
+  order: "s.seq",
+};
 const start = `WITH h AS (INSERT INTO households DEFAULT VALUES RETURNING id)
 INSERT INTO members SELECT $1::int,id,1 FROM h RETURNING household`;
 // Only while a seat is free. A new code replaces the one before it.

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { EventEmitter, once } from "node:events";
 import http, { createServer } from "node:http";
 import { test } from "node:test";
+import type { Item } from "../../src/contracts/plan.ts";
 import type { Account } from "../../src/contracts/api.ts";
 import type { SharedChange } from "../../src/contracts/household.ts";
 import type { Database } from "../../src/database.ts";
@@ -145,6 +146,47 @@ test("an export is read bit by bit, once at a time, and ends with its reader", a
   assert.equal(answer.statusCode, 200);
   assert.equal((await read(answer)).records.length, 1500);
   assert(fetches - before >= 8);
+});
+
+test("an export never holds many long rows at once", async (t) => {
+  const db = await createDatabase(["a"]);
+  t.after(() => db.close());
+  const long = (id: string) => ({
+    ...item(id, "2026-01-01"),
+    note: id.padEnd(100_000, "n"),
+  });
+  const items = [
+    item("a", "2026-01-01"),
+    ...Array.from({ length: 30 }, (_, i) => long("b" + (10 + i))),
+    item("c", "2026-01-01"),
+  ];
+  await fill(db, 1, { items });
+  // The most text that one statement of the export returned.
+  let most = 0;
+  const plain = queryOf(db);
+  const database = Object.assign(
+    (async () => [{ owner: 1 }]) as unknown as Database,
+    {
+      snapshot: ((work) =>
+        plain.snapshot((query) =>
+          work(async <Row>(sql: string, args?: (string | Buffer)[]) => {
+            const rows = await query<Row>(sql, args);
+            most = Math.max(most, JSON.stringify(rows).length);
+            return rows;
+          }),
+        )) as Database["snapshot"],
+    },
+  );
+  const settings = { origin: "", invitation: "", demo: true, model: null };
+  const server = createServer(createApp(database, settings));
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const { port } = server.address() as { port: number };
+  const answer = await fetch(`http://127.0.0.1:${port}/export`);
+  const { items: exported } = (await answer.json()) as { items: Item[] };
+  assert.deepEqual(exported, items);
+  assert(most < 150_000, `${most} characters came at once`);
 });
 
 test("a reader that takes nothing for too long is cut off", async () => {
