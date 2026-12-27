@@ -5,7 +5,6 @@ import {
   progressStates,
   type PlanStep,
 } from "../../../src/contracts/routines.ts";
-import { day } from "../../shared/dates.ts";
 import type { Track } from "../../shared/records.ts";
 import {
   Long,
@@ -16,10 +15,11 @@ import {
 } from "../../ui/RecordForm.tsx";
 import { SetFields, setRows, setsFrom } from "../health/SetFields.tsx";
 import { isExercise, lastSession } from "../health/sessions.ts";
-import { logOf, progress, size } from "./steps.ts";
+import { logDay, logOf, progress, size } from "./steps.ts";
 
 export function StepForm({
   plan,
+  blockDay,
   step,
   records,
   busy,
@@ -29,6 +29,7 @@ export function StepForm({
   next,
 }: Track & {
   plan: Rec<"plan">;
+  blockDay: string;
   step: PlanStep;
   back: () => void;
   // Set while a routine is running, and called once the step is saved.
@@ -36,7 +37,8 @@ export function StepForm({
 }) {
   const entry = logOf(records, plan, step.key)?.body;
   const exercise = isExercise(records, step);
-  const [date, setDate] = useState(entry?.day ?? day());
+  const logged = logDay(entry, blockDay);
+  const [date, setDate] = useState(logged);
   const last = exercise ? lastSession(records, plan, step, date) : undefined;
   const [rows, setSets] = useState(() => setRows(entry?.sets, step.amount));
   const [picked, setUnit] = useState<SetLog["unit"] | undefined>(
@@ -72,7 +74,7 @@ export function StepForm({
               step.key,
               // Skipping leaves out what was typed but keeps an earlier log.
               v("skip")
-                ? { ...entry, state: "Skipped", day: day() }
+                ? { ...entry, state: "Skipped", day: logged }
                 : {
                     ...entry,
                     state: v("state") as Bodies["progress"]["state"],
@@ -96,7 +98,7 @@ export function StepForm({
         name="day"
         type="date"
         max="9999-12-25"
-        value={entry?.day ?? day()}
+        value={logged}
         onChange={(e) => setDate(e.target.value)}
         required
       />

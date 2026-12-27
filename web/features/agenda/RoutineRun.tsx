@@ -127,6 +127,7 @@ export function Run({
         key={step.key}
         {...track}
         plan={plan}
+        blockDay={item.date}
         step={step}
         back={back}
         next={() => go(at + 1)}

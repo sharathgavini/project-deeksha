@@ -1,20 +1,26 @@
 import { useState } from "react";
 import type { Rec } from "../../../src/contracts/records.ts";
 import type { PlanStep } from "../../../src/contracts/routines.ts";
-import { day, shortDate } from "../../shared/dates.ts";
+import { shortDate } from "../../shared/dates.ts";
 import type { Track } from "../../shared/records.ts";
 import { DemoLink, useReducedMotion } from "../exercises/Demonstration.tsx";
 import { logText, stateText } from "../health/sessions.ts";
-import { logOf, progress, size } from "./steps.ts";
+import { logDay, logOf, progress, size } from "./steps.ts";
 
 export function Plan({
   plan,
+  day,
   log,
   records,
   media,
   busy,
   save,
-}: Track & { plan: Rec<"plan">; log: (step: PlanStep) => void }) {
+}: Track & {
+  plan: Rec<"plan">;
+  // The day the block is on.
+  day: string;
+  log: (step: PlanStep) => void;
+}) {
   const { title, objective, steps, day: saved } = plan.body;
   const [paused, pause] = useState(false);
   const moving = !useReducedMotion() && steps.some((s) => s.demo);
@@ -46,7 +52,7 @@ export function Plan({
                     progress(plan, step.key, {
                       ...entry,
                       state: done ? "Pending" : "Done",
-                      day: day(),
+                      day: logDay(entry, day),
                     }),
                   ])
                 }

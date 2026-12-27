@@ -95,11 +95,12 @@ export default function BlockDetails({
           }
         />
       );
-    if (step && plan)
+    if (step && plan && item)
       return (
         <StepForm
           {...track}
           plan={plan}
+          blockDay={item.date}
           step={step}
           back={() => setStep(undefined)}
         />
@@ -174,7 +175,9 @@ export default function BlockDetails({
           </>
         )}
         {ride && <Ride item={item} records={records} open={openForm} />}
-        {plan && <Plan {...track} plan={plan} log={setStep} />}
+        {plan && item && (
+          <Plan {...track} plan={plan} day={item.date} log={setStep} />
+        )}
         {symptoms.length > 0 && (
           <section aria-label="Symptoms">
             <h3>Symptoms</h3>
