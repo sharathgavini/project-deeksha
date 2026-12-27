@@ -224,7 +224,7 @@ For the certificate gate use neither. Its own tunnel container is described belo
 
 #### The certificate gate
 
-**[never ran]** as a whole. Written from the Cloudflare documentation on 27 December 2026. The free plan includes [100 client certificates](https://developers.cloudflare.com/ssl/client-certificates/create-a-client-certificate/) and [five custom rules](https://developers.cloudflare.com/waf/custom-rules/). This needs one rule and one certificate for each device. Menu names can differ.
+Steps 2, 3, 4 and 6 ran on 27 December 2026, from the PC on one network and with a tunnel that existed already. No certificate and a made-up one were refused, a valid one was admitted, and a revoked one was refused at the first check after the revocation. Not yet done: step 6 from a network outside home, step 5, step 7, step 8 on a phone, and step 9 **[never ran]**. Written from the Cloudflare documentation. The free plan includes [100 client certificates](https://developers.cloudflare.com/ssl/client-certificates/create-a-client-certificate/) and [five custom rules](https://developers.cloudflare.com/waf/custom-rules/). This needs one rule and one certificate for each device. Menu names can differ.
 
 The order matters. The gate is built and proved shut while nothing stands behind it. Starting the tunnel container is the last step and the only one that makes Deeksha reachable. Leave the DNS records, tunnels and rules that exist already as they are.
 
@@ -249,7 +249,7 @@ export MSYS_NO_PATHCONV=1
 openssl req -new -newkey rsa:2048 -nodes -keyout phone-1.key -out phone-1.csr -subj "/CN=phone-1"
 ```
 
-In Client Certificates choose Add Certificate, then your own private key and CSR. Paste the `.csr` file only. The key never leaves the PC. Choose a long validity and write its last day in a calendar, a month early: on that day the phone is locked out. Save the answer as `phone-1.pem`.
+In Client Certificates choose Add Certificate, then your own private key and CSR. Paste the `.csr` file only. The key never leaves the PC. Choose a long validity, 10 years is the longest offered, and write its last day in a calendar, a month early: on that day the phone is locked out. Save the answer as `phone-1.pem`.
 
 **5. Prepare the tunnel, do not start it.** Networking, Tunnels: make a new tunnel for Deeksha alone, so that it can be stopped without touching anything else. Add a published application: `ADDRESS`, service `http://app:3000`. This also creates the DNS record. If the dashboard insists on a running connector first, stop and find out why. Do not start one before step 6 has passed.
 
@@ -265,7 +265,7 @@ code --cert throwaway.pem --key throwaway.key https://ADDRESS/
 code --cert phone-1.pem --key phone-1.key https://ADDRESS/
 ```
 
-If curl on Windows does not accept `--cert` with two files, run the last two lines on a Linux machine.
+Curl in Git Bash on Windows may not accept `--cert` with two files. On 27 December 2026 a small Node `https` script made the checks with a certificate instead, with a new connection for each request. A Linux machine works too.
 
 - You see: `403` four times, then `530` twice. `530` means that the certificate was accepted and no tunnel is running.
 - Revoke `throwaway` in the dashboard, wait a minute and repeat its line. It must now say `403`.
@@ -310,7 +310,7 @@ Repeat step 6 at once. The first four lines and the revoked one must still say `
 openssl pkcs12 -export -legacy -inkey phone-1.key -in phone-1.pem -name phone-1 -out phone-1.p12
 ```
 
-Choose a long password. Bring the `.p12` file to the phone through Files or AirDrop, not by mail or chat. Open it there, then Settings, Profile Downloaded, Install. iOS says that the profile is not signed, which is expected here. Afterwards delete the `.p12` and `.key` files everywhere. A lost certificate is replaced by a new one.
+Choose a long password. Bring the `.p12` file from the PC to the phone through iCloud Drive or a NAS share, opened in the Files app, never by mail or chat. Do not put the password beside it. Open it there, then Settings, Profile Downloaded, Install. iOS says that the profile is not signed, which is expected here. Afterwards delete the `.p12` and `.key` files everywhere. A lost certificate is replaced by a new one.
 
 **9. One iPhone, before any other.** With Wi-Fi off:
 
