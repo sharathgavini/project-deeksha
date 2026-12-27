@@ -86,3 +86,30 @@ export const openDatabase = ({
   demo: boolean;
   databaseUrl?: string;
 }) => (demo ? openDemo() : openPool(databaseUrl));
+
+// A host restart can start both containers before Docker DNS or PostgreSQL is ready.
+// Retry only a read-only probe. Schema statements and user writes run once.
+export async function waitForDatabase(query: Query, delayMs = 1000) {
+  const transient = new Set([
+    "ENOTFOUND",
+    "EAI_AGAIN",
+    "ECONNREFUSED",
+    "ECONNRESET",
+    "57P03",
+  ]);
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await query("SELECT 1");
+      return;
+    } catch (error) {
+      if (
+        attempt >= 10 ||
+        !(error instanceof Error) ||
+        !("code" in error) ||
+        !transient.has(String(error.code))
+      )
+        throw error;
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+  }
+}

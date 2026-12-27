@@ -2,11 +2,12 @@
 import { createServer } from "node:http";
 import { createApp } from "./app.ts";
 import { readConfig } from "./config.ts";
-import { openDatabase } from "./database.ts";
+import { openDatabase, waitForDatabase } from "./database.ts";
 import { databaseSchema } from "./schema.ts";
 
 const config = readConfig(process.env);
 const query = await openDatabase(config);
+if (!config.demo) await waitForDatabase(query);
 for (const sql of databaseSchema) await query(sql);
 const server = createServer(createApp(query, config));
 server.listen(config.port, config.host, () =>
