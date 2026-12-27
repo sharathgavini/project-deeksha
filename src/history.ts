@@ -48,7 +48,8 @@ const weeks = `WITH RECURSIVE found(week,n) AS (
 
 const day10 = "\\d{4}-\\d\\d-\\d\\d";
 const anyRow = /^[abc]/;
-const listedRow = new RegExp(`^${day10}\\d{19}$`);
+// The number of a record stays below the largest that PostgreSQL has.
+const listedRow = new RegExp(`^${day10}[0-8]\\d{18}$`);
 const entryRow = new RegExp(`^(${day10})? (\\d\\d:\\d\\d)? [^]`);
 
 export function historyRoutes(query: Query): Routes<"history"> {

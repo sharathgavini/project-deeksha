@@ -837,6 +837,18 @@ test("anything odd in a request is refused", async (t) => {
   const [signature] = JSON.parse(
     Buffer.from(page.next!, "base64url").toString(),
   ) as string[];
+  await ann.fill({
+    records: Array.from({ length: maxRows + 1 }, (_, i) =>
+      symptom("s" + i, before(1)),
+    ),
+  });
+  const listed = { view: "list", kind: "symptom", before: from };
+  const [ofList] = JSON.parse(
+    Buffer.from(
+      (await ann.ask<Page>("history", listed)).next!,
+      "base64url",
+    ).toString(),
+  ) as string[];
   const bad: object[] = [
     {},
     { view: "toString" },
@@ -866,6 +878,8 @@ test("anything odd in a request is refused", async (t) => {
     { ...entries, after: cursor(signature, "", "' OR 1=1") },
     { ...entries, after: cursor(signature, "", 4) },
     { ...entries, after: cursor(signature, "") },
+    // A place that no number of a record can reach.
+    { ...listed, after: cursor(ofList, "", before(1) + "9".repeat(19)) },
     { ...area, area: "Everywhere" },
     { ...area, from: "" },
     { view: "topic", id: "a b" },
