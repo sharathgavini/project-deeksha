@@ -229,6 +229,31 @@ test("Planner shows seven days at a time, however many there are", async (t) => 
   assert.equal(await button("Later entries").count(), 0);
 });
 
+test("undo of a stopped routine keeps a later change of its template", async (t) => {
+  const app = await openApp(t, { items: routine(today, "Normal") });
+  const { page, agenda, button, drawer, navigate, read } = app;
+  await navigate("Planner");
+  await agenda.getByRole("button", { name: /^Cycling/ }).click();
+  await drawer.getByRole("button", { name: /later ones/ }).click();
+  await page.getByText("Cycling removed.").waitFor();
+  // Another device changes the time of the gym, and this page has read it.
+  const { rev, data } = await read();
+  const Work = data!.templates!.Work!.map((s) =>
+    s.key === "1" ? { ...s, time: "08:15" } : s,
+  );
+  await app.send("save", {
+    rev,
+    data: { items: [], modes: {}, templates: { Work } },
+  });
+  await button("Undo").click();
+  await page.getByText(/^Conflict/).waitFor();
+  await button("Undo").click();
+  await agenda.getByRole("button", { name: /^Cycling/ }).waitFor();
+  const slots = (await read()).data!.templates!.Work!;
+  assert.equal(slots.find((s) => s.key === "1")?.time, "08:15");
+  assert.equal(slots.find((s) => s.key === "0")?.enabled, true);
+});
+
 const midnight = async (page: App["page"], days: number, time = "00:00:05") => {
   await page.clock.setFixedTime(new Date(on(days) + `T${time}+05:30`));
   await page.evaluate(() =>

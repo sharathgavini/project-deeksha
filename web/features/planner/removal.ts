@@ -35,6 +35,9 @@ const slotOf = (item: Item) =>
     ? item.id.slice(item.date.length + 1)
     : "";
 
+// What was switched off: the slot, in these templates.
+export type Stopped = { key: string; templates: Data["templates"] };
+
 // What to save to stop a routine from one of its blocks on: this block, the
 // later ones that nobody has touched, and the templates that would plan it
 // again. A slot can hold another routine in another template, such as a long
@@ -44,7 +47,7 @@ export function stopRoutine(
   records: Rec[],
   item: Item,
   today: string,
-): { items: Item[]; templates: Data["templates"] } | undefined {
+): (Stopped & { items: Item[] }) | undefined {
   const key = slotOf(item);
   if (!key) return;
   const title = plainTitle(item.title);
@@ -60,6 +63,7 @@ export function stopRoutine(
     return stopped.some((s, i) => s !== slots[i]) ? [[name, stopped]] : [];
   });
   return {
+    key,
     items: items.filter(
       (i) =>
         i.id === item.id ||
@@ -74,15 +78,20 @@ export function stopRoutine(
   };
 }
 
-// The templates as they were, for taking that back.
-export const templatesBefore = (
-  before: Data["templates"],
-  changed: Data["templates"] = {},
+// Takes that back in the templates as they are now, which can have changed since.
+export const startAgain = (
+  now: Data["templates"],
+  { key, templates }: Stopped,
 ): Data["templates"] =>
   Object.fromEntries(
     names
-      .filter((name) => changed[name])
-      .map((name) => [name, before?.[name] ?? defaults(name)]),
+      .filter((name) => templates?.[name])
+      .map((name) => [
+        name,
+        (now?.[name] ?? defaults(name)).map((s) =>
+          s.key === key ? { ...s, enabled: true } : s,
+        ),
+      ]),
   );
 
 const isTask = ({ kind }: Item) => !kind || kind === "goal";

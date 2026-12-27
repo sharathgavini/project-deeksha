@@ -8,8 +8,8 @@ import {
 } from "../../src/contracts/plan.ts";
 import {
   loggedIn,
+  startAgain,
   stopRoutine,
-  templatesBefore,
   unfinished,
   unscheduled,
 } from "../../web/features/planner/removal.ts";
@@ -141,10 +141,13 @@ test("stopping a routine leaves the past, what was logged and other routines", (
       data: { items: stop(0).items, modes: {}, templates },
     }),
   );
-  // Undo gives the templates back as they were.
+  // Undo gives the templates back, with what changed in them since.
+  assert.deepEqual(startAgain(templates, stop(0))!.Work, defaults("Work"));
+  const edit = (slots = defaults("Work")) =>
+    slots.map((s) => (s.key === "1" ? { ...s, time: "08:15" } : s));
   assert.deepEqual(
-    templatesBefore(undefined, templates)!.Work,
-    defaults("Work"),
+    startAgain({ Work: edit(templates!.Work) }, stop(0))!.Work,
+    edit(),
   );
   // Only a block that a template made can be stopped.
   const custom = items.find((i) => i.id === id(3))!;

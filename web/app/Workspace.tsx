@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { areas, type Data, type Item } from "../../src/contracts/plan.ts";
+import { areas, type Item } from "../../src/contracts/plan.ts";
 import { NextAction } from "../features/agenda/Agenda.tsx";
 import { EntryRows } from "../features/agenda/EntryRows.tsx";
 import { entryList, newEntry } from "../features/agenda/entryList.ts";
@@ -11,8 +11,9 @@ import { EntryGroup } from "../features/agenda/EntryGroup.tsx";
 import {
   isActive,
   loggedIn,
+  startAgain,
   stopRoutine,
-  templatesBefore,
+  type Stopped,
   unfinished,
   unscheduled,
 } from "../features/planner/removal.ts";
@@ -157,9 +158,9 @@ function Screens({
   const [undo, setUndo] = useState<{
     text: string;
     ids: Set<string>;
-    templates: Data["templates"];
+    stopped?: Stopped;
   }>();
-  function takeOut(list: Item[], templates?: Data["templates"]) {
+  function takeOut(list: Item[], stopped?: Stopped) {
     const ids = new Set(list.map((i) => i.id));
     const logged = loggedIn(records);
     const kept = list.some((i) => logged.has(i.id));
@@ -174,15 +175,15 @@ function Screens({
             " removed." +
             (kept ? " What was logged stays." : ""),
           ids,
-          templates: templatesBefore(data.templates, templates),
+          stopped,
         });
         document.querySelector("main")?.focus();
       },
       data.modes,
-      templates,
+      stopped?.templates,
     );
   }
-  const bringBack = (ids: Set<string>, templates?: Data["templates"]) =>
+  const bringBack = (ids: Set<string>, stopped?: Stopped) =>
     saveEntries(
       items.map((i) => {
         if (!ids.has(i.id)) return i;
@@ -191,7 +192,7 @@ function Screens({
       }),
       () => setUndo(undefined),
       data.modes,
-      templates,
+      stopped && startAgain(data.templates, stopped),
     );
 
   const blank = newEntry(view, date);
@@ -581,7 +582,7 @@ function Screens({
             {undo.text}{" "}
             <button
               disabled={busy}
-              onClick={() => bringBack(undo.ids, undo.templates)}
+              onClick={() => bringBack(undo.ids, undo.stopped)}
             >
               Undo
             </button>
@@ -622,7 +623,7 @@ function Screens({
             remove={(item) => takeOut([item])}
             stop={(item) => {
               const stopped = stopRoutine(data, records, item, now);
-              if (stopped) takeOut(stopped.items, stopped.templates);
+              if (stopped) takeOut(stopped.items, stopped);
             }}
             close={() => openDetails(undefined)}
             edit={(item) => {
