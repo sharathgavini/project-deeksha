@@ -282,4 +282,5 @@ With more households, the order would be: compression in the proxy, more than on
 16. **What is your idempotency key?** The ID of the row, made when the form opens and not when it is sent. Trying again writes the same row.
 17. **Why test with other scripts?** A character is not a byte. An export that worked for years of English stopped with Hindi, and only with a slow reader.
 18. **What happens when the container is stopped?** Node as the first process of a container gets no default for SIGTERM. The server closes its door, finishes what it is answering and ends.
-19. **What is not proven?** The NAS itself with its disks and proxy, Safari, Edge on this version, and real phones. Docker, PostgreSQL 17, a backup and a restore were tried in the cloud with synthetic data.
+19. **Your tests run on an in-memory database. What do they miss?** Anything two connections do at once. Three races in the household passed there and failed on PostgreSQL 17: both leaving, two ticks, and a meal shared during a join. The same tests now run on either.
+20. **What is not proven?** The NAS itself with its disks and proxy, Safari, Edge on this version, and real phones. Docker, PostgreSQL 17, a backup and a restore were tried in the cloud with synthetic data.

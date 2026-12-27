@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: ENG-07 and FIX-02 built and reviewed, waiting for Codex review. No merge or deployment before it. Hold F10, 04C and other findings.
+Handoff: private daily use readiness done and reviewed, waiting for Codex review of b3b4e81..HEAD. No merge or deployment before it. Hold F10, 04C, 05 and R1 to R14.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including
