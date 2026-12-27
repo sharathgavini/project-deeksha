@@ -3,7 +3,7 @@ import { measures, type Measure } from "../../../src/contracts/progress.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
 import { monday, shift } from "../../shared/dates.ts";
 import { active, children } from "../../shared/records.ts";
-import { exercises, kilograms } from "../health/sessions.ts";
+import { exercises, kilograms, sessionsOf } from "../health/sessions.ts";
 import { targetOn, total } from "../nutrition/intake.ts";
 
 // How each measure is shown.
@@ -162,20 +162,23 @@ export function report(
     const app = children(live, "application").find((a) => a.id === id);
     if (app) add("career", d, 1, app.body.channel + " · First interview stage");
   }
-  const lifts = exercises(live, "Gym").filter((e) =>
-    e.sessions.some((s) => s.body.sets?.some((x) => x.load !== null)),
+  // Takes every record, since a replaced plan keeps the work done in it.
+  const lifts = exercises(records, "Gym").filter((e) =>
+    e.logs.some((s) => s.body.sets?.some((x) => x.load !== null)),
   );
   const lift =
     lifts.find((l) => l.item === exercise) ??
     (!exercise ? lifts[0] : undefined);
-  for (const s of lift?.sessions ?? []) {
-    const sets = (s.body.sets ?? []).filter((x) => x.load !== null);
+  for (const logs of lift?.sessions ?? []) {
+    const sets = logs
+      .flatMap((s) => s.body.sets ?? [])
+      .filter((x) => x.load !== null);
     const top = sets.length
       ? Math.max(...sets.map((x) => kilograms(x)!))
       : null;
     add(
       "strength",
-      s.body.day,
+      logs[0].body.day,
       top,
       sets.length
         ? sets
@@ -187,33 +190,30 @@ export function report(
         : "Load missing",
     );
   }
-  const categories = new Map(
-    children(records, "library").map((r) => [r.id, r.body.category]),
-  );
-  const logs = new Map(
-    children(live, "progress").map((r) => [r.id, r.body.state]),
-  );
-  const dates = new Map(items.map((i) => [i.id, i.date]));
-  for (const plan of children(live, "plan")) {
-    const steps = plan.body.steps.filter(
-      (s) => (s.category ?? categories.get(s.item)) === "Rehab",
+  // A block with a replaced plan is one session, shown by the plan that got
+  // furthest.
+  const ranks = ["Not logged", "Skipped", "Partial", "Done"] as const;
+  for (const { day, plans } of sessionsOf(records, items, "Rehab")) {
+    const results = plans.map(({ steps }) => {
+      const done = steps.filter((s) => s.state === "Done").length;
+      const status =
+        done === steps.length
+          ? "Done"
+          : steps.every((s) => s.state === "Pending")
+            ? "Not logged"
+            : steps.every((s) => s.state === "Skipped")
+              ? "Skipped"
+              : "Partial";
+      return { status, done, of: steps.length } as const;
+    });
+    const { status, done, of } = results.reduce((best, next) =>
+      ranks.indexOf(next.status) > ranks.indexOf(best.status) ? next : best,
     );
-    if (!steps.length) continue;
-    const states = steps.map((s) => logs.get(plan.id + "-" + s.key));
-    const done = states.filter((s) => s === "Done").length;
-    const status =
-      done === steps.length
-        ? "Done"
-        : states.every((s) => !s || s === "Pending")
-          ? "Not logged"
-          : states.every((s) => s === "Skipped")
-            ? "Skipped"
-            : "Partial";
     add(
       "rehab",
-      dates.get(plan.body.entry) ?? plan.body.day,
+      day,
       status === "Not logged" ? null : Number(status === "Done"),
-      status + " · " + done + " of " + steps.length + " exercises",
+      status + " · " + done + " of " + of + " exercises",
     );
   }
   const foods = children(live, "food");

@@ -70,6 +70,11 @@ export function Attach({ item, records, busy, save }: Track & { item: Item }) {
             >
               {plan ? "Replace plan" : "Attach routine"}
             </button>
+            {plan && (
+              <small>
+                The current plan and what was logged stay on record.
+              </small>
+            )}
           </>
         ) : (
           <p>Build a routine under Planner, then attach it here.</p>

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { lifted, logsOf, planOf, session } from "../fixtures/replaced.ts";
 import type { Rec } from "../../src/contracts/records.ts";
@@ -131,4 +132,47 @@ test("a step ticked before its day is logged today", async (t) => {
     button("Step done: Press").click(),
   ]);
   assert.equal((await recordsOf("progress"))[0].body.day, today);
+});
+
+test("replacing a plan keeps its work in Health, Progress and the export", async (t) => {
+  const gym = session("gym", today);
+  const plan = planOf("plan", gym, "Gym", ["press"]);
+  const { page, button, agenda, drawer, navigate, recordsOf, snapshot } =
+    await openApp(t, {
+      width: 375,
+      items: [gym],
+      records: [
+        ...routine("routine", "press", "Bench press"),
+        ...routine("rowing", "row", "Seated row"),
+        plan,
+        ...logsOf(plan, today, [{ sets: lifted(60) }]),
+      ],
+    });
+  await agenda.getByRole("button", { name: /^Session gym/ }).click();
+  await drawer.getByText("Change plan or links").click();
+  await drawer.getByText(/stay on record/).waitFor();
+  await drawer.getByLabel("Routine").selectOption("Routine of Seated row");
+  await snapshot("replace-plan");
+  await button("Replace plan").click();
+  await drawer.getByText("Earlier plans (1)").waitFor();
+  assert.equal((await recordsOf("plan")).length, 2);
+  await page.keyboard.press("Escape");
+
+  await navigate("Health");
+  await button("Gym").click();
+  const row = page.getByRole("row", { name: /Bench press/ });
+  await row.getByText(/60 kg/).waitFor();
+  await navigate("Progress");
+  assert.match(
+    await page.locator("button.pg-row", { hasText: "Strength" }).innerText(),
+    /60 kg/,
+  );
+  await button("Review").click();
+  const [file] = await Promise.all([
+    page.waitForEvent("download"),
+    button("Export week").click(),
+  ]);
+  const { metrics } = JSON.parse(await readFile(await file.path(), "utf8"));
+  assert.equal(metrics.strength.value, 60);
+  assert.equal(metrics.strength.rows.length, 1);
 });

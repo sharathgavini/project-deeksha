@@ -17,7 +17,7 @@ export function Exercises({
       heads={["Exercise", "Last session", "Against the one before", "Sessions"]}
       empty={`Log a ${category} step from its block, and it appears here.`}
       rows={exercises(records, category).map((e) => {
-        const [last, before] = e.sessions;
+        const [last, before] = e.logs;
         const change =
           last.body.sets?.length && before?.body.sets?.length
             ? changeText(last.body.sets, before.body.sets)
@@ -48,8 +48,8 @@ export function ExerciseHistory({
   category: Category;
 }) {
   const found = exercises(records, category).find((e) => e.item === id);
-  return found?.sessions.map((s, i) => {
-    const before = found.sessions[i + 1]?.body.sets;
+  return found?.logs.map((s, i) => {
+    const before = found.logs[i + 1]?.body.sets;
     const change =
       s.body.sets?.length && before?.length
         ? changeText(s.body.sets, before)

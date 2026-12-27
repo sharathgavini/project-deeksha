@@ -60,8 +60,9 @@ export function sessionText(b: Bodies["progress"]) {
     ? [stateText(b.state), text].filter(Boolean).join(" · ")
     : (stateText(b.state) || "Done") + ", no sets recorded";
 }
-const happened = (r: Rec<"progress">) =>
-  active(r) && ["Done", "Partial"].includes(r.body.state);
+type State = Bodies["progress"]["state"];
+const worked = (state: State) => state === "Done" || state === "Partial";
+const happened = (r: Rec<"progress">) => active(r) && worked(r.body.state);
 
 // Every logged step with its plan, latest first. Replaced plans keep theirs.
 export function history(records: Rec[]) {
@@ -140,55 +141,126 @@ export function changeText(now: SetLog[], before: SetLog[]) {
   return text && text[0].toUpperCase() + text.slice(1);
 }
 
-// Exercises with something logged, and their sessions from the latest back.
+// Work in one block on one day is one session, also when its plan was replaced
+// in between.
+export const sessionKey = (plan: Rec<"plan">, log: Rec<"progress">) =>
+  plan.body.entry + "|" + log.body.day;
+
+// Exercises with something logged, from the latest back: every log, and the
+// logs that belong to one session together.
 export function exercises(records: Rec[], category: Category) {
   const names = new Map(
     children(records, "library").map((r) => [r.id, r.body.title]),
   );
-  const found = new Map<
-    string,
-    { item: string; title: string; sessions: Rec<"progress">[] }
-  >();
-  for (const { log, step, category: own } of history(records)) {
+  type Exercise = {
+    item: string;
+    title: string;
+    logs: Rec<"progress">[];
+    sessions: Map<string, Rec<"progress">[]>;
+  };
+  const found = new Map<string, Exercise>();
+  for (const { log, plan, step, category: own } of history(records)) {
     if (own !== category) continue;
-    const entry = found.get(step.item) ?? {
+    const entry: Exercise = found.get(step.item) ?? {
       item: step.item,
       title: names.get(step.item) ?? step.title,
-      sessions: [],
+      logs: [],
+      sessions: new Map(),
     };
-    entry.sessions.push(log);
+    entry.logs.push(log);
+    const key = sessionKey(plan, log);
+    entry.sessions.set(key, [...(entry.sessions.get(key) ?? []), log]);
     found.set(step.item, entry);
   }
   // The latest first, and in the order of the routine within a day.
-  const at = (e: { sessions: Rec<"progress">[] }) => e.sessions[0].body;
-  return [...found.values()].sort(
-    (a, b) =>
-      at(b).day.localeCompare(at(a).day) ||
-      Number(at(a).step) - Number(at(b).step),
-  );
+  const at = (e: { logs: Rec<"progress">[] }) => e.logs[0].body;
+  return [...found.values()]
+    .map((e) => ({ ...e, sessions: [...e.sessions.values()] }))
+    .sort(
+      (a, b) =>
+        at(b).day.localeCompare(at(a).day) ||
+        Number(at(a).step) - Number(at(b).step),
+    );
 }
 
-// Prescribed rehab exercises on the days their blocks are on, up to today.
+// Of two logs of one exercise in one session, the one that says more counts.
+const rank: Record<State, number> = {
+  Pending: 0,
+  Skipped: 1,
+  Partial: 2,
+  Done: 3,
+};
+type StepState = { step: PlanStep; state: State };
+// One block on one day, with every plan that counts for it. The plan in use
+// always counts. A replaced plan counts when something was done in it, and then
+// belongs to the same session, so that no block counts twice.
+export function sessionsOf(records: Rec[], items: Item[], category: Category) {
+  const dates = new Map(items.map((i) => [i.id, i.date]));
+  const library = new Map(
+    children(records, "library").map((r) => [r.id, r.body]),
+  );
+  const logs = new Map(
+    children(records, "progress")
+      .filter(active)
+      .map((r) => [r.id, r]),
+  );
+  const found = new Map<
+    string,
+    { day: string; plans: { replaced: boolean; steps: StepState[] }[] }
+  >();
+  for (const plan of children(records, "plan")) {
+    const rows = plan.body.steps
+      .filter((step) => categoryOf(step, library) === category)
+      .map((step) => ({ step, log: logs.get(plan.id + "-" + step.key) }));
+    const performed = rows.flatMap(({ log }) =>
+      log && happened(log) ? [log.body.day] : [],
+    );
+    const replaced = !active(plan);
+    if (!rows.length || (replaced && !performed.length)) continue;
+    // A plan follows its block. One that was replaced before the block moved
+    // stays where its work was done.
+    const blockDay = dates.get(plan.body.entry) ?? plan.body.day;
+    const day =
+      replaced && plan.body.day !== blockDay ? performed.sort()[0] : blockDay;
+    const key = plan.body.entry + "|" + day;
+    const session = found.get(key) ?? { day, plans: [] };
+    session.plans.push({
+      replaced,
+      steps: rows.map(({ step, log }) => ({
+        step,
+        state: log?.body.state ?? "Pending",
+      })),
+    });
+    found.set(key, session);
+  }
+  return [...found.values()];
+}
+
+// Prescribed rehab exercises on the days their blocks are on, up to today. An
+// exercise that a replaced plan shares with the one in use is due once.
 export function adherence(
   records: Rec[],
   items: Item[],
   from: string,
   to: string,
 ) {
-  const dates = new Map(items.map((i) => [i.id, i.date]));
-  const library = new Map(
-    children(records, "library").map((r) => [r.id, r.body]),
-  );
-  const logs = new Map(
-    children(records, "progress").map((r) => [r.id, r.body.state]),
-  );
   const count = { prescribed: 0, done: 0, partial: 0, skipped: 0, unlogged: 0 };
-  for (const plan of children(records, "plan").filter(active)) {
-    const date = dates.get(plan.body.entry) ?? plan.body.day;
-    if (!date || date < from || date > to) continue;
-    for (const step of plan.body.steps) {
-      if (categoryOf(step, library) !== "Rehab") continue;
-      const state = logs.get(plan.id + "-" + step.key);
+  for (const { day, plans } of sessionsOf(records, items, "Rehab")) {
+    if (!day || day < from || day > to) continue;
+    const due = new Map<string, State>();
+    for (const { replaced, steps } of plans) {
+      const times = new Map<string, number>();
+      for (const { step, state } of steps) {
+        // A plan can hold the same exercise twice.
+        const nth = (times.get(step.item) ?? 0) + 1;
+        times.set(step.item, nth);
+        if (replaced && !worked(state)) continue;
+        const key = step.item + "|" + nth;
+        const known = due.get(key);
+        if (!known || rank[state] > rank[known]) due.set(key, state);
+      }
+    }
+    for (const state of due.values()) {
       count.prescribed++;
       if (state === "Done") count.done++;
       else if (state === "Partial") count.partial++;

@@ -3,7 +3,7 @@ import type { Rec } from "../../../src/contracts/records.ts";
 import { monday } from "../../shared/dates.ts";
 import { between, sleepAverage, total } from "./averages.ts";
 import { ftpOn } from "./rideFigures.ts";
-import { history } from "./sessions.ts";
+import { history, sessionKey } from "./sessions.ts";
 
 export const goalUnit = {
   "Ride distance": "km a week",
@@ -25,17 +25,14 @@ export function goalProgress(
   if (goal.from > today) return { actual: null, missing: 0, reached: false };
   const start = [monday(today), goal.from].sort()[1];
   const rides = between(records, "ride", start, today);
-  const sessions = (category: Category) =>
-    new Set(
-      history(records)
-        .filter(
-          (h) =>
-            h.category === category &&
-            h.log.body.day >= start &&
-            h.log.body.day <= today,
-        )
-        .map((h) => h.plan.id),
-    ).size || null;
+  // A plan logged over two days is one session, on the first of them.
+  const sessions = (category: Category) => {
+    const keys = new Map<string, string>();
+    for (const { category: own, plan, log } of history(records))
+      if (own === category && log.body.day >= start && log.body.day <= today)
+        keys.set(plan.id, sessionKey(plan, log));
+    return new Set(keys.values()).size || null;
+  };
   const figure = (key: "km" | "minutes") => ({
     actual: total(rides.map((r) => r[key])),
     missing: rides.filter((r) => r[key] === null).length,

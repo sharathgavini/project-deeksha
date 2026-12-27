@@ -275,7 +275,7 @@ test("a session compares with the last one of the same exercise", () => {
   // The list for the Health screen has the latest first.
   const [bench] = exercises(records, "Gym");
   assert.deepEqual(
-    bench.sessions.map((s) => s.body.day),
+    bench.logs.map((s) => s.body.day),
     ["2026-12-21", "2026-12-14"],
   );
   assert.equal(bench.title, title);

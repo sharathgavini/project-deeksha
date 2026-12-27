@@ -104,7 +104,9 @@ export function stepsFrom(rows: StepRow[], records: Rec[]) {
 // Short progress text for each block that has a plan.
 export function stepProgress(records: Rec[]) {
   const logs = new Map(
-    children(records, "progress").map((r) => [r.id, r.body.state]),
+    children(records, "progress")
+      .filter(active)
+      .map((r) => [r.id, r.body.state]),
   );
   return new Map(
     children(records, "plan")
