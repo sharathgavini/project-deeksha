@@ -57,6 +57,16 @@ const readAccount = (from = firstDay(), keep: Ref[] = []) =>
 export const isEditing = () =>
   !!document.querySelector(".drawer[open], .editor");
 
+// An answer closes the form it was saved in, unless that is gone by now. Another
+// one can be open in its place.
+function closing(after?: () => void) {
+  const drawer = ".drawer[open]";
+  const from =
+    document.querySelector(drawer + " .recordForm") ??
+    document.querySelector(drawer);
+  return () => (!from || from.isConnected) && after?.();
+}
+
 // What is held now, beside the state of React, as each answer has to build on
 // the one before it at once.
 function storeOf(show: (next: Held | null) => void) {
@@ -329,6 +339,7 @@ export function useSaving(session: Session, held: Held) {
     error,
     save: (changes, after) => {
       const refs = refsOf([], changes);
+      const close = closing(after);
       run(
         async () => {
           const saved = await request("track", {
@@ -336,7 +347,7 @@ export function useSaving(session: Session, held: Held) {
             changes,
           });
           change((now) => afterSave(now, { records: changes, ...saved }));
-          after?.();
+          close();
         },
         true,
         (latest) => recordsClash(records, changes, latest.records),
@@ -344,7 +355,8 @@ export function useSaving(session: Session, held: Held) {
       );
     },
     home,
-    share: (changes, after, opened) =>
+    share: (changes, after, opened) => {
+      const close = closing(after);
       run(
         async () => {
           if (sharedClash(changes, opened?.current, home, home))
@@ -356,7 +368,7 @@ export function useSaving(session: Session, held: Held) {
             changes: changes.map(({ author, ...change }) => change),
           });
           change((now) => afterSharing(now, home!.id, changes, saved.rev));
-          after?.();
+          close();
         },
         true,
         async (latest) => {
@@ -372,7 +384,8 @@ export function useSaving(session: Session, held: Held) {
             opened.current = opened.current.map((o) => savedOf(now, o) ?? o);
           return clash;
         },
-      ),
+      );
+    },
     // Shown at once and never held up by another save, since a list is ticked
     // quickly and by two people.
     tick: (id, body) => {

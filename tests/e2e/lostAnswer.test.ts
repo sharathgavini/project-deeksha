@@ -133,3 +133,36 @@ test("a new idea never replaces one whose answer was lost", async (t) => {
     (await itemsOf()).filter((i) => i.area === "Inbox").map((i) => i.title);
   assert.deepEqual((await inbox()).sort(), ["Call the bank", "Film idea"]);
 });
+
+test("a late answer leaves the form that was opened after it", async (t) => {
+  const { page, drawer, button, navigate, recordsOf } = await openApp(t);
+  await navigate("Health");
+  await button("Food").click();
+  let answer = () => {};
+  const held = new Promise<void>((done) => (answer = done));
+  await page.route("**/track", async (route) => {
+    const response = await route.fetch();
+    await held;
+    await route.fulfill({ response });
+  });
+  const save = drawer.getByRole("button", { name: "Save", exact: true });
+  await button("+ Log drink").click();
+  await drawer.getByLabel("Volume (ml)").fill("500");
+  await save.click();
+  await page.keyboard.press("Escape");
+  await drawer.waitFor({ state: "hidden" });
+  await button("+ Log supplement").click();
+  await drawer.getByLabel("Supplement", { exact: true }).fill("Iron");
+  answer();
+  await button(/500 ml/)
+    .or(page.getByText(/500 ml/))
+    .first()
+    .waitFor({ state: "attached" });
+  assert.equal(
+    await drawer.getByLabel("Supplement", { exact: true }).inputValue(),
+    "Iron",
+  );
+  await save.click();
+  await drawer.waitFor({ state: "hidden" });
+  assert.equal((await recordsOf("supplement")).length, 1);
+});
