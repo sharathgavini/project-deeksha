@@ -4,7 +4,11 @@ import type { Item } from "../../src/contracts/plan.ts";
 import { validChanges, type Rec } from "../../src/contracts/records.ts";
 import { stepProgress } from "../../web/features/agenda/routines.ts";
 import { goalProgress } from "../../web/features/health/goalProgress.ts";
-import { adherence, exercises } from "../../web/features/health/sessions.ts";
+import {
+  adherence,
+  exercises,
+  lastSession,
+} from "../../web/features/health/sessions.ts";
 import { report } from "../../web/features/progress/progressMetrics.ts";
 import { weekProgress } from "../../web/features/progress/weekProgress.ts";
 import { shift } from "../../web/shared/dates.ts";
@@ -326,4 +330,84 @@ test("a plan replaced twice keeps the best of each exercise", () => {
   ]);
   assert.deepEqual(sessions(rehab.rows), [[monday, "Done · 2 of 2 exercises"]]);
   assert.deepEqual([health.prescribed, health.done], [2, 2]);
+});
+
+// What the form of one exercise compares with, on the day it shows.
+const lastLoad = (records: Rec[], plan: Rec<"plan">, day: string, step = 0) =>
+  lastSession(records, plan, plan.body.steps[step], day)?.body.sets?.[0].load;
+// What Health compares its latest session with.
+const loadBefore = (records: Rec[]) =>
+  exercises(records, "Gym")[0]?.sessions[1]?.[0].body.sets?.[0].load;
+const earlier = session("earlier", shift(monday, -7));
+const press = (id: string, on: typeof block, load: number, day = on.date) => {
+  const plan = planOf(id, on, "Gym", ["press"]);
+  return {
+    plan,
+    records: [plan, ...logsOf(plan, day, [{ sets: lifted(load) }])],
+  };
+};
+const retired = ({ plan, records }: ReturnType<typeof press>) =>
+  records.map((r) => (r === plan ? { ...r, archived: true } : r));
+
+test("a replaced plan of the same session is not the last time", () => {
+  const before = press("before", earlier, 50);
+  const old = press("old", block, 60);
+  const now = press("now", block, 65);
+  const records = [...before.records, ...retired(old), ...now.records];
+  assert.equal(loadBefore(records), 50);
+  assert.equal(lastLoad(records, now.plan, monday), 50);
+  // The same before the new plan has a log, when the form fills in sets.
+  const unlogged = [...before.records, ...retired(old), now.plan];
+  assert.equal(lastLoad(unlogged, now.plan, monday), 50);
+});
+
+test("a first session has none before it, also after its plan is replaced", () => {
+  const old = press("old", block, 60);
+  const now = press("now", block, 65);
+  const records = [...retired(old), ...now.records];
+  assert.equal(loadBefore(records), undefined);
+  assert.equal(lastLoad(records, now.plan, monday), undefined);
+  assert.equal(
+    lastLoad([...retired(old), now.plan], now.plan, monday),
+    undefined,
+  );
+});
+
+test("two blocks on one day are two sessions, each with its own last time", () => {
+  const before = press("before", earlier, 50);
+  const morning = press("morning", session("morning", monday), 60);
+  const evening = press("evening", session("evening", monday), 65);
+  const records = [...before.records, ...morning.records, ...evening.records];
+  assert.equal(loadBefore(records), 60);
+  assert.equal(lastLoad(records, evening.plan, monday), 60);
+  // Not the other way round as well.
+  assert.equal(lastLoad(records, morning.plan, monday), 50);
+});
+
+test("an archived log is never the last time", () => {
+  const before = press("before", earlier, 50);
+  const other = press("other", session("other", shift(monday, -1)), 60);
+  const now = press("now", block, 65);
+  const removed = other.records.map((r) =>
+    r.kind === "progress" ? { ...r, archived: true } : r,
+  );
+  const records = [...before.records, ...removed, ...now.records];
+  assert.equal(loadBefore(records), 50);
+  assert.equal(lastLoad(records, now.plan, monday), 50);
+});
+
+test("a corrected date moves a log to the session of that day", () => {
+  const before = press("before", earlier, 50);
+  const tuesday = shift(monday, 1);
+  const old = press("old", block, 60);
+  const now = press("now", block, 65, tuesday);
+  const records = [...before.records, ...retired(old), ...now.records];
+  // Logged on Tuesday, so Monday was another session.
+  assert.equal(loadBefore(records), 60);
+  assert.equal(lastLoad(records, now.plan, tuesday), 60);
+  // While the form holds an earlier date, it answers for that date.
+  assert.equal(lastLoad(records, now.plan, monday), 50);
+  assert.equal(lastLoad(records, now.plan, shift(earlier.date, -1)), undefined);
+  // Without a date there is nothing to compare with.
+  assert.equal(lastLoad(records, now.plan, ""), undefined);
 });

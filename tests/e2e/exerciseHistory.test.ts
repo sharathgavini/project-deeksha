@@ -183,3 +183,39 @@ test("replacing a plan keeps its work in Health, Progress and the export", async
   assert.equal(metrics.strength.value, 60);
   assert.equal(metrics.strength.rows.length, 1);
 });
+
+test("the form and Health compare with the same earlier session", async (t) => {
+  const gym = session("gym", today);
+  const past = session("past", on(-7));
+  const before = planOf("before", past, "Gym", ["press"]);
+  const old = planOf("old", gym, "Gym", ["press"], true);
+  const { page, button, agenda, drawer, navigate } = await openApp(t, {
+    items: [past, gym],
+    records: [
+      ...routine("routine", "press", "Bench press"),
+      before,
+      ...logsOf(before, on(-7), [{ sets: lifted(50) }]),
+      old,
+      ...logsOf(old, today, [{ sets: lifted(60) }]),
+      planOf("now", gym, "Gym", ["press"]),
+    ],
+  });
+  await agenda.getByRole("button", { name: /^Session gym/ }).click();
+  await button("Start routine").click();
+  await drawer.getByText(/^Last time.*50 kg/).waitFor();
+  await button("Fill from last time").click();
+  const load = drawer.getByLabel(/^Set 1 load/i);
+  assert.equal(await load.inputValue(), "50");
+  await load.fill("65");
+  await drawer.getByText(/Against last time: \+15 kg top load/).waitFor();
+  await Promise.all([
+    page.waitForResponse((r) => r.url().endsWith("/track") && r.ok()),
+    button("Save and continue").click(),
+  ]);
+  await page.keyboard.press("Escape");
+  await navigate("Health");
+  await button("Gym").click();
+  const row = page.getByRole("row", { name: /Bench press/ });
+  await row.getByText(/\+15 kg top load/).waitFor();
+  await row.getByText("2 sessions").waitFor();
+});

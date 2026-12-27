@@ -86,25 +86,13 @@ const categoryOf = (
   step: PlanStep,
   items: Map<string, { category?: Category | "" }>,
 ) => step.category ?? items.get(step.item)?.category ?? "";
-export const isExercise = (records: Rec[], step: PlanStep) =>
-  !!categoryOf(
+const exerciseCategory = (records: Rec[], step: PlanStep) =>
+  categoryOf(
     step,
     new Map(children(records, "library").map((r) => [r.id, r.body])),
   );
-
-// The last time this exercise was done in another session, up to a day.
-export const lastSession = (
-  records: Rec[],
-  plan: Rec<"plan">,
-  step: PlanStep,
-  until: string,
-) =>
-  history(records).find(
-    (h) =>
-      h.step.item === step.item &&
-      h.plan.id !== plan.id &&
-      h.log.body.day <= until,
-  )?.log;
+export const isExercise = (records: Rec[], step: PlanStep) =>
+  !!exerciseCategory(records, step);
 
 export const kilograms = (set: SetLog) =>
   set.load === null ? null : set.load * (set.unit === "lb" ? 0.45359237 : 1);
@@ -181,6 +169,35 @@ export function exercises(records: Rec[], category: Category) {
         at(b).day.localeCompare(at(a).day) ||
         Number(at(a).step) - Number(at(b).step),
     );
+}
+
+// The last time this exercise was done, before a log of this step on a day.
+// The log takes its place among the others, saved or not, so that the form
+// compares with the same session as Health.
+export function lastSession(
+  records: Rec[],
+  plan: Rec<"plan">,
+  step: PlanStep,
+  day: string,
+) {
+  const category = exerciseCategory(records, step);
+  if (!category) return undefined;
+  const log: Rec<"progress"> = {
+    kind: "progress",
+    id: plan.id + "-" + step.key,
+    parent: plan.id,
+    archived: false,
+    body: { step: step.key, state: "Done", actual: "", note: "", day },
+  };
+  const saved = records.some((r) => r.kind === log.kind && r.id === log.id);
+  const placed = saved
+    ? records.map((r) => (r.kind === log.kind && r.id === log.id ? log : r))
+    : [...records, log];
+  const sessions =
+    exercises(placed, category).find((e) => e.item === step.item)?.sessions ??
+    [];
+  const own = sessions.findIndex((logs) => logs.includes(log));
+  return sessions[own + 1]?.[0];
 }
 
 // Of two logs of one exercise in one session, the one that says more counts.
