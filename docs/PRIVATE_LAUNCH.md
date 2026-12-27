@@ -61,13 +61,14 @@ Commands contain these words in capital letters. Replace the whole word, also in
 
   Every command marked NAS expects this. If you are not in `FOLDER`, Compose answers `no configuration file provided`.
 
-### Five rules
+### Six rules
 
 1. Never run `docker compose down -v`, `docker volume rm` or any `docker ... prune` on this host. They delete data, also that of Immich.
 2. Never type `>` in PowerShell to write a backup. Windows PowerShell turns the bytes into text and the backup is destroyed. Make backups on the NAS and copy the file.
 3. Never change `DB_PASSWORD` in `.env` after the first start. PostgreSQL keeps the first one, and the app can then not sign in to it.
 4. Never change `postgres:17-alpine` to another number. A new major version needs a dump and a restore.
 5. Passwords, `.env` and backups do not belong in Git, chats or mails.
+6. Do not change or unset the pool for Apps in TrueNAS while Deeksha is installed. The database probably lies there, and so may the data of Immich. **[never ran]**
 
 ### What the NAS needs
 
@@ -341,6 +342,7 @@ cp -p compose.yaml compose.previous.yaml
 ```
 
 - You see: the version that has the same image ID as `local`. It is `PREVIOUS`. Write it down, with the three counts.
+- The last line keeps the settings of the version that runs now. Run it once, before B3 copies the new ones.
 - **Stop** if `local` is the only tag. Give the running version a name first: `docker tag deeksha:local deeksha:PREVIOUS`, with a word such as `before`.
 
 ### B2. Back up
@@ -402,7 +404,18 @@ docker compose ps
 - ENG-07 shows removed entries again. They are hidden again after the next update.
 - To go forward again: `docker tag deeksha:COMMIT deeksha:local` and the same `up` command.
 
-**To a version from before a data move, or after damaged data.** Restore the backup from before the update as in D4, then do the above. What was written since then is lost. If the app still answers, use Export week first. It is for reading only.
+**To a version from before a data move, or after damaged data.** The backup from before the update has to be restored, and the old version has to be chosen before the app starts. Otherwise the new version changes the restored data again. What was written since the backup is lost. If the app still answers, use Export week first. It is for reading only. NAS, first the first three lines of D3 with that backup, then:
+
+```sh
+docker compose stop app
+docker compose exec -T db psql -U deeksha -d postgres -c "ALTER DATABASE deeksha RENAME TO damaged" -c "ALTER DATABASE restored RENAME TO deeksha"
+docker tag deeksha:PREVIOUS deeksha:local
+cp -p compose.previous.yaml compose.yaml
+docker compose up -d --no-build
+docker compose exec -T db rm /tmp/restore.dump
+```
+
+If the data is damaged but the version is fine, leave out the two lines with `PREVIOUS` and `compose.previous.yaml`. That is D4.
 
 **Immich suffers.** `docker compose stop` in this folder only.
 
@@ -486,6 +499,7 @@ NAS. First the first three lines of D3, so that the backup is in `restored`. The
 docker compose stop app
 docker compose exec -T db psql -U deeksha -d postgres -c "ALTER DATABASE deeksha RENAME TO damaged" -c "ALTER DATABASE restored RENAME TO deeksha"
 docker compose up -d --no-build
+docker compose exec -T db rm /tmp/restore.dump
 ```
 
 - **Go**: the page shows the state of that day. Passwords are those of that day too.

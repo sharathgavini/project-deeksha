@@ -279,4 +279,7 @@ With more households, the order would be: compression in the proxy, more than on
 13. **Why not simply delete?** The row is what stops the template from making it again, and what the logs point to.
 14. **How do you roll back a schema change?** By only adding what the old version ignores, and by running the old statements on the new table in a test.
 15. **What do you do when a size limit is reached?** First move code out of the first load. Then raise the limit that no longer says anything about what a person waits for, and leave the other.
-16. **What is not proven?** The NAS itself with its disks and proxy, Safari, Edge on this version, and real phones. Docker, PostgreSQL 17, a backup and a restore were tried in the cloud with synthetic data.
+16. **What is your idempotency key?** The ID of the row, made when the form opens and not when it is sent. Trying again writes the same row.
+17. **Why test with other scripts?** A character is not a byte. An export that worked for years of English stopped with Hindi, and only with a slow reader.
+18. **What happens when the container is stopped?** Node as the first process of a container gets no default for SIGTERM. The server closes its door, finishes what it is answering and ends.
+19. **What is not proven?** The NAS itself with its disks and proxy, Safari, Edge on this version, and real phones. Docker, PostgreSQL 17, a backup and a restore were tried in the cloud with synthetic data.

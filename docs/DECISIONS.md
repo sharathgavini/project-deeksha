@@ -202,6 +202,29 @@ Evidence for the final `docs/SYSTEM_DESIGN.md`. Each entry says what was recorde
 - **Chosen.** The end of a save closes the form or drawer of its own entry, and never moves the focus out of a field.
 - **Source.** `web/app/Workspace.tsx`, "a form opened while something else is saved keeps what is typed" in `tests/e2e/removal.test.ts`.
 
+## Readiness · An export is bytes, not text
+
+- **Problem.** Node counts how full an answer is in bytes and the export was written as text. With 64 kB of Hindi in fewer than 64,000 characters and a slow reader, the signal to go on never came (Node 24.24). After a minute the export ended early.
+- **Chosen.** The export writes buffers. The size from which a row is read by itself is counted in bytes too, so two exports at once stay below the limit in any script.
+- **Measured.** 20,000 short Hindi notes under the Compose limits: cut off after 61 s before, complete in 13 to 16 s after. The highest peak of two exports with eight starts beside them was 169 of 256 MB.
+- **Lesson.** All earlier data was in Latin script, where a character is a byte.
+- **Source.** `src/export.ts`, `tests/integration/export.test.ts`.
+
+## Readiness · Two people at the same moment
+
+- **Problem.** One statement of PostgreSQL sees the rows as they were when it began. When both left a household at once, each still saw the other. Two ticks that each cleaned up the old tap of the other waited for each other.
+- **Chosen.** Leaving and joining change the household only at the revision they have read, and try again up to three times when someone saved in between. Cleaning up skips rows that are in use.
+- **Alternatives.** A stricter isolation level for all writes needs retries everywhere. Locking the household first in every tick makes ticks wait for plans.
+- **Lesson.** The in-memory database of the tests runs one statement at a time and cannot show this. `TEST_DATABASE_URL` runs the same tests on a real one, where three failed before and none after.
+- **Source.** `src/household.ts`, `tests/integration/concurrency.test.ts`.
+
+## Readiness · Refuse a wrong address at the start
+
+- **Problem.** The server compares the `Origin` of each change with `ORIGIN` exactly. With a slash at the end it started, and nobody could sign in.
+- **Chosen.** It stops with a message unless `ORIGIN` is written as a browser sends it.
+- **Alternative.** Correcting it silently would hide that `.env` and the proxy disagree.
+- **Source.** `src/config.ts`, `tests/integration/server.test.ts`.
+
 ## Case study · A dropped connection that ended the server
 
 - **Symptom.** In the ENG-02 review, closing an idle database connection stopped the whole process.

@@ -28,7 +28,7 @@ The working record for the 34 functional and 28 technical findings. The findings
 | AQ-20 | Low | Malformed JSON returns 500 instead of 400 | Resolved | Malformed JSON gives 400. A body that is not an object counts as empty. | ENG-04 | None |
 | AQ-21 | Low | Sign-in attempts are limited per name only | Open |  |  | 07 |
 | AQ-22 | Low | `/share` accepts portions for people outside the household | Open |  |  | Refuses requests accepted today. Owner decides. |
-| AQ-23 | Low | No compression, health check or graceful stop | Open |  |  | 08 |
+| AQ-23 | Low | No compression, health check or graceful stop | Partly resolved | The server finishes what is running when it is stopped, in 0.3 s instead of being ended after 10 s. `tests/integration/server.test.ts`. | Readiness | Compression is left to the proxy ([PRIVATE_LAUNCH.md](PRIVATE_LAUNCH.md)). Health check: 08 |
 | AQ-24 | Low | Three stricter compiler flags together report two errors | Resolved | `noUnusedLocals`, `noImplicitReturns` and `noFallthroughCasesInSwitch` are on. `noUncheckedIndexedAccess` stays off (330 errors). | ENG-02A | None |
 | AQ-25 | Low | Record types and validators are separate and differ for `meal.origin` | Resolved | A field without a check no longer compiles. `tests/unit/records.test.ts` sends one record of every kind with every field filled. | ENG-04, ENG-05 | None |
 | AQ-26 | Low | Comments are missing at the save order rule, the `/read` order and the `metrics` tuple | Resolved | `metrics` has named fields. The save rule is in `useAccount.ts` and the `/read` order in `src/app.ts`. | ENG-04 | None |
@@ -97,6 +97,48 @@ Left as they are, for the owner to decide:
 
 - A done entry without a day stays under Unscheduled until a reload. After that only search finds it.
 - Copying a week from before a routine was stopped plans its blocks again, since copying is a request to do so.
+
+## Private daily use readiness, 27 December 2026
+
+A second round by five reviewers and testers, each with an area of their own, on the version that Codex had tested on Windows (b3b4e81). Each fix has a test that failed before it.
+
+| Area | Severity | Finding | Result |
+| --- | --- | --- | --- |
+| Forms | High | When the answer to a save was lost, saving again made a second record: 500 ml became 1,000 ml | Fixed. A form keeps the IDs of what it makes. `tests/e2e/lostAnswer.test.ts` |
+| FIX-02 | Medium | A late answer closed a form that was opened meanwhile, with what was typed in it | Fixed. `tests/e2e/removal.test.ts` |
+| FIX-02 | Medium | A drawer with a half-filled form closed when its block was removed on another device | Fixed. `tests/e2e/removal.test.ts` |
+| FIX-02 | Low | The order of removed entries without a time differed from the server. A week of removed blocks was offered to copy | Fixed |
+| ENG-07 | Medium | An export of texts in Indian scripts could stop for a minute and end early | Fixed. It is sent as bytes. `tests/integration/export.test.ts` |
+| ENG-07 | Low | Two exports of long notes in such scripts at once ran out of memory. A page opened many more compressible notes than it could hold. One exercise was slow to look up without statistics | Fixed |
+| Deployment | Medium | An `ORIGIN` with a slash or capitals started normally and refused every sign-in | Fixed. The server does not start and says why |
+| Deployment | High | The guide said that a new folder is a new installation. The volume is the same | Corrected in [PRIVATE_LAUNCH.md](PRIVATE_LAUNCH.md) |
+| Household | Medium | When both left at the same moment, the plan had nobody left who could open it | Fixed. The second one is refused. `tests/integration/concurrency.test.ts` on PostgreSQL 17 |
+| Household | Medium | Two ticks at the same moment on lines last ticked over a day ago could lock each other, and one failed | Fixed. Same file |
+| Household | Low | A meal shared on one device while the other joined a household stayed behind | Fixed. Same file |
+| Integration | High | The first fix for lost answers let the next quick capture replace the one before, if its answer had been lost | Fixed. Found by the last reviewer, before any release. `tests/e2e/lostAnswer.test.ts` |
+| Integration | Medium | A late answer still closed other drawers than the entry editor | Fixed. Same file |
+| Runbook | Medium | Going back past a data move started the new version on the restored data | Corrected in Part C |
+
+**For later approval.** Found and not changed:
+
+| ID | Severity | Finding |
+| --- | --- | --- |
+| R1 | Medium | A save that never gets an answer blocks all others until the page is reloaded. There is no time limit on requests |
+| R2 | Low | A name with a space, or an entry title of spaces only, is refused without saying why |
+| R3 | Low | Next up can show a block whose time has long passed (with F11) |
+| R4 | Low | A rehab block with logs that loses its date drops out of rehab figures until it has a date again |
+| R5 | Low | Stopping a routine from a future block also leaves it out of days before that block that are not planned yet |
+| R6 | Low | Earlier entries in Planner ignores interviews, which only matters when one is older than every entry |
+| R7 | Low | On a phone the search icon of Planner takes a line of its own |
+| R8 | Low | Searching through 120 notes of 1.9 MB takes 6 s |
+| R9 | Low | After a lost answer a second record is still made by: Log again a third time, a form closed and opened again, a night whose date is changed before saving again |
+| R10 | Low | After a lost answer, Attach routine becomes Replace plan, and a planned meal whose recipe is changed before saving again keeps the old link |
+| R11 | Low | A failure that arrives late shows in whichever form is open |
+| R12 | Low | A block removed elsewhere can still be marked or edited in its open drawer. It stays removed, and the drawer has no Restore |
+| R13 | Low | A browser that keeps sending while the server stops can hold it until Docker ends it after ten seconds |
+| R14 | Low | Right after an import into a running server one exercise takes 0.5 s to look up on PostgreSQL 17, until it has statistics. A start of the app makes them |
+
+**Known findings that matter most for daily use.** None prevents it. F29: a lost password needs the owner, with a tested way in the runbook. F9 and F18: typed text can be lost, saved rows cannot. F10: read rehab in Health, not in Progress. F5: do not edit a goal to change its past. F19: the export is not a backup.
 
 ## Found while refactoring
 
