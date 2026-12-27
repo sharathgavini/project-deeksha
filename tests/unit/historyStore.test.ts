@@ -220,7 +220,7 @@ test("an account in pages starts again when it changes between them", async () =
   let rev = 0;
   await assert.rejects(
     readPages(async () => account(++rev, { next: "more" })),
-    /keeps changing/,
+    /Try again/,
   );
   assert.equal(rev, 6);
 });
@@ -291,6 +291,7 @@ test("an earlier week of the household follows saves and later reads", () => {
 // A loader whose answers are given by hand.
 function byHand(start = opened(account(5))) {
   let held = start;
+  let typing = false;
   const asked: {
     request: HistoryRequest;
     answer: (page: Page) => Promise<void>;
@@ -298,6 +299,7 @@ function byHand(start = opened(account(5))) {
   }[] = [];
   const settled = () => new Promise<void>((done) => setImmediate(done));
   const loader = historyLoader({
+    editing: () => typing,
     askDishes: () => Promise.reject(Error("Not asked for.")),
     ask: (request) =>
       new Promise((resolve, reject) =>
@@ -317,6 +319,9 @@ function byHand(start = opened(account(5))) {
     loader,
     asked,
     now: () => held,
+    type: (is: boolean) => {
+      typing = is;
+    },
     set: (next: Held) => {
       held = next;
     },
@@ -396,6 +401,47 @@ test("a failure waits for the person, and older rows are read again behind the s
   assert.equal(now().newest, 9);
   loader.refresh();
   assert.equal(asked.length, 3);
+});
+
+test("rows under an open form stay as they were when it opened", async () => {
+  const { loader, asked, now, set, type } = byHand();
+  const read = (rev: number, note: string) =>
+    page(rev, { records: [ride("r", "2025-03-01", note)], seqs: [1] });
+  loader.open(rides);
+  await asked[0].answer(read(5, "one"));
+  set(afterFullRead(now(), account(8)));
+  loader.refresh();
+  type(true);
+  await asked[1].answer(read(8, "two"));
+  assert.equal(noteOf(now(), "r").note, "one");
+  // So the server finds that the form was built on something older.
+  assert.deepEqual(claimOf(now(), [{ kind: "ride", id: "r" }]), { rev: 5 });
+  loader.refresh();
+  assert.equal(asked.length, 2);
+  // What the form itself waits for still comes.
+  loader.open(search("a"));
+  await asked[2].answer(page(8, { items: [item("a", "2025-01-01")] }));
+  assert.deepEqual(ids(merged(now()).items), ["a"]);
+  type(false);
+  loader.refresh();
+  await asked.at(-1)!.answer(read(8, "two"));
+  assert.equal(noteOf(now(), "r").note, "two");
+});
+
+test("a saved block whose interview never came asks for a full read", () => {
+  const block = item("block", "2025-03-01");
+  const prep: Rec<"prep"> = {
+    ...{ kind: "prep", id: "prep", parent: "round", archived: false },
+    body: { entry: "block" },
+  };
+  const held = holding(opened(account(5)), [
+    page(5, { items: [block], records: [prep], seqs: [7] }),
+  ]);
+  const plain = afterSave(held, { rev: 6, records: [ride("r", from)] });
+  assert(!plain.incomplete);
+  const saved = afterSave(held, { rev: 6, items: [block] });
+  assert(saved.incomplete);
+  assert(!afterFullRead(saved, account(6)).incomplete);
 });
 
 test("what comes along with a saved row is as old as its answer", () => {

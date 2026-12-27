@@ -15,16 +15,15 @@ const library =
 
 // `place` goes from the latest log back. The latest log of an exercise and the
 // first one of another session are the two that Health compares.
-const summaries = `WITH steps AS MATERIALIZED (
- SELECT p.id AS plan,p.body->>'entry' AS entry,s.step->>'key' AS key,s.step->>'item' AS item,s.step->>'title' AS title,${category} AS category
- FROM records p CROSS JOIN LATERAL jsonb_array_elements(p.body->'steps') AS s(step) ${library}
- WHERE p.owner=$1::int AND p.kind='plan'
-), logs AS MATERIALIZED (
- SELECT s.item,s.title,r.id,(r.body->>'step')::int AS step,r.body->>'day' AS day,s.entry||'|'||(r.body->>'day') AS session,
+// Each log looks up its own plan. A join with all steps is slow right after an
+// import, when PostgreSQL has no statistics yet.
+const summaries = `WITH logs AS MATERIALIZED (
+ SELECT s.step->>'item' AS item,s.step->>'title' AS title,r.id,(r.body->>'step')::int AS step,r.body->>'day' AS day,(p.body->>'entry')||'|'||(r.body->>'day') AS session,
  jsonb_path_exists(r.body,'$.sets[*].load ? (@ != null)') AS loaded,
  row_number() OVER (ORDER BY r.body->>'day' DESC,r.seq DESC) AS place
- FROM records r JOIN steps s ON s.plan=r.parent AND s.key=r.body->>'step'
- WHERE r.owner=$1::int AND r.kind='progress' AND ${done} AND s.category=$2
+ FROM records r CROSS JOIN LATERAL (SELECT body FROM records WHERE owner=$1::int AND kind='plan' AND id=r.parent LIMIT 1) p
+ CROSS JOIN LATERAL jsonb_array_elements(p.body->'steps') AS s(step) ${library}
+ WHERE r.owner=$1::int AND r.kind='progress' AND ${done} AND s.step->>'key'=r.body->>'step' AND ${category}=$2
 ), firsts AS (
  SELECT DISTINCT ON (item) item,title,id,step,day,session,place FROM logs ORDER BY item,place
 ), befores AS (

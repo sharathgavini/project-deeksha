@@ -93,6 +93,7 @@ export function useAccount() {
       askDishes: () => request("home", { dishes: true }),
       held: () => store.held,
       change: (next) => store.held && set(next(store.held)),
+      editing: isEditing,
     }),
   );
 
@@ -120,16 +121,21 @@ export function useAccount() {
     set(afterFullRead(store.held ?? null, latest));
 
   // An answer about older rows can be the first to show that something was
-  // saved elsewhere. The account is then read again, once for each revision.
+  // saved elsewhere. The account is then read again, once for each revision. It
+  // is also read again when a saved row needs others that never came.
   const tried = useRef(0);
+  const reading = useRef(false);
   useEffect(() => {
     if (!held) return;
     loader.refresh();
-    const { newest, account } = held;
-    if (busy || newest <= account.rev || tried.current >= newest || isEditing())
+    const { newest, account, incomplete } = held;
+    const isBehind = newest > account.rev && tried.current < newest;
+    if (busy || reading.current || !(isBehind || incomplete) || isEditing())
       return;
     tried.current = newest;
+    reading.current = true;
     void readLatest().then((latest) => {
+      reading.current = false;
       // A form that was opened meanwhile shows what was here before, so its save
       // has to be refused. This is tried again later.
       if (latest && !isEditing()) takeRead(latest);

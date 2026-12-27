@@ -557,8 +557,7 @@ article time {
     padding: 18px;
   }
 }
-.turns,
-.turnsBar {
+.turns {
   display: flex;
   flex-wrap: wrap;
   align-items: center;

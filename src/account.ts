@@ -31,16 +31,15 @@ import { daysOf } from "./selections.ts";
 const older = `SELECT COALESCE((SELECT min(day) FROM entries WHERE owner=$1::int AND day<>'' AND day<$2),'') AS entry,
 ARRAY(SELECT a FROM unnest($3::text[]) WITH ORDINALITY AS x(a,n) WHERE EXISTS(SELECT 1 FROM entries WHERE owner=$1::int AND area=a AND day<$2 AND NOT (${openEntry})) ORDER BY n) AS areas,
 ARRAY(SELECT k FROM unnest($4::text[]) WITH ORDINALITY AS x(k,n) WHERE EXISTS(SELECT 1 FROM records WHERE owner=$1::int AND kind=k AND body->>'day'<$2) ORDER BY n) AS kinds`;
-// The next recall depends on the recalls of the latest day only.
-const topics = `WITH logs AS MATERIALIZED (
- SELECT id,parent,seq,body->>'type' AS type,body->>'day' AS day FROM records WHERE owner=$1::int AND kind='log' AND NOT archived
-), counted AS (
- SELECT parent,count(*) FILTER (WHERE type='Attempt') AS attempts,max(day) FILTER (WHERE type='Recall') AS day FROM logs GROUP BY parent
-), latest AS (
- SELECT l.parent,json_agg(${recordText("r")}::json ORDER BY l.seq) AS recalls FROM counted c JOIN logs l ON l.parent=c.parent AND l.day=c.day AND l.type='Recall'
- JOIN records r ON r.owner=$1::int AND r.kind='log' AND r.id=l.id GROUP BY l.parent
-) SELECT COALESCE(json_object_agg(c.parent,json_build_object('attempts',c.attempts,'recalls',COALESCE(l.recalls,'[]'))),'{}') AS topics
-FROM counted c LEFT JOIN latest l ON l.parent=c.parent`;
+// The next recall depends on the recalls of the latest day only. One pass
+// without a join: right after an import PostgreSQL has no statistics, and would
+// compare every log with every topic.
+const topics = `SELECT COALESCE(json_object_agg(parent,json_build_object('attempts',attempts,'recalls',recalls)),'{}') AS topics FROM (
+ SELECT parent,count(*) FILTER (WHERE body->>'type'='Attempt') AS attempts,
+ COALESCE(json_agg(${recordText("r")}::json ORDER BY seq) FILTER (WHERE body->>'type'='Recall' AND body->>'day'=latest),'[]') AS recalls
+ FROM (SELECT *,max(body->>'day') FILTER (WHERE body->>'type'='Recall') OVER (PARTITION BY parent) AS latest FROM records WHERE owner=$1::int AND kind='log' AND NOT archived) r
+ GROUP BY parent
+) t`;
 // The latest eight that differ in what a button to log them again says. This
 // goes from one difference to the next in an index, so the thousands of rows
 // that say the same cost nothing.

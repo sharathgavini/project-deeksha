@@ -38,6 +38,8 @@ export type Held = {
   // What was saved here, the latest last. A full read asks for these again.
   kept: Ref[];
   scopes: Record<string, Scope>;
+  // Whether a saved row needs others that no answer has brought.
+  incomplete: boolean;
   // The latest revision that any answer was read at.
   newest: number;
   // Meals and ticks of weeks before the household's `from`, by Monday.
@@ -51,6 +53,7 @@ export const opened = (account: Account): Held => ({
   saved: {},
   kept: [],
   scopes: {},
+  incomplete: false,
   newest: account.rev,
   weeks: {},
 });
@@ -59,6 +62,9 @@ const itemKey = (item: Item) => "entry/" + item.id;
 const modeKey = (day: string) => "mode/" + day;
 const pagesOf = (held: Pick<Held, "scopes">) =>
   Object.values(held.scopes).flatMap((s) => s.pages ?? []);
+
+const keysOf = ({ data, records }: Account) =>
+  new Set([...(data?.items ?? []).map(itemKey), ...records.map(refKey)]);
 
 // The latest revision at which an answer held each row.
 function seenAt(held: Pick<Held, "scopes">) {
@@ -174,6 +180,7 @@ const withParent: Partial<Record<Kind, Kind>> = {
   meal: "food",
   application: "stage",
 };
+const ofInterview: Ref["kind"][] = ["round", "application", "posting"];
 // What the saved rows need beside them: the plan of a log, the job of an
 // interview, the routine of a block. The server sends these along as well. They
 // may be here only through an answer that leaves when its screen does.
@@ -193,6 +200,7 @@ function closureOf(saved: Ref[], items: Item[], records: Rec[]) {
     if (r.parent) list(ofParent, r.kind + "/" + r.parent, r);
   }
   const found = new Set<string>();
+  let incomplete = false;
   const waiting = [...saved];
   for (let ref = waiting.pop(); ref; ref = waiting.pop()) {
     const key = refKey(ref);
@@ -203,6 +211,8 @@ function closureOf(saved: Ref[], items: Item[], records: Rec[]) {
       continue;
     }
     const record = byKey.get(key);
+    // A list of entries leaves out the interview that a block prepares for.
+    if (!record) incomplete ||= ofInterview.includes(ref.kind);
     if (!record) continue;
     const kind = parents[ref.kind];
     if (kind && record.parent) waiting.push({ kind, id: record.parent });
@@ -211,7 +221,7 @@ function closureOf(saved: Ref[], items: Item[], records: Rec[]) {
     const child = withParent[ref.kind];
     if (child) waiting.push(...(ofParent.get(child + "/" + ref.id) ?? []));
   }
-  return found;
+  return { found, incomplete };
 }
 
 // The rows that were saved and what they need. Nothing else of a scope gets
@@ -238,17 +248,14 @@ export function afterSave(
   const places = new Map(all.records.map((r, i) => [refKey(r), all.seqs[i]]));
   // A read that finished first already holds this save, or something newer.
   const isRead = readAt >= rev;
-  const has = new Set([
-    ...data.items.map(itemKey),
-    ...account.records.map(refKey),
-  ]);
+  const has = keysOf(account);
   const put = (key: string) => !isRead || !has.has(key);
   const refs: Ref[] = [
     ...items.map((i) => ({ kind: "entry" as const, id: i.id })),
     ...records.map(({ kind, id }) => ({ kind, id })),
   ];
   const now = new Set(refs.map(refKey));
-  const needed = closureOf(
+  const { found: needed, incomplete } = closureOf(
     refs,
     withItems(all.items, items),
     withRecords(all.records, records),
@@ -268,10 +275,9 @@ export function afterSave(
   const along = [...newItems.map(itemKey), ...newRecords.map(refKey)]
     .filter((key) => !now.has(key))
     .map((key) => [key, seen.get(key) ?? readAt]);
-  let place = Math.max(
-    firstPlace,
-    account.seqs.reduce((a, b) => Math.max(a, b), 0),
-  );
+  const together = <T extends object>(here?: T, more?: T) =>
+    (isRead ? { ...more, ...here } : { ...here, ...more }) as T;
+  let place = account.seqs.reduce((a, b) => Math.max(a, b), firstPlace);
   const seqs = [...account.seqs];
   for (const r of newRecords)
     if (!has.has(refKey(r))) seqs.push(places.get(refKey(r)) ?? ++place);
@@ -288,17 +294,14 @@ export function afterSave(
       );
   return {
     ...held,
+    incomplete: held.incomplete || incomplete,
     account: {
       ...account,
       rev: Math.max(account.rev, rev),
       data: {
         items: withItems(data.items, newItems),
-        modes: isRead
-          ? { ...modes, ...data.modes }
-          : { ...data.modes, ...modes },
-        templates: isRead
-          ? { ...templates, ...data.templates }
-          : { ...data.templates, ...templates },
+        modes: together(data.modes, modes),
+        templates: together(data.templates, templates),
       },
       records: withRecords(account.records, newRecords),
       seqs,
@@ -347,6 +350,7 @@ export function afterFullRead(held: Held | null, latest: Account): Held {
   return {
     ...held,
     account,
+    incomplete: false,
     weeks: { ...held.weeks, ...weeksLeft(held.account.home, account.home) },
     ...(latest.rev >= held.account.rev && { readAt: latest.rev, saved: {} }),
     newest: Math.max(held.newest, latest.rev),
@@ -363,7 +367,7 @@ export async function readPages(
   for (let next = pages[0].next; next; next = pages.at(-1)!.next) {
     pages.push(await read(next));
     if (pages.at(-1)!.rev === pages[0].rev) continue;
-    if (tries <= 1) throw Error("The account keeps changing. Try again.");
+    if (tries <= 1) throw Error("Try again.");
     return readPages(read, tries - 1);
   }
   const data = pages.flatMap((p) => p.data ?? []);
@@ -395,10 +399,7 @@ export function isStale({ request, pages }: Scope, held: Held) {
 // holds one of them still waits to be read again.
 export function claimOf(held: Held, refs: Ref[]) {
   const { account, readAt, saved } = held;
-  const own = new Set([
-    ...(account.data?.items ?? []).map(itemKey),
-    ...account.records.map(refKey),
-  ]);
+  const own = keysOf(account);
   const seen = seenAt(held);
   const fresh = refs.filter((r) => !own.has(refKey(r)) && !seen.has(refKey(r)));
   const old = refs

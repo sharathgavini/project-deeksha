@@ -18,7 +18,8 @@ test("two accounts share a household and a third sees nothing", async () => {
   };
   const act = (owner: number, action: string, more = {}) =>
     call(owner, "home", { action, ...more });
-  const get = async (owner: number) => (await call(owner, "home")).home;
+  const get = async (owner: number) =>
+    (await call(owner, "home", { from: "2026-01-05" })).home;
   assert.equal(await get(1), null);
   assert.equal((await act(1, "invite")).status, 409);
   const { home: mine } = await act(1, "start");
@@ -89,7 +90,10 @@ test("two accounts share a household and a third sees nothing", async () => {
     ],
   );
   assert.deepEqual(
-    await call(1, "home", { id: seen.id, rev: seen.rev, ticks: seen.ticks }),
+    await call(1, "home", {
+      ...{ id: seen.id, rev: seen.rev, ticks: seen.ticks },
+      from: seen.from,
+    }),
     { status: 200, same: true },
   );
   // A delayed tap never undoes a later one from the same page, whatever the

@@ -172,6 +172,8 @@ export function householdRoutes(
         return typeof b.action === "string" && Object.hasOwn(change, b.action)
           ? change[b.action as keyof typeof change](owner, from, b.code)
           : [400];
+      // A page from before this would take the last weeks for all of them.
+      if (!from) return [400];
       // Asked often while a shared screen is open, so an unchanged one is cheap.
       const [now] = await query<Pick<Home, "id" | "rev" | "ticks">>(counters, [
         owner,

@@ -8,20 +8,16 @@ export function Loaded({
   retry,
   outdated = false,
   keep = false,
-  loading = "Loading…",
-  failed = outdated
-    ? "Could not load the latest changes. This may be out of date."
-    : "Could not load this.",
+  failed = outdated ? "This may be out of date." : "Could not load this.",
   children,
 }: Status & {
   keep?: boolean;
-  loading?: string;
   failed?: string;
   children?: ReactNode;
 }) {
   return (
     <>
-      {state === "loading" && <p role="status">{loading}</p>}
+      {state === "loading" && <p role="status">Loading…</p>}
       {(state === "failed" || outdated) && (
         <div role="alert">
           {failed}{" "}

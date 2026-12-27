@@ -69,11 +69,7 @@ export function SetFields({
     <>
       <div className="sets" role="group" aria-label="Sets">
         <div className="lastTime">
-          <Loaded
-            {...looking}
-            loading="Looking for the last time…"
-            failed="Could not look for the last time."
-          >
+          <Loaded {...looking} failed="Could not look for the last time.">
             {last
               ? `Last time, ${shortDate(last.day)}: ${sessionText(last)}`
               : "No earlier session of this exercise."}

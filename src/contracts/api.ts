@@ -45,7 +45,7 @@ export type Revision = { rev: number };
 type HomeRequest =
   // A look for changes since these counters. Every answer with a household
   // holds its meals and ticks from the Monday `from` on.
-  | { id: number; rev: number; ticks: number; from?: string }
+  | { id: number; rev: number; ticks: number; from: string }
   | {
       action: "start" | "invite" | "join" | "leave";
       code?: string;

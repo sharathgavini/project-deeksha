@@ -18,12 +18,16 @@ export function historyLoader({
   askDishes,
   held,
   change,
+  editing,
 }: {
   ask: (request: HistoryRequest) => Promise<unknown>;
   askWeek: (start: string) => Promise<HomeAnswer>;
   askDishes: () => Promise<HomeAnswer>;
   held: () => Held | null | undefined;
   change: (next: (held: Held) => Held) => void;
+  // Whether a form is open. It shows what was here when it opened, so rows that
+  // are here already stay as they are, and its save is refused if they changed.
+  editing: () => boolean;
 }) {
   const uses = new Map<string, number>();
   let rested: string[] = [];
@@ -63,7 +67,8 @@ export function historyLoader({
         after = isPaged(request) ? pages.at(-1)!.next : null;
       } while (after && wanted(key));
       // Nobody waits for it any more.
-      if (wanted(key)) put(request, { pages, failed: false });
+      if (wanted(key) && !(editing() && held()?.scopes[key]?.pages))
+        put(request, { pages, failed: false });
     } catch {
       if (wanted(key)) put(request, { failed: true });
     } finally {
@@ -110,6 +115,7 @@ export function historyLoader({
     // Reads again what is on screen and was changed elsewhere since. One that
     // failed waits for the person to retry.
     refresh() {
+      if (editing()) return;
       for (const key of uses.keys()) {
         const scope = held()?.scopes[key];
         if (scope && !scope.failed && isOld(key)) void load(scope.request);

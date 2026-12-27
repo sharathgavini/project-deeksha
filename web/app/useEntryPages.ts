@@ -81,6 +81,7 @@ export function useEntryPages({
     const ids = new Set(page?.items.map((i) => i.id));
     return (item: Item) => ids.has(item.id);
   };
+  const recent = `From ${shortDate(from)} on, and what is still pending from before`;
   if (kind === "planner")
     return {
       ...past,
@@ -95,7 +96,7 @@ export function useEntryPages({
       label: back
         ? shortDate(start) + " to " + shortDate(end)
         : older.entry
-          ? `From ${shortDate(from)} on, and what is still pending from before`
+          ? recent
           : "",
     };
   if (kind === "area")
@@ -105,7 +106,7 @@ export function useEntryPages({
       label: area.shown
         ? `Before ${shortDate(from)}, and what was finished without a date`
         : area.earlier
-          ? `From ${shortDate(from)} on, and what is still pending from before`
+          ? recent
           : "",
     };
   if (kind === "search")

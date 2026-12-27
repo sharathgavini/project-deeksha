@@ -905,6 +905,8 @@ test("anything odd in a request is refused", async (t) => {
   for (const body of [
     { from: "x" },
     { action: "start", from: 5 },
+    // A page from before this would take the last weeks for all of them.
+    { id: 0, rev: 0, ticks: 0 },
     { weeks: null },
     { weeks: { from } },
     { weeks: { from, to: before(1) } },
@@ -932,7 +934,10 @@ test("a household starts with recent weeks, and earlier ones come when asked", a
   const { code } = await ann.ask<Answer>("home", { action: "invite" });
   await ben.ask("home", { action: "join", code });
   const recent = shift(monday(today()), -14);
-  let { home } = await ann.ask<Answer>("home", { id: 0, rev: 0, ticks: 0 });
+  let { home } = await ann.ask<Answer>("home", {
+    ...{ id: 0, rev: 0, ticks: 0 },
+    from: recent,
+  });
   assert.equal(home.from, recent);
   const share = (who: typeof ann, rev: number, changes: SharedChange[]) =>
     who.send("share", { home: home.id, rev, changes });
@@ -1103,4 +1108,33 @@ test("exercises over the years are counted as Health counts them", async (t) => 
     rows.filter((r) => r.log.body.day <= day(0)).map((r) => r.log),
   );
   assert.equal(until.more, false);
+});
+
+test("five years start small, also right after an import", async (t) => {
+  const { person } = await open(t);
+  const ann = await person("ann");
+  // Nothing has analyzed these tables yet, so PostgreSQL knows little of them.
+  // A join of all logs with all topics or plans then takes many seconds.
+  await ann.fill(yearsOf({ years: 5, end: today() }));
+  const quick = async (path: string, body: object) => {
+    const start = performance.now();
+    const answer = await (await ann.send(path, body)).text();
+    const seconds = (performance.now() - start) / 1000;
+    assert(seconds < 5, `${path} took ${seconds} s`);
+    return answer;
+  };
+  const recent = shift(monday(today()), -49);
+  const read = await quick("read", { from: recent });
+  assert(read.length < 2_500_000, String(read.length));
+  for (const category of ["Gym", "Rehab"])
+    await quick("history", { view: "exercises", category });
+  const lanes = ["agenda", "food", "training", "learning", "review"];
+  await quick("history", {
+    view: "period",
+    lanes,
+    from: before(400),
+    to: before(345),
+  });
+  await quick("history", { view: "entries", text: "gym" });
+  await quick("history", { view: "career" });
 });

@@ -281,7 +281,7 @@ function Screens({
         />
       )}
       {pages.label && (
-        <div className="turnsBar">
+        <div className="turns">
           <Turns what="entries" {...pages} />
           <small>{pages.label}</small>
         </div>
