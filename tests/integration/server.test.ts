@@ -156,6 +156,22 @@ test("the server refuses to start with unsafe settings", () => {
     { ...good, DEMO: "1" },
   ])
     assert.throws(() => readConfig(bad));
+  // A browser never sends these forms, so every sign-in would be refused.
+  for (const address of [
+    "https://deeksha.example/",
+    "https://deeksha.example:443",
+    "https://Deeksha.example",
+    "https://",
+  ])
+    assert.throws(
+      () => readConfig({ ...good, ORIGIN: address }),
+      /ORIGIN must be the address alone/,
+      address,
+    );
+  assert.throws(
+    () => readConfig({ ...good, INVITE: "short" }),
+    /INVITE needs 16 characters/,
+  );
   const demo = { INVITE: good.INVITE, ORIGIN: "http://127.0.0.1:3005" };
   const { host, port } = readConfig({ ...demo, DEMO: "1" });
   assert.deepEqual([host, port], ["127.0.0.1", 3005]);

@@ -1,13 +1,20 @@
 // Settings from the environment. Anything unsafe stops the server at the start.
 export function readConfig(env: NodeJS.ProcessEnv) {
   const { DATABASE_URL, INVITE, ORIGIN, DEMO } = env;
-  if (!INVITE || INVITE.length < 16 || !ORIGIN || (!DEMO && !DATABASE_URL))
+  if (!INVITE || !ORIGIN || (!DEMO && !DATABASE_URL))
     throw Error("Set INVITE, ORIGIN and DATABASE_URL");
+  if (INVITE.length < 16) throw Error("INVITE needs 16 characters or more");
   const demo = DEMO === "1";
   if (!demo && !ORIGIN.startsWith("https://"))
     throw Error("Require HTTPS through your reverse proxy");
   if (demo && !ORIGIN.startsWith("http://127.0.0.1:"))
     throw Error("Demo is loopback only");
+  // Every request that changes something is compared with this address. In any
+  // other form than the one browsers send, the server would refuse them all.
+  if (!demo && (!URL.canParse(ORIGIN) || new URL(ORIGIN).origin !== ORIGIN))
+    throw Error(
+      "ORIGIN must be the address alone, in small letters, such as https://deeksha.example, without a slash at the end or :443",
+    );
   return {
     invitation: INVITE,
     origin: ORIGIN,
