@@ -730,7 +730,8 @@ test("an old week is copied with everything attached to it", async () => {
 
 // Entries that come with the account because of what they are.
 const alwaysHere = (from: string) => (i: Item) =>
-  i.date >= from || (i.status === "Pending" && (!i.kind || i.kind === "goal"));
+  i.date >= from ||
+  (i.status === "Pending" && (!i.date || !i.kind || i.kind === "goal"));
 
 test("lists of entries in pages hold what the whole list holds", async () => {
   const ids = (items: Item[]) => items.map((i) => i.id);

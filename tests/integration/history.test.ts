@@ -1248,6 +1248,26 @@ test("an account tells of logs in old blocks that were all removed", async (t) =
   assert.equal(exercises.length, 1);
 });
 
+test("a pending block without a day comes with the account", async (t) => {
+  const { person } = await open(t);
+  const me = await person("asha");
+  const undated = (id: string, more: Partial<Item> = {}): Item => ({
+    ...item(id, ""),
+    ...{ kind: "custom", status: "Pending", ...more },
+  });
+  await me.fill({
+    items: [
+      undated("block"),
+      undated("done", { status: "Done" }),
+      undated("gone", { removed: from }),
+    ],
+  });
+  same(namesOf(await me.open()), ["entry/block"]);
+  const { area } = undated("block");
+  const list = await me.pages({ view: "entries", area, from });
+  same(list.flatMap(names), ["entry/done"]);
+});
+
 test("the removed list goes on without gaps over many entries of one day", async (t) => {
   const { person } = await open(t);
   const me = await person("asha");

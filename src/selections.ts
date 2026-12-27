@@ -10,7 +10,7 @@ import {
   type Ref,
 } from "./contracts/history.ts";
 import { parents, type Kind } from "./contracts/records.ts";
-import { openEntry } from "./planner.ts";
+import { openEntries, openEntry } from "./planner.ts";
 import { openInterview } from "./records.ts";
 import {
   entryRow,
@@ -86,7 +86,9 @@ export function daysOf(
         "SELECT id FROM entries WHERE owner=$1::int AND day BETWEEN $2 AND $3",
         named("plan", "planned", "body->>'entry'"),
         ...core(
-          `SELECT id FROM entries WHERE owner=$1::int AND ${openEntry}`,
+          ...openEntries.map(
+            (open) => `SELECT id FROM entries WHERE owner=$1::int AND ${open}`,
+          ),
           "SELECT id FROM asked WHERE kind='entry'",
           "SELECT entry FROM kept WHERE entry IS NOT NULL",
         ),

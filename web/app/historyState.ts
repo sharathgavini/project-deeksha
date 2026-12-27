@@ -129,7 +129,8 @@ export function merged(
 // What came with the account whatever its day, by the rule of the server.
 const isCore = (item: Item, from: string) =>
   item.date >= from ||
-  (item.status === "Pending" && (!item.kind || item.kind === "goal"));
+  (item.status === "Pending" &&
+    (!item.date || !item.kind || item.kind === "goal"));
 
 function olderWith(older: Older, from: string, items: Item[], records: Rec[]) {
   const present = items.filter((i) => !i.removed);

@@ -278,6 +278,22 @@ test("the keyboard keeps its place after a removal, undo and restore", async (t)
   assert.equal(await focused(), "MAIN");
 });
 
+test("a block that lost its day stays under Unscheduled", async (t) => {
+  const { page, agenda, button, drawer, navigate } = await openApp(t, {
+    items: routine(today, "Normal"),
+  });
+  await navigate("Planner");
+  await agenda.getByRole("button", { name: /^Family time/ }).click();
+  await drawer.getByRole("button", { name: "Edit block" }).click();
+  await page.getByLabel("Date", { exact: true }).fill("");
+  await button("Save").click();
+  await page.getByText("Unscheduled · 1").waitFor();
+  await page.reload();
+  await navigate("Planner");
+  await agenda.getByText("0 of 6 complete").waitFor();
+  await page.getByText("Unscheduled · 1").waitFor();
+});
+
 const midnight = async (page: App["page"], days: number, time = "00:00:05") => {
   await page.clock.setFixedTime(new Date(on(days) + `T${time}+05:30`));
   await page.evaluate(() =>
