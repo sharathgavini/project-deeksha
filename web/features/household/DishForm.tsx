@@ -19,6 +19,7 @@ import { total } from "../nutrition/intake.ts";
 import { scale } from "../nutrition/portions.ts";
 import { portionOf, sharedOf } from "./meals.ts";
 import { whoText } from "./people.ts";
+import { newId } from "../../shared/newId.ts";
 
 type Row = { key: string; value: ReturnType<typeof typed> };
 const rowOf = (item?: FoodItem): Row => ({
@@ -105,7 +106,7 @@ export function DishForm({
         if (!eating) throw Error("Give at least one person a portion.");
         const next: Shared<"dish"> = {
           kind: "dish",
-          id: dish && !swap ? dish.id : crypto.randomUUID(),
+          id: dish && !swap ? dish.id : newId("dish"),
           archived: false,
           body: {
             day: v("day"),

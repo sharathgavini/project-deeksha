@@ -3,6 +3,7 @@ import type { Bodies, Rec } from "../../../src/contracts/records.ts";
 import type { Track } from "../../shared/records.ts";
 import { Long, RecordForm, Text, type Values } from "../../ui/RecordForm.tsx";
 import { link, required } from "./careerForms.ts";
+import { newId } from "../../shared/newId.ts";
 
 function postingBody(v: Values): Bodies["posting"] {
   const url = v("url");
@@ -43,7 +44,7 @@ export function PostingForm({
       error={error}
       cancel={cancel}
       submit={(v) => {
-        const id = posting?.id ?? crypto.randomUUID();
+        const id = posting?.id ?? newId("posting");
         save(
           [
             {

@@ -3,6 +3,7 @@ import type { Bodies, Rec } from "../../../src/contracts/records.ts";
 import { day, indiaIso, shift } from "../../shared/dates.ts";
 import { active, children } from "../../shared/records.ts";
 import { startPractice } from "./practice.ts";
+import { newId } from "../../shared/newId.ts";
 
 // Blank when the topic is not scheduled or the last step is complete.
 export function nextRecall(learned: string, logs: Bodies["log"][]) {
@@ -47,7 +48,7 @@ export const dueOf = (records: Rec[], topic: Rec<"topic">) =>
   dueFrom({ [topic.id]: countLogs(logsOf(records, topic.id)) }, topic);
 const newLog = (topic: string, patch: Partial<Bodies["log"]>): Rec<"log"> => ({
   kind: "log",
-  id: crypto.randomUUID(),
+  id: newId("log"),
   parent: topic,
   archived: false,
   body: {

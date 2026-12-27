@@ -3,6 +3,7 @@ import type { Rec } from "../../../src/contracts/records.ts";
 import { day } from "../../shared/dates.ts";
 import type { Track } from "../../shared/records.ts";
 import { Long, Pick, RecordForm, Text } from "../../ui/RecordForm.tsx";
+import { newId } from "../../shared/newId.ts";
 
 export function StageForm({
   application,
@@ -27,7 +28,7 @@ export function StageForm({
           [
             {
               kind: "stage",
-              id: edit?.id ?? crypto.randomUUID(),
+              id: edit?.id ?? newId("stage"),
               parent: application,
               archived: edit?.archived ?? false,
               body: {

@@ -2,6 +2,7 @@ import type { Rec } from "../../../src/contracts/records.ts";
 import { day } from "../../shared/dates.ts";
 import type { Track } from "../../shared/records.ts";
 import { Long, RecordForm, Text, numberOrNull } from "../../ui/RecordForm.tsx";
+import { newId } from "../../shared/newId.ts";
 
 export function TopicForm({
   topic,
@@ -32,7 +33,7 @@ export function TopicForm({
       error={error}
       cancel={cancel}
       submit={(v) => {
-        const id = topic?.id ?? crypto.randomUUID();
+        const id = topic?.id ?? newId("topic");
         save(
           [
             {

@@ -8,6 +8,7 @@ import { Field } from "../../ui/Controls.tsx";
 import { Long, Pick, RecordForm, Text } from "../../ui/RecordForm.tsx";
 import { link, required } from "./careerForms.ts";
 import { indiaTime } from "./interviews.ts";
+import { newId } from "../../shared/newId.ts";
 
 export function RoundForm({
   application,
@@ -60,7 +61,7 @@ export function RoundForm({
           [
             {
               kind: "round",
-              id: edit?.id ?? crypto.randomUUID(),
+              id: edit?.id ?? newId("round"),
               parent: application,
               archived: edit?.archived ?? false,
               body: {

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Field } from "./Controls.tsx";
+import { withIds, type Ids } from "../shared/newId.ts";
 
 export function Text({
   label,
@@ -82,6 +83,7 @@ export function RecordForm({
 }) {
   const form = useRef<HTMLFormElement>(null);
   const [problem, setProblem] = useState("");
+  const [ids] = useState<Ids>({});
   useEffect(() => {
     form.current
       ?.querySelector<HTMLElement>("input, select, textarea")
@@ -106,7 +108,9 @@ export function RecordForm({
         if (submitter instanceof HTMLButtonElement && submitter.name)
           fields.set(submitter.name, submitter.value);
         try {
-          submit((name) => String(fields.get(name) ?? "").trim());
+          withIds(ids, () =>
+            submit((name) => String(fields.get(name) ?? "").trim()),
+          );
         } catch (reason: any) {
           setProblem(reason.message);
         }

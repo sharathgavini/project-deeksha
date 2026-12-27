@@ -10,6 +10,7 @@ import {
   numberOrNull,
 } from "../../ui/RecordForm.tsx";
 import { offerFields } from "./offerFields.ts";
+import { newId } from "../../shared/newId.ts";
 
 export function ApplicationForm({
   posting,
@@ -33,7 +34,7 @@ export function ApplicationForm({
       error={error}
       cancel={cancel}
       submit={(v) => {
-        const id = edit?.id ?? crypto.randomUUID();
+        const id = edit?.id ?? newId("application");
         const amounts = offerFields.map(([key]) => numberOrNull(v(key)));
         const [base, bonus, equity, joining] = amounts;
         const benefits = v("benefits");
@@ -67,7 +68,7 @@ export function ApplicationForm({
         if (!edit)
           changes.push({
             kind: "stage",
-            id: crypto.randomUUID(),
+            id: newId("stage"),
             parent: id,
             archived: false,
             body: {

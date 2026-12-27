@@ -121,6 +121,8 @@ function Screens({
 
   const [captureOpen, showCapture] = useState(false);
   const [captured, capture] = useState("");
+  // Of the next capture, also when its first save got no answer.
+  const [captureId, renewCapture] = useState(() => crypto.randomUUID());
   const captureTrigger = useRef<HTMLElement | null>(null);
   function toggleCapture() {
     if (captureOpen) captureTrigger.current?.focus();
@@ -527,11 +529,18 @@ function Screens({
             submit={() =>
               saveEntries(
                 [
-                  ...items,
-                  { ...blank, date: "", title: captured.trim(), area: "Inbox" },
+                  ...items.filter((i) => i.id !== captureId),
+                  {
+                    ...blank,
+                    id: captureId,
+                    date: "",
+                    title: captured.trim(),
+                    area: "Inbox",
+                  },
                 ],
                 () => {
                   capture("");
+                  renewCapture(crypto.randomUUID());
                   showCapture(false);
                   captureTrigger.current?.focus();
                 },

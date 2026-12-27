@@ -1,0 +1,103 @@
+// The server saves and the connection breaks before the page hears of it. The
+// page asks to save again, and that has to write the same row, not a second one.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { sampleChanges } from "../../scripts/sample.ts";
+import { openApp, today, type App } from "../helpers/app.ts";
+
+const loseFirstAnswer = async (page: App["page"], path: string) => {
+  let first = true;
+  await page.route("**/" + path, async (route) => {
+    if (!first) return route.continue();
+    first = false;
+    await route.fetch();
+    await route.abort("connectionreset");
+  });
+};
+
+test("a drink whose answer was lost is counted once after saving again", async (t) => {
+  const { page, drawer, button, navigate, recordsOf } = await openApp(t, {
+    width: 375,
+  });
+  const save = drawer.getByRole("button", { name: "Save", exact: true });
+  const log = async (volume: string) => {
+    await button("+ Log drink").click();
+    await drawer.getByLabel("Volume (ml)").fill(volume);
+    await save.click();
+  };
+  const volumes = async () => (await recordsOf("drink")).map((r) => r.body.ml);
+  await navigate("Health");
+  await button("Food").click();
+  await loseFirstAnswer(page, "track");
+  await log("500");
+  await drawer.getByText(/^Save failed/).waitFor();
+  assert.deepEqual(await volumes(), [500]);
+  // What was corrected since is what counts.
+  await drawer.getByLabel("Volume (ml)").fill("450");
+  await save.click();
+  await drawer.getByText(/^Conflict/).waitFor();
+  await save.click();
+  await drawer.waitFor({ state: "hidden" });
+  assert.deepEqual(await volumes(), [450]);
+  // The next one is another drink, also when it is the same.
+  await log("450");
+  await drawer.waitFor({ state: "hidden" });
+  assert.deepEqual(await volumes(), [450, 450]);
+});
+
+test("a recall and a capture whose answers were lost are saved once", async (t) => {
+  const { page, button, navigate, recordsOf, itemsOf } = await openApp(t, {
+    records: sampleChanges(today),
+  });
+  const recalls = async () =>
+    (await recordsOf("log")).filter((r) => r.body.type === "Recall").length;
+  const before = await recalls();
+  await navigate("Learn");
+  await button("What lets a server recognise a repeated request?").click();
+  await button("Show answer").click();
+  await loseFirstAnswer(page, "track");
+  await button("Got it").click();
+  await page
+    .getByText(/^Save failed/)
+    .first()
+    .waitFor();
+  await button("Got it").click();
+  await page
+    .getByText(/^Conflict/)
+    .first()
+    .waitFor();
+  await button("Got it").click();
+  await button("Start recall").waitFor();
+  assert.equal(await recalls(), before + 1);
+  await page.keyboard.press("Escape");
+
+  const text = page.getByRole("textbox", { name: "Quick capture" });
+  const send = page
+    .locator("form")
+    .filter({ has: text })
+    .getByRole("button", { name: "Capture", exact: true });
+  const film = async () =>
+    (await itemsOf()).filter((i) => i.title === "Film idea").length;
+  await button("Quick capture").click();
+  await text.fill("Film idea");
+  await loseFirstAnswer(page, "save");
+  await send.click();
+  await page
+    .getByText(/^Save failed/)
+    .first()
+    .waitFor();
+  await send.click();
+  await page
+    .getByText(/^Conflict/)
+    .first()
+    .waitFor();
+  await send.click();
+  await text.waitFor({ state: "hidden" });
+  assert.equal(await film(), 1);
+  // The same words another time are another capture.
+  await button("Quick capture").click();
+  await text.fill("Film idea");
+  await send.click();
+  await text.waitFor({ state: "hidden" });
+  assert.equal(await film(), 2);
+});

@@ -2,6 +2,7 @@ import type { Bodies, Rec } from "../../src/contracts/records.ts";
 import { day } from "../shared/dates.ts";
 import type { Track } from "../shared/records.ts";
 import { Text } from "./RecordForm.tsx";
+import { newId } from "../shared/newId.ts";
 
 export type FormProps<K extends Rec["kind"]> = Track & {
   record?: Rec<K>;
@@ -18,7 +19,7 @@ export const make = <K extends Rec["kind"]>(
 ) =>
   ({
     kind,
-    id: record?.id ?? crypto.randomUUID(),
+    id: record?.id ?? newId(kind),
     parent: record?.parent ?? parent,
     archived: record?.archived ?? false,
     body,

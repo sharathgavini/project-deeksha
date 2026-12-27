@@ -9,6 +9,7 @@ import {
   candidate,
 } from "../exercises/Demonstration.tsx";
 import { categoryFor } from "../exercises/suggestCategory.ts";
+import { newId } from "../../shared/newId.ts";
 
 export function LibraryForm({
   item,
@@ -45,7 +46,7 @@ export function LibraryForm({
           [
             {
               kind: "library",
-              id: item?.id ?? crypto.randomUUID(),
+              id: item?.id ?? newId("library"),
               parent: null,
               archived: item?.archived ?? false,
               body: {

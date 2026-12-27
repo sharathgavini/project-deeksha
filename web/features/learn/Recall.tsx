@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { directions } from "../../../src/contracts/learn.ts";
 import type { Bodies, Rec } from "../../../src/contracts/records.ts";
+import { withIds, type Ids } from "../../shared/newId.ts";
 
 export function Recall({
   topic,
@@ -19,6 +20,9 @@ export function Recall({
     topic.body.cue ? "Cue to term" : "Term to cue",
   );
   const [shown, show] = useState(false);
+  const [ids] = useState<Ids>({});
+  const answered = (passed: boolean) =>
+    withIds(ids, () => log({ type: "Recall", passed, direction }));
   const { title, cue } = topic.body;
   const [question, answer] =
     direction === "Cue to term" ? [cue, title] : [title, cue];
@@ -62,14 +66,11 @@ export function Recall({
             <button
               className="primary"
               disabled={busy}
-              onClick={() => log({ type: "Recall", passed: true, direction })}
+              onClick={() => answered(true)}
             >
               Got it
             </button>
-            <button
-              disabled={busy}
-              onClick={() => log({ type: "Recall", passed: false, direction })}
-            >
+            <button disabled={busy} onClick={() => answered(false)}>
               Missed, retry tomorrow
             </button>
           </>

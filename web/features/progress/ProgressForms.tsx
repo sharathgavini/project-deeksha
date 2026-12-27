@@ -15,6 +15,7 @@ import {
 import { Loaded } from "../../ui/Loaded.tsx";
 import { format, metrics } from "./progressMetrics.ts";
 import type { WeekProgress } from "./weekProgress.ts";
+import { newId } from "../../shared/newId.ts";
 
 type Saving = Pick<Track, "busy" | "error" | "save"> & { close: () => void };
 
@@ -217,7 +218,7 @@ export function GoalForm({
           [
             {
               kind: "milestone",
-              id: goal?.id ?? crypto.randomUUID(),
+              id: goal?.id ?? newId("milestone"),
               parent: null,
               archived: false,
               body: {

@@ -12,6 +12,7 @@ import {
 } from "../exercises/Demonstration.tsx";
 import { categoryFor } from "../exercises/suggestCategory.ts";
 import { itemOf, stepsFrom } from "./routines.ts";
+import { newId } from "../../shared/newId.ts";
 
 type Row = {
   key: string;
@@ -98,7 +99,7 @@ export function RoutineForm({
             ...items,
             {
               kind: "routine",
-              id: routine?.id ?? crypto.randomUUID(),
+              id: routine?.id ?? newId("routine"),
               parent: null,
               archived: routine?.archived ?? false,
               body: {
