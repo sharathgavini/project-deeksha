@@ -29,6 +29,8 @@ export async function request<Path extends keyof Api>(
   body: Api[Path]["request"] = {},
 ): Promise<Api[Path]["response"]> {
   const answer = await fetch("/" + path, {
+    // Also bounds reading the response body. Aborting cannot undo a commit.
+    signal: AbortSignal.timeout(30_000),
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -41,12 +43,13 @@ export async function request<Path extends keyof Api>(
 export async function uploadMedia(file: File): Promise<Media> {
   if (file.size > maxUploadBytes) throw Error("Keep the file to 5 MB or less.");
   const answer = await fetch("/media?name=" + encodeURIComponent(file.name), {
+    signal: AbortSignal.timeout(90_000),
     method: "POST",
     headers: { "Content-Type": "application/octet-stream" },
     body: file,
   }).catch(() => null);
   const saved = await answer?.json().catch(() => null);
-  if (!answer?.ok)
-    throw Error(saved?.error ?? "Upload failed. Check the file and retry.");
+  if (!answer?.ok || !saved)
+    throw Error(saved?.error ?? "Upload unconfirmed. Check before retrying.");
   return saved;
 }

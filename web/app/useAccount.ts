@@ -182,15 +182,18 @@ export function useAccount() {
       if (latest) takeRead(latest);
       const clash = !!latest && (await touched(latest));
       setError(
-        !saving
-          ? message
-          : !conflict
-            ? "Save failed. " + message
-            : !latest
-              ? "Conflict. Could not load the latest changes. Try again."
-              : clash
-                ? "Conflict. This was also changed elsewhere. Your version is still here, and saving again replaces the other one."
-                : "Conflict. Something else changed meanwhile and is now loaded. Your version is still here. Check it and save again.",
+        problem instanceof Error &&
+          (problem.name === "TimeoutError" || problem.name === "AbortError")
+          ? "Timed out. Changes may have saved. Check before retrying."
+          : !saving
+            ? message
+            : !conflict
+              ? "Save failed. " + message
+              : !latest
+                ? "Conflict. Could not load the latest changes. Try again."
+                : clash
+                  ? "Conflict. This was also changed elsewhere. Your version is still here, and saving again replaces the other one."
+                  : "Conflict. Something else changed meanwhile and is now loaded. Your version is still here. Check it and save again.",
       );
     } finally {
       setBusy(false);

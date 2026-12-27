@@ -15,6 +15,39 @@ const loseFirstAnswer = async (page: App["page"], path: string) => {
   });
 };
 
+test("a stalled save releases the form without retrying or losing the draft", async (t) => {
+  const { page, drawer, button, navigate, recordsOf } = await openApp(t);
+  await navigate("Health");
+  await button("Food").click();
+  await button("+ Log drink").click();
+  const volume = drawer.getByLabel("Volume (ml)");
+  const save = drawer.getByRole("button", { name: "Save", exact: true });
+  await volume.fill("500");
+  // Shorten the browser deadline only for the first submit.
+  await page.evaluate(() => {
+    const timeout = AbortSignal.timeout.bind(AbortSignal);
+    AbortSignal.timeout = (ms) => {
+      AbortSignal.timeout = timeout;
+      return timeout(Math.min(ms, 750));
+    };
+  });
+  let attempts = 0;
+  await page.route("**/track", async (route) => {
+    if (++attempts > 1) return route.continue();
+    await route.fetch(); // committed, but never return the response
+  });
+  await save.click();
+  await drawer.getByText(/may have saved/i).waitFor({ timeout: 3500 });
+  assert.equal(await volume.inputValue(), "500");
+  assert.equal(attempts, 1);
+  assert.equal((await recordsOf("drink")).length, 1);
+  await save.click();
+  await drawer.getByText(/^Conflict/).waitFor();
+  await save.click();
+  await drawer.waitFor({ state: "hidden" });
+  assert.equal((await recordsOf("drink")).length, 1);
+});
+
 test("a drink whose answer was lost is counted once after saving again", async (t) => {
   const { page, drawer, button, navigate, recordsOf } = await openApp(t, {
     width: 375,
