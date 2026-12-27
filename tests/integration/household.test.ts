@@ -3,7 +3,12 @@ import { test } from "node:test";
 import type { Shared } from "../../src/contracts/household.ts";
 import { householdRoutes } from "../../src/household.ts";
 import { dish, milk, oats, week } from "../fixtures/household.ts";
-import { createDatabase, queryOf } from "../helpers/database.ts";
+import {
+  createDatabase,
+  openStore,
+  postgresUrl,
+  queryOf,
+} from "../helpers/database.ts";
 
 test("two accounts share a household and a third sees nothing", async () => {
   const db = await createDatabase(["a", "b", "c"]);
@@ -35,7 +40,9 @@ test("two accounts share a household and a third sees nothing", async () => {
   const old = await act(1, "invite");
   const { code } = await act(1, "invite");
   assert.equal((await act(2, "join", { code: old.code })).status, 404);
+  const before = await get(1);
   assert.equal((await act(1, "join", { code })).status, 404);
+  assert.deepEqual(await get(1), before);
   assert.equal((await act(2, "join", { code: ` ${code} ` })).status, 200);
   assert.equal((await act(3, "join", { code })).status, 404);
   assert.equal((await act(1, "invite")).status, 409);
@@ -49,6 +56,10 @@ test("two accounts share a household and a third sees nothing", async () => {
     ["early"],
   );
   // Both change the plan, and a stale change is refused whole.
+  await act(3, "start");
+  const other = await act(3, "invite");
+  assert.equal((await act(1, "join", { code: other.code })).status, 404);
+  assert.deepEqual(await get(1), now);
   assert.equal((await put(1, now, dish("one", week, [oats]))).status, 200);
   assert.equal((await put(2, now, dish("two", week, [oats]))).status, 409);
   now = await get(2);
@@ -115,7 +126,6 @@ test("two accounts share a household and a third sees nothing", async () => {
   assert.equal((await tick(1, "g|oats", true, 0)).status, 400);
   assert.equal((await tick(1, "g|oats", true, 1, "")).status, 400);
   // A third account cannot read, plan or tick here, whatever ID it sends.
-  await act(3, "start");
   assert.deepEqual((await get(3)).shared, []);
   assert.equal((await put(3, seen, dish("x", week, [oats]))).status, 409);
   assert.equal((await tick(3, "g|oats")).status, 409);
@@ -131,4 +141,39 @@ test("two accounts share a household and a third sees nothing", async () => {
     guesses.push((await act(2, "join", { code: "000000000000" })).status);
   assert.equal(guesses.at(-1), 429);
   await db.close();
+});
+
+test("reciprocal joins settle on one household without a deadlock", async (t) => {
+  const { db, query } = await openStore();
+  t.after(() => db.close());
+  await query("INSERT INTO users(name) VALUES ('a'),('b')");
+  const { home } = householdRoutes(query);
+  async function invite(owner: string) {
+    await home(owner, { action: "start" });
+    const [status, answer] = await home(owner, { action: "invite" });
+    assert.equal(status, 200);
+    assert.ok(answer?.code);
+    return answer.code;
+  }
+  const first = await invite("1");
+  const second = await invite("2");
+  if (postgresUrl) {
+    // Hold the first updated row while the other request reaches its first row.
+    await query(`CREATE FUNCTION overlap() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN PERFORM pg_sleep(0.15); RETURN NEW; END $$`);
+    await query(
+      "CREATE TRIGGER overlap BEFORE UPDATE ON households FOR EACH ROW EXECUTE FUNCTION overlap()",
+    );
+  }
+  const results = await Promise.all([
+    home("1", { action: "join", code: second }),
+    home("2", { action: "join", code: first }),
+  ]);
+  assert.deepEqual(results.map(([status]) => status).sort(), [200, 404]);
+  const [statusA, a] = await home("1", { from: week });
+  const [statusB, b] = await home("2", { from: week });
+  assert.equal(statusA, 200);
+  assert.equal(statusB, 200);
+  assert.equal(a?.home?.members.length, 2);
+  assert.equal(a.home.id, b?.home?.id);
 });

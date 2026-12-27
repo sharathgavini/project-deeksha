@@ -62,18 +62,26 @@ WHERE m.owner=$1::int AND h.id=m.household AND (SELECT count(*) FROM members x W
 // A code works once. Someone alone in a household brings its meals along. A meal
 // that is saved there at the same moment changes its revision, and then nothing
 // happens here, so that the next try takes the meal too.
-const join = `WITH mine AS (
- SELECT h.id,h.rev FROM members m JOIN households h ON h.id=m.household
- WHERE m.owner=$1::int AND EXISTS(SELECT 1 FROM households WHERE code=$2 AND expires>now())
-), emptied AS (
- UPDATE households h SET rev=h.rev+1 FROM mine WHERE h.id=mine.id AND h.rev=mine.rev RETURNING h.id
+// Lock in the same order even if both people accept each other's codes.
+// Check both revisions after waiting. Neither household changes on refusal.
+const join = `WITH candidate AS (
+ SELECT dest.id AS target,dest.rev AS target_rev,src.id AS origin,src.rev AS origin_rev
+ FROM households dest LEFT JOIN members m ON m.owner=$1::int
+ LEFT JOIN households src ON src.id=m.household
+ WHERE dest.code=$2 AND dest.expires>now() AND dest.id IS DISTINCT FROM src.id
+ AND (SELECT count(*) FROM members x WHERE x.household=dest.id)=1
+ AND NOT EXISTS(SELECT 1 FROM members x WHERE x.household=src.id AND x.owner<>$1::int)
+), locked AS (
+ SELECT h.id,h.rev FROM households h JOIN candidate c ON h.id IN (c.origin,c.target)
+ ORDER BY h.id FOR UPDATE OF h
+), eligible AS (
+ SELECT c.* FROM candidate c JOIN locked d ON d.id=c.target AND d.rev=c.target_rev
+ WHERE c.origin IS NULL OR EXISTS(SELECT 1 FROM locked s WHERE s.id=c.origin AND s.rev=c.origin_rev)
+), changed AS (
+ UPDATE households h SET code=NULL,rev=h.rev+1 FROM eligible e
+ WHERE h.id IN (e.origin,e.target) RETURNING h.id,e.target
 ), home AS (
- UPDATE households h SET code=NULL,rev=rev+1 WHERE code=$2 AND expires>now()
- AND (SELECT count(*) FROM members x WHERE x.household=h.id)=1
- AND NOT EXISTS(SELECT 1 FROM members x WHERE x.household=h.id AND x.owner=$1::int)
- AND NOT EXISTS(SELECT 1 FROM members mine JOIN members other ON other.household=mine.household AND other.owner<>mine.owner WHERE mine.owner=$1::int)
- AND (NOT EXISTS(SELECT 1 FROM mine) OR EXISTS(SELECT 1 FROM emptied))
- RETURNING id
+ SELECT id FROM changed WHERE id=target
 ), moved AS (
  UPDATE shared_records s SET household=home.id FROM home,members m
  WHERE m.owner=$1::int AND s.household=m.household AND s.kind IN ('dish','template')
