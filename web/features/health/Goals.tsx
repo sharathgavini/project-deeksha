@@ -5,7 +5,7 @@ import { Removed } from "../../ui/RecordForm.tsx";
 import { goalProgress, goalUnit } from "./goalProgress.ts";
 import { figure, label, type Props } from "./healthView.ts";
 
-export function Goals({ records, busy, save, open }: Props) {
+export function Goals({ records, items, busy, save, open }: Props) {
   const goals = children(records, "goal");
   return (
     <section className="career" aria-label="Training goals">
@@ -19,7 +19,12 @@ export function Goals({ records, busy, save, open }: Props) {
       {goals.filter(active).map((g) => {
         const { metric, value, from, due } = g.body;
         const started = from <= day();
-        const { actual, missing, reached } = goalProgress(g, records, day());
+        const { actual, missing, reached } = goalProgress(
+          g,
+          records,
+          items,
+          day(),
+        );
         return (
           <button
             className="card"

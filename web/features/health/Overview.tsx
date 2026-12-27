@@ -88,6 +88,7 @@ export function Overview(props: Props & { food: () => void }) {
         body: { metric, value: 1, from: "", due: "", note: "" },
       },
       records,
+      items,
       day(),
     ).actual;
   const night = children(records, "sleep").find(

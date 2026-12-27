@@ -137,6 +137,8 @@ test("a step ticked before its day is logged today", async (t) => {
 test("replacing a plan keeps its work in Health, Progress and the export", async (t) => {
   const gym = session("gym", today);
   const plan = planOf("plan", gym, "Gym", ["press"]);
+  // A plan replaced earlier the same day, with the same exercise.
+  const first = planOf("first", gym, "Gym", ["press"], true);
   const { page, button, agenda, drawer, navigate, recordsOf, snapshot } =
     await openApp(t, {
       width: 375,
@@ -144,6 +146,8 @@ test("replacing a plan keeps its work in Health, Progress and the export", async
       records: [
         ...routine("routine", "press", "Bench press"),
         ...routine("rowing", "row", "Seated row"),
+        first,
+        ...logsOf(first, today, [{ sets: lifted(50) }]),
         plan,
         ...logsOf(plan, today, [{ sets: lifted(60) }]),
       ],
@@ -154,14 +158,17 @@ test("replacing a plan keeps its work in Health, Progress and the export", async
   await drawer.getByLabel("Routine").selectOption("Routine of Seated row");
   await snapshot("replace-plan");
   await button("Replace plan").click();
-  await drawer.getByText("Earlier plans (1)").waitFor();
-  assert.equal((await recordsOf("plan")).length, 2);
+  await drawer.getByText("Earlier plans (2)").waitFor();
+  assert.equal((await recordsOf("plan")).length, 3);
   await page.keyboard.press("Escape");
 
   await navigate("Health");
   await button("Gym").click();
   const row = page.getByRole("row", { name: /Bench press/ });
   await row.getByText(/60 kg/).waitFor();
+  // One session, which has none before it to compare with.
+  await row.getByText("1 session").waitFor();
+  await row.getByText("Nothing to compare").waitFor();
   await navigate("Progress");
   assert.match(
     await page.locator("button.pg-row", { hasText: "Strength" }).innerText(),

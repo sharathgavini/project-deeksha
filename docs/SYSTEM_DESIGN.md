@@ -134,9 +134,9 @@ One browser test of about 2,500 lines ran every workflow in order. Splitting it 
 
 **Root cause.** "Archived" had two meanings. For a log it means "this did not happen". For a plan it means "this is no longer what I will do", and the work in it did happen. One screen filtered plans, the other did not.
 
-**Fix.** One function decides which plans count and which work belongs together, and both screens ask it. Counting everything would only have changed the defect: a block done again with its new plan would have counted twice.
+**Fix.** One module decides which plans count and which work belongs together. Rehab, goals and adherence share `sessionsOf`. Lifts are dated by the log and group by block and day. Counting everything would only have changed the defect: a block done again with its new plan would have counted twice.
 
-**Regression tests.** One set of records goes through Health, goals, Progress and the export in the same test, so the screens cannot drift apart again. Source: `sessionsOf` in `web/features/health/sessions.ts`, `tests/unit/replacedPlans.test.ts`.
+**Regression tests.** One set of records goes through Health, goals, Progress and the export in the same test, and fails when they disagree. The first version still let them: a review found a session that Health called finished and Progress called partial, because the second plan had finished what the first began. Source: `sessionsOf` in `web/features/health/sessions.ts`, `tests/unit/replacedPlans.test.ts`.
 
 ## Limits and growth
 

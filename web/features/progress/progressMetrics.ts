@@ -194,14 +194,14 @@ export function report(
   // furthest.
   const ranks = ["Not logged", "Skipped", "Partial", "Done"] as const;
   for (const { day, plans } of sessionsOf(records, items, "Rehab")) {
-    const results = plans.map(({ steps }) => {
-      const done = steps.filter((s) => s.state === "Done").length;
+    const results = plans.map((steps) => {
+      const done = steps.filter((s) => s === "Done").length;
       const status =
         done === steps.length
           ? "Done"
-          : steps.every((s) => s.state === "Pending")
+          : steps.every((s) => s === "Pending")
             ? "Not logged"
-            : steps.every((s) => s.state === "Skipped")
+            : steps.every((s) => s === "Skipped")
               ? "Skipped"
               : "Partial";
       return { status, done, of: steps.length } as const;

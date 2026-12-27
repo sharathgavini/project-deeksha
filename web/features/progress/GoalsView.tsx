@@ -1,4 +1,5 @@
 import type { Measure } from "../../../src/contracts/progress.ts";
+import type { Item } from "../../../src/contracts/plan.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
 import { shortDate } from "../../shared/dates.ts";
 import { active, children } from "../../shared/records.ts";
@@ -11,12 +12,14 @@ import type { WeekProgress } from "./weekProgress.ts";
 export function GoalsView({
   progress: { r, end, goals, point },
   records,
+  items,
   show,
   chooseExercise,
   openOverview,
 }: {
   progress: WeekProgress;
   records: Rec[];
+  items: Item[];
   show: (measure: Measure) => void;
   chooseExercise: (item: string) => void;
   openOverview: () => void;
@@ -66,7 +69,7 @@ export function GoalsView({
       {children(records, "goal")
         .filter(active)
         .map((g) => {
-          const { actual, missing } = goalProgress(g, records, end);
+          const { actual, missing } = goalProgress(g, records, items, end);
           return (
             <div key={g.id} className="pg-health">
               <b>{g.body.metric}</b>{" "}

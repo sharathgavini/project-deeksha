@@ -343,7 +343,7 @@ test("trends and goals tell missing from zero", () => {
   const goal = (metric: any, value: number) =>
     make("goal", "g", { metric, value, from: "2026-12-01", due: "", note: "" });
   const at = (metric: string, value: number, records: Rec[] = rides) =>
-    goalProgress(goal(metric, value), records, today);
+    goalProgress(goal(metric, value), records, [], today);
   assert.deepEqual(at("Ride distance", 120), {
     actual: 34.3,
     missing: 1,
@@ -461,6 +461,7 @@ test("a goal only counts from its start date", () => {
     goalProgress(
       make("goal", "g", { metric, value: 1, from, due: "", note: "" }),
       records,
+      [],
       on,
     );
   // Not started, so nothing counts and nothing is reached, whatever the metric.

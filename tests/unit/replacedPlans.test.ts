@@ -28,6 +28,7 @@ function figures(records: Rec[], items: Item[] = [block]) {
         body: { metric, value: 1, from: "", due: "", note: "" },
       },
       records,
+      items,
       wednesday,
     ).actual;
   const { metrics } = weekProgress(week, {
@@ -241,4 +242,88 @@ test("a plan saved before steps had a category keeps its history", () => {
     ...logsOf(old, monday, [{ sets: lifted(60) }]),
   ];
   assert.equal(figures(records).strength.value, 60);
+});
+
+test("a replacement that goes on with the old plan finishes the session", () => {
+  const exercisesOf = ["bridge", "clam"];
+  const old = planOf("old", block, "Rehab", exercisesOf, true);
+  const next = planOf("next", block, "Rehab", exercisesOf);
+  const { rehab, health, rehabSessions } = figures([
+    old,
+    next,
+    ...logsOf(old, monday, [{}, { state: "Partial" }]),
+    // The second half a day later. It stays one session, as in one plan.
+    ...logsOf(next, shift(monday, 1), [null, {}]),
+  ]);
+  assert.deepEqual(sessions(rehab.rows), [[monday, "Done · 2 of 2 exercises"]]);
+  assert.equal(rehabSessions, 1);
+  assert.deepEqual([health.prescribed, health.done], [2, 2]);
+});
+
+test("one plan done over two days is one session", () => {
+  for (const category of ["Gym", "Rehab"] as const) {
+    const plan = planOf("plan", block, category, ["bridge", "clam"]);
+    const { gymSessions, rehabSessions } = figures([
+      plan,
+      ...logsOf(plan, monday, [{}]),
+      ...logsOf(plan, shift(monday, 1), [null, {}]),
+    ]);
+    assert.equal(category === "Gym" ? gymSessions : rehabSessions, 1);
+  }
+});
+
+test("work done after a block moved stays with the block when replaced", () => {
+  // Planned for Sunday, moved to Monday, done on Tuesday and Wednesday.
+  const moved = { ...block, date: monday };
+  const old = planOf(
+    "old",
+    session("block", shift(monday, -1)),
+    "Rehab",
+    ["bridge", "clam"],
+    true,
+  );
+  const logs = [
+    ...logsOf(old, wednesday, [{}]),
+    ...logsOf(old, shift(monday, 1), [null, {}]),
+  ];
+  const next = planOf("next", moved, "Rehab", ["bridge", "clam"]);
+  const { rehab, health } = figures([old, next, ...logs], [moved]);
+  assert.deepEqual(sessions(rehab.rows), [[monday, "Done · 2 of 2 exercises"]]);
+  assert.equal(health.prescribed, 2);
+  // Moved on once more, the work stays on the first day it was done.
+  const later = { ...block, date: wednesday };
+  const again = figures(
+    [old, planOf("next", later, "Rehab", ["bridge"]), ...logs],
+    [later],
+  );
+  assert.deepEqual(sessions(again.rehab.rows), [
+    [shift(monday, 1), "Done · 2 of 2 exercises"],
+    [wednesday, "Not logged · 0 of 1 exercises"],
+  ]);
+});
+
+test("an exercise that a plan holds twice is due twice, and once if replaced", () => {
+  const twice = planOf("twice", block, "Rehab", ["bridge", "bridge"]);
+  const logs = logsOf(twice, monday, [{ state: "Skipped" }, {}]);
+  const { health } = figures([twice, ...logs]);
+  assert.deepEqual([health.prescribed, health.done, health.skipped], [2, 1, 1]);
+  const once = planOf("once", block, "Rehab", ["bridge"]);
+  const replaced = figures([{ ...twice, archived: true }, once, ...logs]);
+  assert.deepEqual([replaced.health.prescribed, replaced.health.done], [1, 1]);
+  assert.equal(replaced.health.unlogged, 0);
+});
+
+test("a plan replaced twice keeps the best of each exercise", () => {
+  const first = planOf("first", block, "Rehab", ["bridge"], true);
+  const second = planOf("second", block, "Rehab", ["bridge", "clam"], true);
+  const third = planOf("third", block, "Rehab", ["bridge", "clam"]);
+  const { rehab, health } = figures([
+    first,
+    second,
+    third,
+    ...logsOf(first, monday, [{}]),
+    ...logsOf(second, monday, [{ state: "Partial" }, {}]),
+  ]);
+  assert.deepEqual(sessions(rehab.rows), [[monday, "Done · 2 of 2 exercises"]]);
+  assert.deepEqual([health.prescribed, health.done], [2, 2]);
 });

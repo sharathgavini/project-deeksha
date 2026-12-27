@@ -143,7 +143,7 @@ export function changeText(now: SetLog[], before: SetLog[]) {
 
 // Work in one block on one day is one session, also when its plan was replaced
 // in between.
-export const sessionKey = (plan: Rec<"plan">, log: Rec<"progress">) =>
+const sessionKey = (plan: Rec<"plan">, log: Rec<"progress">) =>
   plan.body.entry + "|" + log.body.day;
 
 // Exercises with something logged, from the latest back: every log, and the
@@ -191,6 +191,16 @@ const rank: Record<State, number> = {
   Done: 3,
 };
 type StepState = { step: PlanStep; state: State };
+// An exercise is known by its item and turn, as a plan can hold one twice.
+function keyed(steps: StepState[]) {
+  const turns = new Map<string, number>();
+  return steps.map(({ step, state }) => {
+    const turn = (turns.get(step.item) ?? 0) + 1;
+    turns.set(step.item, turn);
+    return { key: step.item + "|" + turn, state };
+  });
+}
+const better = (a: State, b: State = "Pending") => (rank[a] > rank[b] ? a : b);
 // One block on one day, with every plan that counts for it. The plan in use
 // always counts. A replaced plan counts when something was done in it, and then
 // belongs to the same session, so that no block counts twice.
@@ -206,7 +216,12 @@ export function sessionsOf(records: Rec[], items: Item[], category: Category) {
   );
   const found = new Map<
     string,
-    { day: string; plans: { replaced: boolean; steps: StepState[] }[] }
+    {
+      day: string;
+      // The days on which something was done.
+      worked: string[];
+      plans: { replaced: boolean; steps: StepState[] }[];
+    }
   >();
   for (const plan of children(records, "plan")) {
     const rows = plan.body.steps
@@ -217,14 +232,18 @@ export function sessionsOf(records: Rec[], items: Item[], category: Category) {
     );
     const replaced = !active(plan);
     if (!rows.length || (replaced && !performed.length)) continue;
-    // A plan follows its block. One that was replaced before the block moved
-    // stays where its work was done.
+    // A plan follows its block. When the block moved after a replaced plan was
+    // made, work done before the new day stays on the day it was done.
     const blockDay = dates.get(plan.body.entry) ?? plan.body.day;
     const day =
-      replaced && plan.body.day !== blockDay ? performed.sort()[0] : blockDay;
+      replaced && blockDay && plan.body.day !== blockDay
+        ? [...performed, blockDay].sort()[0]
+        : blockDay;
     const key = plan.body.entry + "|" + day;
-    const session = found.get(key) ?? { day, plans: [] };
-    session.plans.push({
+    const session = found.get(key) ?? { day, worked: [], plans: [] };
+    session.worked.push(...performed);
+    // The plan in use goes first, so that it is the one shown on a tie.
+    session.plans[replaced ? "push" : "unshift"]({
       replaced,
       steps: rows.map(({ step, log }) => ({
         step,
@@ -233,7 +252,28 @@ export function sessionsOf(records: Rec[], items: Item[], category: Category) {
     });
     found.set(key, session);
   }
-  return [...found.values()];
+  return [...found.values()].map(({ day, worked: days, plans }) => {
+    // What was skipped or left in a replaced plan is no longer prescribed.
+    const carried = new Map<string, State>();
+    for (const { replaced, steps } of plans)
+      if (replaced)
+        for (const { key, state } of keyed(
+          steps.filter((s) => worked(s.state)),
+        ))
+          carried.set(key, better(state, carried.get(key)));
+    // Each plan as the states of its exercises. The plan in use takes over what
+    // was done in the ones before it.
+    const due = new Map(carried);
+    const states = plans.map(({ replaced, steps }) =>
+      replaced
+        ? steps.map((s) => s.state)
+        : keyed(steps).map(({ key, state }) => {
+            due.set(key, better(state, due.get(key)));
+            return better(state, carried.get(key));
+          }),
+    );
+    return { day, worked: days, plans: states, due: [...due.values()] };
+  });
 }
 
 // Prescribed rehab exercises on the days their blocks are on, up to today. An
@@ -245,22 +285,9 @@ export function adherence(
   to: string,
 ) {
   const count = { prescribed: 0, done: 0, partial: 0, skipped: 0, unlogged: 0 };
-  for (const { day, plans } of sessionsOf(records, items, "Rehab")) {
+  for (const { day, due } of sessionsOf(records, items, "Rehab")) {
     if (!day || day < from || day > to) continue;
-    const due = new Map<string, State>();
-    for (const { replaced, steps } of plans) {
-      const times = new Map<string, number>();
-      for (const { step, state } of steps) {
-        // A plan can hold the same exercise twice.
-        const nth = (times.get(step.item) ?? 0) + 1;
-        times.set(step.item, nth);
-        if (replaced && !worked(state)) continue;
-        const key = step.item + "|" + nth;
-        const known = due.get(key);
-        if (!known || rank[state] > rank[known]) due.set(key, state);
-      }
-    }
-    for (const state of due.values()) {
+    for (const state of due) {
       count.prescribed++;
       if (state === "Done") count.done++;
       else if (state === "Partial") count.partial++;

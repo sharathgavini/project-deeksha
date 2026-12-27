@@ -131,6 +131,7 @@ export default function Progress({
         <GoalsView
           progress={progress}
           records={records}
+          items={items}
           show={show}
           chooseExercise={choose}
           openOverview={() => selectTab("Overview")}
