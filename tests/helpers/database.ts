@@ -23,7 +23,7 @@ export async function savedBy(db: PGlite, owner: number) {
   const rows = async <Row>(sql: string) =>
     (await db.query<Row>(sql, [owner])).rows;
   const items = await rows<{ item: Item }>(
-    "SELECT jsonb_strip_nulls(jsonb_build_object('id',id,'title',title,'area',area,'date',day,'time',at_time,'status',status,'note',note,'kind',kind,'timing',timing)) AS item FROM entries WHERE owner=$1 ORDER BY day,at_time,id",
+    "SELECT jsonb_strip_nulls(jsonb_build_object('id',id,'title',title,'area',area,'date',day,'time',at_time,'status',status,'note',note,'kind',kind,'timing',timing,'removed',to_jsonb(entries)->'removed')) AS item FROM entries WHERE owner=$1 ORDER BY day,at_time,id",
   );
   const modes = await rows<{ day: string; mode: Mode }>(
     "SELECT day,mode FROM day_modes WHERE owner=$1",
@@ -53,6 +53,14 @@ export async function fill(
 FROM jsonb_to_recordset($2) AS x(id text,title text,area text,date text,time text,status text,note text,kind text,timing jsonb)`,
     [owner, JSON.stringify(items)],
   );
+  // On its own, as a table of before removal has no such column.
+  for (const { id, removed } of items)
+    if (removed)
+      await db.query("UPDATE entries SET removed=$3 WHERE owner=$1 AND id=$2", [
+        owner,
+        id,
+        removed,
+      ]);
   await db.query(
     "INSERT INTO day_modes SELECT $1,key,value FROM jsonb_each_text($2)",
     [owner, JSON.stringify(modes)],

@@ -213,16 +213,21 @@ const entriesOnPage = 200;
 // can share one. It comes with the days of the block.
 export function entryRows(
   owner: string,
-  search: { text: string } | { area: string; from: string },
+  search: { text: string } | { area: string; from: string } | { removed: true },
   after?: string,
 ): Selection {
-  const [filter, values] =
-    "text" in search
-      ? ["strpos(lower(title||' '||note),lower($2))>0", [search.text]]
-      : [
-          `area=$2 AND day<$3 AND NOT (${openEntry})`,
-          [search.area, search.from],
-        ];
+  const [filter, values, by = "day"] =
+    "removed" in search
+      ? ["removed IS NOT NULL", [], "removed"]
+      : "text" in search
+        ? [
+            "removed IS NULL AND strpos(lower(title||' '||note),lower($2))>0",
+            [search.text],
+          ]
+        : [
+            `removed IS NULL AND area=$2 AND day<$3 AND NOT (${openEntry})`,
+            [search.area, search.from],
+          ];
   const args = [owner, ...values];
   // The place is the day, the time and the ID, each of which can be blank but
   // the last.
@@ -230,7 +235,7 @@ export function entryRows(
   const beyond =
     after === undefined
       ? ""
-      : `AND (day,at_time,id COLLATE "C")<($${args.length + 1},$${args.length + 2},$${args.length + 3})`;
+      : `AND (${by},at_time,id COLLATE "C")<($${args.length + 1},$${args.length + 2},$${args.length + 3})`;
   if (after !== undefined)
     args.push(day, time, after.slice(day.length + time.length + 2));
   return {
@@ -238,9 +243,9 @@ export function entryRows(
     places: entriesOnPage,
     parts: [
       `found AS MATERIALIZED (
- SELECT id,day||' '||at_time||' '||id AS k,pg_column_size(note) AS size FROM entries
+ SELECT id,${by}||' '||at_time||' '||id AS k,pg_column_size(note) AS size FROM entries
  WHERE owner=$1::int AND ${filter} ${beyond}
- ORDER BY day DESC,at_time DESC,id COLLATE "C" DESC LIMIT ${entriesOnPage + 1}
+ ORDER BY ${by} DESC,at_time DESC,id COLLATE "C" DESC LIMIT ${entriesOnPage + 1}
 )`,
       part("linked", [
         linkedTo(

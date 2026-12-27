@@ -1,7 +1,8 @@
+// The condition of an index, so it cannot change without a new index.
+const pendingEntry = "status='Pending' AND COALESCE(kind,'goal')='goal'";
 // An open task or goal, which never leaves the account however old it is. Blocks
-// and routines belong to their day. The condition of an index, so it cannot
-// change without a new index.
-export const openEntry = "status='Pending' AND COALESCE(kind,'goal')='goal'";
+// and routines belong to their day.
+export const openEntry = `removed IS NULL AND ${pendingEntry}`;
 
 // Keep migrations and writes atomic even with pooled connections.
 export const schema = [
@@ -13,7 +14,11 @@ export const schema = [
   // The latest entries of one area.
   "CREATE INDEX IF NOT EXISTS entries_area ON entries(owner,area,day)",
   // What is still to do from any day.
-  `CREATE INDEX IF NOT EXISTS entries_open ON entries(owner) WHERE ${openEntry}`,
+  `CREATE INDEX IF NOT EXISTS entries_open ON entries(owner) WHERE ${pendingEntry}`,
+  // The day an entry was removed on. It has no default, so servers from before
+  // this column still read and write the table.
+  "ALTER TABLE entries ADD COLUMN IF NOT EXISTS removed text",
+  "CREATE INDEX IF NOT EXISTS entries_removed ON entries(owner,removed) WHERE removed IS NOT NULL",
   "CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions(expires)",
   // Migrate and clear legacy documents atomically.
   `WITH old AS MATERIALIZED (SELECT id,data FROM users WHERE data IS NOT NULL FOR UPDATE),
@@ -25,9 +30,9 @@ UPDATE users SET data=NULL,rev=rev+1 FROM old WHERE users.id=old.id`,
 export const writeEntries = `WITH changed AS (
  UPDATE users SET rev=rev+1 WHERE id=$2 AND rev=$3 RETURNING id,rev
 ), e AS (
- INSERT INTO entries SELECT c.id,x.id,x.title,x.area,x.date,x.time,x.status,x.note,x.kind,x.timing
- FROM changed c CROSS JOIN LATERAL jsonb_to_recordset($1::jsonb->'items') AS x(id text,title text,area text,date text,time text,status text,note text,kind text,timing jsonb)
- ON CONFLICT(owner,id) DO UPDATE SET title=excluded.title,area=excluded.area,day=excluded.day,at_time=excluded.at_time,status=excluded.status,note=excluded.note,kind=excluded.kind,timing=excluded.timing
+ INSERT INTO entries(owner,id,title,area,day,at_time,status,note,kind,timing,removed) SELECT c.id,x.id,x.title,x.area,x.date,x.time,x.status,x.note,x.kind,x.timing,x.removed
+ FROM changed c CROSS JOIN LATERAL jsonb_to_recordset($1::jsonb->'items') AS x(id text,title text,area text,date text,time text,status text,note text,kind text,timing jsonb,removed text)
+ ON CONFLICT(owner,id) DO UPDATE SET title=excluded.title,area=excluded.area,day=excluded.day,at_time=excluded.at_time,status=excluded.status,note=excluded.note,kind=excluded.kind,timing=excluded.timing,removed=excluded.removed
 ), t AS (
  INSERT INTO routine_templates SELECT id,key,value FROM changed CROSS JOIN LATERAL jsonb_each($1::jsonb->'templates')
  ON CONFLICT(owner,name) DO UPDATE SET slots=excluded.slots

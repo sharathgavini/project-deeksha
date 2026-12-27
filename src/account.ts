@@ -28,8 +28,8 @@ import {
 } from "./rows.ts";
 import { daysOf } from "./selections.ts";
 
-const older = `SELECT COALESCE((SELECT min(day) FROM entries WHERE owner=$1::int AND day<>'' AND day<$2),'') AS entry,
-ARRAY(SELECT a FROM unnest($3::text[]) WITH ORDINALITY AS x(a,n) WHERE EXISTS(SELECT 1 FROM entries WHERE owner=$1::int AND area=a AND day<$2 AND NOT (${openEntry})) ORDER BY n) AS areas,
+const older = `SELECT COALESCE((SELECT min(day) FROM entries WHERE owner=$1::int AND removed IS NULL AND day<>'' AND day<$2),'') AS entry,
+ARRAY(SELECT a FROM unnest($3::text[]) WITH ORDINALITY AS x(a,n) WHERE EXISTS(SELECT 1 FROM entries WHERE owner=$1::int AND area=a AND day<$2 AND removed IS NULL AND NOT (${openEntry})) ORDER BY n) AS areas,
 ARRAY(SELECT k FROM unnest($4::text[]) WITH ORDINALITY AS x(k,n) WHERE EXISTS(SELECT 1 FROM records WHERE owner=$1::int AND kind=k AND body->>'day'<$2) ORDER BY n) AS kinds`;
 // The next recall depends on the recalls of the latest day only. One pass
 // without a join: right after an import PostgreSQL has no statistics, and would

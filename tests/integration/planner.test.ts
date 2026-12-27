@@ -5,7 +5,7 @@ import { accountSchema } from "../../src/accounts.ts";
 import { write } from "../../src/planner.ts";
 import { databaseSchema } from "../../src/schema.ts";
 import { yearsOf } from "../fixtures/years.ts";
-import { fill, savedBy } from "../helpers/database.ts";
+import { createDatabase, fill, savedBy } from "../helpers/database.ts";
 import { defaults, routine } from "../../web/features/planner/schedule.ts";
 
 test("migration is repeatable, editing one entry preserves unrelated rows and user isolation", async () => {
@@ -85,7 +85,8 @@ test("a database with a year of rows gets its new indexes and keeps every row", 
     );
     const names = indexes.rows.map((r) => r.indexname);
     for (const name of [
-      ...["entries_area", "entries_open", "records_day", "records_entry"],
+      ...["entries_area", "entries_open", "entries_removed"],
+      ...["records_day", "records_entry"],
       ...[
         "records_parent",
         "records_interview",
@@ -94,6 +95,41 @@ test("a database with a year of rows gets its new indexes and keeps every row", 
       ],
     ])
       assert(names.includes(name), name);
+  } finally {
+    await db.close();
+  }
+});
+
+// What a server of before FIX-02 sends for a save.
+const earlierWrite = `WITH changed AS (
+ UPDATE users SET rev=rev+1 WHERE id=$2 AND rev=$3 RETURNING id,rev
+), e AS (
+ INSERT INTO entries SELECT c.id,x.id,x.title,x.area,x.date,x.time,x.status,x.note,x.kind,x.timing
+ FROM changed c CROSS JOIN LATERAL jsonb_to_recordset($1::jsonb->'items') AS x(id text,title text,area text,date text,time text,status text,note text,kind text,timing jsonb)
+ ON CONFLICT(owner,id) DO UPDATE SET title=excluded.title,area=excluded.area,day=excluded.day,at_time=excluded.at_time,status=excluded.status,note=excluded.note,kind=excluded.kind,timing=excluded.timing
+) SELECT rev FROM changed`;
+test("a server from before removal still works on the new table, and keeps what is removed", async () => {
+  const db = await createDatabase();
+  try {
+    const items = routine("2026-12-25", "Normal");
+    const gone = { ...items[0], removed: "2026-12-26" };
+    await db.query(write, [
+      JSON.stringify({ items: [gone, items[1]], modes: {} }),
+      1,
+      0,
+    ]);
+    const patch = {
+      items: [{ ...items[0], note: "Edited after a rollback" }, items[2]],
+      modes: {},
+    };
+    const saved = await db.query(earlierWrite, [JSON.stringify(patch), 1, 1]);
+    assert.equal(saved.rows.length, 1);
+    const { items: now } = await savedBy(db, 1);
+    assert.equal(now.length, 3);
+    const first = now.find((i) => i.id === gone.id)!;
+    assert.equal(first.removed, "2026-12-26");
+    assert.equal(first.note, "Edited after a rollback");
+    assert.deepEqual((await savedBy(db, 2)).items, []);
   } finally {
     await db.close();
   }

@@ -42,7 +42,7 @@ export const modeRow = "'a'||day AS k,'mode' AS kind,day AS id,8 AS size";
 
 // The stored form of a row as text.
 export const entryText = (e: string) =>
-  `json_strip_nulls(json_build_object('id',${e}.id,'title',${e}.title,'area',${e}.area,'date',${e}.day,'time',${e}.at_time,'status',${e}.status,'note',${e}.note,'kind',${e}.kind,'timing',${e}.timing))::text`;
+  `json_strip_nulls(json_build_object('id',${e}.id,'title',${e}.title,'area',${e}.area,'date',${e}.day,'time',${e}.at_time,'status',${e}.status,'note',${e}.note,'kind',${e}.kind,'timing',${e}.timing,'removed',${e}.removed))::text`;
 export const recordText = (r: string) =>
   `json_build_object('kind',${r}.kind,'id',${r}.id,'parent',${r}.parent,'archived',${r}.archived,'body',${r}.body)::text`;
 

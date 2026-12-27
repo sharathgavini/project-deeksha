@@ -46,6 +46,10 @@ export type Item = {
     normal?: number;
     optional?: boolean;
   };
+  // The day it was removed on. Not a state: a removed entry keeps the one it
+  // had, and gets it back when it is restored. Nothing is ever deleted, and its
+  // ID stays taken, so that a template does not plan it again.
+  removed?: string;
 };
 export type Data = {
   items: Item[];
@@ -91,6 +95,7 @@ function validItem(i: Item) {
     (!i.time || time(i.time)) &&
     states.includes(i.status) &&
     text(i.note) &&
+    (i.removed === undefined || (text(i.removed) && date(i.removed))) &&
     (i.kind === undefined ||
       ["routine", "custom", "block", "goal"].includes(i.kind)) &&
     (i.kind !== "block" || !!(i.date && i.time && i.timing)) &&

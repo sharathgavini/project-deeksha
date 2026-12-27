@@ -82,8 +82,13 @@ export type HistoryViews = {
   };
   // Entries, the latest day first and the ones without a day last. A text looks
   // through all of them. An area leaves out those that come with the account.
+  // Neither has removed ones. Those are a list of their own, the latest removed
+  // first.
   entries: {
-    request: ({ text: string } | { area: string; from: string }) & Paged;
+    request: (
+      { text: string } | { area: string; from: string } | { removed: true }
+    ) &
+      Paged;
     response: Page;
   };
   // Every log of one topic, and the interview that it came from.

@@ -1152,3 +1152,101 @@ test("five years start small, also right after an import", async (t) => {
   await quick("history", { view: "entries", text: "gym" });
   await quick("history", { view: "career" });
 });
+
+test("a removed entry leaves every list, keeps its rows and has a list of its own", async (t) => {
+  const { person } = await open(t);
+  const [me, other] = [await person("asha"), await person("bina")];
+  const task = (id: string, date: string, more: Partial<Item> = {}): Item => ({
+    ...{ id, title: "Pay " + id, area: "Life", date, time: "", note: "" },
+    status: "Pending",
+    ...more,
+  });
+  const removed = "2026-03-04";
+  const block = { ...item("gym", before(30)), title: "Pay gym", removed };
+  const plan = { ...planOf("plan", block, "Gym", ["Row"]), parent: null };
+  const items = [
+    task("old", before(400)),
+    task("old-gone", before(400), { removed: "2026-03-05" }),
+    task("undated-gone", "", { removed }),
+    task("done-gone", before(100), { status: "Done", removed }),
+    task("later-gone", shift(from, 9), { removed }),
+    block,
+  ];
+  const records = [plan, ...logsOf(plan, before(30), [{ sets: lifted(20) }])];
+  await me.fill({ items, records });
+  await other.fill({ items: [task("theirs", before(3), { removed })] });
+
+  // An old one that is still pending does not come along any more. One of the
+  // days that did come does, since its ID is taken.
+  const start = await me.open();
+  same(namesOf(start), ["entry/old", "entry/later-gone"]);
+  assert.deepEqual(start.older, {
+    entry: before(400),
+    areas: [],
+    kinds: [],
+  });
+  const { weeks } = await me.view("weeks", { before: from });
+  assert.deepEqual(weeks, []);
+  const found = await me.pages({ view: "entries", text: "pay" });
+  same(found.flatMap(names), ["entry/old"]);
+  const area = await me.pages({ view: "entries", area: "Life", from });
+  assert.deepEqual(area.flatMap(names), []);
+
+  // Its own days still have it, with its plan and what was logged.
+  const day = before(30);
+  const [then] = await me.pages({
+    ...{ view: "period", lanes: ["agenda"], from: day, to: day },
+  });
+  same(names(then), ["entry/gym", "plan/plan", "progress/plan-1"]);
+
+  const list = await me.pages({ view: "entries", removed: true });
+  assert.deepEqual(
+    list.flatMap((p) => p.items).map((i) => i.id),
+    // The latest removed first, and of one day the latest time.
+    ["old-gone", "gym", "undated-gone", "later-gone", "done-gone"],
+  );
+  assert(list.flatMap((p) => p.items).every((i) => i.removed));
+  for (const odd of [
+    { removed: false },
+    { removed: true, text: "pay" },
+    { removed: true, owner: other.owner },
+  ])
+    assert.equal(
+      (await me.send("history", { view: "entries", ...odd })).status,
+      400,
+    );
+
+  // Restored, it is what it was before.
+  const { removed: _, ...back } = block;
+  await me.ask("save", {
+    ...{ rev: start.rev, fresh: [], data: { items: [back], modes: {} } },
+  });
+  const after = await me.saved();
+  assert.deepEqual(
+    after.items.find((i) => i.id === "gym"),
+    back,
+  );
+  assert.equal(after.items.length, items.length);
+  assert.deepEqual(after.records, records);
+});
+
+test("the removed list goes on without gaps over many entries of one day", async (t) => {
+  const { person } = await open(t);
+  const me = await person("asha");
+  const items = Array.from({ length: 450 }, (_, i) => ({
+    ...item("gone-" + String(i).padStart(3, "0"), i % 3 ? before(i) : ""),
+    removed: i < 10 ? "2026-03-03" : "2026-03-04",
+  }));
+  await me.fill({ items });
+  const pages = await me.pages({ view: "entries", removed: true });
+  assert.deepEqual(
+    pages.map((p) => p.items.length),
+    [200, 200, 50],
+  );
+  const ids = pages.flatMap((p) => p.items.map((i) => i.id));
+  assert.equal(new Set(ids).size, 450);
+  same(
+    ids.slice(-10),
+    items.slice(0, 10).map((i) => i.id),
+  );
+});

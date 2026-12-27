@@ -42,7 +42,7 @@ import {
 const weeks = `WITH RECURSIVE found(week,n) AS (
  SELECT $2::text,0
  UNION ALL
- SELECT to_char(date_trunc('week',(SELECT max(e.day) FROM entries e WHERE e.owner=$1::int AND e.day>='0001-01-01' AND e.day<f.week AND COALESCE(e.kind,'goal')<>'goal')::date::timestamp),'YYYY-MM-DD'),n+1
+ SELECT to_char(date_trunc('week',(SELECT max(e.day) FROM entries e WHERE e.owner=$1::int AND e.day>='0001-01-01' AND e.day<f.week AND e.removed IS NULL AND COALESCE(e.kind,'goal')<>'goal')::date::timestamp),'YYYY-MM-DD'),n+1
  FROM found f WHERE f.week IS NOT NULL AND n<12
 ) SELECT ARRAY(SELECT week FROM found WHERE n>0 AND week IS NOT NULL ORDER BY n) AS weeks`;
 
@@ -110,6 +110,12 @@ export function historyRoutes(query: Query): Routes<"history"> {
     },
     entries: async (owner, b) => {
       const { text, area, from, after } = b;
+      if (b.removed !== undefined)
+        return b.removed === true && only(b, "view", "removed", "after")
+          ? page(["removed"], after, entryRow, (k) =>
+              entryRows(owner, { removed: true }, k),
+            )
+          : [400];
       if (text !== undefined) {
         if (
           !only(b, "view", "text", "after") ||
