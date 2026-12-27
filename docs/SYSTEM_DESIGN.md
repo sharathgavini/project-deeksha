@@ -1,6 +1,6 @@
 # System design
 
-A walkthrough of how Deeksha works and why, for design reviews and interviews. Entries marked *retrospective* explain a choice whose alternatives were not written down at the time. The others come from notes made while the work was done, kept in [DECISIONS.md](DECISIONS.md) for ENG-02A to ENG-06 and in [TECHNICAL_AUDIT.md](TECHNICAL_AUDIT.md) for what came before. Numbers were measured with synthetic data and say where.
+A walkthrough of how Deeksha works and why, for design reviews and interviews. Entries marked *retrospective* explain a choice whose alternatives were not written down at the time. The others come from notes made while the work was done, kept in [DECISIONS.md](DECISIONS.md) for ENG-02A to ENG-07 and in [TECHNICAL_AUDIT.md](TECHNICAL_AUDIT.md) for what came before. Numbers were measured with synthetic data and say where.
 
 ## Two minutes
 
@@ -30,7 +30,7 @@ Out of scope: more than two people in a household, offline use, public sign-up.
 - `households`, `members`, `shared_records`, `tick_order`. At most two members, by a seat number that must be 1 or 2 and is unique.
 - `media`. Uploaded clips, as bytes, so one backup covers everything.
 
-**Why JSON bodies?** *Retrospective.* Records are always read together and never searched in SQL, so columns would buy little and cost a migration for each new field. The price is that the database cannot check a body. The contracts do, at the only place that writes. If reports ever run in SQL, the fields they use should become columns.
+**Why JSON bodies?** *Retrospective.* Columns would cost a migration for each new field. The price is that the database cannot check a body. The contracts do, at the only place that writes. Since ENG-07 some figures are worked out in SQL. Indexes on expressions such as `body->>'day'` were enough for that, so the fields did not have to become columns.
 
 ## Decisions
 
@@ -138,21 +138,77 @@ One browser test of about 2,500 lines ran every workflow in order. Splitting it 
 
 **Regression tests.** One set of records goes through Health, goals, Progress and the export in the same test, and fails when they disagree. The first version still let them: a review found a session that Health called finished and Progress called partial, because the second plan had finished what the first began. Source: `sessionsOf` in `web/features/health/sessions.ts`, `tests/unit/replacedPlans.test.ts`.
 
+### The history that filled the memory
+
+**Symptom.** With five years of made-up use, the first page load ended with an error. PostgreSQL had been killed at its limit of 384 MiB. With ten years, no load ever succeeded.
+
+**Root cause.** One request returned everything a person had ever saved. PostgreSQL built it as a single JSON value, Node held it as text, and the browser as objects. All three grew with every day of use. The same request ran after each conflict, and every change of a shared meal sent the other person all shared history.
+
+**Why not just page it?** Paging keeps the server alive, and the browser still ends up with everything. The question was what a screen needs, not how to cut the answer.
+
+**Design.**
+
+```mermaid
+flowchart LR
+  Start["Start: 8 weeks, all ahead, all in use"] --> Page["The page"]
+  Days["Earlier days, with what belongs to them"] --> Page
+  Lists["Lists and search, page by page"] --> Page
+  Figures["Figures over all years, from SQL"] --> Page
+  Page -->|"save + revision + rows it never saw"| Server["Server"]
+  Server -->|"streamed export"| File["File"]
+```
+
+1. *Window and closure.* The start holds the days from eight weeks ago and everything pending. A row brings the rows without which it would be wrong: a late log its plan and its block, an interview its job. Cutting by date alone would have lost those without a word.
+2. *Figures in SQL.* The count of sessions, the last time of an exercise and the next recall need all years. The server works them out and sends the result.
+3. *Pages by position.* Lists continue after the last row, by day, time and ID, so a row that is added meanwhile moves nothing. A page ends at 5,000 rows or 1.5 million characters.
+4. *Database.* Eight indexes, no new table and no changed row: by day, by block, by parent, by area, and small partial ones for what is open. Records stay JSON, and the indexes are on expressions such as `body->>'day'`. A one-row save still takes about 1.5 ms.
+5. *What the browser keeps.* The start, the screens that are open, and the last three that were closed. This is the only cache. Its rule is the revision that was there before: every answer says at which revision it was read, the newer version of a row counts, and an older answer is asked for again.
+6. *Saving without knowing everything.* "I see no log for that night" used to be a fact. It can now mean "not loaded". A save therefore names the rows it believes are new, and the server refuses if one exists.
+7. *Export.* A database cursor in one read-only snapshot, 200 rows at a time.
+
+**Accuracy.** The same figures were computed from complete data by the old code and by the new one, on made-up histories with the awkward cases: logs of an old block made today, exercises that changed category, ties, entries without a date, two accounts with the same IDs. 18 deliberate mistakes in the server were all caught.
+
+**What the review found.** The first version kept a saved row and dropped what came with it when its screen closed. An interview added to an old job disappeared from Today until the next reload. The rule "a row comes with what it needs" existed on the server only. The page now follows it too, and a test compares the page with a fresh read after each such save.
+
+**What the measurements missed.** The benchmark analyzed its tables first. Without that, as right after an import, PostgreSQL joined every log with every topic and needed 7 to 11 s. Both queries were rewritten and now take about 0.2 s without statistics.
+
+**Results.** Median of 15 requests, with the limits of `compose.yaml` around Node 22 and PostgreSQL 16 on a cloud machine. These are not Docker and not NAS measurements. The data is synthetic, about 30 rows a day and a new topic almost every day.
+
+| History | Start before | Start now | Size before | Size now | PostgreSQL peak before | now | App peak before | now |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| New account | 8 ms | 14 ms | 0.16 MB | 0.16 MB | 45 MiB | 60 MiB | 47 MiB | 53 MiB |
+| 1 year | 0.40 s | 0.06 s | 4.87 MB | 0.99 MB | 268 MiB | 88 MiB | 210 MiB | 68 MiB |
+| 3 years | 1.39 s | 0.10 s | 14.44 MB | 1.46 MB | 384 MiB, killed | 110 MiB | 221 MiB | 66 MiB |
+| 5 years | 2.65 to 2.71 s | 0.13 to 0.14 s | 24.03 MB | 1.93 MB | 384 MiB, killed | 135 to 143 MiB | 250 to 254 MiB | 82 to 84 MiB |
+| 10 years | Never answered | 0.25 s | – | 3.39 MB in 2 | 384 MiB, killed | 175 MiB | – | 102 MiB |
+
+The peaks include six starts at the same moment. Before, none of the six were answered from three years on, and with five years the first request of every run failed. Now all were answered at every size. With three years the old database died only with six at once.
+
+| With five years | Before | Now |
+| --- | --- | --- |
+| After a conflict | 24.03 MB, 2.7 s | 1.93 MB, 0.13 to 0.15 s |
+| After a change of a shared meal | 4.65 MB, 0.30 to 0.39 s | 0.19 MB, 0.005 s |
+| Eight weeks a year ago | Already there | 0.58 MB, 0.035 s |
+| List of all gym exercises | Already there | 6 kB, 0.10 s |
+| 32 steps of eight weeks back, one after the other | Already there | 18.2 MB in 32, 1.4 s, app peak 65 MiB |
+| Complete export | From the memory of the page | 26.8 MB, 0.65 to 0.74 s, app peak 67 MiB |
+| Statements for a start | 4 | 9 |
+| Memory of scripts in the browser: Today, then Planner | 24.2 and 63.7 MB | 4.8 and 6.9 MB |
+| The same after 40 weeks back in Progress, then Learn and Career | 25.4 MB | 9.1 MB |
+
+The browser was Chromium with an in-memory database behind it, one run each, after a garbage collection.
+
+**What it costs.** Screens of older days wait for an answer and need a state for loading and one for failing. The start of a new account is slower by 6 ms. Going back week by week in Progress asks for eight weeks at each step, so someone who does that for a year receives more in total than before. The app grew from 508 to 528 kB of scripts and styles before compression.
+
+**What still grows.** Topics all come at the start, because Learn decides from them what is due. With a new one almost every day they are about 1 MB after five years, half of the start. Ending or paging old topics would be the next step. The list of exercises reads every log and takes 0.2 s after ten years.
+
 ## Limits and growth
 
-Measured in ENG-02 with about 30 rows a day, the app at 0.5 CPU and 256 MiB, on a faster machine than the NAS:
-
-| History | Size of a full read | Median time | Peak app memory |
-| --- | --- | --- | --- |
-| 1 year | 4.0 MB | 0.38 s | 139 MiB |
-| 3 years | 11.9 MB | 1.3 s | 245 MiB |
-| 5 years | 19.7 MB | 2.1 to 2.4 s | Killed in 2 of 3 runs |
-
-The page loads the whole history, which makes every screen simple and search instant. It stops working after about three years. The next step is a recent window plus the older rows that a screen really needs, such as the last session of an exercise. It needs no new service.
+A start no longer grows with the days that were logged, only with what is in use ([the case study](#the-history-that-filled-the-memory) has the numbers). The first limit to be reached is now the list of topics. ENG-02 had measured 1, 3 and 5 years with lighter rows on the same limits: 4.0, 11.9 and 19.7 MB, with the app killed in 2 of 3 runs after five years.
 
 The refactoring did not change speed in a way that could be measured. Three runs each of the sample demo before (022ae19) and after ENG-06, with a 299,500 byte read: the median was 26 to 28 ms for both, and 95% finished within 37 to 40 ms for both. Memory varied more between runs than between versions (473 to 532 MiB and 485 to 549 MiB, including the in-memory database that production does not use). The built app grew by 0.3%, from 505,409 to 506,689 bytes of scripts and styles.
 
-With more households, the order would be: bounded reads, compression in the proxy, more than one app process (the counts of sign-in and invitation attempts and the limit of one upload at a time live in memory and would have to move), then read replicas. Nothing suggests that more is needed here.
+With more households, the order would be: compression in the proxy, more than one app process (the counts of sign-in and invitation attempts and the limit of one upload at a time live in memory and would have to move), then read replicas. Nothing suggests that more is needed here.
 
 ## Security and privacy
 
@@ -168,5 +224,12 @@ With more households, the order would be: bounded reads, compression in the prox
 2. **What if the server dies after saving but before answering?** The page does not know. After a tick it reads again, and the saved state shows. After a save it says that saving failed and keeps the form open. Saving again carries the old revision, so the server answers 409, the page reads, and the person sees what is there. Nothing is applied twice.
 3. **Why is a conflict refused and not merged?** Two versions of a meal cannot be merged without asking. The app keeps the draft and shows the other change.
 4. **How do you know the refactoring broke nothing?** Three kinds of proof: identical output for moves, old against new for rules and requests, and tests that were seen to fail.
-5. **What would you do first with real traffic?** Bound the full read. It is the only number here that gets worse every day.
-6. **What is not proven?** The NAS itself, Docker, PostgreSQL 17, backup and restore, Safari and real phones.
+5. **What would you do first with real traffic?** Measure the start on the NAS, then stop sending finished topics. They are the only part of the start that grows with use.
+6. **Why did the database die and not the app?** It built the whole answer as one value, next to the rows it read. Its limit was the first to be reached with six starts at once, and from five years on with one. Earlier runs with other data killed the app instead. Fixing one of them alone would have moved the failure.
+7. **Why a window and not virtual scrolling or a cache?** Those change what is drawn or how often it is fetched. The cost was in reading, sending and holding rows that no screen showed.
+8. **How do you page when rows change meanwhile?** By position in a fixed order, never by offset, and with the revision on every page. If it moves during a start, the start is read again.
+9. **How do you know no figure became wrong?** The old code computed the same figures from complete data. The tests hold those numbers, and the server was broken on purpose to see them fail.
+10. **How can a page save safely when it does not know everything?** It says what it does not know. The server compares that with what exists and refuses.
+11. **When would you add summary tables?** When a figure over all years takes longer than people wait. Today the slowest takes 0.1 s after five years, and a summary would have to follow every edit of an old log.
+12. **How can a fast query become slow without a change to it?** PostgreSQL chooses a plan from statistics. After an import there are none. Test in that state as well.
+13. **What is not proven?** The NAS itself, Docker, PostgreSQL 17, backup and restore, Safari and real phones.

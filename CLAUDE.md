@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: FIX-01 approved locally. Await owner decision on ENG-07 before real history import. Hold F10, 04C and other findings.
+Handoff: ENG-07 built locally, waiting for Codex review. Hold F10, 04C and other findings.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

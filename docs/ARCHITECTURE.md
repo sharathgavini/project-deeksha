@@ -20,7 +20,11 @@ flowchart TD
   Household --> DB
   Media --> DB
   Accounts --> DB
-  App -->|"/read"| Account
+  App -->|"/read, /history"| History["account.ts, history.ts, exerciseHistory.ts"]
+  App -->|"GET /export"| Export["export.ts"]
+  History --> DB
+  Export --> DB
+  App -->|"rows and figures"| Account
 ```
 
 ## Folders
@@ -56,6 +60,32 @@ The order of the features: week, agenda, career, progress, health, food, househo
 | Log a step of a routine | The account, as a private record of a dated plan | Its date changes only when the date is edited. Replacing the plan leaves the work in place, and a block counts as one session a day. |
 | Log a portion of a shared meal | The account, as a private record that points to the meal | Moving or changing the meal leaves the log alone. |
 | Upload a file | The account's limit | Private to its owner. Someone else's file looks like a missing one. |
+
+## What the page holds
+
+The page never holds the whole history. It starts with what is in use, and a screen asks for the rest when it needs it.
+
+| Data | Comes | Why |
+| --- | --- | --- |
+| Entries, logs and day modes of the last eight weeks and all that is ahead | At the start | Every screen opens here, and Progress shows eight weeks |
+| Pending tasks and goals of any day, scheduled interviews | At the start | They must not disappear because they are old |
+| Topics, recipes, exercises, templates, targets, goals, milestones | At the start | In use, not of a day. Topics grow with use, see below |
+| Earlier days | `period`, by area and up to 400 days | Whole days with everything that belongs to them |
+| Rides, nights, symptoms, entries of an area, search | `list` and `entries`, in pages | Lists that can go back for years |
+| Every log of a topic, all jobs, sessions of an exercise | `topic`, `career`, `exercises`, `exercise` | One subject over all years |
+| Earlier weeks of the household, dishes planned before | `/home` with `weeks` or `dishes` | A change by one person sends the other only recent weeks |
+| Everything | `GET /export` | Written while it is read, never held |
+
+Rules for a change here:
+
+- A row comes with what it needs: a log with its plan and block, an interview with its job. `src/selections.ts` decides this, and `closureOf` in `web/app/historyState.ts` follows the same rule for a row that was saved.
+- A screen that looks at `records` or `items` sees the last eight weeks and what was asked for. If older rows can matter, use a hook from `web/shared/history.ts` and show `Loaded` around it.
+- A figure over all years is worked out by the server. `tests/unit/historyFigures.test.ts` and `tests/integration/accuracy.test.ts` compare it with the calculation on complete data.
+- A save names rows that the page does not hold (`fresh`) and the oldest revision at which it saw the others. The server then refuses what the page could not know about.
+- Rows under an open form are not replaced by a refresh.
+- A statement that joins many rows with many rows needs a look without statistics too. Right after an import PostgreSQL has none.
+
+`useAccount` keeps the account, the rows of screens that are open, those of the last three that were closed and up to eight weeks of the household.
 
 ## What runs where
 

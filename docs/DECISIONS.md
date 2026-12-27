@@ -92,6 +92,43 @@ Evidence for the final `docs/SYSTEM_DESIGN.md`. Each entry says what was recorde
 - **Trade-off.** Finishing a plan and then attaching another one leaves the block finished in Progress, while Health lists the new exercises as not logged.
 - **Source.** `sessionsOf`, `exercises` and `lastSession` in `web/features/health/sessions.ts`, `tests/unit/replacedPlans.test.ts`.
 
+## ENG-07 · A window and what belongs to it
+
+- **Problem.** Each start, conflict and household change read everything ever saved. After five years one read used up the 384 MiB of PostgreSQL.
+- **Constraint.** The same limits, no new service, no destructive migration, and no figure that is less exact because older rows are not here.
+- **Chosen.** The page starts with eight weeks, all that is ahead and all that is in use. A screen that looks further back asks for those days, for pages of a list, or for a figure that the server works out. A row always comes with the rows it needs.
+- **Why eight weeks.** Progress compares eight weeks, so its first view needs no second request. Pending tasks come whatever their day, because the page of today shows them.
+- **Alternatives.** Paging `/read` alone keeps the server alive and still fills the browser. Compression leaves the memory as it is. A cache or a second service was ruled out. Summary tables would be fast, and would have to be kept right with every edit of an old log.
+- **Trade-off.** Older screens wait for an answer, about 5 to 40 ms on the server and 100 ms for the list of exercises, and can fail on their own, so each has a loading state and a Retry. The page has to combine answers of different ages.
+- **Source.** `src/selections.ts`, `src/rows.ts`, `web/shared/history.ts`.
+
+## ENG-07 · A place in the order, not a page number
+
+- **Chosen.** A page continues after the last row it held, by day, time and ID. The cursor is signed with a hash of the request, so it cannot be used for another one. The hash prevents mistakes. Who may read what is decided by the session on every page.
+- **Alternative.** `OFFSET` reads all skipped rows again, and shows a row twice or never when one is added in between.
+- **Limits of a page.** 5,000 rows or 1.5 million characters, whichever comes first. PostgreSQL adds up stored sizes before it opens a body, so a page of long notes does not open all of them.
+- **Changes in between.** Every page carries the revision. The start is read again when it changes on the way. Older rows are read again once the account is newer.
+
+## ENG-07 · What a page may save when it does not hold everything
+
+- **Problem.** The page used to know every row, so "no sleep logged for that night" was true. Now it can mean "not loaded", and the fixed ID of a night would replace the old one.
+- **Chosen.** A save names the rows that the page believes are new (`fresh`). If one exists, the answer is 409 and nothing is written. For rows from an older answer it sends the revision of that answer.
+- **Compatibility.** Both fields are optional, and stored rows did not change. `/read` and the poll of the household now need the first day. A page that was open during the update would otherwise take eight weeks for all there is. It is refused and has to be reloaded.
+
+## ENG-07 · Queries that do not depend on statistics
+
+- **Problem.** Two queries took 7 and 11 s on five years of rows that PostgreSQL had not analyzed yet, which is the state right after an import. With statistics they took 50 and 80 ms. The first benchmark ran `ANALYZE` before it measured and so did not show this. A look at the memory of the browser did.
+- **Chosen.** One pass with a window function instead of a join, and a lookup by key for each log. Both take about 0.2 s without statistics.
+- **Trade-off.** With statistics the list of exercises became slower, about 80 to 130 ms in the in-memory database. A plan that is never bad was worth more than the best one.
+- **Source.** `topics` in `src/account.ts`, `summaries` in `src/exerciseHistory.ts`.
+
+## ENG-07 · An export that nobody holds
+
+- **Problem.** The export was built in the page from everything it held.
+- **Chosen.** `GET /export` reads with a database cursor in one read-only snapshot, 200 rows at a time, and waits when the reader is slow.
+- **Trade-off.** It keeps a connection while it runs, so there are at most two, for at most 15 minutes. A third is refused, which the browser shows as a failed download.
+- **Source.** `src/export.ts`, `snapshot` in `src/database.ts`.
+
 ## Case study · A dropped connection that ended the server
 
 - **Symptom.** In the ENG-02 review, closing an idle database connection stopped the whole process.

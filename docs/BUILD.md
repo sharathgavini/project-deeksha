@@ -76,7 +76,7 @@ If only a partial build is available on setup day, stage it privately with synth
 
 ## Proposed remediation backlog
 
-Proposed in ENG-02. On 26 December 2026 the owner approved ENG-02A and ENG-03 to ENG-06 as one sequence without review stops between them. All five are done and approved. FIX-01 (F1 and F6) was approved on 27 December 2026. The other FIX rows, ENG-02B, ENG-07 and 04C below are **not approved**. [AUDIT_STATUS.md](AUDIT_STATUS.md) tracks each finding. Findings are in [FUNCTIONAL_AUDIT.md](FUNCTIONAL_AUDIT.md) (F) and [TECHNICAL_AUDIT.md](TECHNICAL_AUDIT.md) (AQ). Each row is a separate review stop.
+Proposed in ENG-02. On 26 December 2026 the owner approved ENG-02A and ENG-03 to ENG-06 as one sequence without review stops between them. All five are done and approved. FIX-01 (F1 and F6) was approved on 27 December 2026. ENG-07 was approved the same day and is built, waiting for review. The other FIX rows, ENG-02B and 04C below are **not approved**. [AUDIT_STATUS.md](AUDIT_STATUS.md) tracks each finding. Findings are in [FUNCTIONAL_AUDIT.md](FUNCTIONAL_AUDIT.md) (F) and [TECHNICAL_AUDIT.md](TECHNICAL_AUDIT.md) (AQ). Each row is a separate review stop.
 
 | Order | Milestone | Contents | Why here |
 | --- | --- | --- | --- |
@@ -89,7 +89,7 @@ Proposed in ENG-02. On 26 December 2026 the owner approved ENG-02A and ENG-03 to
 | 7 | FIX-03 Small corrections (new) | F5 restore, F11, F12, F15 skip, F24, F26, F27 | Independent of each other and easy to review. |
 | 8 | ENG-03B App coordination | Shared dates, styles and form helpers, then the typed request map (from ENG-04), then state transitions. AQ-07, 08, 09, 12, 14 | Drafts and refresh need one place that owns requests. |
 | 9 | FIX-04 Drafts, sessions and refresh (new) | F9, F13, F14, F18, F28 | Uses 8 instead of patching each form. |
-| 10 | ENG-07 Bounded loading (new) | F20 with AQ-01, AQ-10 | Changes what the client holds, so after 8. Required before real history is imported (06) and before setup (09). |
+| 10 | ENG-07 Bounded loading (new) | F20 with AQ-01, AQ-10. Built 27 December 2026, in review | Changes what the client holds, so after 8. Required before real history is imported (06) and before setup (09). |
 
 Changes to the existing engineering rows:
 

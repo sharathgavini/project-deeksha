@@ -26,6 +26,15 @@
 6. A test file ends in `.test.ts` and lives in one of the three test folders. `tests/unit/discovery.test.ts` fails otherwise.
 7. A fixed defect gets a test that fails without the fix.
 
+## History
+
+- `integration/accuracy` and `unit/historyFigures` compare figures from bounded data with the same figures from complete data and with numbers from before ENG-07.
+- `integration/history` covers pages, limits, owners and cursors, and how fast five years answer before PostgreSQL has statistics. `integration/export` covers the file.
+- `integration/afterEviction` saves from an old screen, closes it, and compares the page with a fresh read.
+- `unit/historyStore` lets answers arrive in any order. `e2e/history` does the same with a real page.
+- `tests/fixtures/years.ts` makes years of use from a seed. `tests/fixtures/historyEdges.ts` holds the days on which windows go wrong.
+- `node scripts/benchmark.ts` measures the server under the limits of `compose.yaml`. The limits need Linux with cgroup v1, root and PostgreSQL 16. It is not part of `npm run verify`.
+
 ## Where the old browser test went
 
 Until ENG-05 one callback in `tests/main.test.ts` (2,884 lines at 431306e) held every browser scenario, and each step needed the ones before it. Line numbers refer to that version.

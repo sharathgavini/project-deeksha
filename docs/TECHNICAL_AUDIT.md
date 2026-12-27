@@ -35,7 +35,7 @@ Reviewed at `d3e6215` without changing code. Line numbers refer to that commit. 
 | 3 years | 11.9 MB | 1.3 s | 245 MiB |
 | 5 years | 19.7 MB | 2.1 to 2.4 s | Killed for lack of memory in 2 of 3 runs |
 
-A one-item save took about 3 ms. Load current data and a recent window, and keep what needs older rows: recall schedules, the last session, the FTP in force. Measured with Node 22 and PostgreSQL 16 on a faster machine than the NAS. ENG-07. Same issue as F20.
+A one-item save took about 3 ms. Load current data and a recent window, and keep what needs older rows: recall schedules, the last session, the FTP in force. Measured with Node 22 and PostgreSQL 16 on a faster machine than the NAS. ENG-07. Same issue as F20. **Resolved locally on 27 December 2026**, with measurements in [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md).
 
 **AQ-02 Interface tests are one browser callback.** `tests/main.test.ts:317-2910` runs only with `BROWSER_TEST`. No standard test loads a `.tsx` file. The standard suite does not reach the cycling, sleep, learning, career, strength, rehab, focus and creative calculations in `progressMetrics.ts`. An early failure hides every later scenario. Add plain-input tests for every measure and one standalone Progress scenario before splitting the component. ENG-02A. Measured.
 
@@ -51,7 +51,7 @@ A one-item save took about 3 ms. Load current data and a recent window, and keep
 | AQ-07 | A server failure on load looks like being signed out, and an expired session has no way back. See F18. | Errors that carry their status. | ENG-03B, FIX-04 | Measured |
 | AQ-08 | `App` owns account, planner, records, household, navigation, drafts and requests. State is rebuilt from values captured at render, safe only while one `busy` flag blocks everything else. Conflicts are recognized by their message text. | Extract typed requests, then pure state transitions, then a session hook. Keep one owner for revisions and add no state library. | ENG-03B | Source |
 | AQ-09 | Requests and responses are untyped (`web/main.tsx:47`, `src/home.ts:78`). There are 24 uses of `any` in application code, 12 of them in `main.tsx`. | One types-only map from path to request and response, shared by server, client, tests and the demo script. | ENG-03B | Measured |
-| AQ-10 | Any household change sends all shared history to the partner: 1.2 MB after one year, 3.6 MB after three. | Send a window of weeks plus templates. | ENG-07 | Measured |
+| AQ-10 | Any household change sends all shared history to the partner: 1.2 MB after one year, 3.6 MB after three. | Send a window of weeks plus templates. | ENG-07 | Measured, resolved 27 December 2026 |
 | AQ-11 | Three definitions of a completed rehab session. See F10. | Name each rule and keep them together. | FIX-01 | Measured |
 | AQ-12 | Day shifts, week starts, the IST offset, pound conversion and the 5 MB limit are each written more than once. They agree today. | One browser-safe `dates.ts` and one conversion to kilograms. | ENG-03B | Source |
 | AQ-13 | Core words have several meanings. See the glossary in [ARCHITECTURE.md](ARCHITECTURE.md). | Never rename stored kinds. Rename local helpers when their file is touched. | ENG-03 | Source |
@@ -80,7 +80,7 @@ No finding in these areas: every query is limited to the signed-in owner or thei
 
 ## Documents that need correcting
 
-Found in the review, not changed in ENG-02. The README says the JSON export holds only the planner. It also holds records and the household. [NAS.md](NAS.md) says a full read loads all entries. It also loads every record and all shared history, and its target of 100 ms for the 95th percentile held only for a nearly empty account.
+Found in the review, not changed in ENG-02. The README says the JSON export holds only the planner. It also holds records and the household. [NAS.md](NAS.md) says a full read loads all entries. It also loaded every record and all shared history until ENG-07, and its target of 100 ms for the 95th percentile held only for a nearly empty account.
 
 ## Evidence for the final design guide
 
@@ -88,7 +88,7 @@ Found in the review, not changed in ENG-02. The README says the JSON export hold
 | --- | --- | --- |
 | Saves in one SQL statement | Never apply half a change. Each write checks the account revision and applies everything or nothing (`src/planner.ts`, `src/records.ts`). | Simple and atomic. Any change conflicts with any other in the same account (F13). |
 | Two counters for a household | Shopping must not conflict with planning, so plan and ticks count separately (`src/household.ts`). | The client has to combine two versions. See the grocery case study. |
-| Load everything | A simple client with instant search was right for a first release. | The limit is now measured (AQ-01). A bounded load is the next step, not a new service. |
+| Load everything | A simple client with instant search was right for a first release. | The limit was measured (AQ-01), and ENG-07 replaced it with a bounded load, without a new service. |
 | Dated copies | Editing a recipe or routine must not change the past. | More storage. Links by date need care, as F1 and the moved meal fix show. |
 | A move proven by its output | Show that a refactor changes nothing. Compare the build before and after. | Byte-identical output is stronger evidence than passing tests. It works for moves only. |
 | Contract drift | `/tick` gained two fields and the untyped demo script failed. | A type map and a smoke test would each have caught it (AQ-09, AQ-17). |

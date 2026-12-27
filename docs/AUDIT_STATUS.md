@@ -6,7 +6,7 @@ The working record for the 34 functional and 28 technical findings. The findings
 
 | ID | Severity | Finding | Status | Resolution and evidence | Commit | Remaining |
 | --- | --- | --- | --- | --- | --- | --- |
-| AQ-01 | High | Whole history on every load | Open |  |  | ENG-07, not in this sequence |
+| AQ-01 | High | Whole history on every load | Resolved locally | The page starts with eight weeks and what is in use, and asks for the rest ([ARCHITECTURE.md](ARCHITECTURE.md)). With five years of data and the Compose limits a start takes 0.1 s instead of 2.7 s, and PostgreSQL is no longer killed ([SYSTEM_DESIGN.md](SYSTEM_DESIGN.md)). | ENG-07 | Not measured in Docker or on the NAS. Topics still all come at the start. |
 | AQ-02 | High | Interface tests are one browser callback | Resolved | 42 browser scenarios in 15 files, each with its own account and browser context. [TESTING.md](TESTING.md) maps the old test to them. | ENG-02A, ENG-05 | None |
 | AQ-03 | High | Planner renders every dated entry | Open |  |  | Functional backlog (F7) |
 | AQ-04 | Medium | A dropped idle database connection stops the app | Resolved | `src/database.ts` listens and logs. `tests/integration/server.test.ts` drops a connection to a small stand-in for PostgreSQL and asks again. | ENG-04 | Not seen on a real NAS database. |
@@ -15,7 +15,7 @@ The working record for the 34 functional and 28 technical findings. The findings
 | AQ-07 | Medium | A server failure on load looks like being signed out, and an expired session has no way back | Partly resolved | Requests throw a `RequestError` with its status, and conflicts are no longer found by their text. | ENG-03 | The screens still treat every failed first read as signed out (F18). |
 | AQ-08 | Medium | `App` owns account, planner, records, household, navigation, drafts and requests | Resolved | `useAccount.ts` owns the account and revisions, `accountState.ts` holds the transitions, `Workspace.tsx` the navigation. No state library. | ENG-03 | None |
 | AQ-09 | Medium | Requests and responses are untyped (`web/main.tsx:47`, `home.ts:78`) | Resolved | `src/contracts/api.ts` types every request and answer for the app, the server and the test helpers. `any` is left in `Check`, on purpose, and for the caught error in two forms. | ENG-04, ENG-05 | None |
-| AQ-10 | Medium | Any household change sends all shared history to the partner: 1.2 MB after one year, 3.6 MB after three | Open |  |  | ENG-07, not in this sequence |
+| AQ-10 | Medium | Any household change sends all shared history to the partner: 1.2 MB after one year, 3.6 MB after three | Resolved | The answer holds templates and meals from two weeks back on. Earlier weeks are asked for. 0.19 MB instead of 4.65 MB after five years. | ENG-07 | None |
 | AQ-11 | Medium | Three definitions of a completed rehab session | Open |  |  | Functional backlog (F10) |
 | AQ-12 | Medium | Day shifts, week starts, the IST offset, pound conversion and the 5 MB limit are each written more than once | Resolved | `web/shared/dates.ts`, `kilograms` in `health/sessions.ts`, `src/contracts/media.ts`. | ENG-03 | Test fixtures keep a day shift of their own. |
 | AQ-13 | Medium | Core words have several meanings | Partly resolved | Local helpers renamed where files moved. Stored kinds unchanged. | ENG-03 | The glossary stays the reference. |
@@ -48,7 +48,7 @@ In priority order. The owner decides when these start. FIX-01 resolved F1 and F6
 | F7 | High | Planner renders every dated entry ever made, oldest first | Confirmed defect | FIX-02 | Open |
 | F8 | High | Unfinished items from earlier days are not shown | Missing requirement | FIX-02 | Open |
 | F9 | High | Closing a drawer or navigating away discards typed work without warning | Confirmed defect | FIX-04, after ENG-03B | Open |
-| F20 | High | Every load and conflict reads the whole history | Confirmed defect | ENG-07 | Open |
+| F20 | High | Every load and conflict reads the whole history | Confirmed defect | ENG-07 | Resolved locally, NAS not measured |
 | F4 | Medium | Today does not mean today: it keeps an old date, including across midnight | Confirmed defect | FIX-02 | Open |
 | F5 | Medium | Editing a goal rewrites how past weeks are judged; archived goals cannot be recovered | Confirmed defect | Restore: FIX-03. Dated goals: 06 | Open |
 | F10 | Medium | Progress shows 100% rehab when most prescribed sessions were skipped or missed | Confirmed defect | FIX-01, after the owner defines the rule | Open |
