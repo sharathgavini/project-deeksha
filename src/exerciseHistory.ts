@@ -12,16 +12,18 @@ const done = "NOT r.archived AND r.body->>'state' IN ('Done','Partial')";
 const category = "COALESCE(s.step->>'category',l.body->>'category','')";
 const library =
   "LEFT JOIN records l ON l.owner=$1::int AND l.kind='library' AND l.id=s.step->>'item'";
+// Each log looks up its own plan. A join with all plans is slow right after an
+// import, when PostgreSQL has no statistics yet.
+const planOf =
+  "CROSS JOIN LATERAL (SELECT body FROM records WHERE owner=$1::int AND kind='plan' AND id=r.parent LIMIT 1) p";
 
 // `place` goes from the latest log back. The latest log of an exercise and the
 // first one of another session are the two that Health compares.
-// Each log looks up its own plan. A join with all steps is slow right after an
-// import, when PostgreSQL has no statistics yet.
 const summaries = `WITH logs AS MATERIALIZED (
  SELECT s.step->>'item' AS item,s.step->>'title' AS title,r.id,(r.body->>'step')::int AS step,r.body->>'day' AS day,(p.body->>'entry')||'|'||(r.body->>'day') AS session,
  jsonb_path_exists(r.body,'$.sets[*].load ? (@ != null)') AS loaded,
  row_number() OVER (ORDER BY r.body->>'day' DESC,r.seq DESC) AS place
- FROM records r CROSS JOIN LATERAL (SELECT body FROM records WHERE owner=$1::int AND kind='plan' AND id=r.parent LIMIT 1) p
+ FROM records r ${planOf}
  CROSS JOIN LATERAL jsonb_array_elements(p.body->'steps') AS s(step) ${library}
  WHERE r.owner=$1::int AND r.kind='progress' AND ${done} AND s.step->>'key'=r.body->>'step' AND ${category}=$2
 ), firsts AS (
@@ -73,7 +75,7 @@ export async function exerciseLogs(
   ].join(" ");
   const select = (which: string) => `SELECT r.id,r.seq,r.body->>'day' AS day,
  p.body->>'entry' AS entry,s.step->>'title' AS title,${category} AS category
- FROM records r JOIN records p ON p.owner=$1::int AND p.kind='plan' AND p.id=r.parent
+ FROM records r ${planOf}
  CROSS JOIN LATERAL jsonb_array_elements(p.body->'steps') AS s(step) ${library}
  WHERE r.owner=$1::int AND r.kind='progress' AND s.step->>'key'=r.body->>'step' AND s.step->>'item'=$2 AND ${which}`;
   // The latest logs, in whole days. The rest is only looked for.

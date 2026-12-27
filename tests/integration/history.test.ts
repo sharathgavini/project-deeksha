@@ -16,6 +16,7 @@ import type { Item } from "../../src/contracts/plan.ts";
 import type { Bodies, Kind, Rec } from "../../src/contracts/records.ts";
 import type { SharedChange } from "../../src/contracts/household.ts";
 import type { Query } from "../../src/database.ts";
+import { exerciseLogs } from "../../src/exerciseHistory.ts";
 import { readPage } from "../../src/rows.ts";
 import { daysOf, entryRows } from "../../src/selections.ts";
 import { exercises, history } from "../../web/features/health/sessions.ts";
@@ -1355,4 +1356,31 @@ test("a page opens only as many notes as it can hold, however well they compress
     pages.flatMap((p) => p.items),
     items,
   );
+});
+
+test("logs of an exercise are found by their plans when PostgreSQL knows only how many rows there are", async (t) => {
+  const { server, person } = await open(t);
+  const ann = await person("ann");
+  // With fewer rows PostgreSQL chooses other plans, and none is slow.
+  await ann.fill(yearsOf({ years: 3, end: "2026-12-20" }));
+  // Counts the rows and learns nothing else, as a restore does.
+  await server.db.query("VACUUM");
+  const { rows } = await server.db.query<{ n: number }>(
+    "SELECT count(*)::int AS n FROM records",
+  );
+  for (const item of ["never-logged", "bench-press"]) {
+    const steps = await stepsOf(server.db, (query) =>
+      exerciseLogs(query, String(ann.owner), { item }),
+    );
+    const read = steps
+      .filter((s) => s["Relation Name"] === "records")
+      .reduce(
+        (sum, s) =>
+          sum +
+          s["Actual Loops"] *
+            (s["Actual Rows"] + (s["Rows Removed by Filter"] ?? 0)),
+        0,
+      );
+    assert(read < 20 * rows[0].n, `${item}: ${read} of ${rows[0].n} rows read`);
+  }
 });
