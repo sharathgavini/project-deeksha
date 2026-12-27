@@ -86,13 +86,11 @@ const categoryOf = (
   step: PlanStep,
   items: Map<string, { category?: Category | "" }>,
 ) => step.category ?? items.get(step.item)?.category ?? "";
-const exerciseCategory = (records: Rec[], step: PlanStep) =>
-  categoryOf(
+export const isExercise = (records: Rec[], step: PlanStep) =>
+  !!categoryOf(
     step,
     new Map(children(records, "library").map((r) => [r.id, r.body])),
   );
-export const isExercise = (records: Rec[], step: PlanStep) =>
-  !!exerciseCategory(records, step);
 
 export const kilograms = (set: SetLog) =>
   set.load === null ? null : set.load * (set.unit === "lb" ? 0.45359237 : 1);
@@ -131,8 +129,14 @@ export function changeText(now: SetLog[], before: SetLog[]) {
 
 // Work in one block on one day is one session, also when its plan was replaced
 // in between.
-const sessionKey = (plan: Rec<"plan">, log: Rec<"progress">) =>
-  plan.body.entry + "|" + log.body.day;
+function bySession(rows: ReturnType<typeof history>) {
+  const sessions = new Map<string, Rec<"progress">[]>();
+  for (const { plan, log } of rows) {
+    const key = plan.body.entry + "|" + log.body.day;
+    sessions.set(key, [...(sessions.get(key) ?? []), log]);
+  }
+  return [...sessions.values()];
+}
 
 // Exercises with something logged, from the latest back: every log, and the
 // logs that belong to one session together.
@@ -140,30 +144,22 @@ export function exercises(records: Rec[], category: Category) {
   const names = new Map(
     children(records, "library").map((r) => [r.id, r.body.title]),
   );
-  type Exercise = {
-    item: string;
-    title: string;
-    logs: Rec<"progress">[];
-    sessions: Map<string, Rec<"progress">[]>;
-  };
-  const found = new Map<string, Exercise>();
-  for (const { log, plan, step, category: own } of history(records)) {
-    if (own !== category) continue;
-    const entry: Exercise = found.get(step.item) ?? {
-      item: step.item,
-      title: names.get(step.item) ?? step.title,
-      logs: [],
-      sessions: new Map(),
-    };
-    entry.logs.push(log);
-    const key = sessionKey(plan, log);
-    entry.sessions.set(key, [...(entry.sessions.get(key) ?? []), log]);
-    found.set(step.item, entry);
+  const found = new Map<string, ReturnType<typeof history>>();
+  for (const row of history(records)) {
+    if (row.category !== category) continue;
+    const rows = found.get(row.step.item) ?? [];
+    rows.push(row);
+    found.set(row.step.item, rows);
   }
   // The latest first, and in the order of the routine within a day.
   const at = (e: { logs: Rec<"progress">[] }) => e.logs[0].body;
-  return [...found.values()]
-    .map((e) => ({ ...e, sessions: [...e.sessions.values()] }))
+  return [...found]
+    .map(([item, rows]) => ({
+      item,
+      title: names.get(item) ?? rows[0].step.title,
+      logs: rows.map((r) => r.log),
+      sessions: bySession(rows),
+    }))
     .sort(
       (a, b) =>
         at(b).day.localeCompare(at(a).day) ||
@@ -173,15 +169,14 @@ export function exercises(records: Rec[], category: Category) {
 
 // The last time this exercise was done, before a log of this step on a day.
 // The log takes its place among the others, saved or not, so that the form
-// compares with the same session as Health.
+// compares with the same session as Health. A new category of the exercise
+// does not hide what was lifted before it.
 export function lastSession(
   records: Rec[],
   plan: Rec<"plan">,
   step: PlanStep,
   day: string,
 ) {
-  const category = exerciseCategory(records, step);
-  if (!category) return undefined;
   const log: Rec<"progress"> = {
     kind: "progress",
     id: plan.id + "-" + step.key,
@@ -193,9 +188,9 @@ export function lastSession(
   const placed = saved
     ? records.map((r) => (r.kind === log.kind && r.id === log.id ? log : r))
     : [...records, log];
-  const sessions =
-    exercises(placed, category).find((e) => e.item === step.item)?.sessions ??
-    [];
+  const sessions = bySession(
+    history(placed).filter((h) => h.step.item === step.item),
+  );
   const own = sessions.findIndex((logs) => logs.includes(log));
   return sessions[own + 1]?.[0];
 }

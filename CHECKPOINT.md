@@ -6,7 +6,7 @@ ENG-02A through ENG-06 approved. Learn pack separate review pending.
 
 FIX-01 reviewed be1984f..be4a0bb. F1 preserves existing dates and defaults first logs to block day capped at today. Cannot recover previously overwritten dates. F6 restores replaced-plan history.
 
-Follow-up 52ce62a fixed. lastSession in web/features/health/sessions.ts places the log of the form among the sessions of exercises() and returns the one before its own. Form text, Fill from last time and Health agree. Same day in another block is another session. An exercise entry is dated by its log; goals and rehab count a block once. Tests: tests/unit/replacedPlans, tests/e2e/exerciseHistory.
+Follow-up 52ce62a fixed. lastSession in web/features/health/sessions.ts places the log of the form among the sessions Health groups and returns the one before its own. Form text, Fill from last time and Health agree. Same day in another block is another session. An exercise entry is dated by its log; goals and rehab count a block once. Tests: tests/unit/replacedPlans, tests/e2e/exerciseHistory.
 
 Known 02B limitation, do not fix unasked: changing the day mode after confirmation leaves moved-in copies at their saved durations. Set the destination mode before copying. Reload loses unconfirmed weeks. Changes elsewhere show only on conflict or reload. Swaps exchange start times only. Unused uploads consume quota.
 

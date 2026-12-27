@@ -411,3 +411,30 @@ test("a corrected date moves a log to the session of that day", () => {
   // Without a date there is nothing to compare with.
   assert.equal(lastLoad(records, now.plan, ""), undefined);
 });
+
+test("the last session answers with its latest log", () => {
+  const first = press("first", earlier, 45);
+  const second = press("second", earlier, 50);
+  const morning = press("morning", session("morning", monday), 60);
+  const evening = press("evening", session("evening", monday), 65);
+  const past = [...retired(first), ...second.records];
+  const older = press("older", session("older", shift(monday, -14)), 40);
+  assert.equal(
+    lastLoad([...older.records, ...past, morning.plan], morning.plan, monday),
+    50,
+  );
+  // The evening has no log yet and comes after the morning.
+  const records = [...past, ...morning.records, evening.plan];
+  assert.equal(lastLoad(records, evening.plan, monday), 60);
+});
+
+test("an exercise with a new category still has its last time", () => {
+  const before = planOf("before", earlier, "Rehab", ["press"]);
+  const now = planOf("now", block, "Gym", ["press"]);
+  const records = [
+    before,
+    ...logsOf(before, earlier.date, [{ sets: lifted(50) }]),
+    now,
+  ];
+  assert.equal(lastLoad(records, now, monday), 50);
+});
