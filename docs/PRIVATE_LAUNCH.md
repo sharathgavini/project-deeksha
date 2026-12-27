@@ -1,99 +1,486 @@
 # Private launch
 
-What has to be true before two people use Deeksha every day, and the order in which to get there. These are instructions. Nothing here has been deployed. [NAS.md](NAS.md) explains the limits and how to compare with Immich.
+A runbook for putting Deeksha on the TrueNAS host for two people. It needs no earlier experience with servers. Do the steps in order. Each ends with a check. **Go** means continue. **Stop** means do not continue before it is solved.
 
-**State on 27 December 2026: ready for review, not for real data.** The review by Codex and the checks on the NAS are open. Until those pass, use only made-up records.
+**State on 27 December 2026: ready for review, not for real data.** Nothing here has been deployed. Until every item under [Still blocking](#still-blocking) is done, use only made-up records. [NAS.md](NAS.md) explains the limits and how to compare with Immich.
 
-## Checked in the cloud, with synthetic data
-
-| Check | How |
+| I want to | Go to |
 | --- | --- |
-| Every automated check | See CHECKPOINT.md for the counts. Node 24, Chromium |
-| An ordinary week of two people | `tests/e2e/dailyUse.test.ts`: capture, weekly plan, removal and restore, moving a task, study and recall, ride, gym, rehab, sleep, shared meal, groceries, private food, Progress, older days |
-| Accounts apart | The same file and `tests/integration`: screens, reads, history, removed entries, search and export |
-| The real image | Built from `Dockerfile`, started from `compose.yaml` with its limits, PostgreSQL 17 |
-| Upgrade from ENG-07 | Five years of records, about 57,000 rows. Every row was the same before and after |
-| Restart, and `down` followed by `up` | The same rows, and the session was still signed in |
-| Rollback to ENG-07 and forward again | The old version read and saved. What was removed was hidden again afterwards |
-| Backup and restore | `pg_dump -Fc`, restored to a second, empty database. Every row was the same |
-| Memory | No restart and no out-of-memory event under the limits. Numbers in [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md) |
+| Install for the first time | [Part A](#part-a-first-installation) |
+| Install a newer version | [Part B](#part-b-update) |
+| Go back to the version before | [Part C](#part-c-rollback) |
+| Back up, or test a backup | [Part D](#part-d-backup) |
+| Bring everything back after a loss | [Part E](#part-e-disaster-recovery) |
+| Reset a password, begin again with an empty database | [Part F](#part-f-password-and-starting-over) |
+| Find out what an error means | [Part G](#part-g-when-something-is-wrong) |
 
-The cloud machine has a faster processor and disk than the NAS. Its times are no promise for the NAS.
+## What was tried, and where
+
+| Mark | Meaning |
+| --- | --- |
+| No mark | The command ran on 27 December 2026 on a Linux cloud machine: Docker 29, PostgreSQL 17, the real image, the limits of `compose.yaml`, made-up data |
+| **[never ran]** | Written from documentation. Read it twice, and expect to adapt it |
+
+Never tried by anyone so far: building on Windows with Docker Desktop, anything on TrueNAS, a real HTTPS proxy with a real certificate, an iPhone. In the cloud a small test proxy with a test certificate stood in for the real one. Sign-in, saving, a 5 MB upload and an export worked through it in Chromium.
 
 ## Still blocking
 
-1. The review by Codex.
-2. A backup from the NAS, restored elsewhere and looked at.
-3. The limits, times and Immich on the NAS itself, steps 6 to 9 below.
-4. HTTPS on the private address, tried from the PC and both phones.
-5. Edge on Windows: `npm run verify` on the PC. Safari on an iPhone: the list below.
+1. The review by Codex, and the owner's decision to merge.
+2. `npm run verify` on the Windows PC with this version.
+3. HTTPS on the private address, tried from the PC and both phones (A6).
+4. A backup from the NAS, restored on another machine (D3).
+5. Memory, times and Immich on the NAS (A9).
+6. The iPhone list (A8).
 
-## What the NAS needs
+## Before you start
 
-- Docker with Compose, and an amd64 processor for the image as built below.
-- Room for the image (about 0.35 GB), PostgreSQL's image (about 0.45 GB), the database and several backups. Five years of synthetic use without uploads took 43 MB, and 160 MB with PostgreSQL's own files.
-- 640 MiB of memory that Immich does not need at its busiest. The limits are ceilings.
-- A private HTTPS address and a proxy on the same host that forwards to `127.0.0.1:8787`, passes the `Origin` header on, accepts bodies of 5 MB, allows an answer to take 15 minutes (`/export`) and compresses JSON. Not reachable from the internet.
-- A clock that is right. "Today" comes from the device in Indian time, sessions from the server.
+### Values to replace
 
-## The database
+Commands contain these words in capital letters. Replace the whole word, also inside quotes. Everything else is typed as shown.
 
-- PostgreSQL 17, in the volume `records`. The app creates and extends its tables at each start. There is no separate migration command.
-- From ENG-07 to FIX-02: one column, `entries.removed`, empty for all existing rows, and one partial index. No row is rewritten.
-- From a version before ENG-07: eight more indexes, under a second for five years of data in the cloud. Pages that are open have to be reloaded.
-- From the first planner versions, before entries had their own table: entries are moved. Those versions cannot read the result. Going back needs the backup.
-- Never change the major version of PostgreSQL by editing the tag. It needs a dump and a restore.
+| Word | What it is | Example |
+| --- | --- | --- |
+| `NASUSER` | Your user name on the NAS | `truenas_admin` |
+| `NASNAME` | Name or address of the NAS in your network | `192.168.1.20` |
+| `FOLDER` | Folder for Deeksha on the NAS, on a data pool | `/mnt/tank/deeksha` |
+| `ADDRESS` | What you will type in the browser, without `https://` and without a slash. Small letters. With the port if it is not 443 | `deeksha.example.com` or `deeksha.example.com:8443` |
+| `COMMIT` | The version you install, from step A1 | `7dbc6dd` |
+| `PREVIOUS` | The version that ran before, from step B1 | `41a8c9d` |
+| `BACKUPDAY` | The day in the name of a backup file | `2026-12-27` |
+| `PROXY` | Name of the container of your HTTPS proxy, if it is one | `nginx-proxy-manager` |
 
-## Order of work
+### Two windows
 
-1. **Review.** Codex approves the branch. The owner decides on the merge.
-2. **PC.** Check out the approved commit. `npm ci`, then `npm run verify`.
-3. **Image.** On the PC:
+- **PC**: PowerShell, in the folder with this repository. Docker Desktop is running.
+- **NAS**: the shell in the TrueNAS web page (System, Shell), or `ssh NASUSER@NASNAME`. **[never ran]** Names of menus differ between TrueNAS versions. Begin every session on the NAS with:
 
-   ```sh
-   docker buildx build --platform linux/amd64 --load -t deeksha:local -t deeksha:COMMIT .
-   docker save -o deeksha-image.tar deeksha:local deeksha:COMMIT
+  ```text
+  sudo -i
+  cd FOLDER
+  ```
+
+  Every command marked NAS expects this. If you are not in `FOLDER`, Compose answers `no configuration file provided`.
+
+### Five rules
+
+1. Never run `docker compose down -v`, `docker volume rm` or any `docker ... prune` on this host. They delete data, also that of Immich.
+2. Never type `>` in PowerShell to write a backup. Windows PowerShell turns the bytes into text and the backup is destroyed. Make backups on the NAS and copy the file.
+3. Never change `DB_PASSWORD` in `.env` after the first start. PostgreSQL keeps the first one, and the app can then not sign in to it.
+4. Never change `postgres:17-alpine` to another number. A new major version needs a dump and a restore.
+5. Passwords, `.env` and backups do not belong in Git, chats or mails.
+
+### What the NAS needs
+
+- Docker with Compose version 2, and a 64-bit Intel or AMD processor.
+- 1 GB for the two images, 1 GB for the database and room for 11 backups. Five years of made-up use by two people took 83 MB in the database, 234 MB on the disk and 2 MB for a backup. Uploads add up to 100 MB for each person, to every backup too.
+- 640 MB of memory that Immich does not need at its busiest.
+- A correct clock. "Today" comes from the device in Indian time, sessions from the server.
+
+## Part A: First installation
+
+### A1. Check the version on the PC
+
+PC:
+
+```powershell
+git status --short
+git rev-parse --short HEAD
+npm ci
+npm run verify
+```
+
+- You see: nothing from the first line. Then seven or more letters and digits, which are `COMMIT`. At the end no failed test.
+- **Go**: Codex has approved exactly this commit and `npm run verify` passed.
+- **Stop**: the first line lists files. Something is changed and not reviewed.
+
+### A2. Build the image on the PC
+
+PC **[never ran on Windows]**, the same command ran on Linux:
+
+```powershell
+docker buildx build --platform linux/amd64 --load -t deeksha:local -t deeksha:COMMIT .
+docker image inspect deeksha:COMMIT --format "{{.Os}}/{{.Architecture}} {{.Config.User}}"
+docker save -o deeksha-image.tar deeksha:local deeksha:COMMIT
+Get-FileHash deeksha-image.tar
+```
+
+- You see: `linux/amd64 node`, then a long SHA256 value. Keep the window open.
+- **Go**: the file `deeksha-image.tar` is there, about 85 MB.
+- **Stop**: `Cannot connect to the Docker daemon` or `pipe`: start Docker Desktop, wait until it says running, and try again.
+
+`docker save -o` is safe in PowerShell. `docker save ... > file` is not.
+
+### A3. Make the folder on the NAS and copy the files
+
+NAS, before `cd FOLDER`, since the folder does not exist yet:
+
+```sh
+uname -m
+docker compose version
+docker volume ls --filter name=deeksha
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8787/
+mkdir -p FOLDER
+chown NASUSER FOLDER
+chmod 700 FOLDER
+df -h FOLDER
+```
+
+- You see: `x86_64`, a version of 2.24 or higher, only the heading `DRIVER VOLUME NAME`, `000`, and enough free space.
+- **Stop** if a volume `deeksha_records` is listed: there is an installation already. Use [Part B](#part-b-update).
+- **Stop** if there is any number but `000`: something else uses port 8787.
+
+PC **[never ran]**:
+
+```powershell
+scp deeksha-image.tar compose.yaml .env.example NASUSER@NASNAME:FOLDER/
+```
+
+If `ssh` is switched off on the NAS, copy the three files through a network share instead. Windows line endings in these files do no harm.
+
+NAS:
+
+```sh
+cd FOLDER
+ls -la
+sha256sum deeksha-image.tar
+```
+
+- **Go**: the three files are there and the value equals the one from `Get-FileHash`. Capital letters do not matter.
+- **Stop**: the value differs. Copy again.
+
+### A4. Settings
+
+NAS. This writes the settings with two random passwords that appear nowhere on the screen. Paste it as one block.
+
+```sh
+if [ -e .env ]; then echo "STOP: .env exists already"; else
+  secret() { LC_ALL=C tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 40; }
+  umask 077
+  sed "s|\r\$||; s|^ORIGIN=.*|ORIGIN=https://ADDRESS|; s|^DB_PASSWORD=.*|DB_PASSWORD=$(secret)|; s|^INVITE=.*|INVITE=$(secret)|" .env.example > .env
+fi
+ls -l .env
+grep ^ORIGIN= .env
+grep -cE '^(DB_PASSWORD|INVITE)=[A-Za-z0-9]{40}$' .env
+```
+
+- You see: `-rw-------`, your address, and `2`.
+- **Go**: the address is exactly what the browser will show: `https://`, small letters, no slash at the end, no `:443`.
+- **Stop**: `STOP: .env exists already`. Do not delete it. Find out which installation it belongs to.
+
+### A5. Start
+
+NAS:
+
+```sh
+docker load -i deeksha-image.tar
+docker compose config --quiet
+docker compose config | grep -E '^name:|name: deeksha_records'
+docker compose up -d --no-build
+sleep 20
+docker compose ps
+docker compose logs --tail 20 app
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8787/
+docker compose port db 5432
+```
+
+- You see: two lines `Loaded image`, nothing from the second line, then `name: deeksha` and `name: deeksha_records`. The first start also downloads PostgreSQL. At the end `db` is `Up ... (healthy)`, `app` is `Up`, the log says `Ready on 3000`, and the answer is `200`. The last line shows no address, since the database cannot be reached from outside. It may print an error or `:0`.
+- **Go**: all of this.
+- **Stop**: `app` says `Restarting`. Look up the message in [Part G](#part-g-when-something-is-wrong).
+
+The project is called `deeksha` in `compose.yaml` itself. The volume is therefore always `deeksha_records`, whatever the folder is called. A copy of the folder under another name uses the same database. It is not a second installation.
+
+### A6. HTTPS
+
+The app listens only on the NAS itself, at `127.0.0.1:8787`, without encryption. A proxy has to stand in front. Without HTTPS nobody can sign in. The proxy must:
+
+1. Serve `https://ADDRESS` with a certificate that the PC and both iPhones trust without a warning.
+2. Be reachable at home, or over your own VPN, and not from the internet. Do not forward a port in the router. A phone in a shop needs the VPN.
+3. Pass the `Origin` header on unchanged. Most do. The app ignores `X-Forwarded-For` and similar headers.
+4. Accept request bodies of 5 MB (5,242,880 bytes). nginx allows only 1 MB unless told.
+5. Allow 15 minutes for an answer, for a large export.
+6. Compress JSON, JavaScript and CSS. With five years of data a start is almost 2 MB. Compressed it was 0.1 MB in the test.
+7. Not cache anything itself, and not add a sign-in page of its own.
+
+**How the proxy reaches the app.** Choose one:
+
+- The proxy runs directly on the NAS or in a container with host networking. Its target is `http://127.0.0.1:8787`.
+- The proxy is an ordinary container, as most TrueNAS apps are. For it `127.0.0.1` is itself. Connect it to the network of Deeksha. The target is then `http://deeksha-app-1:3000`. Repeat this after the proxy was updated or created anew:
+
+  ```sh
+  docker ps --format '{{.Names}}'
+  docker network connect deeksha_default PROXY
+  ```
+
+  Do not solve it by changing `127.0.0.1:8787` to `0.0.0.0:8787`. That opens an unencrypted door to the whole network.
+
+**Worked example [never ran]**: Nginx Proxy Manager as a container on the NAS, and a domain of your own.
+
+1. In the DNS of the domain, or in your router, let the name point to the private address of the NAS, such as `192.168.1.20`. Some routers refuse private addresses in public DNS (rebind protection). Allow the name there.
+2. In Nginx Proxy Manager request a Let's Encrypt certificate for the name with a DNS challenge. It works without opening a port.
+3. Connect the container as above. Add a proxy host: the name, scheme `http`, forward host `deeksha-app-1`, port `3000`, caching off.
+4. Under SSL choose the certificate and Force SSL. Under Advanced paste:
+
+   ```nginx
+   client_max_body_size 6m;
+   proxy_read_timeout 900s;
+   proxy_send_timeout 900s;
+   gzip on;
+   gzip_proxied any;
+   gzip_types application/json text/javascript text/css;
    ```
 
-   Write the commit in place of `COMMIT`. This tag is what a rollback uses.
-4. **Folder.** Copy the image, `compose.yaml` and `.env.example` to a folder of its own on the NAS. An update keeps the folder and its name, since the volume is named after it.
-5. **Settings.** On a first installation copy `.env.example` to `.env` and make it readable by you alone (`chmod 600 .env`). `DB_PASSWORD` and `INVITE`: two different random values of 32 or more letters and digits. `ORIGIN`: the exact HTTPS address without a slash at the end. `DB_PASSWORD` counts only when the volume is created, so do not change it later in this file alone.
-6. **Backup.** On an update, take and check a backup first, as below.
-7. **Start.**
+5. If TrueNAS itself uses port 443, the proxy has another one. Then the port belongs in `ADDRESS`, and in `ORIGIN`.
+
+**Check**, on the NAS or any Linux machine:
+
+```sh
+curl -s -o /dev/null -w '%{http_code}\n' https://ADDRESS/
+curl -s -o /dev/null -w '%{http_code}\n' -X POST -H 'Origin: https://ADDRESS' -H 'Content-Type: application/json' -d '{}' https://ADDRESS/login
+head -c 5242880 /dev/zero | curl -s -o /dev/null -w '%{http_code}\n' -H 'Origin: https://ADDRESS' -H 'Content-Type: application/octet-stream' --data-binary @- 'https://ADDRESS/media?name=check'
+```
+
+| Answers | Meaning |
+| --- | --- |
+| `200`, `400`, `401` | **Go.** The proxy works, the address matches, and 5 MB get through. Nothing was stored |
+| `000` | No connection, or the certificate is not trusted. Run the first line with `-v` instead of `-s` to see why |
+| `502` or `504` | The proxy does not reach the app. Check the target, and `docker compose ps` |
+| `403` on the second line | `ORIGIN` in `.env` is not this address, or the proxy changes the `Origin` header |
+| `413` on the third line | The proxy allows less than 5 MB |
+
+Then open `https://ADDRESS` on the PC and on both phones. **Stop** at any certificate warning. Do not click it away.
+
+### A7. Try it with made-up accounts
+
+1. Show the invitation: `grep ^INVITE= .env` on the NAS.
+2. On two devices choose Use invitation. Enter a name of two or more letters or digits, a password of 12 or more characters, and the invitation. After six tries for one name in a minute the app refuses for up to a minute.
+3. One person opens Food and chooses Start a household, then Invite your partner. The code works once, for one day. The other enters it in the same place under I have a code.
+4. **Apart.** Each writes a task, a food log and a symptom with a word that nobody else uses, and removes one task. Each searches for the other's words and looks at Removed entries, Health and Progress. Each uses Export week in Progress and searches the file. Only shared meals and groceries of the other may appear.
+5. **Together.** A shared meal and a grocery tick show for both within about ten seconds.
+6. **Signed out.** Sign out on one device. Back shows no private data after a reload.
+7. **Restart.** Note three entries. Then on the NAS, one after the other, and reload the page after each:
 
    ```sh
-   docker load -i deeksha-image.tar
-   docker compose config --quiet
+   docker compose restart
+   ```
+
+   ```sh
+   docker compose down
    docker compose up -d --no-build
-   docker compose ps
-   docker compose logs app
    ```
 
-8. **Try it with two made-up accounts.** The three lists below: apart, restart, devices.
-9. **Measure.** Follow "Verify under normal and busy conditions" in [NAS.md](NAS.md). Stop the rollout if Immich slows down, a container restarts or memory runs out.
-10. **Start clean.** The made-up accounts cannot be removed in the app (F29). If this installation has never held real data, and only then, begin again under a new folder name, so with a new volume. Keep the old volume until the new one has a tested backup.
-11. **Real accounts**, as below, then a first backup and a first restore of it.
-12. **One week in parallel.** Keep the previous way of planning for a week, with a backup every night. Import older history only after that.
+`Network deeksha_default Resource is still in use` after `down` is normal when the proxy is connected to it.
 
-## Backup and restore
+- **Go**: nothing of the other appears, and after each restart all is there and you are still signed in.
+- **Stop**: anything private of the other shows. Run `docker compose stop` and report it.
+
+Restart the whole NAS once at a quiet time. Both containers have to come back by themselves. **[never ran]**
+
+### A8. PC and iPhone
+
+PC, in Edge and Chrome:
+
+- [ ] Light and dark. No certificate warning.
+- [ ] Add, open, remove, Undo and restore with the keyboard alone.
+- [ ] Leave the page open over midnight. Today shows the new day.
+- [ ] The export downloads a file that opens as JSON.
+
+iPhone, in Safari, on both phones. Safari was never tested, so look closely:
+
+- [ ] Sign in, and still signed in the next morning. After seven days the password is asked again.
+- [ ] The bottom bar is not covered by Safari's own bar or the home indicator, also with the keyboard open.
+- [ ] Date and time fields, and numbers with a decimal comma or point.
+- [ ] Lock the phone on Today in the evening and unlock it in the morning: the new day. The same with a half-written entry: it is still there, and the day follows after saving.
+- [ ] Remove a task, tap Undo. Remove it again, restore it from Removed entries.
+- [ ] Tick groceries together with the other phone, and once in a shop over the VPN with a weak connection.
+- [ ] Add to Home Screen opens the page. You may have to sign in there once more.
+
+### A9. Memory and Immich
+
+NAS, a few times, also while Immich is importing photos:
 
 ```sh
-docker compose exec -T db pg_dump -U deeksha -Fc deeksha > deeksha-DATE.dump
+docker stats --no-stream deeksha-app-1 deeksha-db-1
+docker inspect -f '{{.Name}} restarts={{.RestartCount}} out-of-memory={{.State.OOMKilled}} memory={{.HostConfig.Memory}} cpu={{.HostConfig.NanoCpus}} log={{.HostConfig.LogConfig.Type}}' deeksha-app-1 deeksha-db-1
 ```
 
-It holds both accounts, the household and uploaded files. It is not encrypted. Keep it outside the repository, readable by you alone, with a copy on another machine. Suggested: every night outside the photo import, seven daily and four weekly copies. No automatic backup is part of the app.
+- You see: `restarts=0 out-of-memory=false`, memory `268435456` and `402653184`, cpu `500000000`, log `local`.
+- In the cloud, with two people and five years of data, the app held 44 MB and at most 73 MB. PostgreSQL held 22 MB and at most 112 MB. With a restore or a long history it can climb to its limit of 384 MB. That is file cache, which it gives back. Only a restart or `out-of-memory=true` is a problem. Both used under 1% of a processor when idle, and 6% and 12% while two people worked without a pause.
+- **Go**: as above, and Immich feels the same as with Deeksha stopped. [NAS.md](NAS.md#compare-with-immich) says how to compare.
+- **Stop**: Immich slows down, a container restarts or memory runs out. Run `docker compose stop`.
 
-A backup counts only once it was restored. This leaves the real database alone:
+### A10. Go live
+
+1. Set up the nightly backup (D1), copy one backup elsewhere (D2) and restore it there (D3).
+2. Clear the made-up accounts ([F2](#f2-start-over-with-an-empty-database)).
+3. Each person creates the real account, with a password from a password manager. Nobody can recover it in the app. The owner can reset it ([F1](#f1-reset-a-lost-password)).
+4. Set up the household as in A7. Look through the templates in Planner (Edit template) before confirming the first week.
+5. Replace the invitation. Anyone who knows the old one and reaches the page could make an account:
+
+   ```sh
+   sed -i "s|^INVITE=.*|INVITE=$(LC_ALL=C tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 40)|" .env
+   docker compose up -d --no-build
+   ```
+
+6. Run the backup once more and restore it once more.
+7. Keep the previous way of planning for a week beside Deeksha. Import older history only after that.
+
+## Part B: Update
+
+Data, accounts, `.env` and the folder stay. Pages that are open have to be reloaded afterwards.
+
+### B1. Note what runs now
+
+NAS:
 
 ```sh
+docker compose ps
+docker image ls deeksha
+docker image inspect deeksha:local -f '{{.Id}}'
+docker compose exec -T db psql -U deeksha -c "SELECT (SELECT count(*) FROM users) users, (SELECT count(*) FROM entries) entries, (SELECT count(*) FROM records) records"
+cp -p compose.yaml compose.previous.yaml
+```
+
+- You see: the version that has the same image ID as `local`. It is `PREVIOUS`. Write it down, with the three counts.
+- **Stop** if `local` is the only tag. Give the running version a name first: `docker tag deeksha:local deeksha:PREVIOUS`, with a word such as `before`.
+
+### B2. Back up
+
+Run the backup and check it as in D1, and copy it to the PC as in D2. **Stop** if this fails. An update without a backup has no way back from damage.
+
+### B3. Build and copy
+
+Do A1 and A2 on the PC with the new version. Then copy, PC **[never ran]**:
+
+```powershell
+scp deeksha-image.tar compose.yaml NASUSER@NASNAME:FOLDER/
+```
+
+Compare the SHA256 values as in A3. Do not copy `.env.example` over `.env`.
+
+### B4. Start the new version
+
+NAS:
+
+```sh
+diff compose.previous.yaml compose.yaml
+docker load -i deeksha-image.tar
+docker compose config --quiet
+docker compose up -d --no-build
+sleep 20
+docker compose ps
+docker compose logs --tail 20 app
+docker compose exec -T db psql -U deeksha -c "SELECT (SELECT count(*) FROM users) users, (SELECT count(*) FROM entries) entries, (SELECT count(*) FROM records) records"
+```
+
+- You see: the differences in settings, if any. Then as in A5, and the counts from B1 or slightly more if someone was writing.
+- The page is away for some seconds. In the cloud it took 13 seconds from ENG-07 with five years of data, ten of them for the old version to stop. Versions from this one on stop in under a second.
+- **Go**: reload the page. You are still signed in and see yesterday's entries.
+- **Stop**: anything else. Go to [Part C](#part-c-rollback).
+
+The app extends its tables at each start. There is no separate command. If it is interrupted, by a power cut for instance, start it again. It continues without loss or duplicates.
+
+| From | What changes in the database |
+| --- | --- |
+| ENG-07 | One empty column, `entries.removed`, and one index. No row is rewritten |
+| Before ENG-07 | Eight more indexes. Under a second for five years of data in the cloud |
+| The first planner versions | Entries move to a table of their own. Those versions cannot read the result, so going back needs the backup |
+
+## Part C: Rollback
+
+**To the version before.** Nothing is restored and nothing is lost. NAS:
+
+```sh
+docker image ls deeksha
+docker tag deeksha:PREVIOUS deeksha:local
+cp -p compose.previous.yaml compose.yaml
+docker compose up -d --no-build
+sleep 20
+docker compose ps
+```
+
+- **Go**: as in B4. Reload open pages.
+- ENG-07 shows removed entries again. They are hidden again after the next update.
+- To go forward again: `docker tag deeksha:COMMIT deeksha:local` and the same `up` command.
+
+**To a version from before a data move, or after damaged data.** Restore the backup from before the update as in D4, then do the above. What was written since then is lost. If the app still answers, use Export week first. It is for reading only.
+
+**Immich suffers.** `docker compose stop` in this folder only.
+
+## Part D: Backup
+
+A backup holds both accounts, the household and uploaded files. It is not encrypted. It does not hold `.env`, which is not needed for a restore. TrueNAS snapshots of a running database are an extra, not a replacement.
+
+### D1. Every night, on the NAS
+
+This writes the script. It keeps seven daily and four weekly backups. Paste it as one block:
+
+```sh
+cat > backup.sh <<'END'
+#!/bin/sh
+# Writes one backup and removes the oldest. An error leaves the older ones alone.
+set -eu
+umask 077
+cd "$(dirname "$0")"
+mkdir -p backups
+new=backups/unfinished
+docker compose exec -T db pg_dump -U deeksha -Fc deeksha < /dev/null > "$new"
+# Reads the whole file, so a damaged one is noticed today.
+docker compose exec -T db pg_restore -f /dev/null < "$new"
+day=$(date +%F)
+if [ "$(date +%u)" = 7 ]; then cp "$new" "backups/weekly-$day.dump"; fi
+mv "$new" "backups/deeksha-$day.dump"
+ls backups/deeksha-*.dump | sort -r | tail -n +8 | xargs -r rm --
+ls backups/weekly-*.dump 2> /dev/null | sort -r | tail -n +5 | xargs -r rm --
+chown -R --reference=. backups
+echo "Backup written: deeksha-$day.dump"
+END
+sh backup.sh
+ls -l backups
+```
+
+- You see: `Backup written: deeksha-BACKUPDAY.dump` and a file that is not empty. A second run on the same day replaces the first.
+- **Stop**: any other message. There is no new backup then.
+
+**Every night [never ran].** In the TrueNAS web page: System, Advanced Settings, Cron Jobs, Add. Command `sh FOLDER/backup.sh`, user `root`, a time outside the photo import. Leave standard output visible for the first days, so that you get a mail. Look at `ls -l backups` the next morning, and once a week after that. Nothing in Deeksha warns you when backups stop.
+
+### D2. A copy on another machine
+
+A backup on the same disk as the data does not survive the disk. PC, at least once a week and before each update **[never ran]**:
+
+```powershell
+scp NASUSER@NASNAME:FOLDER/backups/deeksha-BACKUPDAY.dump .
+Get-FileHash deeksha-BACKUPDAY.dump
+```
+
+Compare with `sha256sum backups/deeksha-BACKUPDAY.dump` on the NAS. Keep the copy outside the repository, on an encrypted disk. Keep `compose.yaml` and `deeksha-image.tar` with it. With these three files Part E works without this repository.
+
+### D3. Restore drill
+
+A backup counts only once it was restored. Do this after the first one, then every three months.
+
+**On the NAS, beside the real data, which stays untouched:**
+
+```sh
+docker compose cp backups/deeksha-BACKUPDAY.dump db:/tmp/restore.dump
 docker compose exec -T db createdb -U deeksha restored
-docker compose exec -T db pg_restore -U deeksha -d restored --exit-on-error < deeksha-DATE.dump
-docker compose exec -T db psql -U deeksha -d restored -c "SELECT (SELECT count(*) FROM users) users, (SELECT count(*) FROM entries) entries, (SELECT count(*) FROM records) records"
+docker compose exec -T db pg_restore -U deeksha -d restored --exit-on-error /tmp/restore.dump
+docker compose exec -T db psql -U deeksha -d restored -c "SELECT (SELECT count(*) FROM users) users, (SELECT count(*) FROM entries) entries, (SELECT count(*) FROM records) records, (SELECT max(day) FROM entries WHERE status='Done') last_done"
+docker compose exec -T db psql -U deeksha -d deeksha -c "SELECT (SELECT count(*) FROM users) users, (SELECT count(*) FROM entries) entries, (SELECT count(*) FROM records) records, (SELECT max(day) FROM entries WHERE status='Done') last_done"
 ```
 
-Compare the counts with the same question to the database `deeksha`. Then remove the copy, and check the name twice: `docker compose exec -T db dropdb -U deeksha restored`.
+- **Go**: no error, and the two tables agree, apart from what was written since the backup.
+- Then remove the copy. Read the name twice, it must be `restored`:
 
-To use a backup for real, restore it as `restored` as above, then swap the two. This was tried in the cloud:
+  ```sh
+  docker compose exec -T db dropdb -U deeksha restored
+  docker compose exec -T db rm /tmp/restore.dump
+  ```
+
+**On another machine.** Once before going live, do Part E on the PC, up to E3. It proves that the copy alone is enough.
+
+### D4. Use a backup for real
+
+NAS. First the first three lines of D3, so that the backup is in `restored`. Then swap the two:
 
 ```sh
 docker compose stop app
@@ -101,59 +488,154 @@ docker compose exec -T db psql -U deeksha -d postgres -c "ALTER DATABASE deeksha
 docker compose up -d --no-build
 ```
 
-Keep `damaged` until all is checked. The JSON export in Progress is for reading. It cannot be restored (F19).
+- **Go**: the page shows the state of that day. Passwords are those of that day too.
+- **Stop**: `is being accessed by other users`: a backup is running. Wait and repeat.
+- Keep `damaged` until all is checked, a week at least. Then `docker compose exec -T db dropdb -U deeksha damaged`.
 
-## Restart and persistence
+## Part E: Disaster recovery
 
-1. Note three entries, one ride with numbers and one grocery tick.
-2. `docker compose restart`, reload the page: all there, still signed in.
-3. `docker compose down`, then `docker compose up -d --no-build`: the same. **Never `down -v`.** It deletes the volume.
-4. Restart the NAS once at a quiet time. Both containers come back by themselves.
+The NAS or its pool is gone. You have a backup file, `compose.yaml` and `deeksha-image.tar`. The new machine has Docker and has never had Deeksha.
 
-## Accounts apart
+**E1.** Make a folder with the three files and `.env.example`. On a NAS do A3 and A4. The passwords in `.env` may be new ones. For a drill on the PC write `.env` by hand with four lines: `ORIGIN=https://ADDRESS`, `DB_PASSWORD=` and `INVITE=` with 40 letters and digits each. Made-up values will do. Name the file exactly `.env`, not `.env.txt`.
 
-With two accounts on two devices, in one household:
+**E2.** Start the database alone, fill it, then start the app. **The order matters.** If the app starts first it creates empty tables, and the restore stops with `already exists`. These commands are the same in PowerShell **[never ran there]**:
 
-1. Each writes a task, a food log and a symptom with a word that nobody else uses, and removes one task.
-2. Each searches for the other's words, and looks at Removed entries, Health and Progress. Nothing of the other appears.
-3. Each exports from Progress and searches the file for the other's words. Only shared meals and groceries may appear.
-4. A shared meal and a grocery tick show for both within about ten seconds.
-5. Sign out on one device. Back does not show private data after a reload.
+```sh
+docker load -i deeksha-image.tar
+docker compose up -d --wait db
+docker compose cp deeksha-BACKUPDAY.dump db:/tmp/restore.dump
+docker compose exec -T db pg_restore -U deeksha -d deeksha --exit-on-error /tmp/restore.dump
+docker compose exec -T db rm /tmp/restore.dump
+docker compose up -d --no-build
+```
 
-## PC
+On the NAS the backup lies in `backups`, so write `backups/deeksha-BACKUPDAY.dump` there.
 
-- Edge and Chrome, light and dark. The address shows a valid certificate.
-- Reach everything with the keyboard: add, open, remove, Undo, restore.
-- Leave the page open over midnight. Today shows the new day.
-- Export downloads a file that opens as JSON.
+**E3.** Check:
 
-## iPhone
+```sh
+docker compose ps
+docker compose logs --tail 20 app
+docker compose exec -T db psql -U deeksha -c "SELECT (SELECT count(*) FROM users) users, (SELECT count(*) FROM entries) entries, (SELECT count(*) FROM records) records"
+```
 
-Safari was never tested. Look at these first, on both phones:
+- **Go**: `Ready on 3000`, and the counts of the backup.
+- `already exists`: the app was started too early. If this installation holds nothing else, do the first two commands of F2, then continue here with `docker compose cp`.
+- A drill on the PC ends here, since signing in needs the HTTPS address. Stop it with `docker compose stop`. The volume on the PC then holds private data. If, and only if, this PC never had another Deeksha, remove it there with `docker volume rm deeksha_records` after `docker compose down`.
 
-- Sign in, and still signed in the next morning. Sessions last seven days, then the password is asked again.
-- The bottom bar is not covered by Safari's own bar or the home indicator, also with the keyboard open.
-- Date and time fields, and numbers with a decimal comma or point.
-- Lock the phone on Today in the evening and unlock it in the morning: the new day. The same with a half-written entry: it is still there, and the day follows after saving.
-- Remove a task, tap Undo. Remove it again, restore it from Removed entries.
-- Tick groceries together with the other phone, and once in a shop with a weak connection.
-- Add to Home Screen opens the page. There is no offline use and no notification.
+**E4.** For real: HTTPS as in A6, then sign in with the old names and passwords, then set up D1 at once.
 
-## Accounts and household
+## Part F: Password and starting over
 
-1. Each person opens the address on their own device and chooses Use invitation: a name of two or more letters or digits, a password of 12 or more characters from a password manager, and the value of `INVITE`.
-2. There is no way to change or recover a password in the app yet (F29). Losing it needs work in the database.
-3. One person opens the shared week in Food and chooses Start a household, then Invite your partner, which shows a code. It works once, for one day. The other enters it in the same place under I have a code.
-4. After both have joined, put a new value in `INVITE` and run `docker compose up -d --no-build`, so the old one is of no use.
-5. Look through the templates in Planner (Edit template) before confirming the first week.
+### F1. Reset a lost password
 
-## Going back
+There is no way to do this in the app yet (F29). NAS. Paste the whole block. It asks for the name and twice for the new password, which is not shown and not kept in the history of the shell:
 
-The volume stays in both cases.
+```sh
+docker compose exec app node -e '
+const { randomBytes, scryptSync } = require("node:crypto");
+const { Client } = require("pg");
+const input = process.stdin;
+const ask = (question, hidden) => new Promise((done) => {
+  process.stdout.write(question);
+  let text = "";
+  input.setRawMode(true);
+  input.resume();
+  input.on("data", function read(part) {
+    for (const key of part.toString()) {
+      if (key === "\u0003") process.exit(1);
+      if (key === "\r" || key === "\n") {
+        input.off("data", read);
+        input.pause();
+        console.log();
+        return done(text);
+      }
+      if (key === "\u007f") text = text.slice(0, -1);
+      else { text += key; if (hidden === false) process.stdout.write(key); }
+    }
+  });
+});
+(async () => {
+  const name = (await ask("Name: ", false)).trim().toLowerCase();
+  const password = await ask("New password, 12 to 150 characters: ", true);
+  if (password.length < 12 || password.length > 150) return console.log("Nothing changed. Wrong length.");
+  const again = await ask("The same again: ", true);
+  if ((password === again) === false) return console.log("Nothing changed. The two differ.");
+  const salt = randomBytes(32).toString("hex");
+  const digest = scryptSync(password, salt, 64).toString("hex");
+  const db = new Client({ connectionString: process.env.DATABASE_URL });
+  await db.connect();
+  const { rowCount } = await db.query("WITH u AS (UPDATE users SET salt=$2,digest=$3 WHERE name=$1 RETURNING id), s AS (DELETE FROM sessions USING u WHERE owner=u.id) SELECT id FROM u", [name, salt, digest]);
+  await db.end();
+  console.log(rowCount ? "Changed. This person is signed out everywhere." : "Nothing changed. No account has this name.");
+})();
+'
+```
 
-- **To the version before FIX-02.** Load or tag the image of that version as `deeksha:local` and run `docker compose up -d --no-build`. No restore is needed. Removed entries show again in the old version and are hidden again after the next update. Reload open pages.
-- **To a version from before a data move, or after damage.** Restore the backup from before the update, as above. What was written since then is lost, so export first if the app still answers.
-- **Immich suffers.** `docker compose stop` in this folder only. Never prune images or volumes on this host.
+- **Go**: `Changed.` Sign in with the new password on the phone.
+- To see the names: `docker compose exec -T db psql -U deeksha -c "SELECT id, name FROM users"`.
+- `input.setRawMode is not a function` or `not a TTY`: run it in the shell itself, not from a script.
+
+This also signs a lost phone out. It changes only the password, no records.
+
+### F2. Start over with an empty database
+
+For clearing the made-up accounts before going live. The old data is set aside, not deleted. NAS:
+
+```sh
+docker compose stop app
+docker compose exec -T db psql -U deeksha -d postgres -c "ALTER DATABASE deeksha RENAME TO tryout" -c "CREATE DATABASE deeksha"
+docker compose up -d --no-build
+sleep 20
+docker compose exec -T db psql -U deeksha -c "SELECT count(*) FROM users"
+```
+
+- You see: `ALTER DATABASE`, `CREATE DATABASE`, and `0` accounts.
+- **Go**: the page asks to sign in, and the old names no longer work.
+- To undo it, stop the app and rename both back: `deeksha` to `empty`, then `tryout` to `deeksha`.
+- After a tested backup of the real accounts: `docker compose exec -T db dropdb -U deeksha tryout`.
+
+A new folder does not start over. See the note in A5.
+
+## Part G: When something is wrong
+
+Look first, on the NAS:
+
+```sh
+docker compose ps -a
+docker compose logs --tail 40 app
+docker compose logs --tail 40 db
+df -h FOLDER
+```
+
+The log of the app never contains what someone wrote. The log of the database can quote it. Do not send that one to anybody.
+
+| You see | Meaning | What to do |
+| --- | --- | --- |
+| `required variable ... is missing a value` | A line in `.env` is empty, or you are in the wrong folder | A4 |
+| `INVITE needs 16 characters or more` | The invitation is too short | A10, step 5 |
+| `Require HTTPS through your reverse proxy`, `ORIGIN must be the address alone` | The address in `.env` is not in the form that browsers send | Correct `ORIGIN`, then `docker compose up -d --no-build` |
+| `password authentication failed for user` | `DB_PASSWORD` is not the one of the first start | Put the old one back. If it is lost, see below |
+| `Invalid URL` | `DB_PASSWORD` has characters other than letters and digits | Same |
+| `ECONNREFUSED`, `ENOTFOUND db`, `database connection` | The database is not there, or was restarting | The app tries again by itself within a minute. If not, read the log of `db` |
+| `No space left on device` | The disk is full. Saving fails, reading may still work, or the database stops | Make room, outside `deeksha_records`. Then `docker compose up -d --no-build` |
+| `pull access denied for deeksha`, `No such image` | The image is not loaded | `docker load -i deeksha-image.tar` |
+| `port is already allocated` | Another program has 8787 | Find it with `docker ps`. Do not stop what you do not know |
+| Page opens, but signing in says "Could not complete request" | Wrong name, password or invitation, or `ORIGIN` does not match | The second check in A6 |
+| "Wait one minute and retry" | Six tries for this name in a minute | Wait |
+| Sign-in page although you were signed in | Seven days are over, or the database is not there | Sign in. If that fails, look at `ps` |
+
+**`DB_PASSWORD` is lost.** The database container itself needs none. This gives PostgreSQL the one that is in `.env` now. If the last line is missing, `.env` has other characters than letters and digits:
+
+```sh
+docker compose up -d --wait db
+docker compose exec -T db sh -c 'psql -U deeksha -d postgres -v new="$POSTGRES_PASSWORD"' <<'END'
+ALTER USER deeksha PASSWORD :'new';
+END
+docker compose up -d --no-build
+```
+
+A power cut or a killed container needs nothing special. Start with `docker compose up -d --no-build`. What the page showed as saved is there.
 
 ## Known limits
 
@@ -161,8 +643,10 @@ The volume stays in both cases.
 - Closing a form with typed text loses it without a question (F9).
 - Rehab in Progress can read 100% although sessions were skipped (F10). The rule is for the owner to define.
 - Recall ends after day 30 (F17).
+- No change or recovery of a password in the app, and no removal of a single account (F29). See Part F.
+- The limit of tries counts per name, not per device (AQ-21). Someone in your network can lock a name for a minute at a time.
 - Removed entries are kept for good.
 - All topics are loaded at the start and grow with use.
-- An export that breaks off while it downloads shows only in the browser.
-- No notifications, no offline use, no monthly recurrence, no automatic backup.
+- An export that breaks off while it downloads shows only in the browser. It cannot be restored (F19).
+- No notifications, no offline use, no monthly recurrence. No warning when a backup fails, except the mail of TrueNAS.
 - Uploads for exercises are still there, although the plan is to replace them (02A).

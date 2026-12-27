@@ -1,42 +1,24 @@
 # Deeksha on a shared TrueNAS host
 
-[PRIVATE_LAUNCH.md](PRIVATE_LAUNCH.md) has the whole sequence, with checks and rollback. For private staging on a Compose host with an existing HTTPS proxy on the same host. Use a separate Compose project, database, volume and secrets. Leave Immich and its datasets untouched. This is a source repository, not a YAML-only TrueNAS app. A proxy in another container cannot use host loopback directly. Establish a private proxy route before proceeding. Keep the service off the public internet.
+[PRIVATE_LAUNCH.md](PRIVATE_LAUNCH.md) is the runbook: installation, HTTPS, update, backup, rollback. This file explains the limits and how to find out whether Deeksha disturbs Immich.
 
-## Build off the NAS
-
-On a PC running Docker from the extracted repository:
-
-```sh
-docker buildx build --platform linux/amd64 --load -t deeksha:local .
-docker save -o deeksha-image.tar deeksha:local
-```
-
-Transfer compose.yaml, .env.example and the image tar to a separate folder on the Compose host. For updates, back up the existing database before starting. Preserve the original project and volume names. Stop if they differ. Verify the exact private HTTPS origin, random credentials and proxy settings described in README.md. Keep the transfer archive outside Git and remove redundant copies after validating a working backup.
-
-```sh
-docker load -i deeksha-image.tar
-docker compose config --quiet
-docker compose up -d --no-build
-docker compose ps
-docker compose stats --no-stream
-```
+Deeksha is a Compose project of its own, with its own database, volume and secrets. Leave Immich and its datasets untouched. This is a source repository, not a YAML-only TrueNAS app. Keep the service off the public internet.
 
 ## Limits and storage
 
 - Node has 256 MiB and half a logical CPU. PostgreSQL has 384 MiB and half a logical CPU. These are ceilings, not reservations. Check restarts and out-of-memory events before trusting them. Never run the demo as the production server.
 - Node has four pooled database connections. PostgreSQL uses 64 MiB shared buffers, 2 MiB work memory per operation and 16 connections. Docker local logs rotate at 5 MB with three files per service. Database WAL target is soft. No GPU or model container is requested.
-- Database files, images, logs, snapshots and backups consume separate space. The named volume has no hard disk quota. Track actual usage and investigate at 5 GiB of database data. Keep adequate pool free space and configure dataset alerts. Never cap a shared Immich dataset or delete WAL manually. An independent SSD-backed app pool is preferable if already available. Use references to existing media.
-- Uploaded exercise demonstrations are stored in the database, up to 5 MB each and 100 MB per account. The database backup includes them. The HTTPS proxy must accept 5 MB request bodies on /media.
+- Database files, images, logs, snapshots and backups consume separate space. The named volume lives in Docker's own storage and has no hard disk quota. Track actual usage and investigate at 5 GiB of database data. Keep adequate pool free space and configure dataset alerts. Never cap a shared Immich dataset or delete WAL manually. An independent SSD-backed app pool is preferable if already available. Use references to existing media.
+- Uploaded exercise demonstrations are stored in the database, up to 5 MB each and 100 MB per account. The database backup includes them.
 - An open Week or Groceries screen asks for changes every five seconds. The answer takes two small indexed queries unless something changed. A hidden tab or an open form asks nothing.
-- The migration moves legacy planner entries and day modes to separate indexed tables. Back up first. Older app versions cannot read the migrated state without restoring that backup. Test restoration separately. Single-entry edits are incremental. A start reads the last eight weeks and what is in use, and older rows are read when a screen asks for them. The first start of this version adds one column without rewriting rows, and nine indexes. That took under a second for five years of synthetic data, and saves wait meanwhile.
+- Single-entry edits are incremental. A start reads the last eight weeks and what is in use, and older rows are read when a screen asks for them.
 - An export (`/export`) is written while it is read, long notes one at a time, and holds one of the four database connections, for at most 15 minutes. At most two run at once.
 - After importing a large history run `ANALYZE` in the database, restart the app, which does it, or wait for autovacuum. The app stays usable before that.
-- Pages that were open during the update have to be reloaded. The server refuses their reads.
-- No new automated backup system in this revision. Schedule backups outside photo import windows, keep copies off-host, verify restores and define retention before real use.
+- A stop waits for requests in progress and then ends the server, usually in under a second. Docker ends it after ten seconds in any case.
 
-## Verify under normal and busy conditions
+## Compare with Immich
 
 1. After startup settles, compare Immich photo browsing and uploads before and after starting Deeksha. Repeat during a normal import or thumbnail run using the same client and albums. Record NAS CPU, available memory, pool latency, Immich responsiveness and background job progress. CPU limits do not constrain shared disk I/O.
-2. Run `docker compose stats --no-stream` several times. If Node 24 is already available on the Docker host, `node scripts/nas-check.ts` also inspects live limits, rotation driver, restarts and database size. Do not install Node on the appliance for this. Alternatively use Docker inspect and TrueNAS reporting.
+2. Run the two commands of step A9 in the runbook several times. If Node 24 is already available on the Docker host, `node scripts/nas-check.ts` also reports the database size. Do not install Node on the appliance for this.
 3. On a LAN client with Node 24, set ORIGIN to the exact private HTTPS origin without a trailing slash. Set TEST_USER and TEST_PASSWORD for a synthetic Deeksha account in the current shell only. Run `node scripts/latency.ts` from the repo. It logs in, samples 30 sequential planner reads and signs out. Remove credentials from the environment. Repeat with the same populated account under both conditions. Target a 95th percentile below 100 ms for a small household dataset. On a faster machine, under the same limits, the 95th percentile was 81 to 91 ms with one year of heavy use and 163 to 186 ms with five, so expect more on the NAS. This does not measure rendering. Check Today visually on a phone too.
 4. If Immich slows materially, stop only this project with `docker compose stop` and repeat the comparison. Review storage contention before tuning memory. If memory limits cause restarts, stop the rollout. Never prune unrelated containers, volumes or images.
