@@ -76,14 +76,14 @@ If only a partial build is available on setup day, stage it privately with synth
 
 ## Proposed remediation backlog
 
-Proposed in ENG-02. On 26 December 2026 the owner approved ENG-02A and ENG-03 to ENG-06 as one sequence without review stops between them. All five are done and approved. FIX-01 (F1 and F6) was approved on 27 December 2026. ENG-07 was approved the same day and is built, waiting for review. The other FIX rows, ENG-02B and 04C below are **not approved**. [AUDIT_STATUS.md](AUDIT_STATUS.md) tracks each finding. Findings are in [FUNCTIONAL_AUDIT.md](FUNCTIONAL_AUDIT.md) (F) and [TECHNICAL_AUDIT.md](TECHNICAL_AUDIT.md) (AQ). Each row is a separate review stop.
+Proposed in ENG-02. On 26 December 2026 the owner approved ENG-02A and ENG-03 to ENG-06 as one sequence without review stops between them. All five are done and approved. FIX-01 (F1 and F6) was approved on 27 December 2026. ENG-07 was reviewed and corrected, and FIX-02 was built, on the same day. Both wait for the review by Codex. The other FIX rows, ENG-02B and 04C below are **not approved**. [AUDIT_STATUS.md](AUDIT_STATUS.md) tracks each finding. Findings are in [FUNCTIONAL_AUDIT.md](FUNCTIONAL_AUDIT.md) (F) and [TECHNICAL_AUDIT.md](TECHNICAL_AUDIT.md) (AQ). Each row is a separate review stop.
 
 | Order | Milestone | Contents | Why here |
 | --- | --- | --- | --- |
 | 1 | ENG-02A Safety net (new, taken from ENG-05) | Nested test discovery proven with a failing test, tests for every Progress measure, one standalone Progress browser scenario, demo script smoke test, shared base schema, three compiler flags. AQ-02, 16, 17, 18, 24 | Later steps rely on tests that barely cover Progress today. No behavior change. |
 | 2 | FIX-01 History (new) | F1 and F6, done 27 December 2026. F10 with AQ-11 once defined | These change or hide what was already recorded. Fix before daily use. |
 | 3 | ENG-02B Reliability (new) | AQ-04, 05, 06 | Three small behavior fixes, kept out of refactoring commits. |
-| 4 | FIX-02 Finding and removing entries (new) | F2, F3, F4, F7, F8 | The planner has to stay usable after a few months. |
+| 4 | FIX-02 Finding and removing entries (new) | F2, F3, F4, F7, F8. Built 27 December 2026, in review | The planner has to stay usable after a few months. |
 | 5 | ENG-03A Progress views | The four Progress views only | Small, and protected by 1. |
 | 6 | 04C | As on the board | Safe once 1 and 5 are done. The owner may choose it earlier. |
 | 7 | FIX-03 Small corrections (new) | F5 restore, F11, F12, F15 skip, F24, F26, F27 | Independent of each other and easy to review. |

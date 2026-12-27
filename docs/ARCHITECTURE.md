@@ -55,6 +55,7 @@ The order of the features: week, agenda, career, progress, health, food, househo
 | Change | Decided by | Must stay true |
 | --- | --- | --- |
 | Save entries or private records | The account's revision (`users.rev`) | All or nothing. A save built on an older revision is refused with 409. |
+| Remove or restore an entry | The account's revision, like any save | The row, its status and its logs stay. No list, count or plan shows it, except Removed entries. |
 | Edit a shared meal or template | The household's revision (`households.rev`) and membership | Compared with the meal as it was when the form opened. The draft stays through a conflict. |
 | Tick a grocery line | Household membership, and the order of taps from one page (`tick_order`) | Never conflicts with planning. Two people can tick at once. |
 | Log a step of a routine | The account, as a private record of a dated plan | Its date changes only when the date is edited. Replacing the plan leaves the work in place, and a block counts as one session a day. |
@@ -68,10 +69,10 @@ The page never holds the whole history. It starts with what is in use, and a scr
 | Data | Comes | Why |
 | --- | --- | --- |
 | Entries, logs and day modes of the last eight weeks and all that is ahead | At the start | Every screen opens here, and Progress shows eight weeks |
-| Pending tasks and goals of any day, scheduled interviews | At the start | They must not disappear because they are old |
+| Pending tasks and goals of any day that were not removed, scheduled interviews | At the start | They must not disappear because they are old |
 | Topics, recipes, exercises, templates, targets, goals, milestones | At the start | In use, not of a day. Topics grow with use, see below |
 | Earlier days | `period`, by area and up to 400 days | Whole days with everything that belongs to them |
-| Rides, nights, symptoms, entries of an area, search | `list` and `entries`, in pages | Lists that can go back for years |
+| Rides, nights, symptoms, entries of an area, search | `list` and `entries`, in pages | Lists that can go back for years. Removed entries are one of them |
 | Every log of a topic, all jobs, sessions of an exercise | `topic`, `career`, `exercises`, `exercise` | One subject over all years |
 | Earlier weeks of the household, dishes planned before | `/home` with `weeks` or `dishes` | A change by one person sends the other only recent weeks |
 | Everything | `GET /export` | Written while it is read, never held |
@@ -86,6 +87,16 @@ Rules for a change here:
 - A statement that joins many rows with many rows needs a look without statistics too. Right after an import PostgreSQL has none.
 
 `useAccount` keeps the account, the rows of screens that are open, those of the last three that were closed and up to eight weeks of the household.
+
+## Removed entries
+
+`Item.removed` holds the day on which an entry was removed. It is not a status: a done entry that is removed is still done, and restoring it brings that back.
+
+- The page holds removed entries of the days it holds. Their ID is what stops a template from making the block again. Use `isActive` before showing, counting or moving an entry. `web/app/Workspace.tsx` passes `active` to screens and all `items` to planning and saving.
+- On the server, `openEntry` in `src/planner.ts` leaves them out, and so do the lists in `src/selections.ts`. `period` sends them, for the reason above.
+- What was logged counts on. A removed block counts as a session only when something in it was done (`sessionsOf`), like a replaced plan.
+- Removing a routine block for that day and all later ones also switches its slot off in the templates (`stopRoutine`). Earlier days stay.
+- Nothing deletes an entry.
 
 ## What runs where
 

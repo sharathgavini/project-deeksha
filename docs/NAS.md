@@ -1,6 +1,6 @@
 # Deeksha on a shared TrueNAS host
 
-For private staging on a Compose host with an existing HTTPS proxy on the same host. Use a separate Compose project, database, volume and secrets. Leave Immich and its datasets untouched. This is a source repository, not a YAML-only TrueNAS app. A proxy in another container cannot use host loopback directly. Establish a private proxy route before proceeding. Keep the service off the public internet.
+[PRIVATE_LAUNCH.md](PRIVATE_LAUNCH.md) has the whole sequence, with checks and rollback. For private staging on a Compose host with an existing HTTPS proxy on the same host. Use a separate Compose project, database, volume and secrets. Leave Immich and its datasets untouched. This is a source repository, not a YAML-only TrueNAS app. A proxy in another container cannot use host loopback directly. Establish a private proxy route before proceeding. Keep the service off the public internet.
 
 ## Build off the NAS
 
@@ -28,9 +28,9 @@ docker compose stats --no-stream
 - Database files, images, logs, snapshots and backups consume separate space. The named volume has no hard disk quota. Track actual usage and investigate at 5 GiB of database data. Keep adequate pool free space and configure dataset alerts. Never cap a shared Immich dataset or delete WAL manually. An independent SSD-backed app pool is preferable if already available. Use references to existing media.
 - Uploaded exercise demonstrations are stored in the database, up to 5 MB each and 100 MB per account. The database backup includes them. The HTTPS proxy must accept 5 MB request bodies on /media.
 - An open Week or Groceries screen asks for changes every five seconds. The answer takes two small indexed queries unless something changed. A hidden tab or an open form asks nothing.
-- The migration moves legacy planner entries and day modes to separate indexed tables. Back up first. Older app versions cannot read the migrated state without restoring that backup. Test restoration separately. Single-entry edits are incremental. A start reads the last eight weeks and what is in use, and older rows are read when a screen asks for them. The first start of this version adds eight indexes. That took under a second for five years of synthetic data, and saves wait meanwhile.
-- An export (`/export`) is written while it is read and holds one of the four database connections, for at most 15 minutes. At most two run at once.
-- After importing a large history run `ANALYZE` in the database, or wait for autovacuum to do it. The app stays usable before that.
+- The migration moves legacy planner entries and day modes to separate indexed tables. Back up first. Older app versions cannot read the migrated state without restoring that backup. Test restoration separately. Single-entry edits are incremental. A start reads the last eight weeks and what is in use, and older rows are read when a screen asks for them. The first start of this version adds one column without rewriting rows, and nine indexes. That took under a second for five years of synthetic data, and saves wait meanwhile.
+- An export (`/export`) is written while it is read, long notes one at a time, and holds one of the four database connections, for at most 15 minutes. At most two run at once.
+- After importing a large history run `ANALYZE` in the database, restart the app, which does it, or wait for autovacuum. The app stays usable before that.
 - Pages that were open during the update have to be reloaded. The server refuses their reads.
 - No new automated backup system in this revision. Schedule backups outside photo import windows, keep copies off-host, verify restores and define retention before real use.
 

@@ -42,6 +42,8 @@ Added after the ENG-02 review. Open gaps are listed in [AUDIT_STATUS.md](AUDIT_S
 - **Contracts.** A changed request or response updates the server, client, tests and `scripts/demo.ts` in the same commit. Say what happens to pages that are already open.
 - **Growth.** A new list or read states how large it gets after one and three years. Show a bounded range with a way to go further back. Measure with synthetic years before claiming it is fine.
 - **Stored data.** Never rename a stored kind or field for style. A schema change works on existing rows and is tested against a copy of the old shape.
+- **Removed is not deleted.** Hide a row with a field that a query and a figure can test. Before adding a list or a count, ask whether a removed entry belongs in it.
+- **The day.** Take "today" from `useToday` or `day()`, in India. A page can stay open over midnight.
 - **Shared rules.** When two screens show the same fact, they call the same named function. If they differ on purpose, the names and labels say how.
 - **Test evidence.** Report what ran and on which platform. Say when the browser suite did not run. Compare test names before and after moving tests.
 - **File moves.** Compare the production build before and after. Explain any difference beyond file names.

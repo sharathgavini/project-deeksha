@@ -1,6 +1,6 @@
 # System design
 
-A walkthrough of how Deeksha works and why, for design reviews and interviews. Entries marked *retrospective* explain a choice whose alternatives were not written down at the time. The others come from notes made while the work was done, kept in [DECISIONS.md](DECISIONS.md) for ENG-02A to ENG-07 and in [TECHNICAL_AUDIT.md](TECHNICAL_AUDIT.md) for what came before. Numbers were measured with synthetic data and say where.
+A walkthrough of how Deeksha works and why, for design reviews and interviews. Entries marked *retrospective* explain a choice whose alternatives were not written down at the time. The others come from notes made while the work was done, kept in [DECISIONS.md](DECISIONS.md) for ENG-02A to FIX-02 and in [TECHNICAL_AUDIT.md](TECHNICAL_AUDIT.md) for what came before. Numbers were measured with synthetic data and say where.
 
 ## Two minutes
 
@@ -25,7 +25,7 @@ Out of scope: more than two people in a household, offline use, public sign-up.
 ## Data
 
 - `users`, `sessions`. A password is a salted scrypt digest, a session a hash.
-- `entries`, `day_modes`, `routine_templates`. The agenda, as columns.
+- `entries`, `day_modes`, `routine_templates`. The agenda, as columns. A removed entry keeps its row and has the day of removal.
 - `records`. Everything else a person tracks: a kind, an ID, perhaps a parent, and a JSON body. A foreign key within the same owner ties a child to its parent.
 - `households`, `members`, `shared_records`, `tick_order`. At most two members, by a seat number that must be 1 or 2 and is unique.
 - `media`. Uploaded clips, as bytes, so one backup covers everything.
@@ -172,7 +172,7 @@ flowchart LR
 
 **What the measurements missed.** The benchmark analyzed its tables first. Without that, as right after an import, PostgreSQL joined every log with every topic and needed 7 to 11 s. Both queries were rewritten and now take about 0.2 s without statistics.
 
-**Results.** Median of 15 requests, with the limits of `compose.yaml` around Node 22 and PostgreSQL 16 on a cloud machine. These are not Docker and not NAS measurements. The data is synthetic, about 30 rows a day and a new topic almost every day.
+**Results of ENG-07.** Median of 15 requests, with the limits of `compose.yaml` around Node 22 and PostgreSQL 16 on a cloud machine. These are not Docker and not NAS measurements. The data is synthetic, about 30 rows a day and a new topic almost every day.
 
 | History | Start before | Start now | Size before | Size now | PostgreSQL peak before | now | App peak before | now |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -198,9 +198,41 @@ The peaks include six starts at the same moment. Before, none of the six were an
 
 The browser was Chromium with an in-memory database behind it, one run each, after a garbage collection.
 
+**After FIX-02.** The same benchmark, old and new in turn on one machine, twice, with five years of data: a start took 161 to 173 ms before and 171 to 174 ms after, with 1.93 MB and app and database peaks of 86 to 89 and 131 to 152 MiB for both. This machine was slower than the one of the table above, so compare within a run only. Planner drew 49 rows instead of 519 and used 5.7 instead of 7.2 MB in the browser.
+
+**In Docker.** The image from the `Dockerfile` with PostgreSQL 17 and the limits of `compose.yaml` answered a start with five years of data in a median of 151 ms, 211 ms at most of 15. All of six starts at once were answered, the app peaked at 86 MiB, and nothing was restarted. PostgreSQL used its 384 MiB in full, nearly all of it file cache that it gives back.
+
+**What Docker showed that the benchmark had not.** The restored backup answered in 3.5 s. A restore counts the rows while it builds the indexes, and knows nothing about their contents. In that state two indexes look equally good for a lookup by key, and PostgreSQL took the one that reads 1,900 rows. The earlier test without statistics had tables that were never counted, where the guess was right by luck. The server now runs `ANALYZE` when it starts.
+
 **What it costs.** Screens of older days wait for an answer and need a state for loading and one for failing. The start of a new account is slower by 6 ms. Going back week by week in Progress asks for eight weeks at each step, so someone who does that for a year receives more in total than before. The app grew from 508 to 528 kB of scripts and styles before compression.
 
+**What a second review found.** The export was bounded by rows, not by bytes, so a few hundred very long notes could still end the server. It now reads long rows one at a time. And a shared meal from long ago offered to be logged again, because the page took "not loaded" for "not logged", the very mistake that point 6 is about. The rule existed for saving and not yet for what a button offers.
+
 **What still grows.** Topics all come at the start, because Learn decides from them what is due. With a new one almost every day they are about 1 MB after five years, half of the start. Ending or paging old topics would be the next step. The list of exercises reads every log and takes 0.2 s after ten years.
+
+### The entry that must not come back
+
+**Symptom.** Nothing could be removed. The obvious fix, `DELETE`, would have been undone by the app itself: templates make the blocks of a day when it is planned, and skip a block only if its ID exists.
+
+**Design.** Soft deletion, where the row that stays has three jobs.
+
+1. *It reserves its ID.* A block's ID is its date and its slot, so making a day twice makes nothing twice. The removed row is the exception to the recurrence, without a table of exceptions.
+2. *It holds the history.* Sets, rides and recalls point to the block. They were done, so they count in every figure after the removal. The block itself no longer counts as planned.
+3. *It makes undo cheap.* Restoring clears one column. The status and the logs never left.
+
+**Concurrency.** Removing is a save like any other, with the revision of the account. If another device saved first, the server answers 409 and nothing changes. Undo sends the entry as it is by then, not a copy from before, so it cannot bring back an old note or time.
+
+**Where it can go wrong.** Every list, count and index has to leave out what is removed, and the plan of a day has to see it. That is why the page keeps two views of the same rows, `active` for showing and all for planning. The week view was the case that needed most care: copying a week must skip a removed block, and must not reuse its ID.
+
+**Upgrade and rollback.** Adding a column without a default changes only the catalog, whatever the size of the table. The version before works on the new table. This was run with the real image and PostgreSQL 17: upgrade, removal, rollback, a save by the old server, and forward again. The entry was still removed.
+
+### The page that slept through midnight
+
+**Symptom.** A phone tab left open overnight showed yesterday, and new entries went there.
+
+**Root cause.** The day was read once, when the page opened. A timer for midnight would not have helped, since a phone stops timers of a hidden page.
+
+**Design.** Three signals ask the same question: a slow interval, focus, and the page becoming visible. The day moves only if the person was on the day that has just ended and is not typing. "Today" is a day in India, wherever the phone is.
 
 ## Limits and growth
 
@@ -232,4 +264,7 @@ With more households, the order would be: compression in the proxy, more than on
 10. **How can a page save safely when it does not know everything?** It says what it does not know. The server compares that with what exists and refuses.
 11. **When would you add summary tables?** When a figure over all years takes longer than people wait. Today the slowest takes 0.1 s after five years, and a summary would have to follow every edit of an old log.
 12. **How can a fast query become slow without a change to it?** PostgreSQL chooses a plan from statistics. After an import there are none. Test in that state as well.
-13. **What is not proven?** The NAS itself, Docker, PostgreSQL 17, backup and restore, Safari and real phones.
+13. **Why not simply delete?** The row is what stops the template from making it again, and what the logs point to.
+14. **How do you roll back a schema change?** By only adding what the old version ignores, and by running the old statements on the new table in a test.
+15. **What do you do when a size limit is reached?** First move code out of the first load. Then raise the limit that no longer says anything about what a person waits for, and leave the other.
+16. **What is not proven?** The NAS itself with its disks and proxy, Safari, Edge on this version, and real phones. Docker, PostgreSQL 17, a backup and a restore were tried in the cloud with synthetic data.

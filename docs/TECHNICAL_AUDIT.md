@@ -39,7 +39,7 @@ A one-item save took about 3 ms. Load current data and a recent window, and keep
 
 **AQ-02 Interface tests are one browser callback.** `tests/main.test.ts:317-2910` runs only with `BROWSER_TEST`. No standard test loads a `.tsx` file. The standard suite does not reach the cycling, sleep, learning, career, strength, rehab, focus and creative calculations in `progressMetrics.ts`. An early failure hides every later scenario. Add plain-input tests for every measure and one standalone Progress scenario before splitting the component. ENG-02A. Measured.
 
-**AQ-03 Planner renders every dated entry.** Same issue as F7. FIX-02. Measured.
+**AQ-03 Planner renders every dated entry.** Same issue as F7. FIX-02. Measured. Resolved 27 December 2026 with F7.
 
 ### Medium
 

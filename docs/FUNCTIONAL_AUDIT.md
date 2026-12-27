@@ -47,6 +47,7 @@ ENG-01 recorded F1 to F5 at `051cad9`. An independent audit during ENG-02 checke
 - **Depends on:** None
 - **Milestone:** FIX-02
 - **Verified:** Reproduced in browser
+- **Resolved:** 27 December 2026, FIX-02. Planner has an Unscheduled group.
 
 #### F3 · Entries cannot be archived, deleted or restored
 
@@ -59,6 +60,7 @@ ENG-01 recorded F1 to F5 at `051cad9`. An independent audit during ENG-02 checke
 - **Depends on:** Schema and `Item` contract; ENG-04 contracts help but are not required.
 - **Milestone:** FIX-02
 - **Verified:** Reproduced in browser for the controls; Source only for the server
+- **Resolved:** 27 December 2026, FIX-02. Entries can be removed, brought back with Undo and restored from Removed entries. Kept for good, which answers question 6 until the owner decides otherwise.
 
 #### F6 · Replacing a block's plan removes its logged work from Progress but not from Health
 
@@ -83,6 +85,7 @@ ENG-01 recorded F1 to F5 at `051cad9`. An independent audit during ENG-02 checke
 - **Depends on:** None. Paged reads are separate (F20).
 - **Milestone:** FIX-02
 - **Verified:** Reproduced in browser
+- **Resolved:** 27 December 2026, FIX-02. Planner shows seven days from the chosen one.
 
 #### F8 · Unfinished items from earlier days are not shown
 
@@ -95,6 +98,7 @@ ENG-01 recorded F1 to F5 at `051cad9`. An independent audit during ENG-02 checke
 - **Depends on:** F3 is useful for clearing old items.
 - **Milestone:** FIX-02
 - **Verified:** Reproduced in browser
+- **Resolved:** 27 December 2026, FIX-02. Unfinished from earlier lists tasks and goals. Blocks of a routine are left out.
 
 #### F9 · Closing a drawer or navigating away discards typed work without warning
 
@@ -133,6 +137,7 @@ ENG-01 recorded F1 to F5 at `051cad9`. An independent audit during ENG-02 checke
 - **Depends on:** None
 - **Milestone:** FIX-02
 - **Verified:** Reproduced in browser
+- **Resolved:** 27 December 2026, FIX-02. Today opens the current day in India, and an untouched view follows midnight.
 
 #### F5 · Editing a goal rewrites how past weeks are judged; archived goals cannot be recovered
 

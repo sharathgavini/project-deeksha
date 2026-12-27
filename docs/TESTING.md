@@ -35,6 +35,14 @@
 - `tests/fixtures/years.ts` makes years of use from a seed. `tests/fixtures/historyEdges.ts` holds the days on which windows go wrong.
 - `node scripts/benchmark.ts` measures the server under the limits of `compose.yaml`. The limits need Linux with cgroup v1, root and PostgreSQL 16. It is not part of `npm run verify`.
 
+## Removing entries and the days shown
+
+- `unit/removal` holds the rules: what is unfinished or unscheduled, what a stopped routine changes, and that no figure counts a removed entry while its logs stay.
+- `e2e/removal` removes, undoes and restores on a phone, meets a change from another device, and moves the clock over midnight with and without a form open.
+- `integration/planner` runs the statements of the server from before FIX-02 on the new table, as after a rollback.
+- `e2e/dailyUse` is an ordinary week of two people, with every figure in Progress checked, both exports searched for the other person's words, and the database opened again by a new server.
+- Planner shows seven days. A scenario that looks for an entry of another week picks that day first.
+
 ## Where the old browser test went
 
 Until ENG-05 one callback in `tests/main.test.ts` (2,884 lines at 431306e) held every browser scenario, and each step needed the ones before it. Line numbers refer to that version.

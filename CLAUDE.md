@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: ENG-07 built locally, waiting for Codex review. Hold F10, 04C and other findings.
+Handoff: ENG-07 and FIX-02 built and reviewed, waiting for Codex review. No merge or deployment before it. Hold F10, 04C and other findings.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

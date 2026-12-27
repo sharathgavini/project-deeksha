@@ -129,6 +129,64 @@ Evidence for the final `docs/SYSTEM_DESIGN.md`. Each entry says what was recorde
 - **Trade-off.** It keeps a connection while it runs, so there are at most two, for at most 15 minutes. A third is refused, which the browser shows as a failed download.
 - **Source.** `src/export.ts`, `snapshot` in `src/database.ts`.
 
+## Review of ENG-07 · Statistics at each start
+
+- **Problem.** After `pg_restore` each start took 3.5 s with five years of data, until autovacuum came by about a minute later.
+- **Chosen.** `ANALYZE` of four tables as the last step of the schema, at each start. A restore always ends with a start.
+- **Alternatives.** Writing it into the restore instructions alone leaves it to memory. Rewriting the lookup so that no plan can be wrong would depend on details of the planner.
+- **Trade-off.** A large import into a running server still waits for autovacuum, or for `ANALYZE` by hand.
+- **Source.** `src/schema.ts`, "a start after a restore gives PostgreSQL the statistics it plans with" in `tests/integration/planner.test.ts`.
+
+## FIX-02 · Removed, not deleted
+
+- **Problem.** A task made by mistake stayed for good (F3). An entry can have a plan, logged sets, a recall or an interview behind it, and the ID of a block is what stops its template from making it again.
+- **Chosen.** One column, `entries.removed`, with the day. The row and all that hangs on it stay. Lists, counts and plans leave it out, and the page offers Undo and a list to restore from.
+- **Alternatives.** Deleting would break links or take logs along, and the next look at that day would make the block again. A fourth status would lose whether it had been done. A table of removed entries needs moves in both directions and a second place that reserves IDs. A JSON field could not be used by the partial indexes as simply.
+- **Compatibility.** The column is added without a default, so no row is rewritten. A server from before ignores it: removed entries show again, and its saves leave the column alone, so they are hidden again after going forward. A test runs the old statements on the new table.
+- **Failure modes.** A new list that forgets the condition shows removed entries. `isActive` and `openEntry` name the rule, and the tests check each list and figure that exists.
+- **Open.** Removed entries are kept for good. A limit in time is for the owner to decide.
+
+## FIX-02 · One block, or this one and all later ones
+
+- **Problem.** Routine blocks come from a template on the day. Removing one block must not change the routine, and stopping a routine must not change the past.
+- **Chosen.** Remove marks that block. Remove this and later ones marks it and the untouched ones ahead, and switches the slot off in every template that has it. Earlier days, and later ones that were done or logged, stay.
+- **Undo.** It puts back the blocks and switches the slot on again. Other changes to the template since then stay.
+- **Alternatives.** Start and end dates and exceptions for each template would be a recurrence engine. The IDs of the blocks already are the list of exceptions.
+- **Trade-off.** The template does not remember when a slot ended. Planning an old, empty day later leaves the slot out as well. Restoring one removed block brings back that block, not the slot, which is switched on again under Templates.
+
+## FIX-02 · What counts as unfinished
+
+- **Chosen.** Pending tasks and goals of earlier days, latest first, behind one line. Blocks of a routine are left out: a missed ride is not a debt, and after a holiday they would bury the bill that matters.
+- **Never by itself.** Moving to today, skipping and removing are taps. Reports keep the day on which something was planned until a person changes it.
+- **Trade-off.** Someone who wants to catch up on a missed block opens its day in Planner.
+
+## FIX-02 · Today follows the clock unless someone is using it
+
+- **Chosen.** The page compares its day with the day in India twice a minute, on focus and when the tab shows again. It moves only when it was still on the old current day and no form is open. Otherwise it waits, and Back to today is one tap.
+- **Alternatives.** One timer for midnight does not fire on a sleeping phone. Always moving would change the day under someone who looks at last week or types.
+
+## FIX-02 · Seven days of Planner
+
+- **Problem.** ENG-07 bounded what the page holds. Planner still listed eight weeks and all that is ahead, and mounted a row for each.
+- **Chosen.** The chosen day and six more. Earlier and later move by a week, and Later goes on to the next week that has something. Older weeks come through the `period` request of ENG-07. Search looks through all years as before.
+- **Trade-off.** An entry far ahead is no longer in the first list. The date field, Later and search reach it.
+
+## FIX-02 · A little more for all screens, nothing more at the start
+
+- **Problem.** The built app was 28 bytes from its compressed limit before FIX-02.
+- **First.** Planner now loads when it is opened, a helper for browsers without module preload is left out, and tiny chunks are merged. The first load became smaller than before in raw size.
+- **Chosen.** The limits for everything together went from 532,000 to 536,000 bytes and from 181,000 to 184,500 compressed. The limits for the first load and for the largest screen did not change.
+- **Measured.** Everything 528,338 to 533,143, compressed 180,972 to 183,261. First load 293,945 to 292,507, compressed 96,215 to 96,130.
+- **Rejected.** Merging chunks up to 6,000 bytes saved more in total and pushed the first load over its limit. A newer language target saved about 50 bytes.
+
+## Review of ENG-07 · A page of an export is a number of bytes
+
+- **Problem.** The export read 200 rows at a time. With 200 notes of 1.5 MB, one page was 300 MB and Node ended at its limit of 128 MB of heap.
+- **Chosen.** The cursor carries the size of each row. Rows over 50,000 characters are read one at a time when it is their turn.
+- **Alternative.** Fewer rows a page would slow down every export for a case that is rare.
+- **Evidence.** 294 MB were exported with a peak of 182 MB, the reading test included. A five-year export took about 780 instead of 720 ms.
+- **Source.** `src/export.ts`, `tests/integration/export.test.ts`.
+
 ## Case study · A dropped connection that ended the server
 
 - **Symptom.** In the ENG-02 review, closing an idle database connection stopped the whole process.

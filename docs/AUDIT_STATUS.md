@@ -6,9 +6,9 @@ The working record for the 34 functional and 28 technical findings. The findings
 
 | ID | Severity | Finding | Status | Resolution and evidence | Commit | Remaining |
 | --- | --- | --- | --- | --- | --- | --- |
-| AQ-01 | High | Whole history on every load | Resolved locally | The page starts with eight weeks and what is in use, and asks for the rest ([ARCHITECTURE.md](ARCHITECTURE.md)). With five years of data and the Compose limits a start takes 0.1 s instead of 2.7 s, and PostgreSQL is no longer killed ([SYSTEM_DESIGN.md](SYSTEM_DESIGN.md)). | ENG-07 | Not measured in Docker or on the NAS. Topics still all come at the start. |
+| AQ-01 | High | Whole history on every load | Resolved locally | The page starts with eight weeks and what is in use, and asks for the rest ([ARCHITECTURE.md](ARCHITECTURE.md)). With five years of data and the Compose limits a start takes 0.1 s instead of 2.7 s, and PostgreSQL is no longer killed ([SYSTEM_DESIGN.md](SYSTEM_DESIGN.md)). | ENG-07 | Measured in Docker with PostgreSQL 17, not on the NAS. Topics still all come at the start. |
 | AQ-02 | High | Interface tests are one browser callback | Resolved | 42 browser scenarios in 15 files, each with its own account and browser context. [TESTING.md](TESTING.md) maps the old test to them. | ENG-02A, ENG-05 | None |
-| AQ-03 | High | Planner renders every dated entry | Open |  |  | Functional backlog (F7) |
+| AQ-03 | High | Planner renders every dated entry | Resolved | Planner shows seven days from the chosen one, 49 rows instead of 519 with five years of data. `tests/e2e/history.test.ts`. | FIX-02 | None |
 | AQ-04 | Medium | A dropped idle database connection stops the app | Resolved | `src/database.ts` listens and logs. `tests/integration/server.test.ts` drops a connection to a small stand-in for PostgreSQL and asks again. | ENG-04 | Not seen on a real NAS database. |
 | AQ-05 | Medium | Server exceptions become a bare 500 and are never logged (`src/server.ts:374`) | Resolved | `src/log.ts` writes time, method, path, status, code and our own source line. A test proves that no message text gets through. | ENG-04 | None |
 | AQ-06 | Medium | After a failed grocery tap, the full read can replace a newer save on screen (`web/main.tsx:414`) | Resolved | `readSettled` and `afterRead` in `web/app/accountState.ts`. Tests in `tests/unit/app.test.ts` cover a slow read, another household and a change during the read. | ENG-03 | None |
@@ -37,19 +37,19 @@ The working record for the 34 functional and 28 technical findings. The findings
 
 ## Functional backlog
 
-In priority order. The owner decides when these start. FIX-01 resolved F1 and F6 after ENG-06. The rest is open. Order follows severity, then the proposed milestone.
+In priority order. The owner decides when these start. FIX-01 resolved F1 and F6, ENG-07 F20 and FIX-02 F2, F3, F4, F7 and F8. The last two milestones wait for the review by Codex. The rest is open. Order follows severity, then the proposed milestone.
 
 | ID | Severity | Finding | Type | Proposed milestone | Status |
 | --- | --- | --- | --- | --- | --- |
 | F1 | High | Unticking and reticking a step moves its history to today | Confirmed defect | FIX-01 | Resolved 27 December 2026. `logDay` in `web/features/agenda/steps.ts`. Tests: `tests/unit/stepLogs.test.ts`, `tests/e2e/exerciseHistory.test.ts`. Dates that were moved before the fix stay as they are, since the old date was not kept. |
-| F2 | High | An undated Planner entry disappears from every list | Confirmed defect | FIX-02 | Open |
-| F3 | High | Entries cannot be archived, deleted or restored | Missing requirement | FIX-02 | Open |
+| F2 | High | An undated Planner entry disappears from every list | Confirmed defect | FIX-02 | Resolved 27 December 2026. Planner lists it under Unscheduled. `unscheduled` in `web/features/planner/removal.ts`. Entries hidden before show again. Tests: `tests/unit/removal.test.ts`, `tests/e2e/removal.test.ts`. |
+| F3 | High | Entries cannot be archived, deleted or restored | Missing requirement | FIX-02 | Resolved 27 December 2026. `entries.removed` holds the day of removal. Nothing is deleted. Tests: `tests/e2e/removal.test.ts`, `tests/integration/history.test.ts`, `tests/integration/planner.test.ts`. |
 | F6 | High | Replacing a block's plan removes its logged work from Progress but not from Health | Confirmed defect | FIX-01 | Resolved 27 December 2026. `sessionsOf` in `web/features/health/sessions.ts`. Tests: `tests/unit/replacedPlans.test.ts`, `tests/e2e/exerciseHistory.test.ts`. Existing replaced plans count again without a change to the data. The form compared with the replaced plan of the same session (52ce62a); `lastSession` now groups sessions as Health does. |
-| F7 | High | Planner renders every dated entry ever made, oldest first | Confirmed defect | FIX-02 | Open |
-| F8 | High | Unfinished items from earlier days are not shown | Missing requirement | FIX-02 | Open |
+| F7 | High | Planner renders every dated entry ever made, oldest first | Confirmed defect | FIX-02 | Resolved 27 December 2026. Seven days from the chosen one, a week back or forward at a time. Search still covers all years. Tests: `tests/e2e/history.test.ts`, `tests/unit/olderRows.test.ts`. |
+| F8 | High | Unfinished items from earlier days are not shown | Missing requirement | FIX-02 | Resolved 27 December 2026. Unfinished from earlier, in Today and Planner. Nothing moves by itself. Tests: `tests/unit/removal.test.ts`, `tests/e2e/removal.test.ts`. |
 | F9 | High | Closing a drawer or navigating away discards typed work without warning | Confirmed defect | FIX-04, after ENG-03B | Open |
-| F20 | High | Every load and conflict reads the whole history | Confirmed defect | ENG-07 | Resolved locally, NAS not measured |
-| F4 | Medium | Today does not mean today: it keeps an old date, including across midnight | Confirmed defect | FIX-02 | Open |
+| F20 | High | Every load and conflict reads the whole history | Confirmed defect | ENG-07 | Resolved 27 December 2026, NAS not measured |
+| F4 | Medium | Today does not mean today: it keeps an old date, including across midnight | Confirmed defect | FIX-02 | Resolved 27 December 2026. `web/app/useToday.ts`. Tests: `tests/e2e/removal.test.ts`. |
 | F5 | Medium | Editing a goal rewrites how past weeks are judged; archived goals cannot be recovered | Confirmed defect | Restore: FIX-03. Dated goals: 06 | Open |
 | F10 | Medium | Progress shows 100% rehab when most prescribed sessions were skipped or missed | Confirmed defect | FIX-01, after the owner defines the rule | Open |
 | F11 | Medium | A finished interview awaiting a result stays 'Next up' | Confirmed defect | FIX-03 | Open |
@@ -75,6 +75,28 @@ In priority order. The owner decides when these start. FIX-01 resolved F1 and F6
 | F32 | Low | A routine cannot be detached and a ride target cannot be removed | Missing requirement | Later 02A refinement, with F6 | Open |
 | F33 | Low | A daily check-in cannot be archived | Missing requirement | 04C | Open |
 | F34 | Low | No undo for a whole confirmed week and no bulk changes | Optional improvement | Later 02B refinement, with F3 | Open |
+
+## Review of ENG-07 and FIX-02, 27 December 2026
+
+Found by reviewers who had not written the code. Each fix has a test that failed before it.
+
+| Milestone | Severity | Finding | Result |
+| --- | --- | --- | --- |
+| ENG-07 | High | A shared meal from more than eight weeks ago offered Log as eaten although it was logged | Fixed (c383072) |
+| ENG-07 | Medium | An export of 200 notes of 1.5 MB ended the server, out of memory | Fixed (232c6cf). Long rows are read one at a time |
+| ENG-07 | Medium | A refused export and a failed search said nothing, or "No matching entries." | Fixed (b756116) |
+| ENG-07 | Low | A forged cursor gave 500 instead of 400. Older dishes looked complete while loading | Fixed (086aaee, b756116) |
+| ENG-07 | High | Right after a restore, before PostgreSQL has statistics, each start took 3.5 s with five years of data | Fixed. The server runs `ANALYZE` when it starts. Found with the real image and PostgreSQL 17 |
+| FIX-02 | High | Undo of a stopped routine put the whole template back, over newer changes | Fixed. Undo switches on only what it had switched off |
+| FIX-02 | High | When every older entry was removed, Health, Progress and "last time" no longer asked for older sets | Fixed. The start also says whether older logs exist |
+| FIX-02 | Medium | After a removal, Undo or Restore the keyboard lost its place | Fixed |
+| FIX-02 | Medium | A routine block without a day left Unscheduled after a reload | Fixed |
+| FIX-02 | Low | Removed entries were ordered by their own day, and a screen reader might not announce Undo | Fixed. The announcement was not tried with a real screen reader |
+
+Left as they are, for the owner to decide:
+
+- A done entry without a day stays under Unscheduled until a reload. After that only search finds it.
+- Copying a week from before a routine was stopped plans its blocks again, since copying is a request to do so.
 
 ## Found while refactoring
 
