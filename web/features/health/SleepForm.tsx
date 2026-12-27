@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { day } from "../../shared/dates.ts";
+import { period, useHistory } from "../../shared/history.ts";
 import { children } from "../../shared/records.ts";
 import { Field } from "../../ui/Controls.tsx";
 import { Long, RecordForm, Text, numberOrNull } from "../../ui/RecordForm.tsx";
@@ -14,6 +16,9 @@ export function SleepForm({
   save,
 }: FormProps<"sleep">) {
   const b = record?.body;
+  // An older night has to be here to be seen as logged already.
+  const [night, setNight] = useState(b?.day ?? day());
+  useHistory(night ? period(["training"], night) : null);
   return (
     <RecordForm
       title={record ? "Edit sleep" : "Log sleep"}
@@ -58,7 +63,11 @@ export function SleepForm({
         );
       }}
     >
-      <LogDate label="Morning you woke up" value={b?.day ?? day()} />
+      <LogDate
+        label="Morning you woke up"
+        value={b?.day ?? day()}
+        onChange={(e) => setNight(e.target.value)}
+      />
       <Field label="Quality (1 to 5)">
         <select name="quality" defaultValue={b?.quality ?? ""}>
           <option value="">Not rated</option>

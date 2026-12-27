@@ -3,8 +3,10 @@ import type { Item } from "../../../src/contracts/plan.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
 import type { PlanStep } from "../../../src/contracts/routines.ts";
 import { shortDate } from "../../shared/dates.ts";
+import { period, useHistory } from "../../shared/history.ts";
 import { active, children, type Track } from "../../shared/records.ts";
 import { Drawer } from "../../ui/Drawer.tsx";
+import { Loaded } from "../../ui/Loaded.tsx";
 import { Notes } from "../../ui/RecordForm.tsx";
 import { RideForm, TargetForm } from "../health/RideForms.tsx";
 import { SymptomForm } from "../health/SymptomForm.tsx";
@@ -48,6 +50,7 @@ export default function BlockDetails({
   const [running, run] = useState(opened.kind === "block" && !!opened.run);
   const item =
     opened.kind === "block" ? items.find((i) => i.id === opened.id) : undefined;
+  const history = useHistory(item?.date ? period(["agenda"], item.date) : null);
   const round =
     opened.kind === "round"
       ? children(records, "round").find((r) => r.id === opened.id)
@@ -282,7 +285,7 @@ export default function BlockDetails({
         subtitle={when ?? (round ? "Career" : "Learn")}
         onClose={close}
       >
-        {content()}
+        <Loaded {...history}>{content()}</Loaded>
       </Drawer>
     </div>
   );

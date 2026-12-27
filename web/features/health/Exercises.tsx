@@ -1,42 +1,59 @@
+import { useState } from "react";
 import type { Category } from "../../../src/contracts/exercises.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
 import { shortDate } from "../../shared/dates.ts";
+import { useHasOlder, useView } from "../../shared/history.ts";
 import { plural } from "../../shared/plural.ts";
+import { Loaded, Turns } from "../../ui/Loaded.tsx";
 import { Table } from "./RecordTable.tsx";
 import type { Props } from "./healthView.ts";
-import { changeText, exercises, sessionText } from "./sessions.ts";
+import {
+  changeText,
+  history,
+  sessionPage,
+  sessionText,
+  summaries,
+} from "./sessions.ts";
 
 export function Exercises({
   records,
   category,
   open,
 }: Props & { category: Category }) {
+  const older = useHasOlder();
+  const all = useView(older ? { view: "exercises", category } : null);
+  const list = older ? all.data?.exercises : summaries(records, category);
   return (
-    <Table
-      name={category + " exercises"}
-      heads={["Exercise", "Last session", "Against the one before", "Sessions"]}
-      empty={`Log a ${category} step from its block, and it appears here.`}
-      rows={exercises(records, category).map((e) => {
-        const [last] = e.logs;
-        // In another session, which a replaced plan is not.
-        const before = e.sessions[1]?.[0];
-        const change =
-          last.body.sets?.length && before?.body.sets?.length
-            ? changeText(last.body.sets, before.body.sets)
-            : "";
-        return {
-          id: e.item,
-          open: () => open({ kind: "exercise", id: e.item, category }),
-          title: e.title,
-          detail: shortDate(last.body.day),
-          cells: [
-            sessionText(last.body),
-            change || "Nothing to compare",
-            plural(e.sessions.length, "session"),
-          ],
-        };
-      })}
-    />
+    <Loaded {...all} keep={!!list}>
+      <Table
+        name={category + " exercises"}
+        heads={[
+          "Exercise",
+          "Last session",
+          "Against the one before",
+          "Sessions",
+        ]}
+        empty={`Log a ${category} step from its block, and it appears here.`}
+        rows={(list ?? []).map(({ item, title, sessions, last, before }) => {
+          // In another session, which a replaced plan is not.
+          const change =
+            last.body.sets?.length && before?.body.sets?.length
+              ? changeText(last.body.sets, before.body.sets)
+              : "";
+          return {
+            id: item,
+            open: () => open({ kind: "exercise", id: item, category }),
+            title,
+            detail: shortDate(last.body.day),
+            cells: [
+              sessionText(last.body),
+              change || "Nothing to compare",
+              plural(sessions, "session"),
+            ],
+          };
+        })}
+      />
+    </Loaded>
   );
 }
 
@@ -49,22 +66,40 @@ export function ExerciseHistory({
   id: string;
   category: Category;
 }) {
-  const found = exercises(records, category).find((e) => e.item === id);
-  const rows = found?.sessions.flatMap((logs, i) =>
-    logs.map((s) => ({ s, before: found.sessions[i + 1]?.[0].body.sets })),
+  // The days that each answer starts below. The first one has none.
+  const [trail, turn] = useState<string[]>([]);
+  const before = trail.at(-1);
+  const older = useHasOlder();
+  const answer = useView(
+    older
+      ? { view: "exercise", item: id, category, ...(before && { before }) }
+      : null,
   );
-  return rows?.map(({ s, before }) => {
-    const change =
-      s.body.sets?.length && before?.length
-        ? changeText(s.body.sets, before)
-        : "";
-    return (
-      <div className="round" key={s.id}>
-        <time dateTime={s.body.day}>{shortDate(s.body.day)}</time>
-        <b>{sessionText(s.body)}</b>
-        {change && <p>{change}</p>}
-        {s.body.note && <p>{s.body.note}</p>}
-      </div>
-    );
-  });
+  const logs = older
+    ? answer.data?.logs
+    : history(records).filter(
+        (r) => r.step.item === id && r.category === category,
+      );
+  const { rows, next } = sessionPage(logs ?? [], !!answer.data?.more);
+  return (
+    <Loaded {...answer} keep={!!logs}>
+      {rows.map(({ log: { id: key, body }, before: sets }) => {
+        const change =
+          body.sets?.length && sets?.length ? changeText(body.sets, sets) : "";
+        return (
+          <div className="round" key={key}>
+            <time dateTime={body.day}>{shortDate(body.day)}</time>
+            <b>{sessionText(body)}</b>
+            {change && <p>{change}</p>}
+            {body.note && <p>{body.note}</p>}
+          </div>
+        );
+      })}
+      <Turns
+        what="sessions"
+        earlier={next ? () => turn([...trail, next]) : undefined}
+        later={trail.length ? () => turn(trail.slice(0, -1)) : undefined}
+      />
+    </Loaded>
+  );
 }

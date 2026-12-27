@@ -1,7 +1,14 @@
 import { useState } from "react";
 import type { Rec } from "../../../src/contracts/records.ts";
 import { day, monday, shift } from "../../shared/dates.ts";
+import {
+  period,
+  together,
+  useHistory,
+  useSharedWeek,
+} from "../../shared/history.ts";
 import { children, type Track } from "../../shared/records.ts";
+import { Loaded } from "../../ui/Loaded.tsx";
 import { Removed } from "../../ui/RecordForm.tsx";
 import { mealsFor } from "../household/meals.ts";
 import { SharedWeek } from "../household/SharedWeek.tsx";
@@ -22,6 +29,10 @@ export default function Food(track: Track) {
   const [week, goWeek] = useState(monday(day()));
   const [opened, open] = useState<Open>();
   const shared = mealsFor(track.home);
+  const shown = together(
+    useHistory(period(["food"], date)),
+    useSharedWeek(date),
+  );
   const isShared = (id: string) => shared.some((m) => m.id === id);
   const food = dayFood(records, date, shared);
   const today = date === day();
@@ -77,24 +88,26 @@ export default function Food(track: Track) {
           Recipes
         </button>
       </div>
-      <div className="foodDay">
-        <DayMeals
-          food={food}
-          records={records}
-          logged={logged}
-          isShared={isShared}
-          open={open}
+      <Loaded {...shown}>
+        <div className="foodDay">
+          <DayMeals
+            food={food}
+            records={records}
+            logged={logged}
+            isShared={isShared}
+            open={open}
+          />
+          <DayTotals food={food} open={open} />
+          <DayDrinks {...intake} />
+          <DaySupplements {...intake} />
+        </div>
+        <Removed
+          items={removed}
+          busy={busy}
+          label={recordLabel}
+          restore={(r) => save([r])}
         />
-        <DayTotals food={food} open={open} />
-        <DayDrinks {...intake} />
-        <DaySupplements {...intake} />
-      </div>
-      <Removed
-        items={removed}
-        busy={busy}
-        label={recordLabel}
-        restore={(r) => save([r])}
-      />
+      </Loaded>
       <LastWeek records={records} date={date} go={go} />
       {opened && (
         <FoodDrawer

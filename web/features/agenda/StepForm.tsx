@@ -14,7 +14,8 @@ import {
   numberOrNull,
 } from "../../ui/RecordForm.tsx";
 import { SetFields, setRows, setsFrom } from "../health/SetFields.tsx";
-import { isExercise, lastSession } from "../health/sessions.ts";
+import { useLastTime } from "../health/lastTime.ts";
+import { isExercise } from "../health/sessions.ts";
 import { logDay, logOf, progress, size } from "./steps.ts";
 
 export function StepForm({
@@ -39,7 +40,7 @@ export function StepForm({
   const exercise = isExercise(records, step);
   const logged = logDay(entry, blockDay);
   const [date, setDate] = useState(logged);
-  const last = exercise ? lastSession(records, plan, step, date) : undefined;
+  const { last, ...looking } = useLastTime(records, plan, step, date, exercise);
   const [rows, setSets] = useState(() => setRows(entry?.sets, step.amount));
   const [picked, setUnit] = useState<SetLog["unit"] | undefined>(
     entry?.sets?.[0]?.unit,
@@ -114,6 +115,7 @@ export function StepForm({
           pickUnit={setUnit}
           amount={step.amount}
           last={last?.body}
+          looking={looking}
           discomfort={entry?.discomfort}
         />
       )}

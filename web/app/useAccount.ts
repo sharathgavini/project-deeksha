@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Account } from "../../src/contracts/api.ts";
+import type { Ref } from "../../src/contracts/history.ts";
 import type { Home } from "../../src/contracts/household.ts";
 import type { Data, Item } from "../../src/contracts/plan.ts";
 import type { Rec } from "../../src/contracts/records.ts";
@@ -9,50 +10,126 @@ import {
   withPendingTicks,
   type PendingTicks,
 } from "../features/household/pendingTicks.ts";
+import { day, monday, shift } from "../shared/dates.ts";
+import type { HistorySource } from "../shared/history.ts";
 import type { Track } from "../shared/records.ts";
 import {
   afterLook,
-  afterRead,
-  afterShare,
   readSettled,
   changesIn,
   entriesClash,
   recordsClash,
   sharedClash,
-  withItems,
   withMedia,
-  withRecords,
 } from "./accountState.ts";
 import { savedOf } from "../features/household/meals.ts";
 import { isConflict, request, RequestError, uploadMedia } from "./api.ts";
+import { historyLoader } from "./historyLoader.ts";
+import {
+  afterFullRead,
+  afterSave,
+  afterSharing,
+  claimOf,
+  merged,
+  opened,
+  readPages,
+  refKey,
+  withWeeks,
+  type Held,
+} from "./historyState.ts";
 
-// The one owner of what the server holds: the account, its revision and the
-// household. It is undefined until the first read and null when signed out.
+// An account starts with the eight weeks that Progress shows and all that is
+// ahead or still in use.
+const firstDay = () => shift(monday(day()), -49);
+// A household starts with this week and the two before it.
+const firstWeek = () => shift(monday(day()), -14);
+const readAccount = (from = firstDay(), keep: Ref[] = []) =>
+  readPages((after) =>
+    request("read", {
+      from,
+      ...(keep.length && { keep }),
+      ...(after && { after }),
+    }),
+  );
+// Someone typing in a form expects a warning when what they opened has changed.
+const isEditing = () => !!document.querySelector(".drawer[open], .editor");
+
+// What is held now, beside the state of React, as each answer has to build on
+// the one before it at once.
+function storeOf(show: (next: Held | null) => void) {
+  const store = {
+    held: undefined as Held | null | undefined,
+    set(next: Held | null) {
+      store.held = next;
+      show(next);
+    },
+  };
+  return store;
+}
+
+// The one owner of what the server holds: the account, its revision, the older
+// rows that screens asked for and the household. It is undefined until the
+// first read and null when signed out.
 export function useAccount() {
-  const [account, set] = useState<Account | null>();
+  const [held, show] = useState<Held | null>();
+  const [store] = useState(() => storeOf(show));
+  const { set } = store;
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    request("read")
-      .then(set)
+    readAccount()
+      .then((account) => set(opened(account)))
       .catch(() => set(null));
-  }, []);
+  }, [set]);
+
+  const [loader] = useState(() =>
+    historyLoader({
+      ask: (body) => request("history", body),
+      askWeek: (from) =>
+        request("home", { weeks: { from, to: shift(from, 6) } }),
+      askDishes: () => request("home", { dishes: true }),
+      held: () => store.held,
+      change: (next) => store.held && set(next(store.held)),
+    }),
+  );
 
   // Counts what changed on screen, for a read that is still on its way.
   const changes = useRef(0);
-  const update = (change: (now: Account) => Account) => {
+  const change = (next: (now: Held) => Held) => {
     changes.current++;
-    set((now) => now && change(now));
+    if (store.held) set(next(store.held));
   };
-  const readLatest = () =>
-    readSettled(
-      () => request("read"),
+  const update = (next: (now: Account) => Account) =>
+    change((now) => ({ ...now, account: next(now.account) }));
+  // `keep` names what a refused save was about. What was saved here before may
+  // lie as far back, so it is asked for too.
+  const readLatest = (keep: Ref[] = []) => {
+    const named = new Map(
+      [...(store.held?.kept ?? []), ...keep].map((r) => [refKey(r), r]),
+    );
+    return readSettled(
+      () =>
+        readAccount(store.held?.account.from, [...named.values()].slice(-1000)),
       () => changes.current,
     ).catch(() => null);
+  };
   const takeRead = (latest: Account) =>
-    set((now) => afterRead(now ?? null, latest));
+    set(afterFullRead(store.held ?? null, latest));
+
+  // An answer about older rows can be the first to show that something was
+  // saved elsewhere. The account is then read again, once for each revision.
+  const tried = useRef(0);
+  useEffect(() => {
+    if (!held) return;
+    loader.refresh();
+    const { newest, account } = held;
+    if (busy || newest <= account.rev || tried.current >= newest || isEditing())
+      return;
+    tried.current = newest;
+    void readLatest().then((latest) => latest && takeRead(latest));
+  });
 
   // One request at a time. Everything saved is built on what was on screen when
   // it started, and `busy` is what keeps that true.
@@ -60,7 +137,9 @@ export function useAccount() {
     work: () => Promise<void>,
     saving = false,
     // Whether what was being saved also changed elsewhere.
-    touched: (latest: Account) => boolean = () => false,
+    touched: (latest: Account) => boolean | Promise<boolean> = () => false,
+    // The rows that are being saved.
+    rows: Ref[] = [],
   ) {
     if (busy) return;
     setBusy(true);
@@ -75,8 +154,9 @@ export function useAccount() {
       const conflict = saving && isConflict(problem);
       // Take in what was saved elsewhere. Open forms keep what was typed, and
       // saving again then builds on the latest version.
-      const latest = conflict && (await readLatest());
+      const latest = conflict && (await readLatest(rows));
       if (latest) takeRead(latest);
+      const clash = !!latest && (await touched(latest));
       setError(
         !saving
           ? message
@@ -84,7 +164,7 @@ export function useAccount() {
             ? "Save failed. " + message
             : !latest
               ? "Conflict. Could not load the latest changes. Try again."
-              : touched(latest)
+              : clash
                 ? "Conflict. This was also changed elsewhere. Your version is still here, and saving again replaces the other one."
                 : "Conflict. Something else changed meanwhile and is now loaded. Your version is still here. Check it and save again.",
       );
@@ -94,11 +174,14 @@ export function useAccount() {
   }
 
   return {
-    account,
+    held,
+    store,
+    loader,
     busy,
     error,
     status,
     run,
+    change,
     update,
     takeRead,
     readLatest,
@@ -113,7 +196,7 @@ export function useAccount() {
           kind,
           fields as { name: string; password: string; invite: string },
         );
-        set(await request("read"));
+        set(opened(await readAccount()));
       }),
     leave: () =>
       run(async () => {
@@ -126,10 +209,24 @@ export type Session = ReturnType<typeof useAccount>;
 
 // What a signed-in person can save. Each write sends the revision it was built
 // on, and the server refuses it when anything was saved since.
-export function useSaving(session: Session, account: Account) {
-  const { busy, error, run, update, takeRead, readLatest, fail } = session;
-  const data: Data = account.data ?? { items: [], modes: {} };
-  const records = account.records;
+export function useSaving(session: Session, held: Held) {
+  const { busy, error, run, change, update, takeRead, readLatest, fail } =
+    session;
+  const { account, readAt, saved, scopes, weeks } = held;
+  const rows = useMemo(
+    () => merged({ account, readAt, saved, scopes }),
+    [account, readAt, saved, scopes],
+  );
+  const { items, modes, records } = rows;
+  const templates = account.data?.templates;
+  const data: Data = useMemo(
+    () => ({ items, modes, templates }),
+    [items, modes, templates],
+  );
+  const refsOf = (list: Item[], changes: Rec[] = []): Ref[] => [
+    ...list.map(({ id }) => ({ kind: "entry" as const, id })),
+    ...changes.map(({ kind, id }) => ({ kind, id })),
+  ];
 
   // Grocery taps of this page that the server's state may not include yet. How
   // they combine with it is described in pendingTicks.ts.
@@ -139,8 +236,14 @@ export function useSaving(session: Session, account: Account) {
     taps: 0,
     latestOnLine: {} as Record<string, number>,
   });
-  const home: Home | null = account.home
-    ? withPendingTicks(account.home, pendingTicks)
+  const complete = useMemo(
+    () => withWeeks(account.home, weeks),
+    [account.home, weeks],
+  );
+  const home: Home | null = complete
+    ? withPendingTicks(complete, pendingTicks, (week) =>
+        week < complete.from ? (weeks[week]?.ticks ?? 0) : complete.ticks,
+      )
     : null;
 
   function saveEntries(
@@ -150,40 +253,45 @@ export function useSaving(session: Session, account: Account) {
     templates?: Data["templates"],
   ) {
     const next: Data = {
-      ...data,
       items,
       modes,
       templates: { ...data.templates, ...templates },
     };
+    const changed = changesIn(data, next);
+    const refs = refsOf(changed.items);
     run(
       async () => {
         const saved = await request("save", {
-          rev: account.rev,
-          data: { ...changesIn(data, next), templates },
+          ...claimOf(held, refs),
+          data: { ...changed, templates },
         });
-        update((now) => ({ ...now, ...saved, data: next }));
+        change((now) => afterSave(now, { ...changed, templates, ...saved }));
         after();
       },
       true,
       (latest) => entriesClash(data, next, templates, latest.data),
+      refs,
     );
   }
   // One write for the blocks and what goes in them.
   function saveWeek(planned: Item[], changes: Rec[], after: () => void) {
-    run(async () => {
-      const saved = await request("save", {
-        rev: account.rev,
-        data: { items: planned, modes: {} },
-        ...(changes.length && { changes }),
-      });
-      update((now) => ({
-        ...now,
-        ...saved,
-        data: { ...data, items: withItems(data.items, planned) },
-        records: [...records, ...changes],
-      }));
-      after();
-    }, true);
+    const refs = refsOf(planned, changes);
+    run(
+      async () => {
+        const saved = await request("save", {
+          ...claimOf(held, refs),
+          data: { items: planned, modes: {} },
+          ...(changes.length && { changes }),
+        });
+        change((now) =>
+          afterSave(now, { items: planned, records: changes, ...saved }),
+        );
+        after();
+      },
+      true,
+      undefined,
+      refs,
+    );
   }
 
   const track: Track = {
@@ -196,20 +304,22 @@ export function useSaving(session: Session, account: Account) {
     },
     busy,
     error,
-    save: (changes, after) =>
+    save: (changes, after) => {
+      const refs = refsOf([], changes);
       run(
         async () => {
-          const saved = await request("track", { rev: account.rev, changes });
-          update((now) => ({
-            ...now,
-            ...saved,
-            records: withRecords(records, changes),
-          }));
+          const saved = await request("track", {
+            ...claimOf(held, refs),
+            changes,
+          });
+          change((now) => afterSave(now, { records: changes, ...saved }));
           after?.();
         },
         true,
         (latest) => recordsClash(records, changes, latest.records),
-      ),
+        refs,
+      );
+    },
     home,
     share: (changes, after, opened) =>
       run(
@@ -222,22 +332,21 @@ export function useSaving(session: Session, account: Account) {
             // The server notes who saved it.
             changes: changes.map(({ author, ...change }) => change),
           });
-          update((now) => afterShare(now, home!.id, changes, saved));
+          change((now) => afterSharing(now, home!.id, changes, saved.rev));
           after?.();
         },
         true,
-        (latest) => {
-          const clash = sharedClash(
-            changes,
-            opened?.current,
-            home,
-            latest.home,
+        async (latest) => {
+          // The meal can be of a week that a full read leaves out.
+          const { loader, store } = session;
+          await Promise.all(Object.keys(weeks).map(loader.week)).catch(
+            () => {},
           );
+          const now = withWeeks(latest.home, store.held?.weeks ?? {});
+          const clash = sharedClash(changes, opened?.current, home, now);
           // Saving again then starts from what is there now.
           if (opened)
-            opened.current = opened.current.map(
-              (o) => savedOf(latest.home, o) ?? o,
-            );
+            opened.current = opened.current.map((o) => savedOf(now, o) ?? o);
           return clash;
         },
       ),
@@ -274,14 +383,19 @@ export function useSaving(session: Session, account: Account) {
     },
     household: (action, code, after) =>
       run(async () => {
-        const answer = await request("home", { action, code });
+        const answer = await request("home", {
+          action,
+          code,
+          from: firstWeek(),
+        });
         update((now) => ({ ...now, home: answer.home ?? null }));
         after?.(answer.code ?? "");
       }),
     refresh: () => {
       if (!home || busy) return;
       const { id, rev, ticks } = home;
-      request("home", { id, rev, ticks })
+      const from = [home.from, firstWeek()].sort()[0];
+      request("home", { id, rev, ticks, from })
         .then((answer) => update((now) => afterLook(now, { id, rev }, answer)))
         .catch(() => {});
     },
@@ -291,9 +405,14 @@ export function useSaving(session: Session, account: Account) {
           rev: account.rev,
           jobs,
         });
-        update((now) => ({ ...now, rev, records: [...records, ...added] }));
+        change((now) => afterSave(now, { rev, records: added }));
         after(added.length);
       }, true),
   };
-  return { data, home, track, saveEntries, saveWeek };
+  const { loader } = session;
+  const history: HistorySource = useMemo(
+    () => ({ ...account, scopes, weeks, ...loader }),
+    [account, scopes, weeks, loader],
+  );
+  return { data, home, track, saveEntries, saveWeek, history };
 }

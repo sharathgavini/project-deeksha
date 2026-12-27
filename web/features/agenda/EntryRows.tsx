@@ -6,7 +6,7 @@ import type { EntryList } from "./entryList.ts";
 export function EntryRows({
   list: { visible, fixed, progress, done, total, recalls },
   today,
-  searching,
+  nothing,
   mode,
   due,
   add,
@@ -15,7 +15,8 @@ export function EntryRows({
 }: {
   list: EntryList;
   today: boolean;
-  searching: boolean;
+  // What an empty list says, if anything.
+  nothing: string;
   mode: Mode;
   // One row for all recalls due today.
   due?: Item;
@@ -50,13 +51,7 @@ export function EntryRows({
           + Add workday
         </button>
       )}
-      {!today && !visible.length && (
-        <p>
-          {searching
-            ? "No matching entries."
-            : "Nothing here yet. Add an entry or capture an idea."}
-        </p>
-      )}
+      {!visible.length && nothing && <p>{nothing}</p>}
       {due && <AgendaRow item={due} showDate={false} fixed {...actions} />}
       {visible.map((i) => (
         <AgendaRow

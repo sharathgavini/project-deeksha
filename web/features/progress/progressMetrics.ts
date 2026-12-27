@@ -3,7 +3,12 @@ import { measures, type Measure } from "../../../src/contracts/progress.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
 import { monday, shift } from "../../shared/dates.ts";
 import { active, children } from "../../shared/records.ts";
-import { exercises, kilograms, sessionsOf } from "../health/sessions.ts";
+import {
+  exercises,
+  kilograms,
+  sessionsOf,
+  summaries,
+} from "../health/sessions.ts";
 import { targetOn, total } from "../nutrition/intake.ts";
 
 // How each measure is shown.
@@ -115,12 +120,20 @@ type Point = {
   coverage: string;
 };
 export type Week = Record<Measure, Point>;
+// Exercises that ever had a load, from the latest back.
+export type Lift = { item: string; title: string };
+export const liftsFrom = (list: (Lift & { loaded: boolean })[]): Lift[] =>
+  list.filter((e) => e.loaded).map(({ item, title }) => ({ item, title }));
+
+// The records have to hold everything of the eight weeks up to `end`. The lifts
+// are of all the years, so they are given when the records do not go that far.
 export function report(
   records: Rec[],
   items: Item[],
   modes: Data["modes"],
   end: string,
   exercise?: string,
+  lifts = liftsFrom(summaries(records, "Gym")),
 ) {
   const start = monday(end),
     earliest = shift(start, -49);
@@ -162,14 +175,12 @@ export function report(
     const app = children(live, "application").find((a) => a.id === id);
     if (app) add("career", d, 1, app.body.channel + " · First interview stage");
   }
-  // Takes every record, since a replaced plan keeps the work done in it.
-  const lifts = exercises(records, "Gym").filter((e) =>
-    e.logs.some((s) => s.body.sets?.some((x) => x.load !== null)),
-  );
   const lift =
     lifts.find((l) => l.item === exercise) ??
     (!exercise ? lifts[0] : undefined);
-  for (const logs of lift?.sessions ?? []) {
+  // Takes every record, since a replaced plan keeps the work done in it.
+  const lifted = exercises(records, "Gym").find((e) => e.item === lift?.item);
+  for (const logs of lifted?.sessions ?? []) {
     const sets = logs
       .flatMap((s) => s.body.sets ?? [])
       .filter((x) => x.load !== null);

@@ -2,9 +2,11 @@ import { useState } from "react";
 import { settled, stages } from "../../../src/contracts/career.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
 import { day, shortDate } from "../../shared/dates.ts";
+import { useHistory } from "../../shared/history.ts";
 import { active, children, type Track } from "../../shared/records.ts";
 import { Drawer } from "../../ui/Drawer.tsx";
 import { Icon } from "../../ui/Icon.tsx";
+import { Loaded } from "../../ui/Loaded.tsx";
 import { ImportJobs } from "./ImportJobs.tsx";
 import { JobDetails } from "./JobDetails.tsx";
 import { Offers, sourceOf } from "./Offers.tsx";
@@ -13,8 +15,18 @@ import { stageOf, starts } from "./applications.ts";
 import { clock, indiaDay, upcoming } from "./interviews.ts";
 import "../../ui/records.css";
 
-type Row = { posting: Rec<"posting">; application?: Rec<"application"> };
+// Every job, as only those with an interview ahead come with the account.
 export default function Career(track: Track) {
+  const jobs = useHistory({ view: "career" });
+  return (
+    <Loaded {...jobs}>
+      <Jobs {...track} />
+    </Loaded>
+  );
+}
+
+type Row = { posting: Rec<"posting">; application?: Rec<"application"> };
+function Jobs(track: Track) {
   const { records } = track;
   const [query, setQuery] = useState("");
   const [stage, setStage] = useState("");

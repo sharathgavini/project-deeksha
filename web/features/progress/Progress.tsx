@@ -2,8 +2,16 @@ import { useMemo, useRef, useState } from "react";
 import type { Data } from "../../../src/contracts/plan.ts";
 import { measures, type Measure } from "../../../src/contracts/progress.ts";
 import { day, monday, shift, shortDate } from "../../shared/dates.ts";
+import {
+  period,
+  together,
+  useHasOlder,
+  useHistory,
+  useView,
+} from "../../shared/history.ts";
 import type { Track } from "../../shared/records.ts";
 import { Drawer } from "../../ui/Drawer.tsx";
+import { Loaded } from "../../ui/Loaded.tsx";
 import { GoalsView } from "./GoalsView.tsx";
 import { OverviewView } from "./OverviewView.tsx";
 import { PatternsView } from "./PatternsView.tsx";
@@ -13,7 +21,7 @@ import {
   MeasureRecords,
   ReflectionForm,
 } from "./ProgressForms.tsx";
-import { report } from "./progressMetrics.ts";
+import { liftsFrom, report } from "./progressMetrics.ts";
 import { title } from "./progressText.ts";
 import { ReviewView } from "./ReviewView.tsx";
 import { goalsIn, weekProgress } from "./weekProgress.ts";
@@ -46,10 +54,28 @@ export default function Progress({
   const [panel, open] = useState<Panel>();
   const area = useRef<HTMLDivElement>(null);
   const strength = goalsIn(records).find((g) => g.body.metric === "strength");
+  const older = useHasOlder();
+  const all = useView(older ? { view: "exercises", category: "Gym" } : null);
+  const weeks = useHistory(
+    period(
+      ["agenda", "food", "training", "learning", "review"],
+      shift(week, -49),
+      end,
+    ),
+  );
+  const loaded = together(weeks, all.data ? { ...all, state: "ready" } : all);
+  const lifts = all.data?.exercises;
   const r = useMemo(
     () =>
-      report(records, items, modes, end, exercise || strength?.body.exercise),
-    [records, items, modes, end, exercise, strength],
+      report(
+        records,
+        items,
+        modes,
+        end,
+        exercise || strength?.body.exercise,
+        lifts && liftsFrom(lifts),
+      ),
+    [records, items, modes, end, exercise, strength, lifts],
   );
   const progress = weekProgress(r, { records, items, modes });
   const { selected, improved, away, describe, facts } = progress;
@@ -101,66 +127,70 @@ export default function Progress({
             ›
           </button>
         </div>
-        <small>
-          {selected.length} of {measures.length} areas logged ·{" "}
-          {improved.length} closer to goal · {away.length} further away ·{" "}
-          {r.minimum} minimum · {r.recovery} recovery
-        </small>
+        {loaded.state === "ready" && (
+          <small>
+            {selected.length} of {measures.length} areas logged ·{" "}
+            {improved.length} closer to goal · {away.length} further away ·{" "}
+            {r.minimum} minimum · {r.recovery} recovery
+          </small>
+        )}
         <button onClick={() => open("checkin")}>+ Daily check-in</button>
       </div>
-      {tab === "Overview" && (
-        <OverviewView
-          progress={progress}
-          measure={k}
-          range={range}
-          zoom={zoom}
-          inspecting={inspect}
-          detail={area}
-          show={show}
-          chooseExercise={choose}
-          back={() => {
-            expand(false);
-            window.scrollTo(0, 0);
-          }}
-          editGoal={() => open("goal")}
-          openRecords={() => open("records")}
-          openReview={() => selectTab("Review")}
-        />
-      )}
-      {tab === "Goals" && (
-        <GoalsView
-          progress={progress}
-          records={records}
-          items={items}
-          show={show}
-          chooseExercise={choose}
-          openOverview={() => selectTab("Overview")}
-        />
-      )}
-      {tab === "Patterns" && <PatternsView progress={progress} show={show} />}
-      {tab === "Review" && (
-        <ReviewView
-          progress={progress}
-          show={show}
-          editReflection={() => open("reflection")}
-          entriesOpen={entriesOpen}
-        />
-      )}
-      {(tab === "Overview" || tab === "Patterns") && (
-        <div className="pg-insights">
-          {(["protein", "sleep", "learning"] as const).map((m) => (
-            <button key={m} onClick={() => show(m)}>
-              <span className="pg-kicker">{title(m)}</span>
-              <h3>
-                {r.now[m].value === null
-                  ? "Not enough data"
-                  : r.now[m].coverage}
-              </h3>
-              <p>{facts[m] ?? describe(m)}</p>
-            </button>
-          ))}
-        </div>
-      )}
+      <Loaded {...loaded}>
+        {tab === "Overview" && (
+          <OverviewView
+            progress={progress}
+            measure={k}
+            range={range}
+            zoom={zoom}
+            inspecting={inspect}
+            detail={area}
+            show={show}
+            chooseExercise={choose}
+            back={() => {
+              expand(false);
+              window.scrollTo(0, 0);
+            }}
+            editGoal={() => open("goal")}
+            openRecords={() => open("records")}
+            openReview={() => selectTab("Review")}
+          />
+        )}
+        {tab === "Goals" && (
+          <GoalsView
+            progress={progress}
+            records={records}
+            items={items}
+            show={show}
+            chooseExercise={choose}
+            openOverview={() => selectTab("Overview")}
+          />
+        )}
+        {tab === "Patterns" && <PatternsView progress={progress} show={show} />}
+        {tab === "Review" && (
+          <ReviewView
+            progress={progress}
+            show={show}
+            editReflection={() => open("reflection")}
+            entriesOpen={entriesOpen}
+          />
+        )}
+        {(tab === "Overview" || tab === "Patterns") && (
+          <div className="pg-insights">
+            {(["protein", "sleep", "learning"] as const).map((m) => (
+              <button key={m} onClick={() => show(m)}>
+                <span className="pg-kicker">{title(m)}</span>
+                <h3>
+                  {r.now[m].value === null
+                    ? "Not enough data"
+                    : r.now[m].coverage}
+                </h3>
+                <p>{facts[m] ?? describe(m)}</p>
+              </button>
+            ))}
+          </div>
+        )}
+      </Loaded>
       {panel && (
         <Drawer
           title={

@@ -1,13 +1,16 @@
 import { day, shortDate } from "../../shared/dates.ts";
 import { children } from "../../shared/records.ts";
+import { Loaded, Turns } from "../../ui/Loaded.tsx";
 import { Removed } from "../../ui/RecordForm.tsx";
 import { Table } from "./RecordTable.tsx";
 import { label, latest, type Props } from "./healthView.ts";
+import { usePast } from "./pastRows.ts";
 import { ftpOn, hours, intensity, speed } from "./rideFigures.ts";
 
 export function Rides({ records, busy, save, open }: Props) {
   const ftps = latest(records, "ftp");
   const now = ftpOn(records, day());
+  const { rows: rides, ...past } = usePast(records, "ride");
   return (
     <>
       <div className="trainingBar">
@@ -18,37 +21,42 @@ export function Rides({ records, busy, save, open }: Props) {
           + Log FTP
         </button>
       </div>
-      <Table
-        name="Rides"
-        heads={["Ride", "Distance", "Duration", "Average power"]}
-        empty="Rides you log appear here."
-        rows={latest(records, "ride").map((r) => {
-          const { km, minutes, power, time, note } = r.body;
-          const share = intensity(records, r.body);
-          const pace = speed(r.body);
-          return {
-            id: r.id,
-            open: () => open({ kind: "ride", id: r.id }),
-            title: shortDate(r.body.day),
-            detail: [time, note].filter(Boolean).join(" · "),
-            cells: [
-              km === null ? "No distance" : km + " km",
-              minutes === null
-                ? "No duration"
-                : hours(minutes) + (pace === null ? "" : ` · ${pace} km/h`),
-              power === null
-                ? "No power"
-                : power + " W" + (share === null ? "" : ` · ${share}% of FTP`),
-            ],
-          };
-        })}
-      />
-      <Removed
-        items={children(records, "ride")}
-        busy={busy}
-        label={label}
-        restore={(r) => save([r])}
-      />
+      <Turns what="rides" {...past} />
+      <Loaded {...past}>
+        <Table
+          name="Rides"
+          heads={["Ride", "Distance", "Duration", "Average power"]}
+          empty="Rides you log appear here."
+          rows={latest(rides, "ride").map((r) => {
+            const { km, minutes, power, time, note } = r.body;
+            const share = intensity(records, r.body);
+            const pace = speed(r.body);
+            return {
+              id: r.id,
+              open: () => open({ kind: "ride", id: r.id }),
+              title: shortDate(r.body.day),
+              detail: [time, note].filter(Boolean).join(" · "),
+              cells: [
+                km === null ? "No distance" : km + " km",
+                minutes === null
+                  ? "No duration"
+                  : hours(minutes) + (pace === null ? "" : ` · ${pace} km/h`),
+                power === null
+                  ? "No power"
+                  : power +
+                    " W" +
+                    (share === null ? "" : ` · ${share}% of FTP`),
+              ],
+            };
+          })}
+        />
+        <Removed
+          items={rides}
+          busy={busy}
+          label={label}
+          restore={(r) => save([r])}
+        />
+      </Loaded>
       <section aria-label="FTP history">
         <h3>FTP {now === null ? "not logged" : now + " W"}</h3>
         {ftps.map((r) => (

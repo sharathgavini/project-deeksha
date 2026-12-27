@@ -1,16 +1,18 @@
 import { useState } from "react";
 import { day } from "../../shared/dates.ts";
+import { useAccountFacts } from "../../shared/history.ts";
 import { active, children, type Track } from "../../shared/records.ts";
 import { Drawer } from "../../ui/Drawer.tsx";
 import { Icon } from "../../ui/Icon.tsx";
 import { TopicDetails, dueText, type Mode } from "./TopicDetails.tsx";
 import { TopicForm } from "./TopicForm.tsx";
 import { missingLessons } from "./interview.ts";
-import { dueOf, logsOf } from "./schedule.ts";
+import { dueFrom } from "./schedule.ts";
 import "../../ui/records.css";
 
 export default function Learn(track: Track) {
   const { records } = track;
+  const counts = useAccountFacts().topics;
   const [query, setQuery] = useState("");
   const [subject, setSubject] = useState("");
   const [open, setOpen] = useState<{ id: string; mode: Mode }>();
@@ -19,7 +21,7 @@ export default function Learn(track: Track) {
   const missing = missingLessons(topics);
   const inUse = topics
     .filter(active)
-    .map((topic) => ({ topic, due: dueOf(records, topic) }));
+    .map((topic) => ({ topic, due: dueFrom(counts, topic) }));
   const due = inUse
     .filter((t) => t.due && t.due <= day())
     .sort((a, b) => a.due.localeCompare(b.due));
@@ -144,10 +146,8 @@ export default function Learn(track: Track) {
           </thead>
           <tbody>
             {matches.map((t) => {
-              const next = dueOf(records, t);
-              const count = logsOf(records, t.id).filter(
-                (l) => active(l) && l.body.type === "Attempt",
-              ).length;
+              const next = dueFrom(counts, t);
+              const count = counts[t.id]?.attempts ?? 0;
               return (
                 <tr key={t.id}>
                   <td>

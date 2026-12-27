@@ -1,6 +1,7 @@
 import type { Rec } from "../../../src/contracts/records.ts";
 import { clockNow } from "../../shared/clock.ts";
 import { day } from "../../shared/dates.ts";
+import { useAccountFacts } from "../../shared/history.ts";
 import type { Track } from "../../shared/records.ts";
 import type { Open } from "../nutrition/foodPanel.ts";
 import {
@@ -26,6 +27,7 @@ function LogAgain({
   save,
 }: Props & { kind: "drink" | "supplement" }) {
   const today = date === day();
+  const { suggested } = useAccountFacts();
   const again = (r: Rec<"drink"> | Rec<"supplement">) =>
     save([
       {
@@ -40,7 +42,11 @@ function LogAgain({
     ),
   );
   const list = (
-    recent(records, kind) as (Rec<"drink"> | Rec<"supplement">)[]
+    (kind === "drink"
+      ? recent(records, kind, 4, suggested.drinks)
+      : recent(records, kind, 4, suggested.supplements)) as (
+      Rec<"drink"> | Rec<"supplement">
+    )[]
   ).filter((r) => !taken.has(r.body.title.toLowerCase()));
   return (
     date <= day() &&

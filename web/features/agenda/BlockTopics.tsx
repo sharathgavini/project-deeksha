@@ -1,4 +1,5 @@
 import type { Rec } from "../../../src/contracts/records.ts";
+import { useAccountFacts } from "../../shared/history.ts";
 import { Notes } from "../../ui/RecordForm.tsx";
 import { dueTopics } from "../learn/schedule.ts";
 
@@ -46,7 +47,7 @@ export function DueCards({
   records: Rec[];
   open: (topic: Rec<"topic">) => void;
 }) {
-  const due = dueTopics(records);
+  const due = dueTopics(records, useAccountFacts().topics);
   return (
     <section aria-label="Recalls due">
       <h3>Recalls due</h3>

@@ -19,6 +19,9 @@ export type Draft = {
   // Blocks that take over the routine and topics of an earlier block, for as
   // long as they stay in the week being planned.
   sources: Record<string, { from: string; week: string }>;
+  // Mondays of the weeks it copies from that did not come with the account.
+  // What they hold has to stay here until the draft is saved.
+  weeks?: string[];
 };
 export const empty: Draft = { added: [], moves: {}, sources: {} };
 
@@ -219,7 +222,12 @@ export function swap(data: Data, draft: Draft, a: string, b: string): Draft {
 export function leaveOut(draft: Draft, id: string): Draft {
   const { [id]: _, ...moves } = draft.moves;
   const { [id]: __, ...sources } = draft.sources;
-  return { added: draft.added.filter((i) => i.id !== id), moves, sources };
+  return {
+    ...draft,
+    added: draft.added.filter((i) => i.id !== id),
+    moves,
+    sources,
+  };
 }
 
 // The routines and topics to attach with the draft. A routine is taken as it is

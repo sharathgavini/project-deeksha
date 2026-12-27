@@ -7,7 +7,9 @@ import {
   type Template,
 } from "../../../src/contracts/plan.ts";
 import { shift } from "../../shared/dates.ts";
+import type { Status } from "../../shared/history.ts";
 import { Field } from "../../ui/Controls.tsx";
+import { Loaded } from "../../ui/Loaded.tsx";
 import { TemplateEditor } from "./TemplateEditor.tsx";
 import { defaults, endTime, routine } from "./schedule.ts";
 import "./planner.css";
@@ -15,6 +17,7 @@ import "./planner.css";
 export function Planner({
   data,
   date,
+  chosen,
   busy,
   save,
   office,
@@ -24,6 +27,8 @@ export function Planner({
 }: {
   data: Data;
   date: string;
+  // Whether the entries of the day and the six after it are here.
+  chosen: Status;
   busy: boolean;
   save: (
     items: Item[],
@@ -71,7 +76,12 @@ export function Planner({
           </select>
         </Field>
         <button onClick={() => edit(true)}>Edit template</button>
-        <button onClick={() => office(officeStart)}>+ Office block</button>
+        <button
+          disabled={chosen.state !== "ready"}
+          onClick={() => office(officeStart)}
+        >
+          + Office block
+        </button>
         <button aria-haspopup="dialog" onClick={routines}>
           Routines
         </button>
@@ -91,21 +101,23 @@ export function Planner({
         />{" "}
         Repeat for 7 days
       </label>
-      <div className="templateBar">
-        <button
-          className="primary"
-          disabled={busy || !count}
-          onClick={() => save(next)}
-        >
-          Apply template
-        </button>
-        <small role="status">
-          {dates[0]}
-          {repeat ? " – " + dates[6] : ""} ·{" "}
-          {count ? count + " new entries" : "No missing entries"}. Existing
-          entries stay in place.
-        </small>
-      </div>
+      <Loaded {...chosen}>
+        <div className="templateBar">
+          <button
+            className="primary"
+            disabled={busy || !count}
+            onClick={() => save(next)}
+          >
+            Apply template
+          </button>
+          <small role="status">
+            {dates[0]}
+            {repeat ? " – " + dates[6] : ""} ·{" "}
+            {count ? count + " new entries" : "No missing entries"}. Existing
+            entries stay in place.
+          </small>
+        </div>
+      </Loaded>
       {editing && (
         <TemplateEditor
           name={name}

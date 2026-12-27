@@ -2,9 +2,11 @@ import { useRef, useState } from "react";
 import type { Dish, Home, Shared } from "../../../src/contracts/household.ts";
 import { slots, type FoodItem } from "../../../src/contracts/nutrition.ts";
 import { shortDate } from "../../shared/dates.ts";
+import { usePlannedDishes } from "../../shared/history.ts";
 import { active, children, type Track } from "../../shared/records.ts";
 import { same } from "../../shared/same.ts";
 import { Field } from "../../ui/Controls.tsx";
+import { Loaded } from "../../ui/Loaded.tsx";
 import { Long, Pick, RecordForm, Text } from "../../ui/RecordForm.tsx";
 import { Items, portionText } from "../nutrition/FoodParts.tsx";
 import {
@@ -59,11 +61,12 @@ export function DishForm({
     .filter(active)
     .map((r) => ({ id: "r" + r.id, body: r.body }));
   // What either person planned before, so both can use the other's dishes.
+  const all = usePlannedDishes();
   const before = new Map(
-    sharedOf(home, "dish").map((d) => [
-      d.body.title.toLowerCase(),
-      { id: "d" + d.id, body: d.body },
-    ]),
+    (all.dishes ?? sharedOf(home, "dish")).map(({ body }) => {
+      const name = body.title.toLowerCase();
+      return [name, { id: "d" + name, body }];
+    }),
   );
   for (const r of own) before.delete(r.body.title.toLowerCase());
   const earlier = [...before.values()].sort((x, y) =>
@@ -146,6 +149,9 @@ export function DishForm({
                 .join(" · ") +
               "."}
         </p>
+      )}
+      {(swap || !dish) && all.state === "failed" && (
+        <Loaded {...all} failed="Could not load the dishes planned before." />
       )}
       {(swap || !dish) && own.length + earlier.length > 0 && (
         <Field label={swap ? "Swap for" : "Dish"}>

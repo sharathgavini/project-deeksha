@@ -2,8 +2,13 @@
 // was recorded. A missing value stays null and is never counted as zero.
 import type { Item } from "../../../src/contracts/plan.ts";
 import type { Category, SetLog } from "../../../src/contracts/exercises.ts";
+import type {
+  ExerciseLog,
+  ExerciseSummary,
+} from "../../../src/contracts/history.ts";
 import type { Bodies, Rec } from "../../../src/contracts/records.ts";
 import type { PlanStep } from "../../../src/contracts/routines.ts";
+import { shift } from "../../shared/dates.ts";
 import { plural } from "../../shared/plural.ts";
 import { active, children } from "../../shared/records.ts";
 import { signed } from "./rideFigures.ts";
@@ -75,12 +80,17 @@ export function history(records: Rec[]) {
     .flatMap((log) => {
       const plan = plans.get(log.parent!);
       const step = plan?.body.steps.find((s) => s.key === log.body.step);
-      return plan && step ? [{ log, plan, step }] : [];
+      return plan && step ? [{ log, plan, step, entry: plan.body.entry }] : [];
     })
     .map((row) => ({ ...row, category: categoryOf(row.step, items) }))
     .reverse()
-    .sort((a, b) => b.log.body.day.localeCompare(a.log.body.day));
+    .sort(byDay);
 }
+// The latest day first. Within a day the rows have to be in order already, with
+// the one that was saved last in front.
+type Performed = { log: Rec<"progress">; entry: string };
+const byDay = (a: Performed, b: Performed) =>
+  b.log.body.day.localeCompare(a.log.body.day);
 // Plans saved before steps carried a category look it up.
 const categoryOf = (
   step: PlanStep,
@@ -129,10 +139,10 @@ export function changeText(now: SetLog[], before: SetLog[]) {
 
 // Work in one block on one day is one session, also when its plan was replaced
 // in between.
-function bySession(rows: ReturnType<typeof history>) {
+function bySession(rows: Performed[]) {
   const sessions = new Map<string, Rec<"progress">[]>();
-  for (const { plan, log } of rows) {
-    const key = plan.body.entry + "|" + log.body.day;
+  for (const { entry, log } of rows) {
+    const key = entry + "|" + log.body.day;
     sessions.set(key, [...(sessions.get(key) ?? []), log]);
   }
   return [...sessions.values()];
@@ -151,8 +161,6 @@ export function exercises(records: Rec[], category: Category) {
     rows.push(row);
     found.set(row.step.item, rows);
   }
-  // The latest first, and in the order of the routine within a day.
-  const at = (e: { logs: Rec<"progress">[] }) => e.logs[0].body;
   return [...found]
     .map(([item, rows]) => ({
       item,
@@ -160,13 +168,45 @@ export function exercises(records: Rec[], category: Category) {
       logs: rows.map((r) => r.log),
       sessions: bySession(rows),
     }))
-    .sort(
-      (a, b) =>
-        at(b).day.localeCompare(at(a).day) ||
-        Number(at(a).step) - Number(at(b).step),
-    );
+    .sort((a, b) => fromLatest(a.logs[0], b.logs[0]));
 }
+// The latest first, and in the order of the routine within a day.
+const fromLatest = (
+  { body: a }: Rec<"progress">,
+  { body: b }: Rec<"progress">,
+) => b.day.localeCompare(a.day) || Number(a.step) - Number(b.step);
+// The same list in the form in which the server gives it for all the years.
+export const summaries = (
+  records: Rec[],
+  category: Category,
+): ExerciseSummary[] =>
+  exercises(records, category).map(({ item, title, logs, sessions }) => ({
+    item,
+    title,
+    sessions: sessions.length,
+    loaded: logs.some((l) => l.body.sets?.some((s) => s.load !== null)),
+    last: logs[0],
+    before: sessions[1]?.[0] ?? null,
+  }));
 
+// The log of a step on a day, as if it was done. The last time is the session
+// before the one that it belongs to.
+const performedOn = (
+  plan: Rec<"plan">,
+  step: PlanStep,
+  day: string,
+): Rec<"progress"> => ({
+  kind: "progress",
+  id: plan.id + "-" + step.key,
+  parent: plan.id,
+  archived: false,
+  body: { step: step.key, state: "Done", actual: "", note: "", day },
+});
+const sessionBefore = (rows: Performed[], log: Rec<"progress">) => {
+  const sessions = bySession(rows);
+  const own = sessions.findIndex((logs) => logs.includes(log));
+  return sessions[own + 1]?.[0];
+};
 // The last time this exercise was done, before a log of this step on a day.
 // The log takes its place among the others, saved or not, so that the form
 // compares with the same session as Health. A new category of the exercise
@@ -177,22 +217,52 @@ export function lastSession(
   step: PlanStep,
   day: string,
 ) {
-  const log: Rec<"progress"> = {
-    kind: "progress",
-    id: plan.id + "-" + step.key,
-    parent: plan.id,
-    archived: false,
-    body: { step: step.key, state: "Done", actual: "", note: "", day },
-  };
+  const log = performedOn(plan, step, day);
   const saved = records.some((r) => r.kind === log.kind && r.id === log.id);
   const placed = saved
     ? records.map((r) => (r.kind === log.kind && r.id === log.id ? log : r))
     : [...records, log];
-  const sessions = bySession(
+  return sessionBefore(
     history(placed).filter((h) => h.step.item === step.item),
+    log,
   );
-  const own = sessions.findIndex((logs) => logs.includes(log));
-  return sessions[own + 1]?.[0];
+}
+// The same from logs of this exercise alone, as the server gives them.
+export function lastOf(
+  logs: ExerciseLog[],
+  plan: Rec<"plan">,
+  step: PlanStep,
+  day: string,
+) {
+  const log = performedOn(plan, step, day);
+  const saved = logs.find((l) => l.log.id === log.id);
+  const own = { log, entry: plan.body.entry, seq: saved?.seq ?? Infinity };
+  return sessionBefore(
+    [...logs.filter((l) => l !== saved), own].sort(
+      (a, b) => byDay(a, b) || b.seq - a.seq,
+    ),
+    log,
+  );
+}
+
+// The sessions of one answer. A session is compared with the one before it, so
+// the last day waits for the next answer while there are older ones.
+export function sessionPage(logs: Performed[], more: boolean) {
+  const oldest = logs.at(-1)?.log.body.day ?? "";
+  const waits = more && logs[0].log.body.day !== oldest;
+  const sessions = bySession(logs);
+  return {
+    rows: sessions.flatMap((session, i) =>
+      waits && session[0].body.day === oldest
+        ? []
+        : session.map((log) => ({
+            log,
+            before: sessions[i + 1]?.[0].body.sets,
+          })),
+    ),
+    // The first day that is not part of the next answer.
+    next: !more ? "" : waits ? shift(oldest, 1) : oldest,
+  };
 }
 
 // Of two logs of one exercise in one session, the one that says more counts.

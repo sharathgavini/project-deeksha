@@ -1,6 +1,8 @@
 import type { Bodies, Rec } from "../../../src/contracts/records.ts";
 import { day, shortDate } from "../../shared/dates.ts";
+import { topicRequest, useHistory } from "../../shared/history.ts";
 import { active, children, type Track } from "../../shared/records.ts";
+import { Loaded } from "../../ui/Loaded.tsx";
 import {
   Long,
   Notes,
@@ -32,6 +34,8 @@ export function TopicDetails({
 }: Track & { topic: Rec<"topic">; mode: Mode; go: (mode: Mode) => void }) {
   const { records, busy, error, save } = track;
   const b = topic.body;
+  // Every log of it, which can go back years.
+  const history = useHistory(topicRequest(topic.id));
   const logs = logsOf(records, topic.id);
   const origin = children(records, "round").find((r) => r.id === topic.parent);
   const back = () => go("details");
@@ -113,65 +117,67 @@ export function TopicDetails({
           )}
         </>
       )}
-      <dl>
-        <div>
-          <dt>Next recall</dt>
-          <dd>{dueText(dueOf(records, topic))}</dd>
-        </div>
-        <div>
-          <dt>Confidence</dt>
-          <dd>{b.confidence ? b.confidence + " of 5" : "Not rated"}</dd>
-        </div>
-        <div>
-          <dt>Minutes</dt>
-          <dd>
-            {spent ? spent + " logged" : "None logged"}
-            {b.minutes && " · " + b.minutes + " planned"}
-          </dd>
-        </div>
-        <div>
-          <dt>Goodnotes</dt>
-          <dd>{b.notebook || "Not given"}</dd>
-        </div>
-      </dl>
-      {b.link && (
-        <p>
-          <a href={b.link} target="_blank" rel="noreferrer">
-            Open problem
-          </a>
-        </p>
-      )}
-      <Notes
-        items={[
-          ["Mistakes", b.mistakes],
-          ["From interview", origin ? origin.body.title : ""],
-        ]}
-      />
-      <h3>History</h3>
-      {!logs.some(active) && <p>No attempts or recalls yet.</p>}
-      {logs
-        .filter(active)
-        .sort((x, y) => y.body.day.localeCompare(x.body.day))
-        .map((l) => (
-          <div className="round" key={l.id}>
-            <time dateTime={l.body.day}>{shortDate(l.body.day)}</time>
-            <b>{describe(l.body)}</b>
-            {l.body.note && <p>{l.body.note}</p>}
-            <button
-              disabled={busy}
-              aria-label={"Archive entry: " + describe(l.body)}
-              onClick={() => save([{ ...l, archived: true }])}
-            >
-              Archive entry
-            </button>
+      <Loaded {...history}>
+        <dl>
+          <div>
+            <dt>Next recall</dt>
+            <dd>{dueText(dueOf(records, topic))}</dd>
           </div>
-        ))}
-      <Removed
-        items={logs}
-        busy={busy}
-        label={(r) => describe((r as Rec<"log">).body)}
-        restore={(r) => save([r])}
-      />
+          <div>
+            <dt>Confidence</dt>
+            <dd>{b.confidence ? b.confidence + " of 5" : "Not rated"}</dd>
+          </div>
+          <div>
+            <dt>Minutes</dt>
+            <dd>
+              {spent ? spent + " logged" : "None logged"}
+              {b.minutes && " · " + b.minutes + " planned"}
+            </dd>
+          </div>
+          <div>
+            <dt>Goodnotes</dt>
+            <dd>{b.notebook || "Not given"}</dd>
+          </div>
+        </dl>
+        {b.link && (
+          <p>
+            <a href={b.link} target="_blank" rel="noreferrer">
+              Open problem
+            </a>
+          </p>
+        )}
+        <Notes
+          items={[
+            ["Mistakes", b.mistakes],
+            ["From interview", origin ? origin.body.title : ""],
+          ]}
+        />
+        <h3>History</h3>
+        {!logs.some(active) && <p>No attempts or recalls yet.</p>}
+        {logs
+          .filter(active)
+          .sort((x, y) => y.body.day.localeCompare(x.body.day))
+          .map((l) => (
+            <div className="round" key={l.id}>
+              <time dateTime={l.body.day}>{shortDate(l.body.day)}</time>
+              <b>{describe(l.body)}</b>
+              {l.body.note && <p>{l.body.note}</p>}
+              <button
+                disabled={busy}
+                aria-label={"Archive entry: " + describe(l.body)}
+                onClick={() => save([{ ...l, archived: true }])}
+              >
+                Archive entry
+              </button>
+            </div>
+          ))}
+        <Removed
+          items={logs}
+          busy={busy}
+          label={(r) => describe((r as Rec<"log">).body)}
+          restore={(r) => save([r])}
+        />
+      </Loaded>
       {error && <p role="alert">{error}</p>}
       <button
         disabled={busy}

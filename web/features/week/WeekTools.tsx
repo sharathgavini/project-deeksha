@@ -6,7 +6,15 @@ import {
 } from "../../../src/contracts/plan.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
 import { day, monday, shift, shortDate, weekday } from "../../shared/dates.ts";
+import {
+  period,
+  together,
+  useAccountFacts,
+  useHistory,
+  useView,
+} from "../../shared/history.ts";
 import { Field } from "../../ui/Controls.tsx";
+import { Loaded } from "../../ui/Loaded.tsx";
 import { defaults } from "../planner/schedule.ts";
 import { copyWeek, templateDay, type Draft } from "./draft.ts";
 
@@ -33,17 +41,33 @@ export function WeekTools({
   const [picked, pickSource] = useState("");
   const [target, pickTarget] = useState("");
   const [template, pickTemplate] = useState<Template>("Work");
-  const sources = [
+  const { from, older } = useAccountFacts();
+  // The weeks that came with the account are complete. The server names the
+  // ones before them.
+  const here = [
     ...new Set(
       data.items
-        .filter((i) => i.date && i.date < start && i.kind && i.kind !== "goal")
+        .filter(
+          (i) =>
+            i.date >= from && i.date < start && i.kind && i.kind !== "goal",
+        )
         .map((i) => monday(i.date)),
     ),
-  ]
+  ];
+  const before = useView(
+    ahead.length && older.entry && here.length < 12
+      ? { view: "weeks", before: start }
+      : null,
+  );
+  const sources = [...new Set([...here, ...(before.data?.weeks ?? [])])]
     .sort()
     .reverse()
     .slice(0, 12);
   const source = sources.includes(picked) ? picked : (sources[0] ?? "");
+  const isOld = !!source && source < from;
+  const loaded = useHistory(
+    isOld ? period(["agenda"], source, shift(source, 6)) : null,
+  );
   if (!ahead.length)
     return <p>This week is over. Go to a later week to plan.</p>;
   return (
@@ -60,15 +84,21 @@ export function WeekTools({
             </select>
           </Field>
           <button
-            onClick={() =>
-              apply(copyWeek(data, records, draft, source, start, day()))
-            }
+            disabled={loaded.state !== "ready"}
+            onClick={() => {
+              const next = copyWeek(data, records, draft, source, start, day());
+              const weeks = new Set(draft.weeks).add(source);
+              apply(isOld ? { ...next, weeks: [...weeks] } : next);
+            }}
           >
             Copy week
           </button>
+          <Loaded {...together(before, loaded)} />
         </div>
       ) : (
-        <p>No earlier week to copy yet. Start from a template.</p>
+        <Loaded {...before}>
+          <p>No earlier week to copy yet. Start from a template.</p>
+        </Loaded>
       )}
       <div>
         <Field label="Template">

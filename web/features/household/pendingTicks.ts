@@ -19,14 +19,20 @@ type PendingTick = {
 };
 // By line, the latest tap on each.
 export type PendingTicks = Record<string, PendingTick>;
-export const withPendingTicks = (home: Home, pending: PendingTicks): Home =>
+export const withPendingTicks = (
+  home: Home,
+  pending: PendingTicks,
+  // The count at which the ticks of a week were read.
+  countOf: (week: string) => number = () => home.ticks,
+): Home =>
   withShared(
     home,
     Object.values(pending)
       .filter(
         (p) =>
           p.household === home.id &&
-          (p.savedAtCount === undefined || p.savedAtCount > home.ticks),
+          (p.savedAtCount === undefined ||
+            p.savedAtCount > countOf(p.mark.body.week)),
       )
       .map((p) => p.mark),
   );

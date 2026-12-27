@@ -1,5 +1,6 @@
 import { symptomTimes, symptomTypes } from "../../../src/contracts/health.ts";
 import type { Bodies } from "../../../src/contracts/records.ts";
+import { useAccountFacts } from "../../shared/history.ts";
 import { children } from "../../shared/records.ts";
 import { Field } from "../../ui/Controls.tsx";
 import {
@@ -28,6 +29,11 @@ export function SymptomForm({
   save,
 }: FormProps<"symptom">) {
   const b = record?.body;
+  const { suggested } = useAccountFacts();
+  const areas = new Set([
+    ...suggested.bodyParts,
+    ...children(records, "symptom").map((r) => r.body.area),
+  ]);
   return (
     <RecordForm
       title={record ? "Edit symptom" : "Log symptom"}
@@ -65,11 +71,9 @@ export function SymptomForm({
         pattern=".*\S.*"
       />
       <datalist id="bodyParts">
-        {[...new Set(children(records, "symptom").map((r) => r.body.area))].map(
-          (a) => (
-            <option key={a} value={a} />
-          ),
-        )}
+        {[...areas].map((a) => (
+          <option key={a} value={a} />
+        ))}
       </datalist>
       <Pick
         label="Symptom"

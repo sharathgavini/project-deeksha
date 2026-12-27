@@ -2,7 +2,14 @@ import { useMemo, useState } from "react";
 import type { Data, Item } from "../../../src/contracts/plan.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
 import { day, shift, shortDate, weekOf, weekday } from "../../shared/dates.ts";
+import {
+  period,
+  together,
+  useHistory,
+  type Status,
+} from "../../shared/history.ts";
 import { active, children } from "../../shared/records.ts";
+import { Loaded } from "../../ui/Loaded.tsx";
 import { appointments } from "../career/applications.ts";
 import { rideText } from "../health/rideFigures.ts";
 import { defaults } from "../planner/schedule.ts";
@@ -18,6 +25,7 @@ import {
   leaveOut,
   resolve,
   swap,
+  unchanged,
   unswap,
   type Draft,
 } from "./draft.ts";
@@ -27,11 +35,11 @@ import "./week.css";
 export function WeekPlan({
   start,
   go: goTo,
-  others: unsaved,
-  draft,
+  drafts,
   change,
   data,
   records,
+  copied,
   busy,
   error,
   confirm,
@@ -40,20 +48,29 @@ export function WeekPlan({
 }: {
   start: string;
   go: (start: string) => void;
-  // Other weeks with a draft that is not confirmed.
-  others: string[];
-  draft: Draft;
+  // By the Monday of the week. Another week can have one that is not confirmed.
+  drafts: Record<string, Draft>;
   change: (draft: Draft) => void;
   data: Data;
   records: Rec[];
+  // Whether the earlier weeks that drafts copy from are here.
+  copied: Status;
   busy: boolean;
   error: string;
   confirm: (items: Item[], records: Rec[]) => void;
   open: (item: Item) => void;
   close: () => void;
 }) {
+  const draft = drafts[start] ?? empty;
+  const unsaved = Object.keys(drafts)
+    .filter((s) => s !== start && !unchanged(drafts[s], data, records))
+    .sort();
   const today = day();
   const dates = weekOf(start);
+  const shown = together(
+    useHistory(period(["agenda"], start, dates[6])),
+    copied,
+  );
   const ahead = dates.filter((d) => d >= today);
   const [selected, select] = useState("");
   const [note, say] = useState("");
@@ -131,122 +148,124 @@ export function WeekPlan({
           ))}
         </p>
       )}
-      <WeekTools
-        start={start}
-        ahead={ahead}
-        draft={draft}
-        data={data}
-        records={records}
-        apply={apply}
-      />
-      <div className="days">
-        {dates.map((date) => {
-          const mode = data.modes[date] ?? "Normal";
-          const rows = inWeek
-            .filter((i) => i.date === date)
-            .concat(fixed.filter((i) => i.date === date))
-            .sort((a, b) => a.time.localeCompare(b.time));
-          const gap = gaps(date, rows, items, mode, usual);
-          return (
-            <section key={date} aria-label={weekday(date)}>
-              <h3>
-                {weekday(date)} <small>{shortDate(date)}</small>
-                {mode !== "Normal" && (
-                  <small>
-                    <span className="dot">· </span>
-                    {mode} day
-                  </small>
-                )}
-              </h3>
-              {rows.map((item) => {
-                const own = selected === item.id;
-                return (
-                  <WeekRow
-                    key={item.id}
-                    item={item}
-                    mark={
-                      fresh.has(item.id)
-                        ? "New"
-                        : moved.has(item.id)
-                          ? "Moved"
-                          : locked.has(item.id)
-                            ? "Interview"
-                            : item.status !== "Pending"
-                              ? item.status
-                              : ""
-                    }
-                    contents={contents
-                      .filter((c) => c.entry === item.id)
-                      .map((c) => c.title)}
-                    // An interview opens at once, since it is changed in Career.
-                    chosen={locked.has(item.id) ? undefined : own}
-                    press={() =>
-                      locked.has(item.id)
-                        ? open(item)
-                        : select(own ? "" : item.id)
-                    }
-                    others={
-                      movable(item)
-                        ? inWeek.filter(
-                            (o) =>
-                              o.id !== item.id &&
-                              movable(o) &&
-                              (o.date !== item.date || o.time !== item.time),
-                          )
-                        : []
-                    }
-                    swapWith={(id) => {
-                      change(swap(data, draft, item.id, id));
-                      say("");
-                      select("");
-                    }}
-                    leaveOut={
-                      fresh.has(item.id)
-                        ? () => {
-                            change(leaveOut(draft, item.id));
-                            select("");
-                          }
-                        : undefined
-                    }
-                    open={() => open(item)}
+      <Loaded {...shown}>
+        <WeekTools
+          start={start}
+          ahead={ahead}
+          draft={draft}
+          data={data}
+          records={records}
+          apply={apply}
+        />
+        <div className="days">
+          {dates.map((date) => {
+            const mode = data.modes[date] ?? "Normal";
+            const rows = inWeek
+              .filter((i) => i.date === date)
+              .concat(fixed.filter((i) => i.date === date))
+              .sort((a, b) => a.time.localeCompare(b.time));
+            const gap = gaps(date, rows, items, mode, usual);
+            return (
+              <section key={date} aria-label={weekday(date)}>
+                <h3>
+                  {weekday(date)} <small>{shortDate(date)}</small>
+                  {mode !== "Normal" && (
+                    <small>
+                      <span className="dot">· </span>
+                      {mode} day
+                    </small>
+                  )}
+                </h3>
+                {rows.map((item) => {
+                  const own = selected === item.id;
+                  return (
+                    <WeekRow
+                      key={item.id}
+                      item={item}
+                      mark={
+                        fresh.has(item.id)
+                          ? "New"
+                          : moved.has(item.id)
+                            ? "Moved"
+                            : locked.has(item.id)
+                              ? "Interview"
+                              : item.status !== "Pending"
+                                ? item.status
+                                : ""
+                      }
+                      contents={contents
+                        .filter((c) => c.entry === item.id)
+                        .map((c) => c.title)}
+                      // An interview opens at once, since it is changed in Career.
+                      chosen={locked.has(item.id) ? undefined : own}
+                      press={() =>
+                        locked.has(item.id)
+                          ? open(item)
+                          : select(own ? "" : item.id)
+                      }
+                      others={
+                        movable(item)
+                          ? inWeek.filter(
+                              (o) =>
+                                o.id !== item.id &&
+                                movable(o) &&
+                                (o.date !== item.date || o.time !== item.time),
+                            )
+                          : []
+                      }
+                      swapWith={(id) => {
+                        change(swap(data, draft, item.id, id));
+                        say("");
+                        select("");
+                      }}
+                      leaveOut={
+                        fresh.has(item.id)
+                          ? () => {
+                              change(leaveOut(draft, item.id));
+                              select("");
+                            }
+                          : undefined
+                      }
+                      open={() => open(item)}
+                    />
+                  );
+                })}
+                {date >= today && (
+                  <Gaps
+                    missing={rows.length ? gap.missing : []}
+                    clashes={gap.clashes}
+                    free={gap.free}
+                    bare={!rows.length}
                   />
-                );
-              })}
-              {date >= today && (
-                <Gaps
-                  missing={rows.length ? gap.missing : []}
-                  clashes={gap.clashes}
-                  free={gap.free}
-                  bare={!rows.length}
-                />
-              )}
-            </section>
-          );
-        })}
-      </div>
-      <WeekSave
-        waiting={waiting}
-        canSwapAgain={(i) => movable(i) && dates.includes(i.date)}
-        swapAgain={(one, two) => change(swap(data, draft, one, two))}
-        keep={(id) => change(unswap(draft, id))}
-        counts={[
-          [added.length, "new block"],
-          [changed.length, "moved block"],
-          [attached.length, "routine, topic or target link"],
-        ]}
-        note={note}
-        busy={busy}
-        error={error}
-        confirm={() => {
-          say("");
-          confirm([...added, ...changed], attached);
-        }}
-        discard={() => {
-          change(empty);
-          say("");
-          select("");
-        }}
-      />
+                )}
+              </section>
+            );
+          })}
+        </div>
+        <WeekSave
+          waiting={waiting}
+          canSwapAgain={(i) => movable(i) && dates.includes(i.date)}
+          swapAgain={(one, two) => change(swap(data, draft, one, two))}
+          keep={(id) => change(unswap(draft, id))}
+          counts={[
+            [added.length, "new block"],
+            [changed.length, "moved block"],
+            [attached.length, "routine, topic or target link"],
+          ]}
+          note={note}
+          busy={busy}
+          error={error}
+          confirm={() => {
+            say("");
+            confirm([...added, ...changed], attached);
+          }}
+          discard={() => {
+            change(empty);
+            say("");
+            select("");
+          }}
+        />
+      </Loaded>
     </section>
   );
 }

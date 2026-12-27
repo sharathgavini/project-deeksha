@@ -36,7 +36,7 @@ export function weekProgress(
     if (from > end) return null;
     const src =
       metric === "strength" && exercise !== r.lift?.item
-        ? report(records, items, modes, end, exercise)
+        ? report(records, items, modes, end, exercise, r.lifts)
         : r;
     const p = from > week ? src.aggregate(from, end)[metric] : src.now[metric];
     return p.missing ? null : p.value;

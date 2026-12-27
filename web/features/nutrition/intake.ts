@@ -114,13 +114,22 @@ export function recent<K extends "drink" | "supplement">(
   records: Rec[],
   kind: K,
   most = 4,
+  // The latest ones of all the years, the last one first. A record that is also
+  // among them counts as it is now.
+  earlier: Rec<K>[] = [],
 ): Rec<K>[] {
   const found = new Map<string, Rec<K>>();
   const label = (r: Rec<"drink" | "supplement">) =>
     r.body.title.toLowerCase() +
     " " +
     (r.kind === "drink" ? drinkText(r.body) : doseText(r.body));
-  for (const r of (children(records, kind) as Rec<"drink" | "supplement">[])
+  type Taken = Rec<"drink" | "supplement">[];
+  const here = children(records, kind) as Taken;
+  const known = new Set(here.map((r) => r.id));
+  for (const r of [
+    ...(earlier as Taken).filter((r) => !known.has(r.id)).reverse(),
+    ...here,
+  ]
     .filter(active)
     .reverse()
     .sort((a, b) => b.body.day.localeCompare(a.body.day)))

@@ -3,6 +3,7 @@ import { templates } from "../../../src/contracts/plan.ts";
 import type { Measure } from "../../../src/contracts/progress.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
 import { shift, shortDate } from "../../shared/dates.ts";
+import { period, useHistory } from "../../shared/history.ts";
 import type { Track } from "../../shared/records.ts";
 import {
   Long,
@@ -11,6 +12,7 @@ import {
   Text,
   numberOrNull,
 } from "../../ui/RecordForm.tsx";
+import { Loaded } from "../../ui/Loaded.tsx";
 import { format, metrics } from "./progressMetrics.ts";
 import type { WeekProgress } from "./weekProgress.ts";
 
@@ -99,6 +101,8 @@ export function CheckinForm({
   start: string;
 }) {
   const [date, setDate] = useState(start);
+  // The form starts with what is saved, so an older day has to be here first.
+  const saved = useHistory(period(["review"], date));
   const check = checks.find((c) => c.body.day === date);
   return (
     <>
@@ -114,69 +118,71 @@ export function CheckinForm({
           }}
         />
       </label>
-      <RecordForm
-        key={date}
-        busy={busy}
-        error={error}
-        cancel={close}
-        heading={false}
-        title="Daily check-in"
-        submit={(v) =>
-          save(
-            [
-              {
-                kind: "checkin",
-                id: "checkin-" + date,
-                parent: null,
-                archived: false,
-                body: {
-                  day: date,
-                  kg: numberOrNull(v("kg")),
-                  life: numberOrNull(v("life")),
-                  foodComplete: v("food") === "Yes",
-                  dayType: v("type"),
+      <Loaded {...saved}>
+        <RecordForm
+          key={date}
+          busy={busy}
+          error={error}
+          cancel={close}
+          heading={false}
+          title="Daily check-in"
+          submit={(v) =>
+            save(
+              [
+                {
+                  kind: "checkin",
+                  id: "checkin-" + date,
+                  parent: null,
+                  archived: false,
+                  body: {
+                    day: date,
+                    kg: numberOrNull(v("kg")),
+                    life: numberOrNull(v("life")),
+                    foodComplete: v("food") === "Yes",
+                    dayType: v("type"),
+                  },
                 },
-              },
-            ],
-            close,
-          )
-        }
-      >
-        <Text
-          label="Weight (kg)"
-          name="kg"
-          type="number"
-          step="any"
-          min="0.01"
-          max="1000"
-          value={check?.body.kg}
-        />
-        <Text
-          label="Personal project complete (%)"
-          name="life"
-          type="number"
-          step="any"
-          min="0"
-          max="100"
-          value={check?.body.life}
-        />
-        <Choice
-          label="Food fully logged"
-          name="food"
-          options={["No", "Yes"]}
-          value={check?.body.foodComplete ? "Yes" : "No"}
-        />
-        <Choice
-          label="Day type"
-          name="type"
-          options={["", ...templates]}
-          value={check?.body.dayType}
-        />
-        <p>
-          Leave unknown readings blank. A complete food day needs a protein
-          target and protein for every logged food.
-        </p>
-      </RecordForm>
+              ],
+              close,
+            )
+          }
+        >
+          <Text
+            label="Weight (kg)"
+            name="kg"
+            type="number"
+            step="any"
+            min="0.01"
+            max="1000"
+            value={check?.body.kg}
+          />
+          <Text
+            label="Personal project complete (%)"
+            name="life"
+            type="number"
+            step="any"
+            min="0"
+            max="100"
+            value={check?.body.life}
+          />
+          <Choice
+            label="Food fully logged"
+            name="food"
+            options={["No", "Yes"]}
+            value={check?.body.foodComplete ? "Yes" : "No"}
+          />
+          <Choice
+            label="Day type"
+            name="type"
+            options={["", ...templates]}
+            value={check?.body.dayType}
+          />
+          <p>
+            Leave unknown readings blank. A complete food day needs a protein
+            target and protein for every logged food.
+          </p>
+        </RecordForm>
+      </Loaded>
     </>
   );
 }

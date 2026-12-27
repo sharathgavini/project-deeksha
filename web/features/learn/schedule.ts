@@ -1,3 +1,4 @@
+import type { TopicLogs } from "../../../src/contracts/history.ts";
 import type { Bodies, Rec } from "../../../src/contracts/records.ts";
 import { day, indiaIso, shift } from "../../shared/dates.ts";
 import { active, children } from "../../shared/records.ts";
@@ -23,13 +24,27 @@ export function nextRecall(learned: string, logs: Bodies["log"][]) {
 
 export const logsOf = (records: Rec[], topic: string) =>
   children(records, "log", topic);
-export const dueOf = (records: Rec[], topic: Rec<"topic">) =>
+// All that the list of topics says about their logs. A recall before the latest
+// day of recalls no longer decides when the next one is.
+export function countLogs(logs: Rec<"log">[]): TopicLogs {
+  const live = logs.filter(active);
+  const recalls = live.filter((l) => l.body.type === "Recall");
+  const last = recalls.reduce((d, l) => (l.body.day > d ? l.body.day : d), "");
+  return {
+    attempts: live.length - recalls.length,
+    recalls: recalls.filter((l) => l.body.day === last),
+  };
+}
+// The counts of every topic, which come with the account and follow each save.
+export type Topics = Record<string, TopicLogs>;
+export const dueFrom = (topics: Topics, topic: Rec<"topic">) =>
   nextRecall(
     topic.body.learned,
-    logsOf(records, topic.id)
-      .filter(active)
-      .map((l) => l.body),
+    (topics[topic.id]?.recalls ?? []).map((l) => l.body),
   );
+// The same from all logs of the topic.
+export const dueOf = (records: Rec[], topic: Rec<"topic">) =>
+  dueFrom({ [topic.id]: countLogs(logsOf(records, topic.id)) }, topic);
 const newLog = (topic: string, patch: Partial<Bodies["log"]>): Rec<"log"> => ({
   kind: "log",
   id: crypto.randomUUID(),
@@ -57,8 +72,9 @@ export function practiceChanges(
   return [...startPractice(topic, log.body.day), log];
 }
 
-export const dueTopics = (records: Rec[]) =>
+// Without counts, the records have to hold every log.
+export const dueTopics = (records: Rec[], topics?: Topics) =>
   children(records, "topic").filter((t) => {
-    const due = active(t) && dueOf(records, t);
+    const due = active(t) && (topics ? dueFrom(topics, t) : dueOf(records, t));
     return due && due <= day();
   });

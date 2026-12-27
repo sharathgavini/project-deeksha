@@ -8,3 +8,11 @@ export function downloadJson(name: string, json: string) {
   link.click();
   URL.revokeObjectURL(link.href);
 }
+// The whole account, which the server writes straight to a file and names. A
+// page never holds all of it.
+export function downloadExport() {
+  const link = document.createElement("a");
+  link.href = "/export";
+  link.download = "";
+  link.click();
+}

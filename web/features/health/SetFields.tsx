@@ -1,7 +1,9 @@
 import { loadUnits, type SetLog } from "../../../src/contracts/exercises.ts";
 import type { Bodies } from "../../../src/contracts/records.ts";
 import { shortDate } from "../../shared/dates.ts";
+import type { Status } from "../../shared/history.ts";
 import { Field } from "../../ui/Controls.tsx";
+import { Loaded } from "../../ui/Loaded.tsx";
 import { numberOrNull } from "../../ui/RecordForm.tsx";
 import { Score } from "./Score.tsx";
 import { changeText, plannedSets, sessionText } from "./sessions.ts";
@@ -41,6 +43,7 @@ export function SetFields({
   pickUnit,
   amount,
   last,
+  looking,
   discomfort,
 }: {
   rows: SetRow[];
@@ -49,6 +52,8 @@ export function SetFields({
   pickUnit: (unit: SetLog["unit"]) => void;
   amount: string;
   last?: Bodies["progress"];
+  // How far the search for the last time is. Sets can be typed meanwhile.
+  looking: Status;
   discomfort?: number | null;
 }) {
   const plan = plannedSets(amount);
@@ -63,11 +68,17 @@ export function SetFields({
   return (
     <>
       <div className="sets" role="group" aria-label="Sets">
-        <p className="lastTime">
-          {last
-            ? `Last time, ${shortDate(last.day)}: ${sessionText(last)}`
-            : "No earlier session of this exercise."}
-        </p>
+        <div className="lastTime">
+          <Loaded
+            {...looking}
+            loading="Looking for the last time…"
+            failed="Could not look for the last time."
+          >
+            {last
+              ? `Last time, ${shortDate(last.day)}: ${sessionText(last)}`
+              : "No earlier session of this exercise."}
+          </Loaded>
+        </div>
         <div className="setRow setHead" aria-hidden="true">
           <span>Set</span>
           {columns.map(([key, label]) => (

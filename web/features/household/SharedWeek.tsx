@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
 import { day, monday, shift, shortDate } from "../../shared/dates.ts";
+import { useSharedWeek } from "../../shared/history.ts";
 import type { Track } from "../../shared/records.ts";
+import { Loaded } from "../../ui/Loaded.tsx";
 import { Groceries } from "./Groceries.tsx";
 import { JoinForm, People } from "./People.tsx";
 import { Week } from "./WeekMeals.tsx";
@@ -43,6 +45,7 @@ export function SharedWeek({
 }) {
   const { home, household, busy } = track;
   useRefresh(track.refresh);
+  const shown = useSharedWeek(week);
   if (!home)
     return (
       <section className="people" aria-label="Household">
@@ -78,11 +81,15 @@ export function SharedWeek({
       </div>
       {view === "Week" ? (
         <>
-          <Week key={week} {...track} home={home} week={week} />
+          <Loaded {...shown}>
+            <Week key={week} {...track} home={home} week={week} />
+          </Loaded>
           <People {...track} home={home} />
         </>
       ) : (
-        <Groceries {...track} home={home} week={week} />
+        <Loaded {...shown}>
+          <Groceries {...track} home={home} week={week} />
+        </Loaded>
       )}
     </>
   );

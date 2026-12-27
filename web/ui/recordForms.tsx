@@ -28,9 +28,11 @@ export const logDay = (date?: string) => (date && date < day() ? date : day());
 export const LogDate = ({
   value,
   label = "Date",
+  onChange,
 }: {
   value: string;
   label?: string;
+  onChange?: React.ComponentProps<"input">["onChange"];
 }) => (
   <Text
     label={label}
@@ -38,6 +40,7 @@ export const LogDate = ({
     type="date"
     max={day()}
     value={value}
+    onChange={onChange}
     required
   />
 );
