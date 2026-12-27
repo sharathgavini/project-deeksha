@@ -348,3 +348,46 @@ test("a picked day and an open form stay over midnight", async (t) => {
   await navigate("Today");
   assert.equal(await dayOf(page).inputValue(), on(2));
 });
+
+// Holds the answers to saves back until the returned function is called.
+async function slowSaves(page: App["page"]) {
+  let answer = () => {};
+  const held = new Promise<void>((done) => (answer = done));
+  await page.route("**/save", async (route) => {
+    const response = await route.fetch();
+    await held;
+    await route.fulfill({ response });
+  });
+  return () => answer();
+}
+
+test("a form opened while something else is saved keeps what is typed", async (t) => {
+  for (const action of ["remove", "undo", "tick"]) {
+    const { page, agenda, button, drawer } = await openApp(t, {
+      items: [task("a", "Pay rent", today), task("b", "Call home", today)],
+    });
+    if (action === "undo") {
+      await agenda.getByRole("button", { name: /^Pay rent/ }).click();
+      await drawer.getByRole("button", { name: "Remove", exact: true }).click();
+      await page.getByText("Pay rent removed.").waitFor();
+    }
+    const answer = await slowSaves(page);
+    if (action === "undo") await button("Undo").click();
+    else if (action === "remove") {
+      await agenda.getByRole("button", { name: /^Pay rent/ }).click();
+      await drawer.getByRole("button", { name: "Remove", exact: true }).click();
+      await page.keyboard.press("Escape");
+    } else await agenda.getByLabel("Toggle Pay rent").click();
+    await button("+ New entry").click();
+    const title = page.getByLabel("Title", { exact: true });
+    await title.fill("Half a tho");
+    answer();
+    await page.waitForFunction(
+      () =>
+        !document.querySelector<HTMLButtonElement>(".editor .primary")
+          ?.disabled,
+    );
+    await page.keyboard.type("ught");
+    assert.equal(await title.inputValue(), "Half a thought", action);
+  }
+});

@@ -64,6 +64,10 @@ const WeekPlan = lazy(() =>
 );
 const ownScreens = ["Career", "Learn", "Health", "Progress"];
 const loading = <p role="status">Loading…</p>;
+// Takes the focus when a button goes, but never from someone who types.
+const focusPage = () =>
+  document.activeElement?.matches("input,textarea,select") ||
+  document.querySelector("main")?.focus();
 
 // Everything after signing in. The screens get data and actions, and ask for
 // older rows through the context. None of them calls the server.
@@ -144,13 +148,15 @@ function Screens({
   }
 
   const closeEditor = () => edit(undefined);
-  const saveList = (list: Item[], modes = data.modes) =>
-    saveEntries(list, closeEditor, modes);
+  // An answer can arrive after another form was opened, which has to stay.
+  const closeEditorOf = (ids: Set<string>) =>
+    edit((now) => (now && ids.has(now.id) ? undefined : now));
   const put = (item: Item) =>
-    saveList(
+    saveEntries(
       items.some((x) => x.id === item.id)
         ? items.map((x) => (x.id === item.id ? item : x))
         : [...items, item],
+      () => closeEditorOf(new Set([item.id])),
     );
 
   // Removed entries stay in `items`, because they keep their IDs and what was
@@ -163,7 +169,7 @@ function Screens({
   }>();
   // Only once the drawer is gone, as nothing behind an open one takes the focus.
   useEffect(() => {
-    if (undo) document.querySelector("main")?.focus();
+    if (undo) focusPage();
   }, [undo]);
   function takeOut(list: Item[], stopped?: Stopped) {
     const ids = new Set(list.map((i) => i.id));
@@ -172,8 +178,10 @@ function Screens({
     saveEntries(
       items.map((i) => (ids.has(i.id) ? { ...i, removed: day() } : i)),
       () => {
-        openDetails(undefined);
-        closeEditor();
+        openDetails((now) =>
+          now?.kind === "block" && ids.has(now.id) ? undefined : now,
+        );
+        closeEditorOf(ids);
         setUndo({
           text:
             (list.length > 1 ? list.length + " entries" : list[0].title) +
@@ -197,7 +205,7 @@ function Screens({
       () => {
         setUndo(undefined);
         // Its button goes away with it.
-        document.querySelector("main")?.focus();
+        focusPage();
       },
       data.modes,
       stopped && startAgain(data.templates, stopped),
@@ -373,15 +381,7 @@ function Screens({
             busy={busy}
             error={error}
             save={(next, templates, after) =>
-              saveEntries(
-                next,
-                () => {
-                  closeEditor();
-                  after?.();
-                },
-                data.modes,
-                templates,
-              )
+              saveEntries(next, () => after?.(), data.modes, templates)
             }
             office={(time) =>
               openEditor({ ...blank, kind: "block", title: "Office", time })
@@ -437,7 +437,9 @@ function Screens({
           mode={mode}
           due={due}
           add={() => openEditor(blank)}
-          addWorkday={workday !== items ? () => saveList(workday) : undefined}
+          addWorkday={
+            workday !== items ? () => saveEntries(workday, () => {}) : undefined
+          }
           {...actions}
         />
         {today && meals.length > 0 && (
@@ -564,8 +566,9 @@ function Screens({
         }}
         pickDate={pickDate}
         pickMode={(picked) =>
-          saveList(
+          saveEntries(
             items.map((i) => (i.date === date ? adjust(i, picked) : i)),
+            () => {},
             { ...data.modes, [date]: picked },
           )
         }
