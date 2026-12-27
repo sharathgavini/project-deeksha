@@ -583,73 +583,60 @@ test("pages read while rows change repeat and miss no row that stayed", async (t
 
 // PostgreSQL lets these three go wrong. Each fails there until it is fixed, so
 // it is marked. PGlite cannot show them.
-const known = (what: string) => ({ todo: postgresUrl ? what : false });
 
-test(
-  "when both leave at once, one stays with the plan",
-  known("both leave, and nobody can reach the plan"),
-  async (t) => {
-    const { person, together, held, rows } = await open(t);
-    const [ann, ben] = [await person("ann"), await person("ben")];
-    const { id } = await together(ann, ben);
-    const left = await held(
-      id,
-      [ann, ben].map((who) => () => who.act("leave")),
-    );
-    assert.deepEqual(left.map((l) => l.status).sort(), [200, 409]);
-    assert.equal((await rows("SELECT 1 FROM members")).length, 1);
-  },
-);
+test("when both leave at once, one stays with the plan", async (t) => {
+  const { person, together, held, rows } = await open(t);
+  const [ann, ben] = [await person("ann"), await person("ben")];
+  const { id } = await together(ann, ben);
+  const left = await held(
+    id,
+    [ann, ben].map((who) => () => who.act("leave")),
+  );
+  assert.deepEqual(left.map((l) => l.status).sort(), [200, 409]);
+  assert.equal((await rows("SELECT 1 FROM members")).length, 1);
+});
 
-test(
-  "a meal saved on one device while the other joins comes along or is refused",
-  known("the meal is accepted and stays in the household that was left"),
-  async (t) => {
-    const { person, held } = await open(t);
-    const [ann, ben] = [await person("ann"), await person("ben")];
-    const tablet = await ben.another();
-    await ann.act("start");
-    const alone = (await ben.act("start")).body.home!;
-    const { code } = (await ann.act("invite")).body;
-    const [shared, joined] = await held(alone.id, [
-      () =>
-        tablet.post("share", {
-          ...{ home: alone.id, rev: alone.rev },
-          changes: [dish("soup", week, [oats])],
-        }),
-      () => ben.act("join", code),
-    ]);
-    // Being refused is fine, as the code can then be tried again.
-    if (joined.status !== 200)
-      assert.equal((await ben.act("join", code)).status, 200);
-    const now = (await ben.home())!.shared.map((s) => s.id);
-    assert.deepEqual(now, shared.status === 200 ? ["soup"] : []);
-  },
-);
+test("a meal saved on one device while the other joins comes along or is refused", async (t) => {
+  const { person, held } = await open(t);
+  const [ann, ben] = [await person("ann"), await person("ben")];
+  const tablet = await ben.another();
+  await ann.act("start");
+  const alone = (await ben.act("start")).body.home!;
+  const { code } = (await ann.act("invite")).body;
+  const [shared, joined] = await held(alone.id, [
+    () =>
+      tablet.post("share", {
+        ...{ home: alone.id, rev: alone.rev },
+        changes: [dish("soup", week, [oats])],
+      }),
+    () => ben.act("join", code),
+  ]);
+  // Being refused is fine, as the code can then be tried again.
+  if (joined.status !== 200)
+    assert.equal((await ben.act("join", code)).status, 200);
+  const now = (await ben.home())!.shared.map((s) => s.id);
+  assert.deepEqual(now, shared.status === 200 ? ["soup"] : []);
+});
 
-test(
-  "two people tick lines again that they ticked a day before",
-  known("each cleans up the tap of the other, and one tick fails with 500"),
-  async (t) => {
-    const { person, together, held, rows } = await open(t);
-    const [ann, ben] = [await person("ann"), await person("ben")];
-    const { id } = await together(ann, ben);
-    // Pages that stayed open keep their name and go on counting.
-    const tap = (who: Device, line: string, n: number) =>
-      who.post("tick", {
-        ...{ home: id, id: week + "|" + line, client: line.slice(-4), n },
-        body: { week, done: true, quantity: n, unknown: 0 },
-      });
-    await tap(ann, "g|oats", 1);
-    await tap(ben, "ml|milk", 1);
-    await rows("UPDATE tick_order SET at=now()-interval '25 hours'");
-    const answers = await held(id, [
-      () => tap(ann, "g|oats", 2),
-      () => tap(ben, "ml|milk", 2),
-    ]);
-    assert.deepEqual(
-      answers.map((a) => a.status),
-      [200, 200],
-    );
-  },
-);
+test("two people tick lines again that they ticked a day before", async (t) => {
+  const { person, together, held, rows } = await open(t);
+  const [ann, ben] = [await person("ann"), await person("ben")];
+  const { id } = await together(ann, ben);
+  // Pages that stayed open keep their name and go on counting.
+  const tap = (who: Device, line: string, n: number) =>
+    who.post("tick", {
+      ...{ home: id, id: week + "|" + line, client: line.slice(-4), n },
+      body: { week, done: true, quantity: n, unknown: 0 },
+    });
+  await tap(ann, "g|oats", 1);
+  await tap(ben, "ml|milk", 1);
+  await rows("UPDATE tick_order SET at=now()-interval '25 hours'");
+  const answers = await held(id, [
+    () => tap(ann, "g|oats", 2),
+    () => tap(ben, "ml|milk", 2),
+  ]);
+  assert.deepEqual(
+    answers.map((a) => a.status),
+    [200, 200],
+  );
+});

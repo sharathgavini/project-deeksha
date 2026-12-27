@@ -5,6 +5,7 @@ import { test } from "node:test";
 import type { Item } from "../../src/contracts/plan.ts";
 import { on, openApp, today, type App } from "../helpers/app.ts";
 import { routine } from "../../web/features/planner/schedule.ts";
+import { shortDate } from "../../web/shared/dates.ts";
 import { block } from "../fixtures/plan.ts";
 
 const task = (id: string, title: string, date: string, more = {}): Item => ({
@@ -55,7 +56,7 @@ test("a removed block can be undone, or restored later with its state", async (t
   assert.equal(await agenda.getByText("Family time").count(), 0);
   await button("Removed entries").click();
   const list = page.getByRole("region", { name: "Removed entries" });
-  await list.getByText(/Life · Done · Removed 18 Mar/).waitFor();
+  await list.getByText("Life · Done · Removed " + shortDate(today)).waitFor();
   await snapshot("removed-list");
   await button("Restore Family time").click();
   await list.getByText("No removed entries.").waitFor();

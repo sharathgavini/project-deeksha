@@ -59,12 +59,20 @@ INSERT INTO members SELECT $1::int,id,1 FROM h RETURNING household`;
 // Only while a seat is free. A new code replaces the one before it.
 const invite = `UPDATE households h SET code=$2,expires=now()+interval '1 day',rev=rev+1 FROM members m
 WHERE m.owner=$1::int AND h.id=m.household AND (SELECT count(*) FROM members x WHERE x.household=h.id)=1 RETURNING h.id`;
-// A code works once. Someone alone in a household brings its meals along.
-const join = `WITH home AS (
+// A code works once. Someone alone in a household brings its meals along. A meal
+// that is saved there at the same moment changes its revision, and then nothing
+// happens here, so that the next try takes the meal too.
+const join = `WITH mine AS (
+ SELECT h.id,h.rev FROM members m JOIN households h ON h.id=m.household
+ WHERE m.owner=$1::int AND EXISTS(SELECT 1 FROM households WHERE code=$2 AND expires>now())
+), emptied AS (
+ UPDATE households h SET rev=h.rev+1 FROM mine WHERE h.id=mine.id AND h.rev=mine.rev RETURNING h.id
+), home AS (
  UPDATE households h SET code=NULL,rev=rev+1 WHERE code=$2 AND expires>now()
  AND (SELECT count(*) FROM members x WHERE x.household=h.id)=1
  AND NOT EXISTS(SELECT 1 FROM members x WHERE x.household=h.id AND x.owner=$1::int)
  AND NOT EXISTS(SELECT 1 FROM members mine JOIN members other ON other.household=mine.household AND other.owner<>mine.owner WHERE mine.owner=$1::int)
+ AND (NOT EXISTS(SELECT 1 FROM mine) OR EXISTS(SELECT 1 FROM emptied))
  RETURNING id
 ), moved AS (
  UPDATE shared_records s SET household=home.id FROM home,members m
@@ -72,10 +80,14 @@ const join = `WITH home AS (
 )
 INSERT INTO members SELECT $1::int,home.id,CASE WHEN EXISTS(SELECT 1 FROM members x WHERE x.household=home.id AND x.seat=1) THEN 2 ELSE 1 END FROM home
 ON CONFLICT(owner) DO UPDATE SET household=excluded.household,seat=excluded.seat RETURNING household`;
-// The last one stays, so that a plan is never left without an owner.
-const leave = `WITH gone AS (
- DELETE FROM members m WHERE owner=$1::int AND EXISTS(SELECT 1 FROM members x WHERE x.household=m.household AND x.owner<>m.owner) RETURNING household
-) UPDATE households h SET rev=rev+1,code=NULL FROM gone WHERE h.id=gone.household RETURNING h.id`;
+// The last one stays, so that a plan is never left without an owner. When both
+// leave at once, the one who comes second finds another revision.
+const leave = `WITH now AS (
+ SELECT h.id,h.rev FROM members m JOIN households h ON h.id=m.household
+ WHERE m.owner=$1::int AND EXISTS(SELECT 1 FROM members x WHERE x.household=m.household AND x.owner<>m.owner)
+), freed AS (
+ UPDATE households h SET rev=h.rev+1,code=NULL FROM now WHERE h.id=now.id AND h.rev=now.rev RETURNING h.id
+) DELETE FROM members m USING freed WHERE m.owner=$1::int AND m.household=freed.id RETURNING household`;
 // $3 is the household the change was made in, in case it is another one by now.
 const writeShared = `WITH changed AS (
  UPDATE households h SET rev=rev+1 FROM members m WHERE m.owner=$2::int AND h.id=m.household AND h.id=$3::int AND h.rev=$4::int RETURNING h.id,h.rev
@@ -86,11 +98,16 @@ const writeShared = `WITH changed AS (
  ON CONFLICT(household,kind,id) DO UPDATE SET archived=excluded.archived,body=excluded.body,author=excluded.author
 ) SELECT rev FROM changed`;
 // Not gated, so two people can tick at once. The last tap on a line counts, and
-// one that arrives after a later one from the same page changes nothing.
+// one that arrives after a later one from the same page changes nothing. The old
+// taps that it clears away may be in use by the other person, who would wait for
+// this one in turn, so those are left for another time.
 const writeTick = `WITH mine AS (
  SELECT household FROM members WHERE owner=$2::int AND household=$3::int
 ), old AS (
- DELETE FROM tick_order t USING mine WHERE t.household=mine.household AND t.id<>$4 AND t.at<now()-interval '1 day'
+ DELETE FROM tick_order WHERE (household,id,client) IN (
+  SELECT t.household,t.id,t.client FROM tick_order t JOIN mine ON t.household=mine.household
+  WHERE t.id<>$4 AND t.at<now()-interval '1 day' FOR UPDATE OF t SKIP LOCKED
+ )
 ), newest AS (
  INSERT INTO tick_order AS t SELECT household,$4,$5,$6::int FROM mine
  ON CONFLICT(household,id,client) DO UPDATE SET n=excluded.n,at=excluded.at WHERE t.n<excluded.n RETURNING t.household
@@ -114,6 +131,13 @@ export function householdRoutes(
   query: Query,
 ): Routes<"home" | "share" | "tick"> {
   const codeTries = new Attempts();
+  // Joining and leaving do nothing when someone saves at the same moment. What
+  // they then find decides, so a refusal is real.
+  const settle = async (sql: string, values: string[]) => {
+    for (let tries = 0; tries < 3; tries++)
+      if ((await query(sql, values)).length) return true;
+    return false;
+  };
   const change = {
     start: async (
       owner: string,
@@ -138,12 +162,12 @@ export function householdRoutes(
     ): Promise<Answer<HomeAnswer>> => {
       if (!codeTries.allow(owner)) return [429];
       const code = String(given).trim().toLowerCase();
-      return (await query(join, [owner, hash(code)])).length
+      return (await settle(join, [owner, hash(code)]))
         ? [200, { home: await homeOf(query, owner, from) }]
         : [404];
     },
     leave: async (owner: string): Promise<Answer<HomeAnswer>> =>
-      (await query(leave, [owner])).length ? [200, { home: null }] : [409],
+      (await settle(leave, [owner])) ? [200, { home: null }] : [409],
   };
   // Weeks from before the ones that came with the account.
   const earlier = async (

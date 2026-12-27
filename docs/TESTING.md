@@ -46,7 +46,7 @@
 
 ## Two people at once, and no one else
 
-- `integration/concurrency` lets devices and people act at the same moment. PGlite runs statements one after another, so three races show only with `TEST_DATABASE_URL`. They are marked as todo there until they are fixed. Take the mark away with the fix.
+- `integration/concurrency` lets devices and people act at the same moment. PGlite runs statements one after another, so some races show only with `TEST_DATABASE_URL`. Run it that way after a change to a statement that writes.
 - `integration/isolation` reads the requests from `src/contracts` and `src/app.ts` and fails when one has no case.
 - `e2e/secondWeek` uses two devices, no connection, a session that ended, an old log put right and New Year.
 
