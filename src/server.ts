@@ -8,6 +8,10 @@ import { databaseSchema } from "./schema.ts";
 const config = readConfig(process.env);
 const query = await openDatabase(config);
 for (const sql of databaseSchema) await query(sql);
-createServer(createApp(query, config)).listen(config.port, config.host, () =>
+const server = createServer(createApp(query, config));
+server.listen(config.port, config.host, () =>
   console.log("Ready on", config.port),
 );
+// In a container nothing else reacts to a stop. Docker would wait ten seconds
+// and then end the server in the middle of whatever it was answering.
+process.once("SIGTERM", () => server.close(() => process.exit()));

@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { createServer, type RequestListener } from "node:http";
+import {
+  createServer,
+  request,
+  type IncomingMessage,
+  type RequestListener,
+} from "node:http";
 import { Socket, createServer as createSocketServer } from "node:net";
 import { test, type TestContext } from "node:test";
 import { sampleGif } from "../../scripts/sample.ts";
@@ -176,3 +182,60 @@ test("the server refuses to start with unsafe settings", () => {
   const { host, port } = readConfig({ ...demo, DEMO: "1" });
   assert.deepEqual([host, port], ["127.0.0.1", 3005]);
 });
+
+// Windows ends a process at once, without telling it.
+test(
+  "a stop lets a request in progress finish and then ends the server",
+  { skip: process.platform === "win32" && "no SIGTERM on Windows" },
+  async (t) => {
+    const port = 3104;
+    const own = "http://127.0.0.1:" + port;
+    const server = spawn(process.execPath, ["src/server.ts"], {
+      env: {
+        ...process.env,
+        DEMO: "1",
+        ORIGIN: own,
+        INVITE: "server-test-invitation",
+      },
+      stdio: ["ignore", "pipe", "inherit"],
+    });
+    t.after(() => server.kill("SIGKILL"));
+    const ended = once(server, "exit");
+    await once(server.stdout, "data");
+    const body = JSON.stringify({
+      name: "asha",
+      password: "synthetic-password-1",
+      invite: "server-test-invitation",
+    });
+    const join = request(own + "/join", {
+      method: "POST",
+      agent: false,
+      headers: {
+        Origin: own,
+        "Content-Type": "application/json",
+        "Content-Length": body.length,
+        Expect: "100-continue",
+      },
+    });
+    const answered = once(join, "response");
+    // The server says so once it has begun with the request.
+    join.flushHeaders();
+    await once(join, "continue");
+    server.kill("SIGTERM");
+    // It takes no new visitor before the one it has is served.
+    const refused = async () => {
+      try {
+        await fetch(own, { headers: { Connection: "close" } });
+        return false;
+      } catch {
+        return true;
+      }
+    };
+    while (!(await refused()));
+    join.end(body);
+    const [answer] = (await answered) as [IncomingMessage];
+    answer.resume();
+    assert.equal(answer.statusCode, 200);
+    assert.deepEqual(await ended, [0, null]);
+  },
+);
