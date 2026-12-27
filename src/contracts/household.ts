@@ -74,6 +74,9 @@ export type Home = {
   // Whether an invitation code is waiting to be used.
   inviting: boolean;
   members: { id: number; name: string }[];
+  // The first week that is complete.
+  from: string;
+  // Every template, and the meals and ticks from that week on.
   shared: Shared[];
 };
 

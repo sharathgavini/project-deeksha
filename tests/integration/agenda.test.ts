@@ -3,18 +3,17 @@ import { test } from "node:test";
 import { sampleChanges, sampleRoutine } from "../../scripts/sample.ts";
 import { refsOf, validChanges, type Rec } from "../../src/contracts/records.ts";
 import { write } from "../../src/planner.ts";
-import { missingRefs, readRecords, writeRecords } from "../../src/records.ts";
+import { missingRefs, writeRecords } from "../../src/records.ts";
 import { planFrom, stepProgress } from "../../web/features/agenda/routines.ts";
 import { date, entry, pick } from "../fixtures/agenda.ts";
-import { createDatabase } from "../helpers/database.ts";
+import { createDatabase, savedBy } from "../helpers/database.ts";
 
 async function database() {
   const db = await createDatabase();
   const rev = async (owner: number) =>
     (await db.query<any>("SELECT rev FROM users WHERE id=$1", [owner])).rows[0]
       .rev;
-  const records = async (owner = 1) =>
-    (await db.query<{ records: Rec[] }>(readRecords, [owner])).rows[0].records;
+  const records = async (owner = 1) => (await savedBy(db, owner)).records;
   // The same order as the server: check links, then write.
   const track = async (changes: Rec[], owner = 1) => {
     assert(validChanges(changes));

@@ -4,25 +4,26 @@ import type {
   ServerResponse,
 } from "node:http";
 import { readFile } from "node:fs/promises";
+import { readAccount, readRequest } from "./account.ts";
 import { accountRoutes, sessionOf, signedIn } from "./accounts.ts";
 import type { Config } from "./config.ts";
 import type { Account } from "./contracts/api.ts";
-import type { Home } from "./contracts/household.ts";
 import type { Media } from "./contracts/media.ts";
-import type { Rec } from "./contracts/records.ts";
-import type { Query } from "./database.ts";
-import { householdRoutes, readHome } from "./household.ts";
+import type { Database } from "./database.ts";
+import { exportRoute } from "./export.ts";
+import { historyRoutes } from "./history.ts";
+import { homeOf, householdRoutes } from "./household.ts";
 import {
   readBody,
   reply,
   type Answer,
+  type Input,
   type Refusal,
   type Routes,
 } from "./http.ts";
 import { codeOf, logFailure } from "./log.ts";
 import { listMedia, sendMedia, uploads } from "./media.ts";
-import { read } from "./planner.ts";
-import { readRecords, recordRoutes } from "./records.ts";
+import { recordRoutes } from "./records.ts";
 import { suggestArea } from "./suggest.ts";
 
 const contentTypes: Record<string, string> = {
@@ -63,7 +64,7 @@ const placeOf = (url = "/") =>
 // Handles every request. It keeps no state outside itself, so a test can make
 // one with a database of its own.
 export function createApp(
-  query: Query,
+  query: Database,
   {
     origin,
     invitation,
@@ -73,42 +74,50 @@ export function createApp(
 ): RequestListener {
   const accounts = accountRoutes(query, invitation);
   const upload = uploads(query);
-  // `/read` is apart, since it finds the account and its entries at once.
-  const routes: Routes<
-    "save" | "track" | "import" | "home" | "share" | "tick" | "classify"
-  > = {
-    ...recordRoutes(query),
-    ...householdRoutes(query),
-    classify: async (_, { text }) => (model ? suggestArea(model, text) : [400]),
-  };
   const has = <T extends object>(
     list: T,
     name: string,
   ): name is string & keyof T => Object.hasOwn(list, name);
 
-  // A change that lands between these statements leaves an older `rev` with
-  // newer records, so the next save is refused and the page reads again. The
-  // other way round, a page would believe it is up to date. `rev` comes first.
-  const readAccount = async (session: string): Promise<Answer<Account>> => {
-    const [account] = await query<
-      Pick<Account, "id" | "name" | "rev" | "data">
-    >(read, [session]);
-    if (!account) return [401];
-    const owner = [String(account.id)];
-    const [{ records }] = await query<{ records: Rec[] }>(readRecords, owner);
+  // The rows and their revision come first, for the reason at `readAccount`. A
+  // later page holds rows only.
+  const read = async (
+    owner: string,
+    input: Input,
+  ): Promise<Answer<Account>> => {
+    const request = readRequest(input);
+    if (!request) return [400];
+    const rows = await readAccount(query, owner, request);
+    const [{ name }] = await query<{ name: string }>(
+      "SELECT name FROM users WHERE id=$1::int",
+      [owner],
+    );
+    const media = request.cursor ? [] : await query<Media>(listMedia, [owner]);
+    const home = await homeOf(query, owner);
     return [
       200,
-      {
-        ...account,
-        records,
-        media: await query<Media>(listMedia, owner),
-        home: (await query<Home>(readHome, owner))[0] ?? null,
-        model: !!model,
-        demo,
-      },
+      { id: Number(owner), name, ...rows, media, home, model: !!model, demo },
     ];
   };
 
+  const sendExport = exportRoute(query);
+  const routes: Routes<
+    | "read"
+    | "history"
+    | "save"
+    | "track"
+    | "import"
+    | "home"
+    | "share"
+    | "tick"
+    | "classify"
+  > = {
+    read,
+    ...historyRoutes(query),
+    ...recordRoutes(query),
+    ...householdRoutes(query),
+    classify: async (_, { text }) => (model ? suggestArea(model, text) : [400]),
+  };
   const handle = async (req: IncomingMessage, res: ServerResponse) => {
     const path = req.url || "/";
     if (
@@ -119,6 +128,7 @@ export function createApp(
     const file = path.match(/^\/media\/([a-f0-9-]{36})$/)?.[1];
     if (req.method === "GET" && file)
       return sendMedia(query, req, res, sessionOf(req), file);
+    if (req.method === "GET" && path === "/export") return sendExport(req, res);
     // Only the app itself can send anything, whatever cookie comes along.
     if (req.method !== "POST" || req.headers.origin !== origin)
       return reply(res, [403]);
@@ -139,7 +149,6 @@ export function createApp(
         );
       return reply(res, answer);
     }
-    if (name === "read") return reply(res, await readAccount(session));
     const owner = await signedIn(query, session);
     if (!owner) return reply(res, [401]);
     return reply(

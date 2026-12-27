@@ -1,3 +1,8 @@
+// An open task or goal, which never leaves the account however old it is. Blocks
+// and routines belong to their day. The condition of an index, so it cannot
+// change without a new index.
+export const openEntry = "status='Pending' AND COALESCE(kind,'goal')='goal'";
+
 // Keep migrations and writes atomic even with pooled connections.
 export const schema = [
   "CREATE TABLE IF NOT EXISTS entries(owner int REFERENCES users(id), id text, title text NOT NULL, area text NOT NULL, day text NOT NULL, at_time text NOT NULL, status text NOT NULL, note text NOT NULL, kind text, PRIMARY KEY(owner,id))",
@@ -5,6 +10,10 @@ export const schema = [
   "CREATE TABLE IF NOT EXISTS routine_templates(owner int REFERENCES users(id), name text, slots jsonb NOT NULL, PRIMARY KEY(owner,name))",
   "CREATE INDEX IF NOT EXISTS entries_agenda ON entries(owner,day,at_time)",
   "CREATE TABLE IF NOT EXISTS day_modes(owner int REFERENCES users(id), day text, mode text NOT NULL, PRIMARY KEY(owner,day))",
+  // The latest entries of one area.
+  "CREATE INDEX IF NOT EXISTS entries_area ON entries(owner,area,day)",
+  // What is still to do from any day.
+  `CREATE INDEX IF NOT EXISTS entries_open ON entries(owner) WHERE ${openEntry}`,
   "CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions(expires)",
   // Migrate and clear legacy documents atomically.
   `WITH old AS MATERIALIZED (SELECT id,data FROM users WHERE data IS NOT NULL FOR UPDATE),
@@ -13,11 +22,6 @@ e AS (INSERT INTO entries SELECT old.id,x.id,x.title,x.area,x.date,x.time,x.stat
 FROM old CROSS JOIN LATERAL jsonb_to_recordset(old.data->'items') AS x(id text,title text,area text,date text,time text,status text,note text,kind text,timing jsonb))
 UPDATE users SET data=NULL,rev=rev+1 FROM old WHERE users.id=old.id`,
 ];
-export const read = `SELECT u.id,u.name,u.rev,CASE WHEN u.rev>0 THEN jsonb_build_object(
-'items',COALESCE((SELECT jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id',id,'title',title,'area',area,'date',day,'time',at_time,'status',status,'note',note,'kind',kind,'timing',timing)) ORDER BY day,at_time,id) FROM entries WHERE owner=u.id),'[]'::jsonb),
-'templates',COALESCE((SELECT jsonb_object_agg(name,slots) FROM routine_templates WHERE owner=u.id),'{}'::jsonb),
-'modes',COALESCE((SELECT jsonb_object_agg(day,mode) FROM day_modes WHERE owner=u.id),'{}'::jsonb)) END AS data
-FROM users u JOIN sessions s ON s.owner=u.id WHERE s.token=$1 AND s.expires>now()`;
 export const writeEntries = `WITH changed AS (
  UPDATE users SET rev=rev+1 WHERE id=$2 AND rev=$3 RETURNING id,rev
 ), e AS (

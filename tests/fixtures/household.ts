@@ -51,6 +51,7 @@ export const home = (shared: Shared[], me = 1): Home => ({
     { id: 1, name: "asha" },
     { id: 2, name: "ravi" },
   ],
+  from: "2026-12-07",
   shared,
 });
 export const oats = food("Oats", 50, "g", 190);

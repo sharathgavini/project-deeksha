@@ -12,6 +12,16 @@ import {
 import type { Query } from "./database.ts";
 import type { Routes } from "./http.ts";
 import { write, writeEntries } from "./planner.ts";
+import { knownRefs } from "./rows.ts";
+
+// What the forms tell apart when they offer to log something again: all of it
+// but when it was and its note. The unit does not show without a quantity.
+export const intakeRow = "kind IN ('drink','supplement') AND NOT archived";
+export const intakeLabel =
+  "md5(lower(body->>'title')||((CASE WHEN body->>'quantity' IS NULL THEN body-'unit' ELSE body END)-'{day,time,title,note}'::text[])::text)";
+// These are parts of indexes, so they cannot change without a new index.
+export const openInterview =
+  "kind='round' AND NOT archived AND body->>'outcome'='Scheduled'";
 
 // Every write is one statement gated by the account revision, so a change set
 // either lands completely or not at all.
@@ -22,10 +32,16 @@ export const trackSchema = [
   "CREATE UNIQUE INDEX IF NOT EXISTS plan_entry ON records(owner,md5(body->>'entry')) WHERE kind='plan' AND NOT archived",
   "CREATE UNIQUE INDEX IF NOT EXISTS ride_target ON records(owner,md5(body->>'entry')) WHERE kind='rideTarget' AND NOT archived",
   "CREATE UNIQUE INDEX IF NOT EXISTS entry_link ON records(owner,kind,parent,md5(body->>'entry')) WHERE kind IN ('study','prep')",
+  // The rows of some days, and one kind from the latest day back.
+  "CREATE INDEX IF NOT EXISTS records_day ON records(owner,kind,(body->>'day'),seq)",
+  // What belongs to a block, and what belongs to a record.
+  "CREATE INDEX IF NOT EXISTS records_entry ON records(owner,(body->>'entry')) WHERE body->>'entry'<>''",
+  "CREATE INDEX IF NOT EXISTS records_parent ON records(owner,kind,parent) WHERE parent IS NOT NULL",
+  `CREATE INDEX IF NOT EXISTS records_intake ON records(owner,kind,(${intakeLabel}),(body->>'day'),seq) WHERE ${intakeRow}`,
+  `CREATE INDEX IF NOT EXISTS records_interview ON records(owner) WHERE ${openInterview}`,
 ];
 const shape =
   "jsonb_build_object('kind',kind,'id',id,'parent',parent,'archived',archived,'body',body)";
-export const readRecords = `SELECT COALESCE(jsonb_agg(${shape} ORDER BY seq),'[]'::jsonb) AS records FROM records WHERE owner=$1`;
 const gate =
   "changed AS (UPDATE users SET rev=rev+1 WHERE id=$2 AND rev=$3 RETURNING id,rev)";
 const links = Object.entries(parents)
@@ -47,6 +63,10 @@ export const writeBoth = `${writeEntries}, ${put("$4")} SELECT rev FROM changed`
 export const missingRefs = `SELECT r.kind FROM jsonb_to_recordset($1::jsonb) AS r(kind text,id text)
 WHERE NOT CASE WHEN r.kind='entry' THEN EXISTS(SELECT 1 FROM entries e WHERE e.owner=$2 AND e.id=r.id)
 WHEN r.kind='media' THEN EXISTS(SELECT 1 FROM media m WHERE m.owner=$2 AND m.id=r.id)
+ELSE EXISTS(SELECT 1 FROM records x WHERE x.owner=$2 AND x.kind=r.kind AND x.id=r.id) END LIMIT 1`;
+// Whether any of these rows is already here.
+const anySaved = `SELECT 1 FROM jsonb_to_recordset($1::jsonb) AS r(kind text,id text)
+WHERE CASE WHEN r.kind='entry' THEN EXISTS(SELECT 1 FROM entries e WHERE e.owner=$2 AND e.id=r.id)
 ELSE EXISTS(SELECT 1 FROM records x WHERE x.owner=$2 AND x.kind=r.kind AND x.id=r.id) END LIMIT 1`;
 // Postings already saved, by provider ID or by link, are left untouched.
 export const importRecords = `WITH ${gate}, r AS (
@@ -76,13 +96,36 @@ export function recordRoutes(
       !(await query(missingRefs, [JSON.stringify(refs), owner])).length
     );
   };
+  // The answer when rows that the page believes are new are refused. This can
+  // run before the write: a row that is added in between changes the revision,
+  // so the write finds another one than the page sent.
+  const refuseFresh = async (
+    fresh: unknown,
+    sent: { kind: string; id: string }[],
+    owner: string,
+  ): Promise<[400] | [409] | undefined> => {
+    if (fresh === undefined) return;
+    if (!knownRefs(fresh)) return [400];
+    const names = new Set(sent.map((r) => r.kind + "/" + r.id));
+    if (!fresh.every((r) => names.has(r.kind + "/" + r.id))) return [400];
+    const saved =
+      fresh.length &&
+      (await query(anySaved, [JSON.stringify(fresh), owner])).length;
+    return saved ? [409] : undefined;
+  };
   return {
     save: async (owner, b) => {
       if (!validMutation(b)) return [400];
-      const { changes } = b as { changes?: unknown };
+      const { changes, fresh } = b as { changes?: unknown; fresh?: unknown };
+      if (changes !== undefined && !validChanges(changes)) return [400];
+      const sent = [
+        ...b.data.items.map(({ id }) => ({ kind: "entry", id })),
+        ...(changes ?? []),
+      ];
+      const refused = await refuseFresh(fresh, sent, owner);
+      if (refused) return refused;
       const args = [JSON.stringify(b.data), owner, String(b.rev)];
       if (changes !== undefined) {
-        if (!validChanges(changes)) return [400];
         // A plan may belong to a block saved with it.
         const saving = new Set(b.data.items.map((i) => i.id));
         if (!(await linksExist(changes, owner, saving))) return [400];
@@ -97,6 +140,8 @@ export function recordRoutes(
     track: async (owner, b) => {
       if (!Number.isSafeInteger(b.rev) || !validChanges(b.changes))
         return [400];
+      const refused = await refuseFresh(b.fresh, b.changes, owner);
+      if (refused) return refused;
       if (!(await linksExist(b.changes, owner))) return [400];
       const [updated] = await query<Revision>(writeRecords, [
         JSON.stringify(b.changes),

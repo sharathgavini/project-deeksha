@@ -22,6 +22,23 @@ export function reply(res: ServerResponse, [status, body = {}]: Answer) {
   res.end(JSON.stringify(body));
 }
 
+// Waits until a slow reader has taken what was written, or has gone. One that
+// takes nothing for `limitMs` is cut off.
+export const drained = (res: ServerResponse, limitMs?: number) =>
+  new Promise<void>((next) => {
+    if (res.destroyed) return next();
+    const go = () => {
+      clearTimeout(limit);
+      res.off("drain", go).off("close", go);
+      next();
+    };
+    const limit =
+      limitMs === undefined
+        ? undefined
+        : setTimeout(() => res.destroy(), limitMs);
+    res.on("drain", go).on("close", go);
+  });
+
 const maxBodyLength = 2000000;
 // The status says why a body was refused. Anything but an object has no fields,
 // so each route refuses it for what is missing.

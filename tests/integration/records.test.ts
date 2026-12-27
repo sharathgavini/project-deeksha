@@ -7,14 +7,13 @@ import {
   type Change,
   type Rec,
 } from "../../src/contracts/records.ts";
-import { importRecords, readRecords, writeRecords } from "../../src/records.ts";
+import { importRecords, writeRecords } from "../../src/records.ts";
 import { stageOf } from "../../web/features/career/applications.ts";
-import { createDatabase } from "../helpers/database.ts";
+import { createDatabase, savedBy } from "../helpers/database.ts";
 
 async function database() {
   const db = await createDatabase();
-  const records = async (owner = 1) =>
-    (await db.query<{ records: Rec[] }>(readRecords, [owner])).rows[0].records;
+  const records = async (owner = 1) => (await savedBy(db, owner)).records;
   const save = async (rev: number, changes: Change[], owner = 1) => {
     assert(validChanges(changes));
     return (await db.query(writeRecords, [JSON.stringify(changes), owner, rev]))

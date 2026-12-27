@@ -3,8 +3,7 @@ import { test } from "node:test";
 import { sampleRoutine } from "../../scripts/sample.ts";
 import type { Item } from "../../src/contracts/plan.ts";
 import type { Rec } from "../../src/contracts/records.ts";
-import { read } from "../../src/planner.ts";
-import { readRecords, writeBoth } from "../../src/records.ts";
+import { writeBoth } from "../../src/records.ts";
 import { planFrom } from "../../web/features/agenda/routines.ts";
 import {
   attachments,
@@ -14,18 +13,18 @@ import {
   unchanged,
 } from "../../web/features/week/draft.ts";
 import { block, find, from, last, to, today } from "../fixtures/week.ts";
-import { createDatabase } from "../helpers/database.ts";
+import { createDatabase, savedBy } from "../helpers/database.ts";
 
 test("a confirmed week lands once, with routines but no logs", async () => {
   const db = await createDatabase(["a"]);
   try {
-    await db.query(
-      "INSERT INTO sessions(owner,token,expires) VALUES(1,'t',now()+interval '1 day')",
-    );
-    const state = async () => ({
-      ...(await db.query<any>(read, ["t"])).rows[0],
-      records: (await db.query<any>(readRecords, [1])).rows[0].records as Rec[],
-    });
+    const state = async () => {
+      const { records, ...data } = await savedBy(db, 1);
+      const [{ rev }] = (
+        await db.query<{ rev: number }>("SELECT rev FROM users WHERE id=1")
+      ).rows;
+      return { rev, data, records };
+    };
     const data = last();
     const gym = find(data.items, from + "-1");
     const library = sampleRoutine.find(

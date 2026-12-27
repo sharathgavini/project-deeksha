@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { refsOf, validChanges, type Rec } from "../../src/contracts/records.ts";
-import { missingRefs, readRecords, writeRecords } from "../../src/records.ts";
+import { missingRefs, writeRecords } from "../../src/records.ts";
 import { portionsOf } from "../../web/features/nutrition/portions.ts";
 import {
   drink,
@@ -11,7 +11,7 @@ import {
   oats,
   porridge,
 } from "../fixtures/nutrition.ts";
-import { createDatabase } from "../helpers/database.ts";
+import { createDatabase, savedBy } from "../helpers/database.ts";
 
 test("food records persist by owner and keep a planned meal after edits", async () => {
   const db = await createDatabase();
@@ -20,8 +20,7 @@ test("food records persist by owner and keep a planned meal after edits", async 
     return (await db.query(writeRecords, [JSON.stringify(changes), owner, rev]))
       .rows.length;
   };
-  const read = async (owner: number) =>
-    ((await db.query(readRecords, [owner])).rows[0] as any).records as Rec[];
+  const read = async (owner: number) => (await savedBy(db, owner)).records;
   const plan = meal("m", portionsOf(porridge.body, 2), { portions: 2 });
   assert.equal(await write(1, 0, [porridge]), 1);
   assert.equal(await write(1, 1, [plan]), 1);

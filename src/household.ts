@@ -4,8 +4,11 @@ import { createHash, randomBytes } from "node:crypto";
 import { Attempts } from "./attempts.ts";
 import type { HomeAnswer, Revision } from "./contracts/api.ts";
 import { validShared, validTick, type Home } from "./contracts/household.ts";
+import { day, plain } from "./contracts/checks.ts";
 import type { Query } from "./database.ts";
+import { daysBetween, monday, shift, today } from "./dates.ts";
 import type { Answer, Routes } from "./http.ts";
+import { only } from "./rows.ts";
 
 export const homeSchema = [
   // rev guards the plan. ticks counts shopping separately, so that ticking the
@@ -14,15 +17,37 @@ export const homeSchema = [
   // One household for each account, and two seats in each.
   "CREATE TABLE IF NOT EXISTS members(owner int PRIMARY KEY REFERENCES users(id), household int NOT NULL REFERENCES households(id), seat int NOT NULL CHECK (seat IN (1,2)), UNIQUE(household,seat))",
   "CREATE TABLE IF NOT EXISTS shared_records(household int REFERENCES households(id), kind text, id text, archived boolean NOT NULL, body jsonb NOT NULL, author int REFERENCES users(id), seq bigserial, PRIMARY KEY(household,kind,id))",
+  // Meals by day and ticks by week.
+  `CREATE INDEX IF NOT EXISTS shared_day ON shared_records(household,kind,(COALESCE(body->>'day',body->>'week')))`,
   // The latest tap each open page made on a line, to tell when one arrives late.
   "CREATE TABLE IF NOT EXISTS tick_order(household int REFERENCES households(id), id text, client text, n int NOT NULL, at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(household,id,client))",
 ];
 const counters =
   "SELECT h.id,h.rev,h.ticks FROM members m JOIN households h ON h.id=m.household WHERE m.owner=$1::int";
+const sharedText =
+  "json_build_object('kind',s.kind,'id',s.id,'archived',s.archived,'body',s.body,'author',s.author)";
+// The meals and ticks of a time, by an expression that has an index.
+const dated = (range: string) =>
+  `s.kind IN ('dish','tick') AND COALESCE(s.body->>'day',s.body->>'week')${range}`;
+// Everything in use, and meals and ticks from the Monday $2 on. Without
+// 'rows' in $3 none of them come, since an export reads them bit by bit.
 export const readHome = `SELECT h.id,h.rev,h.ticks,m.owner AS me,(h.code IS NOT NULL AND h.expires>now()) AS inviting,
 (SELECT jsonb_agg(jsonb_build_object('id',u.id,'name',u.name) ORDER BY x.seat) FROM members x JOIN users u ON u.id=x.owner WHERE x.household=h.id) AS members,
-COALESCE((SELECT jsonb_agg(jsonb_build_object('kind',kind,'id',s.id,'archived',archived,'body',body,'author',author) ORDER BY seq) FROM shared_records s WHERE s.household=h.id),'[]'::jsonb) AS shared
+$2::text AS "from",
+COALESCE((SELECT json_agg(${sharedText} ORDER BY seq) FROM (
+ SELECT * FROM shared_records s WHERE s.household=h.id AND s.kind='template'
+ UNION ALL SELECT * FROM shared_records s WHERE s.household=h.id AND ${dated(">=$2")}
+) s WHERE $3='rows'),'[]') AS shared
 FROM members m JOIN households h ON h.id=m.household WHERE m.owner=$1::int`;
+const readWeeks = `SELECT h.id,h.rev,h.ticks,
+COALESCE((SELECT json_agg(${sharedText} ORDER BY seq) FROM shared_records s WHERE s.household=h.id AND ${dated(" BETWEEN $2 AND $3")}),'[]') AS shared
+FROM members m JOIN households h ON h.id=m.household WHERE m.owner=$1::int`;
+// One dish for each title. The form counts capital letters as the same.
+const readDishes = `SELECT COALESCE(json_agg(${sharedText} ORDER BY seq),'[]') AS dishes FROM (
+ SELECT DISTINCT ON (lower(s.body->>'title')) s.* FROM members m JOIN shared_records s ON s.household=m.household
+ WHERE m.owner=$1::int AND s.kind='dish' ORDER BY lower(s.body->>'title'),s.seq DESC
+) s`;
+export const exportedShared = `SELECT ${sharedText}::text AS row FROM members m JOIN shared_records s ON s.household=m.household WHERE m.owner=$1::int ORDER BY s.seq`;
 const start = `WITH h AS (INSERT INTO households DEFAULT VALUES RETURNING id)
 INSERT INTO members SELECT $1::int,id,1 FROM h RETURNING household`;
 // Only while a seat is free. A new code replaces the one before it.
@@ -73,41 +98,79 @@ const writeTick = `WITH mine AS (
 const hash = (x: string) => createHash("sha256").update(x).digest("hex");
 const number = (v: unknown): v is number => Number.isSafeInteger(v);
 
+// This week, the two before it, and everything planned ahead.
+const firstWeek = () => shift(monday(today()), -14);
+export const homeOf = async (query: Query, owner: string, from = firstWeek()) =>
+  (await query<Home>(readHome, [owner, from, "rows"]))[0] ?? null;
+const maxWeeks = 8;
+
 export function householdRoutes(
   query: Query,
 ): Routes<"home" | "share" | "tick"> {
   const codeTries = new Attempts();
-  const homeOf = async (owner: string) =>
-    (await query<Home>(readHome, [owner]))[0] ?? null;
   const change = {
-    start: async (owner: string): Promise<Answer<HomeAnswer>> => {
+    start: async (
+      owner: string,
+      from?: string,
+    ): Promise<Answer<HomeAnswer>> => {
       await query(start, [owner]);
-      return [200, { home: await homeOf(owner) }];
+      return [200, { home: await homeOf(query, owner, from) }];
     },
-    invite: async (owner: string): Promise<Answer<HomeAnswer>> => {
+    invite: async (
+      owner: string,
+      from?: string,
+    ): Promise<Answer<HomeAnswer>> => {
       const code = randomBytes(6).toString("hex");
       return (await query(invite, [owner, hash(code)])).length
-        ? [200, { code, home: await homeOf(owner) }]
+        ? [200, { code, home: await homeOf(query, owner, from) }]
         : [409];
     },
     join: async (
       owner: string,
+      from: string | undefined,
       given: unknown,
     ): Promise<Answer<HomeAnswer>> => {
       if (!codeTries.allow(owner)) return [429];
       const code = String(given).trim().toLowerCase();
       return (await query(join, [owner, hash(code)])).length
-        ? [200, { home: await homeOf(owner) }]
+        ? [200, { home: await homeOf(query, owner, from) }]
         : [404];
     },
     leave: async (owner: string): Promise<Answer<HomeAnswer>> =>
       (await query(leave, [owner])).length ? [200, { home: null }] : [409],
   };
+  // Weeks from before the ones that came with the account.
+  const earlier = async (
+    owner: string,
+    weeks: unknown,
+  ): Promise<Answer<HomeAnswer>> => {
+    if (!plain(weeks) || !only(weeks, "from", "to")) return [400];
+    const { from, to } = weeks as { from: string; to: string };
+    if (!day(from) || !day(to) || from > to) return [400];
+    if (daysBetween(from, to) >= maxWeeks * 7) return [400];
+    const [found] = await query<NonNullable<HomeAnswer["earlier"]>>(readWeeks, [
+      owner,
+      from,
+      to,
+    ]);
+    return [200, found ? { earlier: found } : { home: null }];
+  };
   return {
     home: async (owner, b) => {
+      if (b.weeks !== undefined)
+        return only(b, "weeks") ? earlier(owner, b.weeks) : [400];
+      if (b.dishes !== undefined) {
+        if (!only(b, "dishes") || b.dishes !== true) return [400];
+        const [found] = await query<Pick<HomeAnswer, "dishes">>(readDishes, [
+          owner,
+        ]);
+        return [200, found];
+      }
+      if (b.from !== undefined && !day(b.from)) return [400];
+      const from = b.from as string | undefined;
       if (b.action !== undefined)
         return typeof b.action === "string" && Object.hasOwn(change, b.action)
-          ? change[b.action as keyof typeof change](owner, b.code)
+          ? change[b.action as keyof typeof change](owner, from, b.code)
           : [400];
       // Asked often while a shared screen is open, so an unchanged one is cheap.
       const [now] = await query<Pick<Home, "id" | "rev" | "ticks">>(counters, [
@@ -118,7 +181,7 @@ export function householdRoutes(
         now.rev === b.rev &&
         now.ticks === b.ticks
         ? [200, { same: true }]
-        : [200, { home: now ? await homeOf(owner) : null }];
+        : [200, { home: now ? await homeOf(query, owner, from) : null }];
     },
     share: async (owner, b) => {
       if (!number(b.home) || !number(b.rev) || !validShared(b.changes))

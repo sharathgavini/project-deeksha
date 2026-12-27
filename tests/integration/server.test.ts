@@ -6,7 +6,7 @@ import { test, type TestContext } from "node:test";
 import { sampleGif } from "../../scripts/sample.ts";
 import { createApp } from "../../src/app.ts";
 import { readConfig } from "../../src/config.ts";
-import { openDatabase, type Query } from "../../src/database.ts";
+import { openDatabase, type Database, type Query } from "../../src/database.ts";
 import { addMedia, mediaRow } from "../../src/media.ts";
 import { createDatabase, queryOf } from "../helpers/database.ts";
 
@@ -59,7 +59,10 @@ test("a fault is logged with its place and code, never with its details", async 
     const message = "value 'private\n  at /src/words.ts:1:1' is too long";
     throw Object.assign(Error(message), { code: "22001" });
   };
-  const { send } = await listen(t, createApp(failing, settings));
+  const database: Database = Object.assign(failing, {
+    snapshot: <T>(work: (query: Query) => Promise<T>) => work(failing),
+  });
+  const { send } = await listen(t, createApp(database, settings));
   const answer = await send("/save?q=private", "{}");
   assert.equal(answer.status, 500);
   assert.deepEqual(await answer.json(), {});

@@ -3,7 +3,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { signedIn } from "./accounts.ts";
 import { maxUploadBytes, type Media } from "./contracts/media.ts";
 import type { Query } from "./database.ts";
-import { reply, type Answer } from "./http.ts";
+import { drained, reply, type Answer } from "./http.ts";
 import { inspect } from "./mediaInspect.ts";
 
 // Uploaded demonstrations live in the database, so they stay outside the web
@@ -39,15 +39,6 @@ export const mediaRow = (owner: string, name: string, bytes: Buffer) => [
 ];
 
 const partBytes = 262144;
-// A slow reader must not fill the memory with a whole file.
-const drained = (res: ServerResponse) =>
-  new Promise<void>((next) => {
-    const go = () => {
-      res.off("drain", go).off("close", go);
-      next();
-    };
-    res.on("drain", go).on("close", go);
-  });
 // The bytes that a Range header asks for, or null when it asks for none of them.
 function rangeOf(header: string | undefined, size: number) {
   const all = { from: 0, to: size - 1, partial: false };
@@ -101,7 +92,8 @@ export async function sendMedia(
       String(Math.min(partBytes, to - at + 1)),
     ]);
     if (!row) return res.destroy();
-    if (!res.write(row.part) && !res.destroyed) await drained(res);
+    // A slow reader must not fill the memory with a whole file.
+    if (!res.write(row.part)) await drained(res);
   }
   res.end();
 }

@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { refsOf, type Rec } from "../../src/contracts/records.ts";
 import { write } from "../../src/planner.ts";
-import { missingRefs, readRecords, writeRecords } from "../../src/records.ts";
+import { missingRefs, writeRecords } from "../../src/records.ts";
 import { item, make, ride, sleep, today } from "../fixtures/training.ts";
-import { createDatabase } from "../helpers/database.ts";
+import { createDatabase, savedBy } from "../helpers/database.ts";
 
 test("training records persist by owner and reject links to other accounts", async () => {
   const db = await createDatabase();
@@ -18,8 +18,7 @@ test("training records persist by owner and reject links to other accounts", asy
     const save = async (owner: number, rev: number, changes: Rec[]) =>
       (await db.query<any>(writeRecords, [JSON.stringify(changes), owner, rev]))
         .rows.length;
-    const all = async (owner: number) =>
-      (await db.query<any>(readRecords, [owner])).rows[0].records as Rec[];
+    const all = async (owner: number) => (await savedBy(db, owner)).records;
     const target = make("rideTarget", "t1", {
       entry: "ride",
       day: today,
