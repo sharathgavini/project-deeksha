@@ -1,7 +1,13 @@
+import { randomUUID } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
+import pg from "pg";
 import type { Item, Mode } from "../../src/contracts/plan.ts";
 import { parents, type Rec } from "../../src/contracts/records.ts";
-import { liteDatabase } from "../../src/database.ts";
+import {
+  liteDatabase,
+  openDatabase,
+  type Database,
+} from "../../src/database.ts";
 import { databaseSchema } from "../../src/schema.ts";
 
 // An in-memory database as the server creates it, with accounts 1, 2 and so on.
@@ -17,6 +23,35 @@ export async function createDatabase(names = ["a", "b"]) {
 
 // The same database as the server's own code uses it.
 export const queryOf = (db: PGlite) => liteDatabase(db);
+
+// PGlite runs one statement at a time. With TEST_DATABASE_URL a test server gets
+// a database of its own in a real PostgreSQL, through the pool of the app.
+export const postgresUrl = process.env.TEST_DATABASE_URL;
+export async function openStore(): Promise<{ db: PGlite; query: Database }> {
+  if (!postgresUrl) {
+    const db = await createDatabase([]);
+    return { db, query: queryOf(db) };
+  }
+  const name = "test_" + randomUUID().replaceAll("-", "");
+  const admin = new pg.Client(postgresUrl);
+  await admin.connect();
+  await admin.query("CREATE DATABASE " + name);
+  const url = new URL(postgresUrl);
+  url.pathname = name;
+  const query = await openDatabase({ demo: false, databaseUrl: url.href });
+  for (const sql of databaseSchema) await query(sql);
+  const own = new pg.Client(url.href);
+  await own.connect();
+  const close = async () => {
+    await own.end();
+    // Also ends the connections of the app, which has no way to close them.
+    await admin.query(`DROP DATABASE ${name} WITH (FORCE)`);
+    await admin.end();
+  };
+  // Tests only ask it for rows and close it.
+  const db = { query: own.query.bind(own), close } as unknown as PGlite;
+  return { db, query };
+}
 
 // Everything that one account has saved, read without the app's own statements.
 export async function savedBy(db: PGlite, owner: number) {

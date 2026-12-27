@@ -23,7 +23,7 @@ const ahead = 21;
 const dayNumber = (day: string) => Date.parse(day) / 86400000;
 
 // A small generator (mulberry32), so nothing depends on Math.random.
-function randomOf(seed: number) {
+export function randomOf(seed: number) {
   let state = seed;
   const next = () => {
     state = (state + 0x6d2b79f5) | 0;

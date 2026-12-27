@@ -14,6 +14,7 @@
 - `npm run test:e2e` builds the app and runs every browser scenario.
 - `node --test tests/e2e/week.test.ts` runs one file. Build first.
 - `TEST_DAY=2026-12-31` runs the browser scenarios on another day. The default is a fixed Wednesday, so results do not depend on when they run.
+- `TEST_DATABASE_URL=postgres://...` runs what starts a server on a real PostgreSQL, with a new database for each server that is dropped at the end. The tests need the right to create databases. Never point it at real data.
 - `UI_EVIDENCE=.git/evidence` keeps the pictures that the scenarios take.
 
 ## Rules
@@ -42,6 +43,12 @@
 - `integration/planner` runs the statements of the server from before FIX-02 on the new table, as after a rollback.
 - `e2e/dailyUse` is an ordinary week of two people, with every figure in Progress checked, both exports searched for the other person's words, and the database opened again by a new server.
 - Planner shows seven days. A scenario that looks for an entry of another week picks that day first.
+
+## Two people at once, and no one else
+
+- `integration/concurrency` lets devices and people act at the same moment. PGlite runs statements one after another, so three races show only with `TEST_DATABASE_URL`. They are marked as todo there until they are fixed. Take the mark away with the fix.
+- `integration/isolation` reads the requests from `src/contracts` and `src/app.ts` and fails when one has no case.
+- `e2e/secondWeek` uses two devices, no connection, a session that ended, an old log put right and New Year.
 
 ## Where the old browser test went
 

@@ -6,7 +6,7 @@ import type { Page } from "../../src/contracts/history.ts";
 import type { Data, Item } from "../../src/contracts/plan.ts";
 import type { Rec } from "../../src/contracts/records.ts";
 import { createApp } from "../../src/app.ts";
-import { createDatabase, queryOf } from "./database.ts";
+import { openStore } from "./database.ts";
 
 export const password = "Test-only-passphrase";
 
@@ -53,10 +53,10 @@ async function readAll(
   };
 }
 
-// The app with an empty in-memory database, on any free port. Whoever starts
+// The app with an empty database, in memory unless TEST_DATABASE_URL is set, on any free port. Whoever starts
 // it stops it.
 export async function startServer() {
-  const db = await createDatabase([]);
+  const { db, query } = await openStore();
   const server = createServer().listen(0, "127.0.0.1");
   await once(server, "listening");
   const address = server.address();
@@ -64,7 +64,7 @@ export async function startServer() {
   const origin = "http://127.0.0.1:" + address.port;
   const invitation = "demo-test-invitation";
   const settings = { origin, invitation, demo: true, model: null };
-  server.on("request", createApp(queryOf(db), settings));
+  server.on("request", createApp(query, settings));
 
   const call = (path: string, body = {}, cookie = "") =>
     fetch(origin + "/" + path, {
