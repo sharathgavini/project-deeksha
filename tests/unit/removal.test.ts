@@ -310,4 +310,10 @@ test("the latest removal is the first of the list, whatever its own day", () => 
     removedFirst(items).map((i) => i.id),
     ["night", "noon", "early"],
   );
+  // Without a time comes after the timed ones, as on the server.
+  const untimed = ["a", "0", "z"].map((id) => on(id, monday, "", "2026-03-18"));
+  assert.deepEqual(
+    removedFirst([...untimed, ...items]).map((i) => i.id),
+    ["night", "noon", "z", "a", "0", "early"],
+  );
 });

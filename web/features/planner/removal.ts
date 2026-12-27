@@ -118,5 +118,7 @@ export const removedFirst = (items: Item[]) =>
   items
     .filter((i) => i.removed)
     .sort((a, b) =>
-      (b.removed! + b.time + b.id).localeCompare(a.removed! + a.time + a.id),
+      [b.removed, b.time, b.id]
+        .join(" ")
+        .localeCompare([a.removed, a.time, a.id].join(" ")),
     );
