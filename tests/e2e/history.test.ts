@@ -1,12 +1,19 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
+import type { SharedChange } from "../../src/contracts/household.ts";
 import type { Rec } from "../../src/contracts/records.ts";
 import { monday, shortDate } from "../../web/shared/dates.ts";
 import { block } from "../fixtures/plan.ts";
 import { lifted, logsOf, planOf, session } from "../fixtures/replaced.ts";
 import { on, openApp, today, type App } from "../helpers/app.ts";
-import { hold, homeOf, openTwo, sharePorridge } from "../helpers/household.ts";
+import {
+  hold,
+  homeOf,
+  openTwo,
+  sharePorridge,
+  type Person,
+} from "../helpers/household.ts";
 
 // Everything here was logged one to two years ago, except what is named new.
 const old = on(-400);
@@ -477,24 +484,20 @@ test("a week from long ago can be copied", async (t) => {
   );
 });
 
+// Plans one more shared meal, ten weeks ago.
+async function shareCurry(who: Person, dinner: SharedChange) {
+  assert(dinner.kind === "dish");
+  const body = { ...dinner.body, day: on(-70), title: "Curry" };
+  const { id: home, rev } = await homeOf(who);
+  const changes = [{ ...dinner, id: "curry", body }];
+  await who.send("share", { home, rev, changes });
+  return body;
+}
+
 test("a list of earlier dishes says while it is not complete", async (t) => {
   const [mine, theirs] = await openTwo(t);
-  await sharePorridge(mine, theirs);
-  const home = await homeOf(mine);
-  const dish = home.shared.find((s) => s.id === "dinner")!;
-  assert(dish.kind === "dish");
-  const { author: _, ...change } = dish;
-  await mine.send("share", {
-    home: home.id,
-    rev: home.rev,
-    changes: [
-      {
-        ...change,
-        id: "curry",
-        body: { ...dish.body, day: on(-70), title: "Old curry" },
-      },
-    ],
-  });
+  const { dinner } = await sharePorridge(mine, theirs);
+  await shareCurry(mine, dinner);
   await mine.page.reload();
   await mine.openFood("Week");
   const slow = await hold(mine, "home", (b) => "dishes" in b);
@@ -503,10 +506,51 @@ test("a list of earlier dishes says while it is not complete", async (t) => {
   await mine.drawer.getByRole("combobox", { name: "Dish" }).waitFor();
   await mine.drawer.getByText("Loading…").waitFor();
   await slow.release();
-  await mine.drawer.getByRole("option", { name: "Old curry" }).waitFor({
+  await mine.drawer.getByRole("option", { name: "Curry" }).waitFor({
     state: "attached",
   });
   assert.equal(await mine.drawer.getByText("Loading…").count(), 0);
+});
+
+test("a shared meal of long ago tells that it was eaten", async (t) => {
+  const [mine, theirs] = await openTwo(t);
+  const { dinner } = await sharePorridge(mine, theirs);
+  const curry = await shareCurry(mine, dinner);
+  await mine.send("track", {
+    rev: (await mine.read()).rev,
+    changes: [
+      {
+        kind: "food",
+        id: "eaten",
+        parent: null,
+        archived: false,
+        body: {
+          day: curry.day,
+          time: "",
+          slot: "Dinner",
+          title: "Curry",
+          portions: 1,
+          items: curry.items,
+          note: "",
+          origin: "plan",
+          dish: "curry",
+        },
+      },
+    ],
+  });
+  const { page, tap, drawer, openFood } = mine;
+  await page.reload();
+  await openFood("Week");
+  for (let i = 0; i < 10; i++) await tap("Week before");
+  // Until its logs are here, nothing offers to log it again.
+  await page.route("**/history", (route) => route.abort());
+  await tap(/^Curry/);
+  await drawer.getByText("Could not load this.").waitFor();
+  assert.equal(await drawer.getByText("Log as eaten").count(), 0);
+  await page.unroute("**/history");
+  await drawer.getByRole("button", { name: "Retry" }).click();
+  await drawer.getByText("Logged 1 time").waitFor();
+  await drawer.getByRole("button", { name: "Log more" }).waitFor();
 });
 
 test("two people open a shared week from before", async (t) => {

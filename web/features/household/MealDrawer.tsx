@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { day, shortDate } from "../../shared/dates.ts";
 import { plural } from "../../shared/plural.ts";
+import { period, useHistory } from "../../shared/history.ts";
 import { children, type Track } from "../../shared/records.ts";
 import { Drawer } from "../../ui/Drawer.tsx";
+import { Loaded } from "../../ui/Loaded.tsx";
 import { Notes } from "../../ui/RecordForm.tsx";
 import { Compared, Items, portionText } from "../nutrition/FoodParts.tsx";
 import { MealForm } from "../nutrition/MealForm.tsx";
@@ -27,6 +29,8 @@ export function MealDrawer({
     children(records, "meal").find((m) => m.id === id);
   // Archived here or on the other phone while this was open.
   const b = dish ? dish.body : meal?.body;
+  // What was eaten of it, which a week of the household does not hold.
+  const past = useHistory(b ? period(["food"], b.day) : null);
   if (!b) return null;
   const logs = logsOf(records, id, b.day);
   const eaten = total(logs.flatMap((l) => l.body.items));
@@ -57,7 +61,7 @@ export function MealDrawer({
           date={b.day}
         />
       ) : (
-        <>
+        <Loaded {...past}>
           {error && <p role="alert">{error}</p>}
           <p>
             {dish && home
@@ -120,7 +124,7 @@ export function MealDrawer({
               Remove from plan
             </button>
           )}
-        </>
+        </Loaded>
       )}
     </Drawer>
   );
