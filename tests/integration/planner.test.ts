@@ -134,3 +134,31 @@ test("a server from before removal still works on the new table, and keeps what 
     await db.close();
   }
 });
+
+test("a start after a restore gives PostgreSQL the statistics it plans with", async (t) => {
+  const db = await createDatabase(["ann"]);
+  t.after(() => db.close());
+  await fill(db, 1, yearsOf({ years: 1, end: "2026-03-20" }));
+  // As pg_restore leaves it: building the index counted the rows, and nothing
+  // is known about what is in them.
+  await db.exec("DELETE FROM pg_statistic; REINDEX TABLE records");
+  const known = async () =>
+    (
+      await db.query<{ tablename: string }>(
+        "SELECT DISTINCT tablename FROM pg_stats WHERE tablename IN ('entries','records') ORDER BY 1",
+      )
+    ).rows.map((r) => r.tablename);
+  const plan = async () =>
+    JSON.stringify(
+      (
+        await db.query(
+          "EXPLAIN SELECT * FROM records WHERE owner=1 AND kind='progress' AND id='x' LIMIT 1",
+        )
+      ).rows,
+    );
+  assert.deepEqual(await known(), []);
+  assert.match(await plan(), /records_day/);
+  for (const sql of databaseSchema) await db.query(sql);
+  assert.deepEqual(await known(), ["entries", "records"]);
+  assert.match(await plan(), /records_pkey/);
+});

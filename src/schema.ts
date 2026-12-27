@@ -12,4 +12,8 @@ export const databaseSchema = [
   ...trackSchema,
   ...mediaSchema,
   ...homeSchema,
+  // A restored backup has rows and no statistics. PostgreSQL then takes the
+  // wrong index for each row of a page, which made a start take seconds instead
+  // of a tenth of one. Counting again takes well under a second.
+  "ANALYZE entries,day_modes,records,shared_records",
 ];
