@@ -164,6 +164,9 @@ export default function Progress({
             show={show}
             chooseExercise={choose}
             openOverview={() => selectTab("Overview")}
+            busy={busy}
+            error={error}
+            save={save}
           />
         )}
         {tab === "Patterns" && <PatternsView progress={progress} show={show} />}

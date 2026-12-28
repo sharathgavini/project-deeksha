@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { openApp, today } from "../helpers/app.ts";
+import { on, openApp, today } from "../helpers/app.ts";
 import type { Rec } from "../../src/contracts/records.ts";
 import { previewJobs } from "../../src/contracts/jobs.ts";
 import { sampleJobs } from "../../scripts/sample.ts";
@@ -56,4 +56,53 @@ test("a job whose applications are all archived is Saved again", async (t) => {
   await stage.selectOption("Archived");
   await rows.getByText("Direct").waitFor();
   assert.equal(await rows.count(), 1);
+});
+
+const goal = (id: string, target: number, archived: boolean): Rec => ({
+  kind: "milestone",
+  id,
+  parent: null,
+  archived,
+  body: {
+    metric: "weight",
+    start: 82,
+    target,
+    from: on(-14),
+    due: on(60),
+    exercise: "",
+  },
+});
+
+test("an archived goal is restored unless its measure has one", async (t) => {
+  const app = await openApp(t, {
+    width: 375,
+    records: [goal("first", 75, true), goal("second", 70, false)],
+  });
+  const { page, button, navigate, recordsOf, snapshot, smallTargets } = app;
+  await navigate("Progress");
+  await button("Goals").click();
+  await page.getByText("Archived (1)").click();
+  const restore = button(/^Restore Body weight/);
+  await restore.click();
+  await page
+    .getByRole("alert")
+    .getByText(/Archive the current Body weight goal first/)
+    .waitFor();
+  assert.deepEqual(await smallTargets("details summary, details button"), []);
+  await snapshot("goal-restore");
+  const read = async () =>
+    (await recordsOf("milestone")).map((r) => [r.id, r.archived]).sort();
+  assert.deepEqual(await read(), [
+    ["first", true],
+    ["second", false],
+  ]);
+  await page.locator(".pg-grow").click();
+  await button("Edit goal").click();
+  await button("Archive goal").click();
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  await button("Goals").click();
+  await page.getByText("Archived (2)").click();
+  await restore.first().click();
+  await page.locator(".pg-grow").waitFor();
+  assert.equal((await read()).filter(([, archived]) => !archived).length, 1);
 });
