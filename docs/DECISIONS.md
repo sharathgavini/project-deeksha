@@ -249,3 +249,24 @@ Evidence for the final `docs/SYSTEM_DESIGN.md`. Each entry says what was recorde
 - **Evidence.** On 27 December 2026, from the PC: no certificate, a made-up one and a revoked one were refused, a valid one was admitted. The owner reports that one iPhone works in Safari and from the Home Screen icon. The next day, a restart and mobile data are not confirmed.
 - **Trade-off.** Cloudflare decrypts the traffic. Each device needs its own certificate, and a lost phone needs a revocation.
 - **Source.** [The certificate gate](PRIVATE_LAUNCH.md#the-certificate-gate). The rule lives in Cloudflare, not in this repository.
+
+## Daily use fixes · What the owner decided
+
+- **Rehab.** Progress shows sessions done out of sessions due. A session is done when every exercise is. A skipped one is due and not done, and reads "skipped", not "missing". Today's open session is not due yet. One done, two skipped and one to come is 33%. Leaving skipped ones out was the alternative, and would hide them. Health counts exercises, under a name of its own.
+- **Minimum day.** Complete when every block of the day is done or skipped, also when all are skipped. Counting only Study and Revision was the alternative. Other days keep their rule.
+
+## Daily use fixes · A version for the database
+
+- **Problem.** Every start ran every schema statement, outside a transaction, and an old app could not know that the database was newer.
+- **Chosen.** Ordered steps and a table with the version. Missing steps land together in one transaction, and a lock lets one server do it. A database from before gets version 1 with all its rows. A database that is newer than the app is refused, and nothing changes.
+- **Evidence.** On 28 December 2026, with made-up data on PostgreSQL 17 in Docker: image f59b72c, then the new one twice, then f59b72c again. Sign-in worked after each. A version that is too high stopped the start.
+- **Trade-off.** Going back past a later step needs the backup made before it.
+- **Source.** `src/schema.ts`, `tests/integration/schema.test.ts`.
+
+## Daily use fixes · Ask before typed work is lost
+
+- **Chosen.** One list of open forms that know whether they were changed. Whatever closes a form or leaves an area asks it first. Unchanged forms close at once.
+- **Alternative.** Keeping drafts on the device. It would leave private text there after signing out.
+- **Expired session.** Signing in happens over the page, so the form stays. When someone else signs in, everything of the first person goes before the page loads again.
+- **Size.** The first load may be 98,000 bytes compressed, 1.6% more than before, and everything 560,000. The question, the queue of ticks and the refresh have to be there from the start. The sign-in page moved out of the first load to make room.
+- **Review.** Its findings sat where the parts meet, such as a question inside a hidden form. Two small ones stay open (R15, R16). `tests/e2e/reviewFixes.test.ts`.

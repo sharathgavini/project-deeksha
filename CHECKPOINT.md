@@ -1,17 +1,17 @@
-# Deeksha handoff - 05A Independent content calendar
+# Deeksha handoff - daily use fixes built
 
-Owner priority for today: implement 05A next, ahead of 04C and the rest of 05. Requirements ready, implementation not started. Read SCOPE.md §6 and the 05A row in docs/BUILD.md. Each account has its own private calendar. Cover undated ideas, scripts, shot lists, filming, editing, planned posts and actual publication. Collaboration comes later. Posting stays manual.
+Branch claude/peaceful-ride-mzj0vh. NAS still runs image f59b72c. These fixes are not pushed, merged or deployed. Synthetic data only.
 
-Start with failing acceptance tests. Verify two household accounts stay isolated. Run npm run verify, open the synthetic demo for mobile and desktop review and commit 05A separately. This planning iteration changed CHECKPOINT.md, CLAUDE.md, SCOPE.md and docs/BUILD.md only. Checked handoff consistency and git diff --check. No app tests for documentation.
+**Done 28 December 2026, approved by the owner:** F5 (restore), F9, F10, F11, F12, F13, F14, F15 (skip), F18, F24, F26, F27, F28, AQ-11, AQ-19, R2, R3, R6, R7, R11, R12, the three 02A animation findings and the sign-in page that scrolled on phones. Range a78be3e..HEAD. Each finding is in docs/AUDIT_STATUS.md, the owner's rules for F10 and F27 in docs/DECISIONS.md.
 
-Branch claude/peaceful-ride-mzj0vh, image f59b72c. No merge. Synthetic records only.
+**Checks on Windows:** npm run check, build and check:bundle passed. 251 unit and integration, 2 skipped. 123 Edge: 119 in the full run, four after their expectations were adapted to the combined change. Schema, concurrency, session, isolation and household tests passed on PostgreSQL 17. Docker rehearsal: f59b72c, upgrade, restart and back to f59b72c. An independent review found seven issues, none critical. Five are fixed, two small ones are R15 and R16. Codex has not reviewed this, nor 5d5613b..404dacd, ENG-07 or FIX-02.
 
-Owner paused the Deeksha-only Cloudflare block rule until development is finished. Public HTTPS sign-in is reachable without a certificate. No automatic expiry. Leave certificates, tunnel and Garmin untouched.
+**Not checked:** the scroll was not reproduced in a test browser. Check it on an iPhone.
 
-Verified Cloudflare status Disabled. Without a device certificate the root changed from 403 to 200 with the Deeksha title. Anonymous read and export returned 401. Invalid registration invitation returned 403. No suite rerun for this configuration-only change.
+**Open:** R4, R5 (needs a contract change), R8 to R10, R13 to R16, AQ-22, dated goals, template switch. Later slices keep theirs.
 
-Before real use, re-enable the existing rule and verify a request without a certificate returns 403 and valid household certificates still work. Keep credentials, addresses and keys out of Git. Windows Chrome worked after scoped automatic selection and restart. Mac bundle prepared, Mac import pending. First iPhone previously verified. Confirm second iPhone and mobile data. No email step or two-user registration cap.
+**Next:** put this version on the NAS after a backup, then "Still blocking" in docs/PRIVATE_LAUNCH.md: nightly NAS-only backups with a restore, Immich under load, iPhone list, second iPhone, mobile data, Mac certificate, retiring synthetic accounts. Then 05A from SCOPE.md §6 and docs/BUILD.md. Hold 04C, the rest of 05, 04 wording and other 02A changes.
 
-Remaining private launch checks in docs/PRIVATE_LAUNCH.md include nightly NAS-only backups, Immich under load, restart and iPhone checks and retiring synthetic accounts. Same-pool loss remains a risk. Preserve NAS-specific driver options and Compose override, loopback app port and isolated database.
+The Cloudflare certificate rule is on again: a request without a certificate returned 403 on 28 December. Do not weaken it or add a public route. Keep addresses, keys and credentials out of Git. The NAS compose.yaml has local driver options and an override, never overwrite them blindly. App port loopback only, database isolated.
 
-Preserve Ember, NAS limits and zero hosted UI allowance. Hold R2–R14, F10, 04C, the rest of 05, 04 wording and 02A changes. Keep prior deferrals per b114b33.
+Preserve Ember, NAS limits and zero hosted UI allowance.

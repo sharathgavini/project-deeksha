@@ -16,7 +16,7 @@ The working record for the 34 functional and 28 technical findings. The findings
 | AQ-08 | Medium | `App` owns account, planner, records, household, navigation, drafts and requests | Resolved | `useAccount.ts` owns the account and revisions, `accountState.ts` holds the transitions, `Workspace.tsx` the navigation. No state library. | ENG-03 | None |
 | AQ-09 | Medium | Requests and responses are untyped (`web/main.tsx:47`, `home.ts:78`) | Resolved | `src/contracts/api.ts` types every request and answer for the app, the server and the test helpers. `any` is left in `Check`, on purpose, and for the caught error in two forms. | ENG-04, ENG-05 | None |
 | AQ-10 | Medium | Any household change sends all shared history to the partner: 1.2 MB after one year, 3.6 MB after three | Resolved | The answer holds templates and meals from two weeks back on. Earlier weeks are asked for. 0.19 MB instead of 4.65 MB after five years. | ENG-07 | None |
-| AQ-11 | Medium | Three definitions of a completed rehab session | Open |  |  | Functional backlog (F10) |
+| AQ-11 | Medium | Three definitions of a completed rehab session | Resolved | Progress and Goals use `rehabSessions`. Health counts exercises and says so. | FIX-03 | None |
 | AQ-12 | Medium | Day shifts, week starts, the IST offset, pound conversion and the 5 MB limit are each written more than once | Resolved | `web/shared/dates.ts`, `kilograms` in `health/sessions.ts`, `src/contracts/media.ts`. | ENG-03 | Test fixtures keep a day shift of their own. |
 | AQ-13 | Medium | Core words have several meanings | Partly resolved | Local helpers renamed where files moved. Stored kinds unchanged. | ENG-03 | The glossary stays the reference. |
 | AQ-14 | Medium | Areas import each other's forms, and `career.css` is really the shared record style | Resolved | `web/ui/records.css`, `RecordForm.tsx` and `recordForms.tsx` are shared. No circular imports between files or areas. | ENG-03 | None |
@@ -24,7 +24,7 @@ The working record for the 34 functional and 28 technical findings. The findings
 | AQ-16 | Medium | The server connects and listens on import, so tests retype its base tables | Resolved | `createApp` in `src/app.ts` takes a database and settings. Only `src/server.ts` starts anything. | ENG-04 | No test uses PostgreSQL. |
 | AQ-17 | Medium | Nothing checks the sample demo script | Resolved | `tests/integration/demo.test.ts` starts the sample demo and signs in both accounts. | ENG-02A | None |
 | AQ-18 | Medium | A failing test in a subfolder is skipped and the command still passes | Resolved | `tests/**/*.test.ts`. A temporary failing nested test made the command fail. `tests/unit/discovery.test.ts` guards the naming. | ENG-02A | None |
-| AQ-19 | Medium | Schema changes run on every start without a version or a transaction | Open |  |  | Before real data. No migration for code organisation. |
+| AQ-19 | Medium | Schema changes run on every start without a version or a transaction | Resolved | `schema_version` and `updateSchema` in `src/schema.ts`. `tests/integration/schema.test.ts`, also on PostgreSQL 17. | FIX-04 | The first start of a new step locks out an older image that knows versions |
 | AQ-20 | Low | Malformed JSON returns 500 instead of 400 | Resolved | Malformed JSON gives 400. A body that is not an object counts as empty. | ENG-04 | None |
 | AQ-21 | Low | Sign-in attempts are limited per name only | Open |  |  | 07 |
 | AQ-22 | Low | `/share` accepts portions for people outside the household | Open |  |  | Refuses requests accepted today. Owner decides. |
@@ -37,7 +37,7 @@ The working record for the 34 functional and 28 technical findings. The findings
 
 ## Functional backlog
 
-In priority order. The owner decides when these start. FIX-01 resolved F1 and F6, ENG-07 F20 and FIX-02 F2, F3, F4, F7 and F8. The last two milestones wait for the review by Codex. The rest is open. Order follows severity, then the proposed milestone.
+In priority order. The owner decides when these start. FIX-01 resolved F1 and F6, ENG-07 F20 and FIX-02 F2, F3, F4, F7 and F8. The last two milestones wait for the review by Codex. FIX-03 and FIX-04 were built on 28 December 2026 with the approval of the owner, together with F10, F27, AQ-19 and the three animation findings of 02A, and were reviewed by someone who did not write them. Order follows severity, then the proposed milestone.
 
 | ID | Severity | Finding | Type | Proposed milestone | Status |
 | --- | --- | --- | --- | --- | --- |
@@ -47,28 +47,28 @@ In priority order. The owner decides when these start. FIX-01 resolved F1 and F6
 | F6 | High | Replacing a block's plan removes its logged work from Progress but not from Health | Confirmed defect | FIX-01 | Resolved 27 December 2026. `sessionsOf` in `web/features/health/sessions.ts`. Tests: `tests/unit/replacedPlans.test.ts`, `tests/e2e/exerciseHistory.test.ts`. Existing replaced plans count again without a change to the data. The form compared with the replaced plan of the same session (52ce62a); `lastSession` now groups sessions as Health does. |
 | F7 | High | Planner renders every dated entry ever made, oldest first | Confirmed defect | FIX-02 | Resolved 27 December 2026. Seven days from the chosen one, a week back or forward at a time. Search still covers all years. Tests: `tests/e2e/history.test.ts`, `tests/unit/olderRows.test.ts`. |
 | F8 | High | Unfinished items from earlier days are not shown | Missing requirement | FIX-02 | Resolved 27 December 2026. Unfinished from earlier, in Today and Planner. Nothing moves by itself. Tests: `tests/unit/removal.test.ts`, `tests/e2e/removal.test.ts`. |
-| F9 | High | Closing a drawer or navigating away discards typed work without warning | Confirmed defect | FIX-04, after ENG-03B | Open |
+| F9 | High | Closing a drawer or navigating away discards typed work without warning | Confirmed defect | FIX-04, after ENG-03B | Resolved 28 December 2026. `web/ui/unsaved.ts`. Asks before a changed form closes or another area opens. Tests: `tests/e2e/unsaved.test.ts`. Not covered: pasted jobs, the People form, and capture text or week drafts when the page itself closes. |
 | F20 | High | Every load and conflict reads the whole history | Confirmed defect | ENG-07 | Resolved 27 December 2026, NAS not measured |
 | F4 | Medium | Today does not mean today: it keeps an old date, including across midnight | Confirmed defect | FIX-02 | Resolved 27 December 2026. `web/app/useToday.ts`. Tests: `tests/e2e/removal.test.ts`. |
-| F5 | Medium | Editing a goal rewrites how past weeks are judged; archived goals cannot be recovered | Confirmed defect | Restore: FIX-03. Dated goals: 06 | Open |
-| F10 | Medium | Progress shows 100% rehab when most prescribed sessions were skipped or missed | Confirmed defect | FIX-01, after the owner defines the rule | Open |
-| F11 | Medium | A finished interview awaiting a result stays 'Next up' | Confirmed defect | FIX-03 | Open |
-| F12 | Medium | Archiving the only application hides an active job | Confirmed defect | FIX-03 | Open |
-| F13 | Medium | Private data never refreshes, so the first action on a second device fails | Confirmed defect | FIX-04, after ENG-03B | Open |
-| F14 | Medium | A second tick made while the first is saving is silently ignored | Confirmed defect | FIX-04, after ENG-03B | Open |
-| F15 | Medium | An already planned day cannot be switched to another template such as Sick | Missing requirement | Skip in the block drawer: FIX-03. Template switch: later 02B refinement | Open |
+| F5 | Medium | Editing a goal rewrites how past weeks are judged; archived goals cannot be recovered | Confirmed defect | Restore: FIX-03. Dated goals: 06 | Partly resolved 28 December 2026: archived goals can be restored. Dated goals stay with 06. |
+| F10 | Medium | Progress shows 100% rehab when most prescribed sessions were skipped or missed | Confirmed defect | FIX-01, after the owner defines the rule | Resolved 28 December 2026. Sessions done out of sessions due, as the owner decided. `rehabSessions` in `web/features/health/sessions.ts`. Tests: `tests/unit/progress/`. |
+| F11 | Medium | A finished interview awaiting a result stays 'Next up' | Confirmed defect | FIX-03 | Resolved 28 December 2026. `web/features/agenda/nextUp.ts`, and the outcome Awaiting result. Tests: `tests/unit/nextUp.test.ts`. |
+| F12 | Medium | Archiving the only application hides an active job | Confirmed defect | FIX-03 | Resolved 28 December 2026. Tests: `tests/e2e/dailyFixes.test.ts`. |
+| F13 | Medium | Private data never refreshes, so the first action on a second device fails | Confirmed defect | FIX-04, after ENG-03B | Resolved 28 December 2026. The revision is checked on coming back to the page, and a tick is tried once more after a conflict when its entry is unchanged. Tests: `tests/e2e/refresh.test.ts`. |
+| F14 | Medium | A second tick made while the first is saving is silently ignored | Confirmed defect | FIX-04, after ENG-03B | Resolved 28 December 2026. Ticks are queued in `web/app/useTicks.ts`. Same tests. |
+| F15 | Medium | An already planned day cannot be switched to another template such as Sick | Missing requirement | Skip in the block drawer: FIX-03. Template switch: later 02B refinement | Partly resolved 28 December 2026: Skip and Undo skip in the block drawer. The template switch stays with 02B. |
 | F16 | Medium | Either person can change or move a past shared meal, altering the other's history | Missing requirement | Later 04B refinement | Open |
 | F17 | Medium | Recall ends for good after day 30, or after one late recall | Missing requirement | Later Learn refinement | Open |
-| F18 | Medium | An expired session loses a form in progress | Confirmed defect | FIX-04, after ENG-03B | Open |
+| F18 | Medium | An expired session loses a form in progress | Confirmed defect | FIX-04, after ENG-03B | Resolved 28 December 2026. `web/app/Expired.tsx` signs in over the page. A failed load offers Retry. Tests: `tests/e2e/session.test.ts`. |
 | F19 | Medium | Export cannot be restored and is not complete | Planned functionality | 06 | Open |
 | F21 | Medium | No view beyond eight weeks | Missing requirement | Date jump: later Progress refinement. Aggregates: 06 | Open |
 | F22 | Medium | Search covers entry titles and notes only and is hidden on most screens | Planned functionality | 05 | Open |
 | F23 | Medium | No weekly, monthly or yearly recurrence for ordinary tasks | Missing requirement | Needs a scope decision; 05 covers maintenance by time | Open |
-| F24 | Medium | Follow-up dates are never surfaced outside Career | Missing requirement | FIX-03 | Open |
+| F24 | Medium | Follow-up dates are never surfaced outside Career | Missing requirement | FIX-03 | Resolved 28 December 2026. A row on Today. Tests: `tests/unit/followUps.test.ts`, `tests/e2e/dailyFixes.test.ts`. |
 | F25 | Low | A completed Gym or Cycling block still reads 'Not logged' in Health | Optional improvement | 04 follow-up | Open |
-| F26 | Low | Changing the check-in date clears typed values | Confirmed defect | FIX-03 | Open |
-| F27 | Low | A Minimum day is only 'complete' when every block is done | Confirmed defect | FIX-03, after the owner confirms the definition | Open |
-| F28 | Low | Today does not pick up the partner's meal changes | Confirmed defect | FIX-04, with F13 | Open |
+| F26 | Low | Changing the check-in date clears typed values | Confirmed defect | FIX-03 | Resolved 28 December 2026. With F9. |
+| F27 | Low | A Minimum day is only 'complete' when every block is done | Confirmed defect | FIX-03, after the owner confirms the definition | Resolved 28 December 2026. Every block done or skipped, as the owner decided. Tests: `tests/unit/minimumDay.test.ts`. |
+| F28 | Low | Today does not pick up the partner's meal changes | Confirmed defect | FIX-04, with F13 | Resolved 28 December 2026. With F13. |
 | F29 | Low | No password change, session list or account removal | Planned functionality | 07 | Open |
 | F30 | Low | A capture cannot become a topic, recipe or job | Missing requirement | 05 | Open |
 | F31 | Low | A saved attempt or recall cannot be corrected | Missing requirement | Later Learn refinement, with F17 | Open |
@@ -129,19 +129,21 @@ A second round by five reviewers and testers, each with an area of their own, on
 
 | ID | Severity | Finding |
 | --- | --- | --- |
-| R2 | Low | A name with a space, or an entry title of spaces only, is refused without saying why |
-| R3 | Low | Next up can show a block whose time has long passed (with F11) |
+| R2 | Low | Fixed 28 December 2026. A name with a space, or an entry title of spaces only, is refused without saying why |
+| R3 | Low | Fixed 28 December 2026. Next up can show a block whose time has long passed (with F11) |
 | R4 | Low | A rehab block with logs that loses its date drops out of rehab figures until it has a date again |
 | R5 | Low | Stopping a routine from a future block also leaves it out of days before that block that are not planned yet |
-| R6 | Low | Earlier entries in Planner ignores interviews, which only matters when one is older than every entry |
-| R7 | Low | On a phone the search icon of Planner takes a line of its own |
+| R6 | Low | Fixed 28 December 2026. Earlier entries in Planner ignores interviews, which only matters when one is older than every entry |
+| R7 | Low | Fixed 28 December 2026. On a phone the search icon of Planner takes a line of its own |
 | R8 | Low | Searching through 120 notes of 1.9 MB takes 6 s |
 | R9 | Low | After a lost answer a second record is still made by: Log again a third time, a form closed and opened again, a night whose date is changed before saving again |
 | R10 | Low | After a lost answer, Attach routine becomes Replace plan, and a planned meal whose recipe is changed before saving again keeps the old link |
-| R11 | Low | A failure that arrives late shows in whichever form is open |
-| R12 | Low | A block removed elsewhere can still be marked or edited in its open drawer. It stays removed, and the drawer has no Restore |
+| R11 | Low | Fixed 28 December 2026. A failure that arrives late shows in whichever form is open |
+| R12 | Low | Fixed 28 December 2026. A block removed elsewhere can still be marked or edited in its open drawer. It stays removed, and the drawer has no Restore |
 | R13 | Low | A browser that keeps sending while the server stops can hold it until Docker ends it after ten seconds |
 | R14 | Low | Right after an import into a running server one exercise takes 0.5 s to look up on PostgreSQL 17, until it has statistics. A start of the app makes them |
+| R15 | Low | Ticks still waiting when the session ends go back and have to be made again. The page says so |
+| R16 | Low | A second tick of an entry while the first is still being saved from a form can be refused with a message |
 
 **Known findings that matter most for daily use.** None prevents it. F29: a lost password needs the owner, with a tested way in the runbook. F9 and F18: typed text can be lost, saved rows cannot. F10: read rehab in Health, not in Progress. F5: do not edit a goal to change its past. F19: the export is not a backup.
 

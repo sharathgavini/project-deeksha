@@ -13,11 +13,13 @@ const endSession = ({ server, name }: App) =>
     "UPDATE sessions SET expires=now()-interval '1 minute' WHERE owner=(SELECT id FROM users WHERE name=$1)",
     [name],
   );
-// Types a note into the only entry and tries to save it.
-async function writeNote({ page, agenda, button }: App) {
+// Types a note into the only entry and tries to save it after the session ended.
+async function writeNote(app: App) {
+  const { page, agenda, button } = app;
   await agenda.locator("#entry-a").click();
   await button("Edit block").click();
   await page.getByLabel("Notes").fill("Private note");
+  await endSession(app);
   await button("Save").click();
 }
 const overlayOf = ({ page }: App) => {
@@ -38,7 +40,6 @@ test("signing in over the page keeps the form, and then it saves", async (t) => 
   const app = await openApp(t, { items: [rent], width: 375 });
   const { page, name, button, server } = app;
   const { overlay, signIn } = overlayOf(app);
-  await endSession(app);
   await writeNote(app);
   await overlay.waitFor();
   await app.snapshot("sign-in-again");
@@ -91,7 +92,6 @@ test("another person who signs in there finds nothing of the first", async (t) =
   const { overlay, signIn } = overlayOf(app);
   const other = "other-" + name;
   const cookie = await server.join(other);
-  await endSession(app);
   await writeNote(app);
   await overlay.waitFor();
   const loaded = page.waitForEvent("load");

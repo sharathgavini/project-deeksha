@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: 05A Independent content calendar is today's priority. Requirements ready, implementation not started. Start with acceptance tests for SCOPE.md §6 and docs/BUILD.md 05A. Verify private calendars for two household accounts and open the synthetic demo for review. Defer collaboration, 04C and the rest of 05. Certificate enforcement paused for development. Synthetic data only until launch checks pass.
+Handoff: daily use fixes (FIX-03, FIX-04, F10, F27, AQ-19) built, reviewed and tested, not pushed or deployed. Next put them on the NAS after a backup and finish the launch checks, then 05A Independent content calendar from SCOPE.md §6. Certificate gate is on. Defer collaboration, 04C and the rest of 05. Synthetic data only until launch checks pass.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

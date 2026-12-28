@@ -58,6 +58,8 @@ const pressed = (app: App, title: string, is: boolean) =>
 test("coming back to the page shows what changed elsewhere, and reads nothing otherwise", async (t) => {
   const app = await openApp(t, { items: two });
   const { page, agenda, elsewhere } = app;
+  // Today asks for the applications once, when it opens.
+  await page.waitForLoadState("networkidle");
   const paths = asked(page);
   await comeBack(page);
   await until(async () => paths.includes("/revision"));
@@ -205,6 +207,10 @@ test("a failure that arrives late is not shown in another form", async (t) => {
   await save.click();
   await drawer.getByText(/^Save failed/).waitFor();
   await page.keyboard.press("Escape");
+  await page
+    .getByRole("alertdialog", { name: "Discard changes?" })
+    .getByRole("button", { name: "Discard" })
+    .click();
   await drawer.waitFor({ state: "hidden" });
   await button("+ Log drink").click();
   await drawer.getByLabel("Volume (ml)").waitFor();

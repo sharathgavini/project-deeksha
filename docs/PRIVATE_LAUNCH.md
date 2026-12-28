@@ -765,9 +765,7 @@ A power cut or a killed container needs nothing special. Start with `docker comp
 
 ## Known limits
 
-- Conflicts are refused, not merged. The second device to save sees the change of the first and tries again. Private data does not refresh by itself (F13).
-- Closing a form with typed text loses it without a question (F9).
-- Rehab in Progress can read 100% although sessions were skipped (F10). The rule is for the owner to define.
+- Conflicts are refused, not merged. The second device to save sees the change of the first and tries again. A page shows the changes of another device when you come back to it, not while you look at it.
 - Recall ends after day 30 (F17).
 - No change or recovery of a password in the app, and no removal of a single account (F29). See Part F.
 - The limit of tries counts per name, not per device (AQ-21). Someone in your network can lock a name for a minute at a time.
