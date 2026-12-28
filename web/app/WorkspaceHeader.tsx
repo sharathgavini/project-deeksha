@@ -89,7 +89,7 @@ export function WorkspaceHeader({
                 className={planner ? "plannerDate" : "datePicker"}
                 title="Choose day (IST)"
               >
-                {!planner && <Icon name="Planner" />}
+                {planner ? "Day" : <Icon name="Planner" />}
                 <input
                   type="date"
                   max="9999-12-25"
@@ -102,18 +102,20 @@ export function WorkspaceHeader({
                   }
                 />
               </label>
-              <select
-                aria-label="Day mode"
-                disabled={busy}
-                value={mode}
-                onChange={(e) => pickMode(modes[e.target.selectedIndex])}
-              >
-                {modes.map((m) => (
-                  <option value={m} key={m}>
-                    {m} day
-                  </option>
-                ))}
-              </select>
+              <label className="dayType">
+                Day type
+                <select
+                  disabled={busy}
+                  value={mode}
+                  onChange={(e) => pickMode(modes[e.target.selectedIndex])}
+                >
+                  {modes.map((m) => (
+                    <option value={m} key={m}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </>
           )}
           {searchable && (

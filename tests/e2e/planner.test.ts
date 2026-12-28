@@ -50,7 +50,7 @@ test("a changed template applies once and keeps moved blocks", async (t) => {
   await snapshot("template");
   await page.keyboard.press("Escape");
   await dayInput.fill("2035-03-15");
-  await page.getByLabel("Day mode").selectOption("Minimum");
+  await page.getByLabel("Day type").selectOption("Minimum");
   await page.getByText("Saved", { exact: true }).waitFor();
   await dayInput.fill("2035-03-12");
   await page.getByLabel("Repeat for 7 days").check();

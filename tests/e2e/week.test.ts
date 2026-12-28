@@ -82,7 +82,7 @@ test("a copied week is a draft until it is confirmed, once", async (t) => {
   const target = monday(reduced);
   await navigate("Planner");
   await dayInput.fill(reduced);
-  await page.getByLabel("Day mode").selectOption("Minimum");
+  await page.getByLabel("Day type").selectOption("Minimum");
   await page.getByRole("status").getByText("Saved").waitFor();
   const nextWeek = async () =>
     (await itemsOf()).filter((i) => i.date >= target);

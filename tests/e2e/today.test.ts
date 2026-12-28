@@ -50,7 +50,7 @@ test("a workday keeps its mode and an edit survives a failed save", async (t) =>
   await page.getByRole("button", { name: "Capture", exact: true }).click();
   await page.getByRole("textbox", { name: "Quick capture" }).waitFor();
   await page.keyboard.press("Escape");
-  await page.getByLabel("Day mode").selectOption("Minimum");
+  await page.getByLabel("Day type").selectOption("Minimum");
   await agenda.getByText("Study · 20 min", { exact: true }).waitFor();
   await agenda.getByText("Family time").click();
   await page.getByRole("button", { name: "Edit block" }).click();

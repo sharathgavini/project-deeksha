@@ -60,6 +60,20 @@ select,
 :where(input:not([type="checkbox"], [type="radio"], [type="file"])) {
   height: 44px;
 }
+/* One arrow for every browser. Safari draws a small one, or none. */
+select {
+  appearance: none;
+  padding-right: 32px;
+  background-image:
+    linear-gradient(45deg, #0000 50%, var(--muted) 50%),
+    linear-gradient(-45deg, #0000 50%, var(--muted) 50%);
+  background-position:
+    right 17px center,
+    right 12px center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
 /* On an iPhone the native look also keeps its own width, over the next field. */
 @media (max-width: 850px), (pointer: coarse) {
   :where([type="date"], [type="time"], [type="datetime-local"]),
@@ -260,14 +274,7 @@ footer button {
 }
 .utilities {
   flex-wrap: wrap;
-}
-.utilities select {
-  width: auto;
-  margin: 0;
-  background: var(--paper);
-  border: 0;
-  color: var(--muted);
-  cursor: pointer;
+  align-items: end;
 }
 .capturePanel,
 .capture {

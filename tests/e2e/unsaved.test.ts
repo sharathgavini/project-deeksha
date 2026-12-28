@@ -211,17 +211,27 @@ test("a check-in moved to another day keeps what was typed", async (t) => {
   );
 });
 
+// Also the longest day type is read in full.
 test("the tools of Planner share one line on a phone", async (t) => {
   const { page, button, navigate, snapshot } = await openApp(t, { width: 375 });
   await navigate("Planner");
   for (const width of [375, 390, 320]) {
     await page.setViewportSize({ width, height: 800 });
     const search = await button("Search").boundingBox();
-    const mode = await page.getByLabel("Day mode").boundingBox();
+    const mode = await page.getByLabel("Day type").boundingBox();
     assert(search && mode);
     const middle = (box: { y: number; height: number }) =>
       box.y + box.height / 2;
     assert(Math.abs(middle(search) - middle(mode)) < 4, `at ${width}`);
+    const text = await page.getByLabel("Day type").evaluate((el) => {
+      const style = getComputedStyle(el);
+      const pen = document.createElement("canvas").getContext("2d")!;
+      pen.font = style.font;
+      const room =
+        parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+      return pen.measureText("Recovery").width - (el.clientWidth - room);
+    });
+    assert(text < 0, "cut off at " + width);
     await snapshot("planner-tools-" + width);
   }
   // Another day adds a way back, and the icon still has company.
@@ -230,7 +240,7 @@ test("the tools of Planner share one line on a phone", async (t) => {
   for (const width of [375, 320]) {
     await page.setViewportSize({ width, height: 800 });
     const search = await button("Search").boundingBox();
-    const mode = await page.getByLabel("Day mode").boundingBox();
+    const mode = await page.getByLabel("Day type").boundingBox();
     assert(search && mode && Math.abs(search.y - mode.y) < 4, `at ${width}`);
     await snapshot("planner-other-day-" + width);
   }
