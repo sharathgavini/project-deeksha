@@ -98,7 +98,7 @@ export function MealDrawer({
                       disabled={busy}
                       onClick={() => save([ateIt(meal, records)], close)}
                     >
-                      Ate it
+                      Log food
                     </button>
                   )}
                   <button onClick={() => go("log")}>
@@ -151,7 +151,7 @@ export function MealDrawer({
                   disabled={busy}
                   onClick={() => save([{ ...oneTap, archived: true }])}
                 >
-                  Undo Ate it
+                  Undo
                   {oneTap.body.photo && " and delete its photo for good"}
                 </button>
               )}

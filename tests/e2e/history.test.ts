@@ -551,7 +551,7 @@ test("a shared meal of long ago tells that it was eaten", async (t) => {
   await page.route("**/history", (route) => route.abort());
   await tap(/^Curry/);
   await drawer.getByText("Could not load this.").waitFor();
-  assert.equal(await drawer.getByText("Ate it").count(), 0);
+  assert.equal(await drawer.getByText("Log food").count(), 0);
   await page.unroute("**/history");
   await drawer.getByRole("button", { name: "Retry" }).click();
   await drawer.getByText("Logged 1 time").waitFor();

@@ -187,7 +187,10 @@ export function MealForm({
                 picked?.kind === "meal" && !shared ? picked.id : null,
               ),
         ];
-        if (!photo) return save(changes, done);
+        if (!photo) {
+          void save(changes, done);
+          return;
+        }
         setProblem("");
         send(true);
         sendPhoto(photo)

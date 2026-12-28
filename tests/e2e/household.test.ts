@@ -173,15 +173,21 @@ test("a shared meal is cooked from Today and logged for one person only", async 
   const { dinner } = await sharePorridge(mine, theirs);
 
   await navigate("Today");
-  const meals = page.getByRole("region", { name: "Meals" });
-  await meals.getByRole("button", { name: /Dinner.*Shared/ }).click();
+  const row = (who: typeof page) =>
+    who
+      .getByRole("region", { name: "Meals" })
+      .getByRole("article")
+      .filter({ hasText: "Dinner" });
+  await row(page)
+    .getByRole("button", { name: /Shared/ })
+    .click();
   await mine.drawer.getByText("Simmer gently.").waitFor();
   await mine.drawer.getByText("120 g", { exact: true }).waitFor();
   await snapshot("cook-375");
-  await mine.press("Ate it");
+  await mine.press("Log food");
   await mine.drawer.waitFor({ state: "hidden" });
-  await meals
-    .getByRole("button", { name: /Dinner.*Shared · Logged/ })
+  await row(page)
+    .getByRole("button", { name: /Shared · Logged/ })
     .waitFor();
   const [eaten] = await mine.recordsOf("food");
   assert.equal(eaten.body.dish, dinner.id);
@@ -192,10 +198,10 @@ test("a shared meal is cooked from Today and logged for one person only", async 
   for (const { id } of [eaten, porridge, ...extras(today)])
     assert(!seen.includes(id), id);
   await other.reload();
-  const row = other
-    .getByRole("region", { name: "Meals" })
-    .getByRole("button", { name: /Dinner/ });
-  assert.match(await row.innerText(), /0.5 portions · Shared · Not logged/);
+  assert.match(
+    await row(other).innerText(),
+    /0.5 portions · Shared · Not logged/,
+  );
 });
 
 test("the shared week and the list fit in both themes", async (t) => {
@@ -315,7 +321,7 @@ test("a logged meal that moves to today is not logged today", async (t) => {
   });
   await page.reload();
   await meals.getByRole("button", { name: /Test wrap.*Not logged/ }).click();
-  await mine.drawer.getByRole("button", { name: "Ate it" }).waitFor();
+  await mine.drawer.getByRole("button", { name: "Log food" }).waitFor();
   assert.equal(await mine.drawer.getByText(/^Logged/).count(), 0);
   await page.keyboard.press("Escape");
   assert.deepEqual(
@@ -325,7 +331,7 @@ test("a logged meal that moves to today is not logged today", async (t) => {
   await navigate("Health");
   await mine.tap("Food");
   await page
-    .getByRole("button", { name: "Ate Test wrap", exact: true })
+    .getByRole("button", { name: "Log food: Dinner", exact: true })
     .waitFor();
   await mine.tap("Day before");
   await page.getByRole("button", { name: /^Test wrap.*Eaten/ }).waitFor();

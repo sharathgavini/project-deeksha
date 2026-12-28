@@ -3,7 +3,8 @@ import { mealOf } from "../../../src/contracts/meals.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
 import { mealsUsed } from "../../shared/meals.ts";
 import type { Track } from "../../shared/records.ts";
-import { ateIt, isSaved } from "../nutrition/ateIt.ts";
+import { isSaved } from "../nutrition/ateIt.ts";
+import { MealLog } from "../nutrition/MealLog.tsx";
 import { portionText } from "../nutrition/FoodParts.tsx";
 import type { Open } from "../nutrition/foodPanel.ts";
 import {
@@ -24,9 +25,8 @@ export function DayMeals({
   logged,
   isShared,
   open,
-  busy,
-  save,
-}: Pick<Track, "busy" | "save"> & {
+  ...track
+}: Pick<Track, "busy" | "save" | "sendPhoto"> & {
   food: ReturnType<typeof dayFood>;
   home: Home | null;
   records: Rec[];
@@ -44,7 +44,7 @@ export function DayMeals({
               aria-haspopup="dialog"
               onClick={() => open({ name: "food" })}
             >
-              + Log food
+              + Log other food
             </button>
           )}
           <button aria-haspopup="dialog" onClick={() => open({ name: "plan" })}>
@@ -90,17 +90,11 @@ export function DayMeals({
                       .join(" · ")}
                   </small>
                 </button>
-                {logged && !logsOf(records, m.id, m.body.day).length && (
-                  <button
-                    aria-label={"Ate " + m.body.title}
-                    disabled={busy}
-                    onClick={() => save([ateIt(m, records)])}
-                  >
-                    Ate it
-                  </button>
-                )}
               </div>
             ))}
+            {logged && meals.length > 0 && (
+              <MealLog {...track} records={records} meals={meals} name={name} />
+            )}
             {foods.map((f) => {
               const kcal = totalOf([f.body]).kcal;
               return (

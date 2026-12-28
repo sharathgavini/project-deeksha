@@ -168,7 +168,7 @@ for (const width of [390, 375])
     for (const [view, add] of [
       ["Rides", "+ Log ride"],
       ["Sleep", "+ Log sleep"],
-      ["Food", "+ Log food"],
+      ["Food", "+ Log other food"],
     ]) {
       await button(view).click();
       await button(add).waitFor();

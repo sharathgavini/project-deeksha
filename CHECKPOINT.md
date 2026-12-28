@@ -7,6 +7,7 @@
 - Sample data: `scripts/fill.ts meals` (`scripts/sampleMeals.ts`).
 - Image 4e959bb with a) to g) is on the NAS since 28 December, with sample data only.
 - NOW: MEAL-13 to MEAL-15 in SCOPE.md, after the owner's iPhone test. Each dish stays a row, and the rows of one day and meal show as one meal. When to buy is one new row per household and one per person.
+- DONE in MEAL-13: a) and f) one button per meal (`MealLog.tsx`, `quickSave.ts`), b) More menu. Then c) to e), MEAL-14, MEAL-15.
 - NEXT: full suites, image, owner review. Not tested: HEIC, camera and share sheet on an iPhone.
 
 Do not install a new scripts/backup.sh on the NAS before the 03:30 IST run of 29 December is checked. Never make or print a real key.

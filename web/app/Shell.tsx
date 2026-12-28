@@ -1,3 +1,4 @@
+import "../ui/touched.ts";
 import { useRef, type ReactNode } from "react";
 import { areas } from "../../src/contracts/plan.ts";
 import { Icon } from "../ui/Icon.tsx";
@@ -124,7 +125,12 @@ export function Shell({
         </button>
       </nav>
       <dialog ref={menu} aria-label="More">
-        <button onClick={() => menu.current?.close()}>Close</button>
+        <div className="menuhead">
+          <h2>More</h2>
+          <button aria-label="Close menu" onClick={() => menu.current?.close()}>
+            ×
+          </button>
+        </div>
         {destinations}
       </dialog>
     </div>

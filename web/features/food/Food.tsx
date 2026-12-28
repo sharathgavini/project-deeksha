@@ -89,6 +89,7 @@ export default function Food({
             open={open}
             busy={busy}
             save={save}
+            sendPhoto={track.sendPhoto}
           />
           <DayTotals food={food} open={open} />
           <DayDrinks {...intake} />

@@ -107,7 +107,10 @@ dialog [aria-current="page"] {
     background: var(--wash);
   }
 }
-button:disabled {
+/* Not while something saves, or every button would flash at each tap. The one
+   that saves says so in words. */
+:where(body:not([data-saving])) button:disabled,
+.recordSave .primary:disabled {
   color: var(--muted);
   background: var(--wash);
   cursor: default;
@@ -115,6 +118,9 @@ button:disabled {
 :focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
+}
+[data-touched] dialog :is(button, a, summary):focus-visible {
+  outline: none;
 }
 .primary {
   background: var(--action);
@@ -219,6 +225,19 @@ dialog {
 }
 dialog::backdrop {
   background: #0009;
+}
+.menuhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 12px;
+}
+.menuhead button {
+  width: 44px;
+  padding: 0;
+  font-size: 26px;
+  line-height: 1;
+  color: var(--ink);
 }
 dialog nav button {
   width: 100%;

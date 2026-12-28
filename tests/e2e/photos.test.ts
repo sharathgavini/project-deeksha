@@ -25,7 +25,7 @@ test("food is logged with a photo, found again, and private", async (t) => {
   const closed = () => drawer.waitFor({ state: "hidden" });
   await navigate("Health");
   await tap("Food");
-  await tap("+ Log food");
+  await tap("+ Log other food");
   const file = drawer.getByLabel(/photo/i);
   // Something else first.
   await file.setInputFiles({
@@ -62,7 +62,7 @@ test("food is logged with a photo, found again, and private", async (t) => {
   assert(rows[0].small.length < 64 * 1024);
 
   // One of an earlier day, with a name.
-  await tap("+ Log food");
+  await tap("+ Log other food");
   await file.setInputFiles(taken());
   await drawer.getByRole("img", { name: "Chosen photo" }).waitFor();
   await drawer.getByLabel("Title (optional)").fill("Masala dosa");
@@ -142,7 +142,7 @@ test("undoing a one-tap log says that its photo goes too", async (t) => {
   const plan = page.getByRole("button", { name: /^Test porridge.*19:45/ });
   await mine.openFood("Week");
   await plan.click();
-  await press("Ate it");
+  await press("Log food");
   await drawer.waitFor({ state: "hidden" });
   const [log] = await mine.recordsOf("food");
   const id = "00000000-0000-4000-8000-000000000001";
@@ -157,8 +157,8 @@ test("undoing a one-tap log says that its photo goes too", async (t) => {
   await page.reload();
   await mine.openFood("Week");
   await plan.click();
-  await press("Undo Ate it and delete its photo for good");
-  await drawer.getByRole("button", { name: "Ate it", exact: true }).waitFor();
+  await press("Undo and delete its photo for good");
+  await drawer.getByRole("button", { name: "Log food", exact: true }).waitFor();
   const { rows } = await server.db.query("SELECT 1 FROM photos WHERE id=$1", [
     id,
   ]);
@@ -169,7 +169,7 @@ test("a photo that does not arrive keeps the form, and a lost one the log", asyn
   const { page, drawer, tap, press, navigate, server } = mine;
   await navigate("Health");
   await tap("Food");
-  await tap("+ Log food");
+  await tap("+ Log other food");
   await drawer.getByLabel(/photo/i).setInputFiles(taken());
   await drawer.getByRole("img", { name: "Chosen photo" }).waitFor();
   await drawer.getByLabel("Title (optional)").fill("Upma");

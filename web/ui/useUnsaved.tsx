@@ -7,11 +7,6 @@ addEventListener("beforeunload", (e) => {
   if (changedIn()) e.preventDefault();
 });
 
-// A ring shows where the keyboard is. After a touch there is nothing to show.
-let touched = false;
-addEventListener("pointerdown", () => (touched = true), true);
-addEventListener("keydown", () => (touched = false), true);
-
 // Empty fields are left out, as some only appear once older rows are here.
 const read = (form: HTMLFormElement | null) =>
   [
@@ -65,7 +60,6 @@ function Question({ leave, close }: { leave: Leave; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const left = useRef(false);
   useLayoutEffect(() => {
-    ref.current?.toggleAttribute("data-touched", touched);
     ref.current?.showModal();
   }, [leave]);
   // Outside the form, which can be hidden while an older day loads.
@@ -76,7 +70,6 @@ function Question({ leave, close }: { leave: Leave; close: () => void }) {
       className="unsaved"
       aria-label="Discard changes?"
       onKeyDown={(e) => {
-        e.currentTarget.removeAttribute("data-touched");
         // Repeated native Escape can cancel the drawer as well as this
         // question in a single press. Close only this topmost dialog.
         if (e.key === "Escape" && !e.nativeEvent.isComposing) {

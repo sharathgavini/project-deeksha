@@ -317,7 +317,7 @@ test("food added by hand keeps its amount when the portions change", async (t) =
       (await recordsOf(kind)).find((r) => r.body.title === title);
     if (planning) await planPorridge();
     else {
-      await page.getByRole("button", { name: "+ Log food" }).click();
+      await page.getByRole("button", { name: "+ Log other food" }).click();
       await drawer
         .getByRole("combobox", { name: "Recipe" })
         .selectOption("Test porridge");
@@ -423,7 +423,7 @@ test("food added by hand keeps its amount when the portions change", async (t) =
       await planPorridge();
       await addToast();
     } else {
-      await page.getByRole("button", { name: "+ Log food" }).click();
+      await page.getByRole("button", { name: "+ Log other food" }).click();
       await drawer
         .getByRole("combobox", { name: "Recipe" })
         .selectOption("Test porridge");

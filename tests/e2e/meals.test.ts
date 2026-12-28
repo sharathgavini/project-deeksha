@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { shift, weekday } from "../../web/shared/dates.ts";
 import { on, today } from "../helpers/app.ts";
-import { dishesOf, openTwo, sharePorridge } from "../helpers/household.ts";
+import {
+  dishesOf,
+  hold,
+  openTwo,
+  sharePorridge,
+} from "../helpers/household.ts";
 
 test("a meal needs only a name, and each amount returns the next time", async (t) => {
   const [mine, theirs] = await openTwo(t);
@@ -57,7 +62,7 @@ test("a meal needs only a name, and each amount returns the next time", async (t
   // One tap on Today logs the own portion, for this person only.
   await navigate("Today");
   const meals = page.getByRole("region", { name: "Meals" });
-  await tap("Ate Khichdi");
+  await tap("Log food: Mid-day snack");
   await meals.getByRole("button", { name: /Khichdi.*Logged/ }).click();
   const [log] = await mine.recordsOf("food");
   assert.deepEqual(
@@ -65,8 +70,8 @@ test("a meal needs only a name, and each amount returns the next time", async (t
     [2, [], khichdi!.id],
   );
   assert.deepEqual((await theirs.read()).records, []);
-  await press("Undo Ate it");
-  await press("Ate it");
+  await press("Undo");
+  await press("Log food");
   await drawer.waitFor({ state: "hidden" });
   assert.equal((await mine.recordsOf("food")).length, 1);
   await navigate("Health");
@@ -128,7 +133,7 @@ test("a day that is over is locked", async (t) => {
   for (const name of ["Edit", "Swap", "Remove from plan"])
     assert.equal(await mine.drawer.getByRole("button", { name }).count(), 0);
   // It can still be logged late.
-  await mine.press("Ate it");
+  await mine.press("Log food");
   await mine.drawer.waitFor({ state: "hidden" });
   const [log] = await mine.recordsOf("food");
   assert.equal(log.body.day, dinner.body && today);
@@ -182,7 +187,7 @@ test("a meal repeats for both, and one day or the rest can change", async (t) =>
 
   // One tap logs one day of it.
   await mine.navigate("Today");
-  await tap("Ate Nuts");
+  await tap("Log food: Mid-day snack");
   await page
     .getByRole("region", { name: "Meals" })
     .getByRole("button", { name: /Nuts.*Logged/ })
@@ -308,4 +313,69 @@ test("a vegetarian day offers vegetarian dishes, warns and skips repeats", async
   await tap("Meals and times");
   await press("Vegetarian");
   await drawer.getByText(theirs.name + ": Friday").waitFor();
+});
+
+test("logging one meal leaves the others as they are, and each tap counts", async (t) => {
+  const [mine, theirs] = await openTwo(t);
+  await sharePorridge(mine, theirs);
+  const { page } = mine;
+  await mine.navigate("Today");
+  const meals = page.getByRole("region", { name: "Meals" });
+  const lunch = meals.getByRole("button", { name: "Log food: Lunch" });
+  const dinner = meals.getByRole("button", { name: "Log food: Dinner" });
+  const look = () =>
+    dinner.evaluate((el) => {
+      const { color, backgroundColor } = getComputedStyle(el);
+      return [color, backgroundColor, (el as HTMLButtonElement).disabled];
+    });
+  await page.mouse.move(0, 0);
+  const before = await look();
+  const first = await hold(mine, "track");
+  await lunch.click();
+  await first.held;
+  await page.mouse.move(0, 0);
+  await lunch.getByText("Logging…").waitFor();
+  assert.deepEqual(await look(), before);
+  await mine.snapshot("log-busy-375");
+  // The second one waits for its turn, and two taps on it are one.
+  await dinner.click();
+  await dinner.dispatchEvent("click");
+  await first.release();
+  await meals.getByRole("button", { name: "Undo log: Lunch" }).waitFor();
+  await meals.getByRole("button", { name: "Undo log: Dinner" }).waitFor();
+  assert.equal((await mine.recordsOf("food")).length, 2);
+  await meals.getByRole("button", { name: "Undo log: Lunch" }).click();
+  await lunch.waitFor();
+  assert.deepEqual(
+    (await mine.recordsOf("food"))
+      .filter((f) => !f.archived)
+      .map((f) => f.body.slot),
+    ["Dinner"],
+  );
+  // One that fails says so and can be tapped again.
+  await page.route("**/track", (route) => route.abort());
+  await lunch.click();
+  await page.getByText(/^Save failed/).waitFor();
+  await page.unroute("**/track");
+  await lunch.click();
+  await meals.getByRole("button", { name: "Undo log: Lunch" }).waitFor();
+});
+
+test("the More menu has a heading, a close button and no ring after a touch", async (t) => {
+  const [mine] = await openTwo(t);
+  const { page, button } = mine;
+  const menu = page.getByRole("dialog", { name: "More" });
+  const close = menu.getByRole("button", { name: "Close menu" });
+  const ring = () => close.evaluate((el) => getComputedStyle(el).outlineStyle);
+  await button("More").click();
+  await menu.getByRole("heading", { name: "More" }).waitFor();
+  const { width, height } = (await close.boundingBox())!;
+  assert(width >= 44 && height >= 44);
+  assert.equal(await ring(), "none");
+  await mine.snapshot("more-menu-375");
+  await close.click();
+  await menu.waitFor({ state: "hidden" });
+  await button("More").focus();
+  await page.keyboard.press("Enter");
+  assert.equal(await ring(), "solid");
 });

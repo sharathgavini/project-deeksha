@@ -38,7 +38,7 @@ test("food with unknown calories says so and stays readable", async (t) => {
   const { page, navigate, snapshot } = await openApp(t, { width: 375 });
   await navigate("Health");
   await page.getByRole("button", { name: "Food", exact: true }).click();
-  const addMeal = page.getByRole("button", { name: "Log food" });
+  const addMeal = page.getByRole("button", { name: "Log other food" });
   await addMeal.click();
   const meal = page.getByRole("dialog", { name: "Food" });
   await meal.getByLabel("Name").fill("Oat milk");

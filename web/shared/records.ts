@@ -16,7 +16,8 @@ export type Track = {
   sendPhoto: (photo: { id: string; small: Blob; large: Blob }) => Promise<void>;
   busy: boolean;
   error: string;
-  save: (changes: Rec[], after?: () => void) => void;
+  // Tells whether it was saved, or nothing when another save was running.
+  save: (changes: Rec[], after?: () => void) => Promise<boolean | undefined>;
   // The household, or null when the account is not in one.
   home: Home | null;
   // A form passes what it was opened with, since a refresh can land under it.

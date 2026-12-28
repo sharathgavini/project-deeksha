@@ -1,0 +1,17 @@
+.todayMeals article {
+  align-items: baseline;
+}
+.todayMeals .dishes {
+  flex: 1;
+  min-width: 0;
+}
+.todayMeals h3 {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+.todayMeals .entry {
+  width: 100%;
+  padding-inline: 0;
+}

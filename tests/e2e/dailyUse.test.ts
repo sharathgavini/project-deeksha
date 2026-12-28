@@ -468,13 +468,13 @@ test("two people share a dinner and a list, and each keeps a food log", async (t
   const dinnerOf = (who: Person) =>
     who.page
       .getByRole("region", { name: "Meals" })
-      .getByRole("button", { name: /Dinner/ });
+      .getByRole("button", { name: /^Test porridge/ });
   await dinnerOf(mine).click();
-  await mine.press("Ate it");
+  await mine.press("Log food");
   await mine.drawer.waitFor({ state: "hidden" });
   await mine.navigate("Health");
   await mine.tap("Food");
-  await mine.tap("+ Log food");
+  await mine.tap("+ Log other food");
   await drawer.getByLabel("Title (optional)").fill("Peanut toast");
   const toast = drawer.getByRole("group", { name: "Food 1" });
   await toast.getByLabel("Name").fill("Toast");
@@ -735,7 +735,9 @@ test("neither person ever gets a private record of the other", async (t) => {
       await shows(own + " session");
       await page
         .getByRole("region", { name: "Meals" })
-        .getByRole("button", { name: /Test porridge.*Dinner.*Shared/ })
+        .getByRole("article")
+        .filter({ hasText: "Dinner" })
+        .getByRole("button", { name: /Test porridge.*Shared/ })
         .waitFor();
       await navigate("Planner");
       await shows(own + " errand");

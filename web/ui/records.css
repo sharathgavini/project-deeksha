@@ -218,7 +218,7 @@
     font-size: 15px;
     font-weight: 550;
   }
-  .drawer .actions button:disabled {
+  body:not([data-saving]) & .drawer .actions button:disabled {
     padding-inline: 12px;
   }
   .drawer .actions {

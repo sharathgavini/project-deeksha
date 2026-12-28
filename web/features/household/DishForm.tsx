@@ -247,10 +247,11 @@ export function DishForm({
             repeat?.kind === "mealRepeat" && !(kept && again)
               ? [endedBefore(repeat, date)]
               : [];
-          return save(
+          void save(
             [...old, kept && again ? ({ ...row, id: kept } as Rec) : row],
             done,
           );
+          return;
         }
         const shared = {
           ...body,

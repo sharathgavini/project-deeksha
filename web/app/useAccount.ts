@@ -117,6 +117,11 @@ export function useAccount() {
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
 
+  // While something saves, the buttons that wait for it keep their look.
+  useEffect(() => {
+    document.body.toggleAttribute("data-saving", busy);
+  }, [busy]);
+
   // Whether the first read failed for another reason than being signed out.
   const [failed, setFailed] = useState(false);
   const load = useCallback(
@@ -441,7 +446,7 @@ export function useSaving(session: Session, held: Held) {
       const changes = given.map(withoutPhoto);
       const refs = refsOf([], changes);
       const close = closing(after);
-      run(
+      return run(
         async () => {
           const saved = await request("track", {
             ...claimOf(held, refs),

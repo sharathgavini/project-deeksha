@@ -1,0 +1,69 @@
+.mealLog {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+  min-height: 44px;
+}
+.mealLog > span:not(.photo) {
+  color: var(--muted);
+  font-size: 15px;
+}
+.mealLog > button,
+.addPhoto {
+  min-width: 44px;
+  padding-inline: 0;
+  white-space: nowrap;
+}
+.mealLog > [aria-disabled="true"] {
+  color: var(--muted);
+  cursor: default;
+}
+.mealLog p {
+  flex-basis: 100%;
+  margin: 0;
+}
+/* The field covers its text, so that the whole of it can be tapped. */
+.addPhoto {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  overflow: hidden;
+  border-radius: var(--radius);
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 550;
+}
+.addPhoto input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.addPhoto:has(:focus-visible) {
+  outline: 3px solid var(--accent);
+}
+/* Of the pictures in a list, also outside the food screens. */
+.mealLog .photo.small {
+  display: grid;
+  position: relative;
+  place-items: center;
+  overflow: hidden;
+  width: 56px;
+  height: 56px;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--muted);
+}
+.mealLog .photo.small img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  color: transparent;
+}

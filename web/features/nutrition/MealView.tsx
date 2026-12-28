@@ -28,7 +28,7 @@ export function MealView({
           <>
             {!logs.length && (
               <button className="primary" onClick={ate}>
-                Ate it
+                Log food
               </button>
             )}
             <button onClick={() => open({ name: "food", source: meal })}>

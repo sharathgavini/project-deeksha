@@ -303,7 +303,7 @@ Evidence for the final `docs/SYSTEM_DESIGN.md`. Each entry says what was recorde
 - **Chosen.** Meals stands under More and holds the week and the groceries. Health, Food keeps the day with its logs and links there. Both open the same form (`DishForm`). "Just me" saves an ordinary private meal, which no route shows to the partner.
 - **Only a name.** A dish may have no ingredients. It adds nothing to the groceries, and a total that contains it says that a value is missing (`totalOf`).
 - **Amounts.** Each person's portions come from the last time a dish of that name was planned, so nothing new is stored.
-- **Ate it.** One tap writes a private log. Its ID comes from the meal and its day, so a second tap or a lost answer never logs twice.
+- **Log food.** One tap writes a private log. Its ID comes from the meal and its day, so a second tap or a lost answer never logs twice.
 - **Past days.** The server refuses to change or move a shared meal of a day that is over, by its own date in India. A new row in the past is accepted by the server and not offered by the app. Private meals and logs stay editable.
 - **Older app.** It shows a dish without ingredients but refuses to save a change to it.
 - **Evidence.** `tests/e2e/meals.test.ts`, `tests/integration/meals.test.ts`.

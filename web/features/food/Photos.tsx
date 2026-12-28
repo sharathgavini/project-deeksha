@@ -53,7 +53,7 @@ export function Photos(track: Track) {
     <section aria-label="Photos">
       <p>
         Food you logged with a photo. Only you can see these. Add one with “Log
-        food” under Health, Food.
+        other food”, or with “Add photo” on a meal you logged.
       </p>
       <div className="fields photoSearch">
         <Field label="Meal">
