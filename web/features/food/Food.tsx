@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Rec } from "../../../src/contracts/records.ts";
-import { day, monday, shift } from "../../shared/dates.ts";
+import { day, shift } from "../../shared/dates.ts";
 import {
   period,
   together,
@@ -11,7 +11,6 @@ import { children, type Track } from "../../shared/records.ts";
 import { Loaded } from "../../ui/Loaded.tsx";
 import { Removed } from "../../ui/RecordForm.tsx";
 import { mealsFor } from "../household/meals.ts";
-import { SharedWeek } from "../household/SharedWeek.tsx";
 import type { Open } from "../nutrition/foodPanel.ts";
 import { dayFood } from "../nutrition/intake.ts";
 import { DayDrinks, DaySupplements } from "./DayIntake.tsx";
@@ -21,12 +20,15 @@ import { FoodDrawer } from "./FoodDrawer.tsx";
 import { LastWeek } from "./LastWeek.tsx";
 import { recordLabel } from "./recordLabel.ts";
 
-const views = ["Day", "Week", "Groceries"] as const;
-export default function Food(track: Track) {
+export default function Food({
+  meals,
+  ...track
+}: Track & {
+  // Opens the week and the groceries, which have a screen of their own.
+  meals: () => void;
+}) {
   const { records, busy, save } = track;
   const [date, go] = useState(day());
-  const [view, show] = useState<(typeof views)[number]>("Day");
-  const [week, goWeek] = useState(monday(day()));
   const [opened, open] = useState<Open>();
   const shared = mealsFor(track.home);
   const shown = together(
@@ -44,25 +46,8 @@ export default function Food(track: Track) {
         (r) => r.body.day === date,
       ),
   );
-  const switcher = (
-    <div className="views" role="group" aria-label="Food views">
-      {views.map((v) => (
-        <button key={v} aria-pressed={v === view} onClick={() => show(v)}>
-          {v}
-        </button>
-      ))}
-    </div>
-  );
-  if (view !== "Day")
-    return (
-      <>
-        {switcher}
-        <SharedWeek {...track} view={view} week={week} go={goWeek} />
-      </>
-    );
   return (
     <>
-      {switcher}
       <div className="dayBar">
         <button aria-label="Day before" onClick={() => go(shift(date, -1))}>
           ‹
@@ -87,6 +72,7 @@ export default function Food(track: Track) {
         >
           Recipes
         </button>
+        <button onClick={meals}>Meals</button>
       </div>
       <Loaded {...shown}>
         <div className="foodDay">
@@ -97,6 +83,8 @@ export default function Food(track: Track) {
             logged={logged}
             isShared={isShared}
             open={open}
+            busy={busy}
+            save={save}
           />
           <DayTotals food={food} open={open} />
           <DayDrinks {...intake} />

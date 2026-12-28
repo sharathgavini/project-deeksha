@@ -3,13 +3,14 @@ import { day, shortDate } from "../../shared/dates.ts";
 import { mealName } from "../../shared/meals.ts";
 import { plural } from "../../shared/plural.ts";
 import { period, useHistory } from "../../shared/history.ts";
-import { children, type Track } from "../../shared/records.ts";
+import { active, children, type Track } from "../../shared/records.ts";
 import { Drawer } from "../../ui/Drawer.tsx";
 import { Loaded } from "../../ui/Loaded.tsx";
 import { Notes } from "../../ui/RecordForm.tsx";
+import { ateId, ateIt } from "../nutrition/ateIt.ts";
 import { Compared, Items, portionText } from "../nutrition/FoodParts.tsx";
 import { MealForm } from "../nutrition/MealForm.tsx";
-import { logsOf, total } from "../nutrition/intake.ts";
+import { logsOf, totalOf } from "../nutrition/intake.ts";
 import { DishForm } from "./DishForm.tsx";
 import { cooked, mealsFor, portionsFor, sharedOf } from "./meals.ts";
 import { whoText } from "./people.ts";
@@ -22,19 +23,21 @@ export function MealDrawer({
   close,
   ...track
 }: Track & { id: string; close: () => void }) {
-  const { home, records, busy, error, share } = track;
+  const { home, records, busy, error, save, share } = track;
   const [mode, go] = useState<"view" | "edit" | "swap" | "log">("view");
   const dish = home && sharedOf(home, "dish").find((d) => d.id === id);
-  const meal =
-    mealsFor(home).find((m) => m.id === id) ??
-    children(records, "meal").find((m) => m.id === id);
+  // A private one, which only this person has.
+  const own = children(records, "meal").find((m) => m.id === id && active(m));
+  const meal = mealsFor(home).find((m) => m.id === id) ?? own;
   // Archived here or on the other phone while this was open.
   const b = dish ? dish.body : meal?.body;
   // What was eaten of it, which a week of the household does not hold.
   const past = useHistory(b ? period(["food"], b.day) : null);
   if (!b) return null;
   const logs = logsOf(records, id, b.day);
-  const eaten = total(logs.flatMap((l) => l.body.items));
+  const eaten = totalOf(logs.map((l) => l.body));
+  const oneTap = meal && logs.find((l) => l.id === ateId(meal));
+  const locked = !!dish && b.day < day();
   const back = () => go("view");
   const form = { ...track, done: close, cancel: back };
   const cooking = home && dish ? portionsFor(dish.body, home) : 0;
@@ -54,11 +57,12 @@ export function MealDrawer({
           dish={dish ? id : undefined}
           date={b.day}
         />
+      ) : mode === "edit" && own ? (
+        <MealForm {...form} kind="meal" record={own} date={b.day} />
       ) : mode !== "view" && home && dish ? (
         <DishForm
           key={mode}
           {...form}
-          home={home}
           dish={dish}
           swap={mode === "swap"}
           date={b.day}
@@ -76,18 +80,30 @@ export function MealDrawer({
           ) : (
             <div className="actions">
               {meal && b.day <= day() && (
-                <button className="primary" onClick={() => go("log")}>
-                  {logs.length ? "Log more" : "Log as eaten"}
-                </button>
-              )}
-              {dish && (
                 <>
-                  <button onClick={() => go("swap")}>Swap</button>
+                  {!logs.length && (
+                    <button
+                      className="primary"
+                      disabled={busy}
+                      onClick={() => save([ateIt(meal, !!dish)], close)}
+                    >
+                      Ate it
+                    </button>
+                  )}
+                  <button onClick={() => go("log")}>
+                    {logs.length ? "Log more" : "Log with changes"}
+                  </button>
+                </>
+              )}
+              {!locked && (
+                <>
+                  {dish && <button onClick={() => go("swap")}>Swap</button>}
                   <button onClick={() => go("edit")}>Edit</button>
                 </>
               )}
             </div>
           )}
+          {locked && !dish?.archived && <p>Past meals are locked.</p>}
           {b.note && <p className="note">{b.note}</p>}
           <section aria-label="Ingredients">
             <h3>{dish ? "To cook, " + portionText(cooking) : "Ingredients"}</h3>
@@ -110,19 +126,31 @@ export function MealDrawer({
           {meal && (
             <section aria-label="Your nutrition">
               <h3>Your {portionText(meal.body.portions)}</h3>
-              <Compared planned={total(meal.body.items)} eaten={eaten} />
+              <Compared planned={totalOf([meal.body])} eaten={eaten} />
               {logs.length > 0 && (
                 <p>
                   Logged {plural(logs.length, "time")}. Change a log under
                   Health, Food.
                 </p>
               )}
+              {oneTap && (
+                <button
+                  disabled={busy}
+                  onClick={() => save([{ ...oneTap, archived: true }])}
+                >
+                  Undo Ate it
+                </button>
+              )}
             </section>
           )}
-          {dish && !dish.archived && (
+          {!locked && !dish?.archived && (
             <button
               disabled={busy}
-              onClick={() => share([{ ...dish, archived: true }], close)}
+              onClick={() =>
+                dish
+                  ? share([{ ...dish, archived: true }], close)
+                  : own && save([{ ...own, archived: true }], close)
+              }
             >
               Remove from plan
             </button>

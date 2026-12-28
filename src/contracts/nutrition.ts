@@ -11,6 +11,7 @@ import {
   orBlank,
   clock,
   listOf,
+  listOrNone,
   withOptional,
   long,
   type Checks,
@@ -69,7 +70,8 @@ type Meal = Placed & {
   time: string;
   title: string;
   portions: number;
-  // For all the portions together. A copy, so later edits never reach it.
+  // For all the portions together. A copy, so later edits never reach it. None
+  // when only the name is known, which is not the same as nothing eaten.
   items: Eaten[];
   note: string;
   // Where it started, kept even when none of that food is left. Absent only on
@@ -94,7 +96,7 @@ const mealFields = {
   slot: oneOf(slots),
   title: named,
   portions: above(100),
-  items: listOf(
+  items: listOrNone(
     withOptional<Eaten>(foodItem, {
       instead: named,
       portioned: (v) => v === true,

@@ -64,7 +64,9 @@ export async function startServer() {
   assert(address && typeof address === "object");
   const origin = "http://127.0.0.1:" + address.port;
   const invitation = "demo-test-invitation";
-  const settings = { origin, invitation, demo: true, model: null };
+  // The pages that browser tests open have a day of their own.
+  const today = () => process.env.TEST_DAY || "2026-03-18";
+  const settings = { origin, invitation, demo: true, model: null, today };
   server.on("request", createApp(query, settings));
 
   const call = (path: string, body = {}, cookie = "") =>

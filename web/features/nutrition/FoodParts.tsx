@@ -63,19 +63,22 @@ export function Figures({
     </table>
   );
 }
-export const Items = ({ items }: { items: Eaten[] }) => (
-  <ul className="foodItems">
-    {items.map((item, i) => (
-      <li key={i}>
-        <span>
-          {item.name}
-          {item.instead && <small>Instead of {item.instead}</small>}
-        </span>
-        <span>{amountText(item) || "No quantity"}</span>
-      </li>
-    ))}
-  </ul>
-);
+export const Items = ({ items }: { items: Eaten[] }) =>
+  !items.length ? (
+    <p>No ingredients given.</p>
+  ) : (
+    <ul className="foodItems">
+      {items.map((item, i) => (
+        <li key={i}>
+          <span>
+            {item.name}
+            {item.instead && <small>Instead of {item.instead}</small>}
+          </span>
+          <span>{amountText(item) || "No quantity"}</span>
+        </li>
+      ))}
+    </ul>
+  );
 
 // What was planned next to what was eaten.
 export function Compared({ planned, eaten }: { planned: Total; eaten: Total }) {

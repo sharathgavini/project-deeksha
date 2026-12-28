@@ -241,6 +241,8 @@ test("copying a week or a template fills free slots and leaves the past alone", 
 test("shared records hold only what a shared meal needs", () => {
   const good = dish("d", week, [oats]);
   assert(validShared([good]));
+  // A name is enough.
+  assert(validShared([dish("e", week, [])]));
   const body = (patch: object) => [
     { ...good, body: { ...good.body, ...patch } },
   ];
@@ -255,7 +257,6 @@ test("shared records hold only what a shared meal needs", () => {
     body({ portions: { asha: 1 } }),
     body({ portions: { 1: -1 } }),
     body({ servings: 0 }),
-    body({ items: [] }),
     body({ link: "javascript:alert(1)" }),
     body({ eaten: true }),
     body({ day: "2026-02-30" }),

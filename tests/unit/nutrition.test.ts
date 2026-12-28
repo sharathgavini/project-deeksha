@@ -9,6 +9,7 @@ import {
   recent,
   targetOn,
   total,
+  totalOf,
   valueText,
 } from "../../web/features/nutrition/intake.ts";
 import {
@@ -141,6 +142,12 @@ test("totals add what is known and count what is missing", () => {
   assert.equal(valueText("protein", 12.94), "12.9 g");
   assert.equal(valueText("protein", 0), "0 g");
   assert.equal(valueText("protein", null), "Unknown");
+  // A log with only a name leaves the day incomplete, also next to others.
+  assert.deepEqual(totalOf([{ items: [] }]).kcal, { value: null, missing: 1 });
+  assert.deepEqual(totalOf([{ items: [milk] }, { items: [] }]).kcal, {
+    value: 124,
+    missing: 1,
+  });
   // Only two complete figures can be compared.
   const same = total([oats, milk]);
   assert.equal(compare(same.kcal, total([oats]).kcal), 124);

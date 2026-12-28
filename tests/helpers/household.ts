@@ -21,9 +21,10 @@ const taps = (app: App) => {
       drawer.getByRole("button", { name: label, exact: true }).click(),
     list: page.getByRole("region", { name: "Grocery list" }),
     line: (name: string) => page.locator(".groceries li", { hasText: name }),
+    // What is not needed to plan a meal.
+    more: () => drawer.getByText("More options").click(),
     openFood: async (view: "Week" | "Groceries") => {
-      await app.navigate("Health");
-      await button("Food").click();
+      await app.navigate("Meals");
       await button(view).click();
     },
   };

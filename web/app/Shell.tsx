@@ -61,7 +61,14 @@ export function Shell({
   const destinations = (
     <>
       <nav aria-label="Workspace">
-        {["Today", "Planner", "Inbox", ...areas.slice(2), "Progress"].map(link)}
+        {[
+          "Today",
+          "Planner",
+          "Inbox",
+          "Meals",
+          ...areas.slice(2),
+          "Progress",
+        ].map(link)}
       </nav>
       <footer>
         <small>{account}</small>

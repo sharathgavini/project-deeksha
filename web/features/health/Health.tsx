@@ -19,7 +19,11 @@ import "../../ui/records.css";
 import "./health.css";
 
 const tabs = ["Overview", "Rides", "Gym", "Rehab", "Sleep", "Food"] as const;
-export default function Health({ items, ...track }: Track & { items: Item[] }) {
+export default function Health({
+  items,
+  meals,
+  ...track
+}: Track & { items: Item[]; meals: () => void }) {
   const { records, busy, save } = track;
   const [tab, go] = useState<(typeof tabs)[number]>("Overview");
   const [opened, open] = useState<Open>();
@@ -49,7 +53,7 @@ export default function Health({ items, ...track }: Track & { items: Item[] }) {
           {tab === "Gym" && <Exercises {...props} category="Gym" />}
           {tab === "Rehab" && <Rehab {...props} />}
           {tab === "Sleep" && <Sleep {...props} />}
-          {tab === "Food" && <Food {...track} />}
+          {tab === "Food" && <Food {...track} meals={meals} />}
         </div>
       )}
       {opened && (

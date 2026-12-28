@@ -551,7 +551,7 @@ test("a shared meal of long ago tells that it was eaten", async (t) => {
   await page.route("**/history", (route) => route.abort());
   await tap(/^Curry/);
   await drawer.getByText("Could not load this.").waitFor();
-  assert.equal(await drawer.getByText("Log as eaten").count(), 0);
+  assert.equal(await drawer.getByText("Ate it").count(), 0);
   await page.unroute("**/history");
   await drawer.getByRole("button", { name: "Retry" }).click();
   await drawer.getByText("Logged 1 time").waitFor();
@@ -578,12 +578,13 @@ test("two people open a shared week from before", async (t) => {
     await who.page.getByText("Old curry").waitFor();
   }
   // The other one's change of that week arrives while it is on screen.
-  const { rev } = await homeOf(mine);
-  await theirs.send("share", {
-    home: home.id,
-    rev,
-    changes: [{ ...dinner, id: "curry", body: { ...body, title: "Old soup" } }],
-  });
+  // The app locks such a week, so the row itself is changed.
+  await mine.server.db.query(
+    `UPDATE shared_records SET body=body||'{"title":"Old soup"}' WHERE household=${home.id} AND id='curry'`,
+  );
+  await mine.server.db.query(
+    `UPDATE households SET rev=rev+1 WHERE id=${home.id}`,
+  );
   await mine.page.getByText("Old soup").waitFor();
   // Coming back to this week, an old answer on its way changes nothing.
   const slow = await hold(theirs, "home", (b) => "weeks" in b);

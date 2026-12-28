@@ -428,6 +428,7 @@ test("two people share a dinner and a list, and each keeps a food log", async (t
   }
   await mine.tap("Add a meal on " + weekday(today));
   await mine.drawer.getByLabel("Dish").selectOption("Test porridge");
+  await mine.more();
   await mine.drawer.getByLabel("Portions for " + theirs.name).fill("0.5");
   await mine.drawer
     .getByRole("combobox", { name: "Meal" })
@@ -469,8 +470,8 @@ test("two people share a dinner and a list, and each keeps a food log", async (t
       .getByRole("region", { name: "Meals" })
       .getByRole("button", { name: /Dinner/ });
   await dinnerOf(mine).click();
-  await mine.press("Log as eaten");
-  await keep(mine);
+  await mine.press("Ate it");
+  await mine.drawer.waitFor({ state: "hidden" });
   await mine.navigate("Health");
   await mine.tap("Food");
   await mine.tap("+ Log food");
@@ -779,7 +780,7 @@ test("neither person ever gets a private record of the other", async (t) => {
         await tap(tab);
         await shows(`${own} ${text}`);
       }
-      await tap("Week");
+      await navigate("Meals");
       await shows("Test porridge");
       await tap("Groceries");
       await who.line("Oats").getByText("280 g").waitFor();

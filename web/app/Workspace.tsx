@@ -41,6 +41,7 @@ import { WorkspaceHeader } from "./WorkspaceHeader.tsx";
 // Each area loads when it is first opened.
 const Progress = lazy(() => import("../features/progress/Progress.tsx"));
 const Health = lazy(() => import("../features/health/Health.tsx"));
+const Meals = lazy(() => import("../features/food/Meals.tsx"));
 const Career = lazy(() => import("../features/career/Career.tsx"));
 const Learn = lazy(() => import("../features/learn/Learn.tsx"));
 const Create = lazy(() => import("../features/create/Create.tsx"));
@@ -77,7 +78,7 @@ const WeekPlan = lazy(() =>
     default: m.WeekPlan,
   })),
 );
-const ownScreens = ["Create", "Career", "Learn", "Health", "Progress"];
+const ownScreens = ["Create", "Career", "Learn", "Health", "Progress", "Meals"];
 const loading = <p role="status">Loading…</p>;
 // The interview, session or post that a row stands for.
 function bookedOf({ id }: Item): Opened {
@@ -497,7 +498,7 @@ function Screens({
         )}
         {today && (
           <Suspense fallback={null}>
-            <TodayMeals {...track} date={date} />
+            <TodayMeals {...track} date={date} week={() => navigate("Meals")} />
           </Suspense>
         )}
       </Loaded>
@@ -566,8 +567,10 @@ function Screens({
         <Create {...track} />
       ) : view === "Learn" ? (
         <Learn {...track} />
+      ) : view === "Meals" ? (
+        <Meals {...track} />
       ) : (
-        <Health {...track} items={items} />
+        <Health {...track} items={items} meals={() => navigate("Meals")} />
       )}
     </Suspense>
   );
@@ -644,7 +647,7 @@ function Screens({
         weekOpen={weekOpen}
         searching={!!search}
         editing={!!edited}
-        hasEntries={hasScreen}
+        hasEntries={hasScreen && view !== "Meals"}
         entriesOpen={entriesOpen}
         searchable={!screenVisible}
         searchOpen={searchOpen}

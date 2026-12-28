@@ -121,6 +121,8 @@ export function MealForm({
       error={error}
       cancel={cancel}
       submit={(v) => {
+        if (!v("title") && !items.length)
+          throw Error("Give it a title or a food.");
         const body = {
           day: v("day"),
           time: v("time"),
@@ -255,7 +257,6 @@ export function MealForm({
               </button>
               <button
                 type="button"
-                disabled={rows.length === 1}
                 aria-label={"Leave out " + r.base.name}
                 onClick={() => set(rows.filter((x) => x.key !== r.key))}
               >
@@ -274,11 +275,7 @@ export function MealForm({
             focus={r.focus}
             value={r.typed}
             change={(next) => update(r.key, { typed: next })}
-            remove={
-              rows.length > 1
-                ? () => set(rows.filter((x) => x.key !== r.key))
-                : undefined
-            }
+            remove={() => set(rows.filter((x) => x.key !== r.key))}
           />
         ),
       )}

@@ -2,9 +2,16 @@ import type { Home } from "../../../src/contracts/household.ts";
 import { mealOf } from "../../../src/contracts/meals.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
 import { mealsUsed } from "../../shared/meals.ts";
+import type { Track } from "../../shared/records.ts";
+import { ateIt } from "../nutrition/ateIt.ts";
 import { portionText } from "../nutrition/FoodParts.tsx";
 import type { Open } from "../nutrition/foodPanel.ts";
-import { logsOf, total, valueText, type dayFood } from "../nutrition/intake.ts";
+import {
+  logsOf,
+  totalOf,
+  valueText,
+  type dayFood,
+} from "../nutrition/intake.ts";
 import { amountText, originOf } from "../nutrition/portions.ts";
 
 const eatenText = (body: Rec<"food">["body"]) => {
@@ -22,7 +29,9 @@ export function DayMeals({
   logged,
   isShared,
   open,
-}: {
+  busy,
+  save,
+}: Pick<Track, "busy" | "save"> & {
   food: ReturnType<typeof dayFood>;
   home: Home | null;
   records: Rec[];
@@ -88,23 +97,17 @@ export function DayMeals({
                 </button>
                 {logged && !logsOf(records, m.id, m.body.day).length && (
                   <button
-                    aria-label={"Log " + m.body.title}
-                    aria-haspopup="dialog"
-                    onClick={() =>
-                      open({
-                        name: "food",
-                        source: m,
-                        dish: isShared(m.id) ? m.id : undefined,
-                      })
-                    }
+                    aria-label={"Ate " + m.body.title}
+                    disabled={busy}
+                    onClick={() => save([ateIt(m, isShared(m.id))])}
                   >
-                    Log
+                    Ate it
                   </button>
                 )}
               </div>
             ))}
             {foods.map((f) => {
-              const kcal = total(f.body.items).kcal;
+              const kcal = totalOf([f.body]).kcal;
               return (
                 <div className="foodCard" key={f.id}>
                   <button

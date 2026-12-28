@@ -13,19 +13,15 @@ import {
 
 test("two people plan meals, shop from one list and settle a conflict", async (t) => {
   const [mine, theirs] = await openTwo(t);
-  const { page, navigate, snapshot } = mine;
+  const { page, snapshot } = mine;
   const other = theirs.page;
 
-  await navigate("Health");
-  await mine.tap("Food");
-  await mine.tap("Week");
+  await mine.openFood("Week");
   await mine.tap("Start a household");
   await mine.tap("Invite your partner");
   const code = await page.locator(".code").innerText();
   await other.getByRole("button", { name: "More" }).click();
-  await other.getByRole("button", { name: "Health", exact: true }).click();
-  await theirs.tap("Food");
-  await theirs.tap("Week");
+  await other.getByRole("button", { name: "Meals", exact: true }).click();
   const field = other.getByLabel("Code from your partner");
   await field.fill("not-a-code");
   await theirs.tap("Join household");
@@ -47,6 +43,7 @@ test("two people plan meals, shop from one list and settle a conflict", async (t
   });
   await add.click();
   await mine.drawer.getByLabel("Dish").selectOption("Test porridge");
+  await mine.more();
   await mine.drawer.getByLabel("Portions for " + theirs.name).fill("0.5");
   await mine.drawer.getByText("To cook, 1.5 portions").waitFor();
   await mine.drawer.getByText("120 g", { exact: true }).waitFor();
@@ -57,6 +54,8 @@ test("two people plan meals, shop from one list and settle a conflict", async (t
   await mine.drawer
     .getByRole("combobox", { name: "Meal" })
     .selectOption("Lunch");
+  await mine.more();
+  await mine.press("+ Add ingredient");
   const part = mine.drawer.getByRole("group", { name: "Ingredient 1" });
   await part.getByLabel("Name").fill("Rice");
   await part.getByLabel("Quantity").fill("90");
@@ -179,8 +178,7 @@ test("a shared meal is cooked from Today and logged for one person only", async 
   await mine.drawer.getByText("Simmer gently.").waitFor();
   await mine.drawer.getByText("120 g", { exact: true }).waitFor();
   await snapshot("cook-375");
-  await mine.press("Log as eaten");
-  await mine.press("Save");
+  await mine.press("Ate it");
   await mine.drawer.waitFor({ state: "hidden" });
   await meals
     .getByRole("button", { name: /Dinner.*Shared · Logged/ })
@@ -206,7 +204,7 @@ test("the shared week and the list fit in both themes", async (t) => {
 
   await sharePorridge(mine, theirs);
 
-  await navigate("Health");
+  await navigate("Meals");
   for (const theme of ["light", "dark"])
     for (const width of [1320, 375]) {
       await page.setViewportSize({ width, height: 900 });
@@ -215,8 +213,7 @@ test("the shared week and the list fit in both themes", async (t) => {
         theme,
       );
       await navigate("Today");
-      await navigate("Health");
-      await mine.tap("Food");
+      await navigate("Meals");
       for (const view of ["Week", "Groceries"]) {
         await mine.tap(view);
         await page.locator(".weekDays, .groceries").waitFor();
@@ -293,7 +290,7 @@ test("a logged meal that moves to today is not logged today", async (t) => {
       ...dinner.body,
       slot: "Snack",
       title: "Test wrap",
-      day: on(-1),
+      day: on(1),
     },
   };
   const wrapLog = {
@@ -318,7 +315,7 @@ test("a logged meal that moves to today is not logged today", async (t) => {
   });
   await page.reload();
   await meals.getByRole("button", { name: /Test wrap.*Not logged/ }).click();
-  await mine.drawer.getByRole("button", { name: "Log as eaten" }).waitFor();
+  await mine.drawer.getByRole("button", { name: "Ate it" }).waitFor();
   assert.equal(await mine.drawer.getByText(/^Logged/).count(), 0);
   await page.keyboard.press("Escape");
   assert.deepEqual(
@@ -328,7 +325,7 @@ test("a logged meal that moves to today is not logged today", async (t) => {
   await navigate("Health");
   await mine.tap("Food");
   await page
-    .getByRole("button", { name: "Log Test wrap", exact: true })
+    .getByRole("button", { name: "Ate Test wrap", exact: true })
     .waitFor();
   await mine.tap("Day before");
   await page.getByRole("button", { name: /^Test wrap.*Eaten/ }).waitFor();

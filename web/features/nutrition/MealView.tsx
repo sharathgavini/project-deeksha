@@ -3,31 +3,38 @@ import { day } from "../../shared/dates.ts";
 import { Notes } from "../../ui/RecordForm.tsx";
 import { Compared, Items, portionText } from "./FoodParts.tsx";
 import type { Open } from "./foodPanel.ts";
-import { total } from "./intake.ts";
+import { totalOf } from "./intake.ts";
 
 export function MealView({
   meal,
   logs,
   open,
+  ate,
 }: {
+  // Logs it as planned.
+  ate: () => void;
   meal: Rec<"meal">;
   logs: Rec<"food">[];
   open: (what: Open) => void;
 }) {
   const b = meal.body;
-  const planned = total(b.items);
-  const eaten = total(logs.flatMap((l) => l.body.items));
+  const planned = totalOf([b]);
+  const eaten = totalOf(logs.map((l) => l.body));
   return (
     <>
       <p>Planned: {portionText(b.portions)}</p>
       <div className="actions">
         {b.day <= day() && (
-          <button
-            className="primary"
-            onClick={() => open({ name: "food", source: meal })}
-          >
-            {logs.length ? "Log more" : "Log as eaten"}
-          </button>
+          <>
+            {!logs.length && (
+              <button className="primary" onClick={ate}>
+                Ate it
+              </button>
+            )}
+            <button onClick={() => open({ name: "food", source: meal })}>
+              {logs.length ? "Log more" : "Log with changes"}
+            </button>
+          </>
         )}
         <button onClick={() => open({ name: "plan", record: meal })}>
           Edit plan

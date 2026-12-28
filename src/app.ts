@@ -70,7 +70,11 @@ export function createApp(
     invitation,
     demo,
     model,
-  }: Pick<Config, "origin" | "invitation" | "demo" | "model">,
+    today,
+  }: Pick<Config, "origin" | "invitation" | "demo" | "model"> & {
+    // Another day than the one of the clock, for tests.
+    today?: () => string;
+  },
 ): RequestListener {
   const accounts = accountRoutes(query, invitation);
   const upload = uploads(query);
@@ -122,7 +126,7 @@ export function createApp(
     ],
     ...historyRoutes(query),
     ...recordRoutes(query),
-    ...householdRoutes(query),
+    ...householdRoutes(query, today),
     classify: async (_, { text }) => (model ? suggestArea(model, text) : [400]),
   };
   const handle = async (req: IncomingMessage, res: ServerResponse) => {

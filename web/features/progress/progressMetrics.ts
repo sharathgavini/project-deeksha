@@ -9,7 +9,7 @@ import {
   rehabSessions,
   summaries,
 } from "../health/sessions.ts";
-import { targetOn, total } from "../nutrition/intake.ts";
+import { targetOn, totalOf } from "../nutrition/intake.ts";
 
 // How each measure is shown.
 type Metric = {
@@ -216,8 +216,8 @@ export function report(
     if (b.kg !== null) add("weight", b.day, b.kg, b.kg + " kg");
     if (b.life !== null) add("life", b.day, b.life, b.life + "%");
     if (b.foodComplete) {
-      const sum = total(
-        foods.filter((f) => f.body.day === b.day).flatMap((f) => f.body.items),
+      const sum = totalOf(
+        foods.filter((f) => f.body.day === b.day).map((f) => f.body),
       ).protein;
       const goal = targetOn(live, b.day)?.body.protein;
       const ok = sum.value !== null && !sum.missing && goal != null;

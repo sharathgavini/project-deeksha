@@ -189,7 +189,9 @@ async function open(t: TestContext) {
     await who.ok("share", {
       ...{ home: home.id, rev: home.rev },
       changes: [
-        dish("of-" + who.name, week, [oats], { title: "Meal in-the-home" }),
+        dish("of-" + who.name, "2026-03-20", [oats], {
+          title: "Meal in-the-home",
+        }),
       ],
     });
     if (who === cem) await cem.ok("home", { action: "leave" });
@@ -334,7 +336,9 @@ async function casesOf(world: World): Promise<Record<string, Case>> {
     share: {
       body: {
         ...{ home: home.id, rev: home.rev },
-        changes: [dish("of-ben", week, [oats], { title: "New in-the-home" })],
+        changes: [
+          dish("of-ben", "2026-03-20", [oats], { title: "New in-the-home" }),
+        ],
       },
       ...elsewhere,
     },

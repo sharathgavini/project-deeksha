@@ -6,6 +6,7 @@ import {
   day,
   id,
   listOf,
+  listOrNone,
   long,
   named,
   oneOf,
@@ -27,7 +28,7 @@ export type Dish = Placed & {
   time: string;
   title: string;
   // The ingredients are for this many portions. A copy, so later edits to a
-  // recipe never reach a planned meal.
+  // recipe never reach a planned meal. A dish can do without any.
   servings: number;
   items: FoodItem[];
   steps: string;
@@ -89,7 +90,7 @@ const dish = {
   slot: oneOf(slots),
   title: named,
   servings: above(100),
-  items: listOf(shape<FoodItem>(foodItem)),
+  items: listOrNone(shape<FoodItem>(foodItem)),
   steps: long,
   link: orBlank(web),
   note: long,

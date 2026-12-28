@@ -2,13 +2,15 @@ import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 import type { Home, Shared } from "../../src/contracts/household.ts";
 import { householdRoutes } from "../../src/household.ts";
+import { dish, oats } from "../fixtures/household.ts";
 import { createDatabase, queryOf } from "../helpers/database.ts";
 
 // Each person of one database with the household routes in short.
-async function open(t: TestContext, names = ["a", "b"]) {
+async function open(t: TestContext, today?: () => string) {
+  const names = ["a", "b"];
   const db = await createDatabase(names);
   t.after(() => db.close());
-  const routes = householdRoutes(queryOf(db));
+  const routes = householdRoutes(queryOf(db), today);
   return names.map((_, i) => {
     const owner = String(i + 1);
     const act = async (action: string, code?: string) => {
@@ -51,4 +53,27 @@ test("names of meals belong to the household and survive joining", async (t) => 
     home.shared.flatMap((s) => (s.kind === "slot" ? s.body.name : []));
   assert.deepEqual(names(await b.get()).sort(), ["First bite", "Shake"]);
   assert.deepEqual(await a.get().then(names), await b.get().then(names));
+});
+
+test("a planned day that is over cannot be changed by either person", async (t) => {
+  let today = "2026-12-28";
+  const [a, b] = await open(t, () => today);
+  await a.act("start");
+  const { code } = await a.act("invite");
+  await b.act("join", code);
+  const lunch = dish("lunch", "2026-12-28", [oats]);
+  const later = dish("later", "2026-12-30", []);
+  assert.equal(await a.share(lunch, later), 200);
+  assert.equal(await b.share({ ...lunch, archived: true }), 200);
+  assert.equal(await a.share(lunch), 200);
+  today = "2026-12-29";
+  const before = await a.get();
+  const moved = { ...lunch, body: { ...lunch.body, day: "2026-12-30" } };
+  const back = { ...later, body: { ...later.body, day: "2026-12-28" } };
+  for (const change of [{ ...lunch, archived: true }, moved, back]) {
+    assert.equal(await a.share(change), 403);
+    assert.equal(await b.share(dish("new", "2026-12-31", []), change), 403);
+  }
+  assert.deepEqual(await a.get(), before);
+  assert.equal(await b.share({ ...later, archived: true }), 200);
 });

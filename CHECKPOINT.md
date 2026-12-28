@@ -2,9 +2,9 @@
 
 **Meals.** Approved 28 December 2026, 13:15 UTC. Scope in SCOPE.md, choices in docs/DECISIONS.md. One commit per step, no push:
 
-- a) Configurable meals and times: DONE. `src/contracts/meals.ts`, `web/shared/meals.ts`, `MealSettings.tsx`. Unit tests, household e2e and `npm run check` passed.
-- b) Meals screen, dishes without ingredients, portions, Ate it: NEXT.
-- c) Repeats. d) Vegetarian days. e) Partner link. f) Food photos. g) Encrypted photo backup, then `scripts/fill.ts meals`.
+- DONE: a) configurable meals and times, 2372da8. b) Meals screen under More (`web/features/food/Meals.tsx`), dishes without ingredients, last portions, Just me, Ate it, past meals locked by the server. Unit, isolation, household and affected browser tests passed.
+- NEXT: c) Repeats.
+- Then d) Vegetarian days. e) Partner link. f) Food photos. g) Encrypted photo backup, `scripts/fill.ts meals`.
 - Last: full unit, PostgreSQL and browser suites, one review with privacy first, NAS image, picture sheet, report.
 
 Do not install a new scripts/backup.sh on the NAS before the 03:30 IST run of 29 December is checked. Never make or print a real key.

@@ -80,10 +80,14 @@ export const withOptional =
         Object.entries(optional).filter(([key]) => Object.hasOwn(v, key)),
       ),
     })(v);
+export const listOrNone =
+  (check: Check): Check =>
+  (v) =>
+    Array.isArray(v) && v.length <= 50 && v.every(check);
 export const listOf =
   (check: Check): Check =>
   (v) =>
-    Array.isArray(v) && v.length > 0 && v.length <= 50 && v.every(check);
+    listOrNone(check)(v) && v.length > 0;
 export const some =
   (...keys: string[]): Check =>
   (v) =>

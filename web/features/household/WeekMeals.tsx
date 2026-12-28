@@ -1,8 +1,8 @@
 import { lazy, Suspense, useState } from "react";
-import type { Home } from "../../../src/contracts/household.ts";
+import type { Home, Shared } from "../../../src/contracts/household.ts";
 import { day, shift, shortDate, weekOf, weekday } from "../../shared/dates.ts";
 import { mealName, mealOrder } from "../../shared/meals.ts";
-import type { Track } from "../../shared/records.ts";
+import { active, children, type Track } from "../../shared/records.ts";
 import { Drawer } from "../../ui/Drawer.tsx";
 import { Removed } from "../../ui/RecordForm.tsx";
 import { DishForm } from "./DishForm.tsx";
@@ -24,7 +24,19 @@ export function Week({
     document.querySelector<HTMLDialogElement>(".drawer[open]")?.close();
     open(undefined);
   };
-  const dishes = inWeek(home, week);
+  // Meals of only this person stand beside the shared ones.
+  const own = new Set<string>();
+  const dishes: Pick<Shared<"dish">, "id" | "body">[] = [
+    ...inWeek(home, week),
+    ...children(track.records, "meal")
+      .filter(
+        (m) => active(m) && m.body.day >= week && m.body.day < shift(week, 7),
+      )
+      .map(({ id, body }) => {
+        own.add(id);
+        return { id, body: { ...body, servings: 1, link: "", portions: {} } };
+      }),
+  ];
   const place = mealOrder(home);
   const all = { ...track, home };
   return (
@@ -40,13 +52,15 @@ export function Week({
               <h3>
                 {weekday(d)} <small>{shortDate(d)}</small>
               </h3>
-              <button
-                aria-haspopup="dialog"
-                aria-label={"Add a meal on " + weekday(d)}
-                onClick={() => open({ day: d })}
-              >
-                + Meal
-              </button>
+              {d >= day() && (
+                <button
+                  aria-haspopup="dialog"
+                  aria-label={"Add a meal on " + weekday(d)}
+                  onClick={() => open({ day: d })}
+                >
+                  + Meal
+                </button>
+              )}
             </div>
             {!dishes.some((x) => x.body.day === d) && <p>Nothing planned.</p>}
             {dishes
@@ -69,7 +83,9 @@ export function Week({
                       .filter(Boolean)
                       .join(" · ")}
                   </small>
-                  <small>{whoText(x.body, home)}</small>
+                  <small>
+                    {own.has(x.id) ? "Just me" : whoText(x.body, home)}
+                  </small>
                 </button>
               ))}
           </section>
@@ -85,7 +101,9 @@ export function Week({
       </div>
       <Removed
         items={sharedOf(home, "dish").filter(
-          (d) => d.body.day >= week && d.body.day < shift(week, 7),
+          (d) =>
+            d.body.day >= (week > day() ? week : day()) &&
+            d.body.day < shift(week, 7),
         )}
         busy={track.busy}
         label={(d) => d.body.title + ", " + shortDate(d.body.day)}

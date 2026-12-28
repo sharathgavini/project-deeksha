@@ -5,7 +5,9 @@ import { mealName } from "../../shared/meals.ts";
 import { children, type Track } from "../../shared/records.ts";
 import { Drawer } from "../../ui/Drawer.tsx";
 import { Removed } from "../../ui/RecordForm.tsx";
+import { DishForm } from "../household/DishForm.tsx";
 import { MealDrawer } from "../household/MealDrawer.tsx";
+import { ateIt } from "../nutrition/ateIt.ts";
 import type { Open } from "../nutrition/foodPanel.ts";
 import { logsOf } from "../nutrition/intake.ts";
 import {
@@ -125,6 +127,7 @@ export function FoodDrawer({
           meal={meal}
           logs={logsOf(records, meal.id, meal.body.day)}
           open={into}
+          ate={() => save([ateIt(meal, false)], close)}
         />
       ) : opened.name === "recipeForm" ? (
         <RecipeForm
@@ -132,6 +135,15 @@ export function FoodDrawer({
           record={opened.record}
           done={from ? leave : () => open({ name: "recipes" })}
           cancel={from ? leave : () => open({ name: "recipes" })}
+        />
+      ) : opened.name === "plan" && !opened.record ? (
+        <DishForm
+          {...track}
+          date={date}
+          source={opened.source}
+          chosen={opened.portions}
+          done={close}
+          cancel={from ? leave : close}
         />
       ) : opened.name === "plan" || opened.name === "food" ? (
         <MealForm

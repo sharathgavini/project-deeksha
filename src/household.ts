@@ -6,7 +6,7 @@ import type { HomeAnswer, Revision } from "./contracts/api.ts";
 import { validShared, validTick, type Home } from "./contracts/household.ts";
 import { day, plain } from "./contracts/checks.ts";
 import type { Query } from "./database.ts";
-import { daysBetween, monday, shift, today } from "./dates.ts";
+import { daysBetween, monday, shift, today as todayInIndia } from "./dates.ts";
 import type { Answer, Routes } from "./http.ts";
 import { only } from "./rows.ts";
 
@@ -106,6 +106,11 @@ const writeShared = `WITH changed AS (
  FROM changed c CROSS JOIN LATERAL jsonb_to_recordset($1::jsonb) AS x(kind text,id text,archived boolean,body jsonb)
  ON CONFLICT(household,kind,id) DO UPDATE SET archived=excluded.archived,body=excluded.body,author=excluded.author
 ) SELECT rev FROM changed`;
+// A planned day that is over stays as it was. $3 is today. Nothing that is
+// saved changes there, and nothing that is ahead moves there.
+const findLocked = `SELECT 1 FROM members m JOIN shared_records s ON s.household=m.household AND s.kind='dish'
+JOIN jsonb_to_recordset($1::jsonb) AS x(kind text,id text,body jsonb) ON x.kind=s.kind AND x.id=s.id
+WHERE m.owner=$2::int AND (s.body->>'day'<$3 OR x.body->>'day'<$3) LIMIT 1`;
 // Not gated, so two people can tick at once. The last tap on a line counts, and
 // one that arrives after a later one from the same page changes nothing. The old
 // taps that it clears away may be in use by the other person, who would wait for
@@ -131,13 +136,14 @@ const hash = (x: string) => createHash("sha256").update(x).digest("hex");
 const number = (v: unknown): v is number => Number.isSafeInteger(v);
 
 // This week, the two before it, and everything planned ahead.
-const firstWeek = () => shift(monday(today()), -14);
+const firstWeek = () => shift(monday(todayInIndia()), -14);
 export const homeOf = async (query: Query, owner: string, from = firstWeek()) =>
   (await query<Home>(readHome, [owner, from, "rows"]))[0] ?? null;
 const maxWeeks = 8;
 
 export function householdRoutes(
   query: Query,
+  today = todayInIndia,
 ): Routes<"home" | "share" | "tick"> {
   const codeTries = new Attempts();
   // Joining and leaving do nothing when someone saves at the same moment. What
@@ -227,8 +233,11 @@ export function householdRoutes(
     share: async (owner, b) => {
       if (!number(b.home) || !number(b.rev) || !validShared(b.changes))
         return [400];
+      const changes = JSON.stringify(b.changes);
+      if ((await query(findLocked, [changes, owner, today()])).length)
+        return [403];
       const [saved] = await query<Revision>(writeShared, [
-        JSON.stringify(b.changes),
+        changes,
         owner,
         String(b.home),
         String(b.rev),

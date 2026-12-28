@@ -22,15 +22,17 @@ const shown = (): Record<string, string> =>
   current.account ? { "X-Account": String(current.account) } : {};
 
 const reason = (status: number, path: string) =>
-  status === 409
-    ? "Conflict. Reload before editing, or choose another username."
-    : status === 404 && path === "home"
-      ? "That code is not valid or has expired. Ask for a new one."
-      : status === 422
-        ? "Already saved. Look for it, including under Archived."
-        : status === 429
-          ? "Wait one minute and retry."
-          : "Could not complete request. Check your details or sign in again.";
+  status === 403 && path === "share"
+    ? "Past meals are locked."
+    : status === 409
+      ? "Conflict. Reload before editing, or choose another username."
+      : status === 404 && path === "home"
+        ? "That code is not valid or has expired. Ask for a new one."
+        : status === 422
+          ? "Already saved. Look for it, including under Archived."
+          : status === 429
+            ? "Wait one minute and retry."
+            : "Could not complete request. Check your details or sign in again.";
 
 export async function request<Path extends keyof Api>(
   path: Path,

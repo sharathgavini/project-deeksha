@@ -1,16 +1,19 @@
 import { useRef, useState } from "react";
-import type { Home, Shared } from "../../../src/contracts/household.ts";
+import type { Dish, Shared } from "../../../src/contracts/household.ts";
 import { mealOf, placed } from "../../../src/contracts/meals.ts";
 import type { FoodItem } from "../../../src/contracts/nutrition.ts";
-import { shortDate } from "../../shared/dates.ts";
+import type { Rec } from "../../../src/contracts/records.ts";
+import { day, shortDate } from "../../shared/dates.ts";
 import { usePlannedDishes } from "../../shared/history.ts";
 import { mealName, suggestedMeal } from "../../shared/meals.ts";
+import { newId } from "../../shared/newId.ts";
 import { active, children, type Track } from "../../shared/records.ts";
 import { same } from "../../shared/same.ts";
 import { Field } from "../../ui/Controls.tsx";
-import { MealPick } from "../../ui/MealPick.tsx";
 import { Loaded } from "../../ui/Loaded.tsx";
+import { MealPick } from "../../ui/MealPick.tsx";
 import { Long, RecordForm, Text } from "../../ui/RecordForm.tsx";
+import { make } from "../../ui/recordForms.tsx";
 import { Items, portionText } from "../nutrition/FoodParts.tsx";
 import {
   ItemFields,
@@ -21,32 +24,44 @@ import {
 import { total } from "../nutrition/intake.ts";
 import { scale } from "../nutrition/portions.ts";
 import { portionOf, sharedOf } from "./meals.ts";
-import { whoText } from "./people.ts";
-import { newId } from "../../shared/newId.ts";
+import { nameOf, whoText } from "./people.ts";
+import "./household.css";
 
 type Row = { key: string; value: ReturnType<typeof typed> };
 const rowOf = (item?: FoodItem): Row => ({
   key: crypto.randomUUID(),
   value: typed(item),
 });
+// What a dish that was planned before brings along.
+type Before = Pick<Dish, "title" | "servings" | "items" | "steps" | "link"> & {
+  portions?: Dish["portions"];
+};
+// How many stand on top, the latest first.
+const mostRecent = 8;
 
-// Plans a shared meal. Swapping puts another one in its place, so what was
-// logged of the first still shows what it was.
+// The one form that plans a meal, for both or only for this person. A dish and
+// Save are enough. Swapping puts another one in its place, so what was logged
+// of the first still shows what it was.
 export function DishForm({
   home,
   records,
   dish: current,
   swap = false,
+  source,
+  chosen,
   date,
   busy,
   error,
   share,
+  save,
   done,
   cancel,
 }: Track & {
-  home: Home;
   dish?: Shared<"dish">;
   swap?: boolean;
+  // Starts with this recipe, and with the portions picked there.
+  source?: Rec<"recipe">;
+  chosen?: number;
   date: string;
   done: () => void;
   cancel: () => void;
@@ -59,39 +74,75 @@ export function DishForm({
     current &&
     !(dish.archived === current.archived && same(dish.body, current.body));
   const b = dish?.body;
+  const me = home?.me ?? 0;
+  const members = home?.members ?? [{ id: me, name: "" }];
+
+  const all = usePlannedDishes();
+  const [suggested] = useState(() => suggestedMeal(home, records));
+  // What was planned before, the latest last, so that both can use the dishes of
+  // the other. A meal of only this person is offered to nobody else.
+  const before = new Map<string, Before>();
+  for (const body of [
+    ...children(records, "meal")
+      .filter(active)
+      .map(({ body: m }) => ({
+        ...m,
+        ...{ servings: m.portions, link: "", portions: { [me]: m.portions } },
+      })),
+    ...(all.dishes ?? (home ? sharedOf(home, "dish") : [])).map((d) => d.body),
+  ]) {
+    const name = body.title.toLowerCase();
+    before.delete(name);
+    before.set(name, body);
+  }
   const own = children(records, "recipe")
     .filter(active)
-    .map((r) => ({ id: "r" + r.id, body: r.body }));
-  // What either person planned before, so both can use the other's dishes.
-  const all = usePlannedDishes();
-  const before = new Map(
-    (all.dishes ?? sharedOf(home, "dish")).map(({ body }) => {
-      const name = body.title.toLowerCase();
-      return [name, { id: "d" + name, body }];
-    }),
-  );
-  for (const r of own) before.delete(r.body.title.toLowerCase());
-  const earlier = [...before.values()].sort((x, y) =>
-    x.body.title.localeCompare(y.body.title),
-  );
-  const [suggested] = useState(() => suggestedMeal(home, records));
-  const start = swap ? undefined : b;
-  const [picked, pick] = useState("");
+    .map((r) => ({ id: "r" + r.id, body: r.body as Before }));
+  const recipes = new Set(own.map((r) => r.body.title.toLowerCase()));
+  const earlier = [...before]
+    .filter(([name]) => !recipes.has(name))
+    .map(([name, body]) => ({ id: "d" + name, body }))
+    .reverse();
+  const groups = [
+    ["Recent", earlier.slice(0, mostRecent)],
+    ["Your recipes", own],
+    [
+      "Planned before",
+      earlier
+        .slice(mostRecent)
+        .sort((x, y) => x.body.title.localeCompare(y.body.title)),
+    ],
+  ] as const;
+
+  const start: Before | undefined = swap ? undefined : (b ?? source?.body);
+  const [picked, pick] = useState(source ? "r" + source.id : "");
   const [title, setTitle] = useState(start?.title ?? "");
   const [link, setLink] = useState(start?.link ?? "");
   const [steps, setSteps] = useState(start?.steps ?? "");
   const [servings, setServings] = useState(String(start?.servings ?? 1));
-  const [rows, set] = useState<Row[]>(() =>
-    start ? start.items.map(rowOf) : [rowOf()],
-  );
-  const [typing, type] = useState(!start);
+  const [rows, set] = useState<Row[]>(() => start?.items.map(rowOf) ?? []);
+  const [typing, type] = useState(!start?.items.length);
+  const [alone, justMe] = useState(!home);
+  // Each amount as last time, until someone types another one.
+  const amounts = (from?: Before) => {
+    const last =
+      from && (from.portions ?? before.get(from.title.toLowerCase())?.portions);
+    return Object.fromEntries(
+      members.map((m) => [m.id, String(last?.[m.id] ?? 1)]),
+    );
+  };
   const [portions, setPortions] = useState<Record<string, string>>(() =>
-    Object.fromEntries(
-      home.members.map((m) => [m.id, String(b ? portionOf(b, m.id) : 1)]),
-    ),
+    b
+      ? Object.fromEntries(
+          members.map((m) => [m.id, String(portionOf(b, m.id))]),
+        )
+      : { ...amounts(start), ...(chosen && { [me]: String(chosen) }) },
   );
+  const [touched, touch] = useState(!!b || !!chosen);
+
   const items = rows.map((r) => itemFrom(r.value));
-  const eating = home.members.reduce(
+  const eaters = alone ? members.filter((m) => m.id === me) : members;
+  const eating = eaters.reduce(
     (sum, m) => sum + (Number(portions[m.id]) || 0),
     0,
   );
@@ -106,24 +157,47 @@ export function DishForm({
       cancel={cancel}
       submit={(v) => {
         if (!eating) throw Error("Give at least one person a portion.");
+        const body = {
+          day: v("day"),
+          time: v("time"),
+          ...placed(v("meal")),
+          title: title.trim(),
+          steps: steps.trim(),
+          note: v("note"),
+        };
+        if (alone)
+          return save(
+            [
+              make(
+                "meal",
+                {
+                  ...body,
+                  portions: eating,
+                  items: scale(items, eating / makes).map((i) => ({
+                    ...i,
+                    portioned: true as const,
+                  })),
+                  origin: "recipe",
+                },
+                undefined,
+                picked.startsWith("r") ? picked.slice(1) : null,
+              ),
+            ],
+            done,
+          );
         const next: Shared<"dish"> = {
           kind: "dish",
           id: dish && !swap ? dish.id : newId("dish"),
           archived: false,
           body: {
-            day: v("day"),
-            time: v("time"),
-            ...placed(v("meal")),
-            title: title.trim(),
+            ...body,
             servings: makes,
             items,
-            steps: steps.trim(),
             link: link.trim(),
-            note: v("note"),
             portions: {
               ...b?.portions,
               ...Object.fromEntries(
-                home.members.map((m) => [m.id, Number(portions[m.id]) || 0]),
+                members.map((m) => [m.id, Number(portions[m.id]) || 0]),
               ),
             },
           },
@@ -135,7 +209,7 @@ export function DishForm({
         );
       }}
     >
-      {changed && (
+      {changed && home && (
         <p role="status">
           Changed elsewhere since you opened this.{" "}
           {current.archived
@@ -162,34 +236,29 @@ export function DishForm({
             value={picked}
             onChange={(e) => {
               const id = e.target.value;
-              const found = [...own, ...earlier].find((x) => x.id === id);
+              const found = [...own, ...earlier].find((x) => x.id === id)?.body;
               pick(id);
-              type(!found);
-              setTitle(found?.body.title ?? "");
-              setLink(found?.body.link ?? "");
-              setSteps(found?.body.steps ?? "");
-              setServings(String(found?.body.servings ?? 1));
-              set(found ? found.body.items.map(rowOf) : [rowOf()]);
+              type(!found?.items.length);
+              setTitle(found?.title ?? "");
+              setLink(found?.link ?? "");
+              setSteps(found?.steps ?? "");
+              setServings(String(found?.servings ?? 1));
+              set(found?.items.map(rowOf) ?? []);
+              if (!touched) setPortions(amounts(found));
             }}
           >
-            <option value="">None, type the dish</option>
-            {own.length > 0 && (
-              <optgroup label="Your recipes">
-                {own.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.body.title}
-                  </option>
-                ))}
-              </optgroup>
-            )}
-            {earlier.length > 0 && (
-              <optgroup label="Planned before">
-                {earlier.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.body.title}
-                  </option>
-                ))}
-              </optgroup>
+            <option value="">New dish</option>
+            {groups.map(
+              ([label, list]) =>
+                list.length > 0 && (
+                  <optgroup key={label} label={label}>
+                    {list.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.body.title}
+                      </option>
+                    ))}
+                  </optgroup>
+                ),
             )}
           </select>
         </Field>
@@ -200,7 +269,11 @@ export function DishForm({
           pattern=".*\S.*"
           maxLength={200}
           value={title}
-          onChange={(e) => setTitle(e.target.value)}
+          onChange={(e) => {
+            setTitle(e.target.value);
+            const known = before.get(e.target.value.trim().toLowerCase());
+            if (!touched && !picked) setPortions(amounts(known));
+          }}
         />
       </Field>
       <MealPick home={home} value={b ? mealOf(b) : suggested} />
@@ -208,97 +281,144 @@ export function DishForm({
         label="Date"
         name="day"
         type="date"
+        min={alone ? undefined : day()}
         max="9999-12-25"
         value={b?.day ?? date}
         required
       />
-      <Text label="Time" name="time" type="time" value={b?.time} />
-      {home.members.map((m) => (
-        <Field
-          key={m.id}
-          label={m.id === home.me ? "Your portions" : "Portions for " + m.name}
-        >
-          <input
-            type="number"
-            inputMode="decimal"
-            min="0"
-            max="100"
-            step="any"
-            required
-            value={portions[m.id]}
-            onChange={(e) =>
-              setPortions({ ...portions, [m.id]: e.target.value })
-            }
-          />
-        </Field>
-      ))}
-      {typing ? (
-        <>
-          <Field label="Portions these amounts make">
-            <input
-              type="number"
-              inputMode="decimal"
-              min="0.05"
-              max="100"
-              step="any"
-              required
-              value={servings}
-              onChange={(e) => setServings(e.target.value)}
-            />
-          </Field>
-          {rows.map((r, i) => (
-            <ItemFields
-              key={r.key}
-              title={"Ingredient " + (i + 1)}
-              value={r.value}
-              change={(value) =>
-                set(rows.map((x) => (x.key === r.key ? { ...x, value } : x)))
+      <details
+        className="moreOptions"
+        open={!!dish}
+        // A field that keeps the form from saving has to be seen.
+        onInvalidCapture={(e) => {
+          e.currentTarget.open = true;
+        }}
+      >
+        <summary>
+          More options
+          <small>
+            {home && !alone
+              ? members
+                  .map((m) => nameOf(home, m.id) + " " + (portions[m.id] || 0))
+                  .join(" · ")
+              : portionText(eating)}
+          </small>
+        </summary>
+        <div className="fields">
+          {home && !dish && (
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={alone}
+                onChange={(e) => justMe(e.target.checked)}
+              />
+              Just me
+            </label>
+          )}
+          <Text label="Time" name="time" type="time" value={b?.time} />
+          {eaters.map((m) => (
+            <Field
+              key={m.id}
+              label={
+                alone
+                  ? "Portions"
+                  : m.id === me
+                    ? "Your portions"
+                    : "Portions for " + m.name
               }
-              remove={
-                rows.length > 1
-                  ? () => set(rows.filter((x) => x.key !== r.key))
-                  : undefined
-              }
-            />
-          ))}
-          <div className="actions">
-            <button
-              type="button"
-              disabled={rows.length >= 50}
-              onClick={() => set([...rows, rowOf()])}
             >
-              + Add ingredient
-            </button>
-          </div>
-          <Field label="Instructions">
-            <textarea
-              rows={3}
-              maxLength={20000}
-              value={steps}
-              onChange={(e) => setSteps(e.target.value)}
-            />
-          </Field>
-        </>
-      ) : (
-        <div className="cook">
-          <p>To cook, {portionText(eating)}</p>
-          <Items items={scale(items, eating / makes)} />
-          <div className="actions">
-            <button type="button" onClick={() => type(true)}>
-              Edit ingredients
-            </button>
-          </div>
+              <input
+                type="number"
+                inputMode="decimal"
+                min="0"
+                max="100"
+                step="any"
+                required
+                value={portions[m.id]}
+                onChange={(e) => {
+                  touch(true);
+                  setPortions({ ...portions, [m.id]: e.target.value });
+                }}
+              />
+            </Field>
+          ))}
+          {typing ? (
+            <>
+              {rows.length > 0 && (
+                <Field label="Portions these amounts make">
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min="0.05"
+                    max="100"
+                    step="any"
+                    required
+                    value={servings}
+                    onChange={(e) => setServings(e.target.value)}
+                  />
+                </Field>
+              )}
+              {rows.map((r, i) => (
+                <ItemFields
+                  key={r.key}
+                  title={"Ingredient " + (i + 1)}
+                  value={r.value}
+                  change={(value) =>
+                    set(
+                      rows.map((x) => (x.key === r.key ? { ...x, value } : x)),
+                    )
+                  }
+                  remove={() => set(rows.filter((x) => x.key !== r.key))}
+                />
+              ))}
+              <div className="actions">
+                <button
+                  type="button"
+                  disabled={rows.length >= 50}
+                  onClick={() => set([...rows, rowOf()])}
+                >
+                  + Add ingredient
+                </button>
+              </div>
+              <Field label="Instructions">
+                <textarea
+                  rows={3}
+                  maxLength={20000}
+                  value={steps}
+                  onChange={(e) => setSteps(e.target.value)}
+                />
+              </Field>
+            </>
+          ) : (
+            <div className="cook">
+              <p>To cook, {portionText(eating)}</p>
+              <Items items={scale(items, eating / makes)} />
+              <div className="actions">
+                <button type="button" onClick={() => type(true)}>
+                  Edit ingredients
+                </button>
+              </div>
+            </div>
+          )}
+          <Long label="Note" name="note" value={swap ? "" : b?.note} />
         </div>
+      </details>
+      {items.length > 0 && (
+        <p role="status">
+          {alone
+            ? totalText(total(scale(items, eating / makes)))
+            : "One portion: " + totalText(total(scale(items, 1 / makes)))}
+        </p>
       )}
-      <p role="status">
-        One portion: {totalText(total(scale(items, 1 / makes)))}
-      </p>
-      <Long label="Note" name="note" value={swap ? "" : b?.note} />
       <p className="note">
-        {home.members.length > 1
-          ? "Both of you see this meal, its nutrition and both portions."
-          : "Anyone who joins your household sees this meal and its nutrition."}{" "}
-        Targets, logs and recipes stay private.
+        {alone
+          ? home
+            ? "Only you see this meal. It stays off the shared groceries."
+            : "Only you see this meal."
+          : (members.length > 1
+              ? "Both of you see this meal, its nutrition and both portions."
+              : "Anyone who joins your household sees this meal and its nutrition.") +
+            " Targets, logs and recipes stay private."}
       </p>
     </RecordForm>
   );
