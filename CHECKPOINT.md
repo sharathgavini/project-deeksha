@@ -1,13 +1,13 @@
 # Meals (04D) built. 9a6cf70 runs on the synthetic NAS. Real data on hold.
 
-**NEXT, for Codex, both in SCOPE.md:** MEAL-17, the rejected look of the dish suggestions and layout of the "Log food" form. MEAL-18, the same meal several times a day, each with its own amounts. Not started, documentation only.
+**NEXT, for Codex, in SCOPE.md, none started:** MEAL-17, the rejected look of the dish suggestions and "Log food" form. MEAL-18, the same meal several times a day with its own amounts. GYM-1, a defect: gym blocks offer topics, interviews and ride targets, and show no gym day.
 
-**Meals.** Approved. The work branch is pushed, main is unchanged. Push only when asked.
+**Meals.** Approved. Main is unchanged. Push only when asked.
 
 - DONE: a) meals and times, b) Meals screen (`web/features/food/Meals.tsx`), c) repeats, d) vegetarian days, e) partner link, f) private food photos (`src/photos.ts`, table `photos`, no new schema version).
 - g) Encrypted photo backup in `scripts/backup.sh`, restore drill passed on the PC. Install it after the 29 December run was checked (PRIVATE_LAUNCH.md D5). No real food photos before that.
 - Sample data: `scripts/fill.ts meals`. `--remove` first renews it.
-- After the owner's first iPhone test: MEAL-13 to MEAL-16 in SCOPE.md. Each dish stays a row, and the rows of one day and meal show as one meal. When to buy is one new row per household and one per person.
+- After the owner's first iPhone test: MEAL-13 to MEAL-16 in SCOPE.md. Each dish stays a row.
 - BUILT: MEAL-13 (`DishRows.tsx`, `LogFood.tsx`, `MealLog.tsx`), MEAL-14 (`VegDot.tsx`), MEAL-15 (`buying.ts`, `ToBuy.tsx`), MEAL-16 (`web/shared/saving.ts`).
 - Full suites passed. The owner's iPhone check of 9a6cf70 is still open, with HEIC, camera and share sheet.
 
