@@ -102,6 +102,17 @@ test("the header stays at the top while the page goes under it", async (t) => {
     assert.match(backgroundColor, /^rgb\(/);
     await app.snapshot("header-" + theme);
   }
+  // What a save answers is in front of the page, clear of the header and tools.
+  const saved = page.getByRole("status").filter({ hasText: "Saved" });
+  await button("Toggle Entry 20").click();
+  await saved.waitFor();
+  const told = (await saved.boundingBox())!;
+  assert(told.y >= first.bottom, "message at " + told.y);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const search = (await button("Search").boundingBox())!;
+  const above = (await saved.boundingBox())!;
+  assert(above.y >= search.y + search.height, "message over the search");
+
   // Going back by keyboard, what has the focus is never behind it.
   await button("Toggle Entry 20").focus();
   for (let i = 0; i < 24; i++) {

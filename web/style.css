@@ -445,7 +445,7 @@ article > .toToday {
 }
 .feedback {
   position: sticky;
-  top: calc(var(--bar) + 12px);
+  top: calc(var(--bar) + 36px);
   z-index: 2;
 }
 .feedback > *:not(:empty) {
@@ -461,7 +461,8 @@ article > .toToday {
   position: absolute;
   right: 0;
   bottom: 0;
-  margin-bottom: 4px;
+  margin-bottom: 1px;
+  padding-block: 0;
 }
 [role="alert"],
 .feedback [role="alert"]:not(:empty) {
