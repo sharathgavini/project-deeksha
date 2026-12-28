@@ -52,7 +52,7 @@ Asked for by the owner on 28 December 2026. State in CHECKPOINT.md.
 
 ## Meals (04D)
 
-Asked for by the owner on 28 December 2026, who confirmed MEAL-7 and MEAL-8 the same day and then asked for MEAL-9 to MEAL-11. At 13:14 UTC the owner settled eggs, photo privacy and meal times. Scope agreed, not approved to build. It builds on 04A and 04B. State in CHECKPOINT.md.
+Asked for by the owner on 28 December 2026, who confirmed MEAL-7 and MEAL-8 the same day and then asked for MEAL-9 to MEAL-11. At 13:14 UTC the owner settled eggs, photo privacy and meal times. At 13:15 UTC the owner confirmed encrypted photo backups and approved the build. It builds on 04A and 04B. State in CHECKPOINT.md.
 
 Why: both partners train together and eat the same meals each day, read here as the same dish, each with their own portion. Repeating a meal can feel boring, yet it should be possible.
 
@@ -73,7 +73,7 @@ Why: both partners train together and eat the same meals each day, read here as 
 
 Left out for now: calorie suggestions, automatic meal plans and barcode scanning.
 
-**Proposed, not confirmed. The owner has to answer before these are built.**
+**Proposed, not confirmed one by one.** The build uses these proposals and reports each choice. Old Snack entries show as Mid-day snack.
 
 - **MEAL-A One day of a repeat.** Change or skip one day without affecting the rest. "Copy last week" is the shortcut.
 - **MEAL-B Who can change what.** Either partner can change meals from today on. Past meals are locked.
@@ -123,7 +123,7 @@ Open questions:
 - **Vegetarian.** Recipes have a free text, "Dietary preferences", which is no reliable marker. Dishes have none, so every existing recipe and dish starts as unknown.
 - **Uploads.** Exercise and recipe demonstrations are stored in the database, in `media` (`src/media.ts`). Limits are 5 MB per file and 100 MB per account, one upload at a time for the whole server. Each file is served only to a signed-in owner.
 - **Reuse for photos.** The owner check and sending in parts fit. The file check does not: it accepts moving GIF and WebP, MP4 and WebM, and refuses still pictures and JPEG. Nothing reduces the size or removes location data. Uploads cannot be deleted. The same file is stored once per account, so two logs could share one photo. The list of all uploads comes with every account load, so photos must stay out of it. The JSON export leaves files out.
-- **Backup.** The nightly `pg_dump` holds the whole database, so photos in the database are covered. Photos as files in a folder would not be. Backups are not encrypted, so whoever administers the NAS can read photos in them. Whether to encrypt photo backups is open. The owner has to decide.
+- **Backup.** The nightly `pg_dump` holds the whole database, so photos in the database are covered. Photos as files in a folder would not be. Backups are not encrypted, so whoever administers the NAS can read photos in them. Confirmed by the owner: photo backups are encrypted, and a lost recovery key means those backups cannot be opened.
 
 **Photo storage: the numbers.** Assumed: 2 people, 6 photos a day each, 300 KB per photo. That is 3.6 MB a day and 1.3 GB a year. A dump is about 8% larger than the photos, measured with random bytes written as hex and compressed with gzip, not with a real dump. The script keeps 13 full copies: 7 daily, 4 weekly, 2 rollback.
 

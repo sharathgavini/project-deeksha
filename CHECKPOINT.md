@@ -10,4 +10,4 @@ OPS-01 changed scripts/backup.sh, tests/unit/backup.test.ts, .gitattributes, SCO
 
 Preserve Ember, NAS limits, zero hosted UI allowance. Defer collaboration, 04C, remaining 05, R4, R5, R8-R10, R13-R19, AQ-22, dated goals and template switch. Owner questions remain about Learn calendar, missing topics and per-platform captions.
 
-Meals (04D) scoped in SCOPE.md and docs/BUILD.md, NOT approved to build. Confirmed: unlimited repeats, frequencies, six starting meals with user-set times, vegetarian days without eggs, private food photos. Owner must answer MEAL-A to MEAL-K, renaming/adding meals (MEAL-12), old "Snack", photo storage and backup encryption. Documentation only.
+Meals (04D) scoped in SCOPE.md and docs/BUILD.md, APPROVED TO BUILD 28 December 2026, 13:15 UTC. Confirmed: unlimited repeats, frequencies, six starting meals with user-set times, vegetarian days without eggs, private food photos. Encrypted photo backups confirmed. Use the proposals for MEAL-A to MEAL-K and report choices. Next: step a, configurable meals. No push.
