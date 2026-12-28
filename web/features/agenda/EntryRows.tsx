@@ -1,7 +1,7 @@
 import type { Item, Mode } from "../../../src/contracts/plan.ts";
 import { plural } from "../../shared/plural.ts";
 import { AgendaRow } from "./Agenda.tsx";
-import type { EntryList } from "./entryList.ts";
+import { minimumDay, type EntryList } from "./entryList.ts";
 
 export function EntryRows({
   list: { visible, fixed, progress, done, total, recalls },
@@ -27,6 +27,7 @@ export function EntryRows({
   edit: (item: Item) => void;
   toggle: (item: Item) => void;
 }) {
+  const minimum = today && mode === "Minimum" ? minimumDay(visible) : undefined;
   return (
     <section aria-label="Agenda">
       <div className="heading">
@@ -34,12 +35,14 @@ export function EntryRows({
           <h2>{today ? "Agenda" : "Entries"}</h2>
           <small>
             {done} of {total} complete
+            {minimum?.complete &&
+              " · Minimum plan complete" +
+                (minimum.skipped ? ` · ${minimum.skipped} skipped` : "")}
             {today &&
               total > 0 &&
               done === total &&
-              (due
-                ? ` · ${plural(recalls, "recall")} left`
-                : mode === "Minimum" && " · Minimum plan complete")}
+              due &&
+              ` · ${plural(recalls, "recall")} left`}
           </small>
         </div>
         <button id="new-entry" onClick={add}>

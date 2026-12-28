@@ -16,6 +16,17 @@ export const newEntry = (view: string, date: string): Item => ({
   area: areas.includes(view) ? view : "Planner",
 });
 
+// A Minimum day is complete once each of its blocks is done or skipped.
+export function minimumDay(items: Item[]) {
+  const blocks = items.filter(
+    (i) => i.kind === "block" || i.kind === "routine",
+  );
+  return {
+    complete: !!blocks.length && blocks.every((i) => i.status !== "Pending"),
+    skipped: blocks.filter((i) => i.status === "Skipped").length,
+  };
+}
+
 // The entries a screen lists, in order. Today and Planner also show scheduled
 // interviews, and how far each routine or ride has come.
 export function entryList(
