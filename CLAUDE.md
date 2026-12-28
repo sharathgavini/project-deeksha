@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: Phone use UX-1 to UX-7 done, 5a91b20 on the NAS, iPhone check passed, pushed to main. scripts/fill.ts puts the agreed lessons into Study blocks of a synthetic account. 05A Independent content calendar (SCOPE.md §6) is in progress, plan in CHECKPOINT.md. Certificate gate is on. Defer collaboration, 04C and the rest of 05. Synthetic data only until launch checks pass.
+Handoff: Phone use UX-1 to UX-7 done, iPhone check passed, pushed to main. The NAS runs 9bc601d. scripts/fill.ts puts the agreed lessons into Study blocks of a synthetic account. 05A Independent content calendar (SCOPE.md §6) is built and waits for the review of the owner. Not pushed. Certificate gate is on. Defer collaboration, 04C and the rest of 05. Synthetic data only until launch checks pass.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

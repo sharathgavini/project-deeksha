@@ -56,9 +56,11 @@
 }
 .calendarHead > div {
   display: flex;
+  flex: none;
 }
 .calendarHead button {
   min-width: 44px;
+  white-space: nowrap;
 }
 .weekDays {
   display: grid;

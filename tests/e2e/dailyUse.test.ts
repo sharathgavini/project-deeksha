@@ -13,6 +13,7 @@ import { areas, type Item } from "../../src/contracts/plan.ts";
 import type { Bodies, Kind, Rec } from "../../src/contracts/records.ts";
 import { databaseSchema } from "../../src/schema.ts";
 import { planFrom } from "../../web/features/agenda/routines.ts";
+import { emptyContent } from "../../web/features/create/plans.ts";
 import { routine } from "../../web/features/planner/schedule.ts";
 import { monday, weekday, weekOf } from "../../web/shared/dates.ts";
 import { block, extras, porridge } from "../fixtures/plan.ts";
@@ -571,6 +572,7 @@ function privateWeek(who: string, kg: number) {
       },
       plan.id,
     ),
+    row("content", id + "-film", emptyContent(who + " film")),
     row("ride", id + "-ride", {
       ...known,
       ...{ km: 20, minutes: null, power: null, entry: "" },
@@ -754,12 +756,15 @@ test("neither person ever gets a private record of the other", async (t) => {
       for (const [area, text] of [
         ["Learn", "topic"],
         ["Career", "Works"],
-        ["Create", "sketch"],
+        ["Create", "film"],
         ["Life", "errand"],
       ]) {
         await navigate(area);
         await shows(`${own} ${text}`);
       }
+      await navigate("Create");
+      await tap("Create entries");
+      await shows(own + " sketch");
       await navigate("Health");
       for (const [tab, text] of [
         ["Rides", "note"],
