@@ -2,7 +2,7 @@
 
 A runbook for putting Deeksha on the TrueNAS host for two people. It needs no earlier experience with servers. Do the steps in order. Each ends with a check. **Go** means continue. **Stop** means do not continue before it is solved.
 
-**State on 28 December 2026: synthetic rehearsal only.** The NAS runs 60ec645, which Codex has not reviewed yet. The synthetic NAS stack listens on loopback only. A tunnel address leads to it behind [the certificate gate](#the-certificate-gate). Until every item under [Still blocking](#still-blocking) is done, use only made-up records. [NAS.md](NAS.md) explains the limits and how to compare with Immich.
+**State on 28 December 2026: synthetic rehearsal only.** The NAS runs 60ec645. At the owner's request Claude reviewed it in place of Codex, and it is merged into `main`. The synthetic NAS stack listens on loopback only. A tunnel address leads to it behind [the certificate gate](#the-certificate-gate). Until every item under [Still blocking](#still-blocking) is done, use only made-up records. [NAS.md](NAS.md) explains the limits and how to compare with Immich.
 
 | I want to | Go to |
 | --- | --- |
@@ -25,7 +25,7 @@ Windows Docker Desktop rehearsal passed on f59b72c with two synthetic accounts, 
 
 ## Still blocking
 
-1. The merge into `main` and the push, which wait for the owner, and Codex's review of a78be3e..HEAD.
+1. A new image on the NAS for 5a5dc1b, which corrects moved blocks on a Minimum day (Part B).
 2. Keep real records out until the three synthetic accounts are retired. The NAS rehearsal verified a third invitation, private entries, restart and a separate restore.
 3. The certificate gate on the other devices (A6). It is on again since 28 December 2026: a request without a certificate got `403`.
 4. The first scheduled nightly backup (D1). The job is set up and a restore passed (D3), but no scheduled run has been seen yet.

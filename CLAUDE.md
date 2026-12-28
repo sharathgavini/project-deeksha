@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: daily use fixes (FIX-03, FIX-04, F10, F27, AQ-19) on the NAS as 60ec645, not pushed or merged. Codex has not reviewed them. Next finish the launch checks, then 05A Independent content calendar from SCOPE.md §6. Certificate gate is on. Defer collaboration, 04C and the rest of 05. Synthetic data only until launch checks pass.
+Handoff: daily use fixes (FIX-03, FIX-04, F10, F27, AQ-19) merged into main, reviewed by Claude in place of Codex at the owner's request. NAS runs 60ec645 and needs a new image for 5a5dc1b. Next finish the launch checks, then 05A Independent content calendar from SCOPE.md §6. Certificate gate is on. Defer collaboration, 04C and the rest of 05. Synthetic data only until launch checks pass.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including
