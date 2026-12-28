@@ -2,6 +2,7 @@
 import {
   type Check,
   orNull,
+  plain,
   upTo,
   named,
   above,
@@ -21,12 +22,12 @@ import {
   some,
 } from "./checks.ts";
 import { demo } from "./exercises.ts";
+import { slots, type Placed } from "./meals.ts";
 
 export const nutrients = ["kcal", "protein", "carbs", "fat", "fibre"] as const;
 export type Nutrient = (typeof nutrients)[number];
 // Calories in kcal and the rest in grams, as entered. Null means unknown.
 type Nutrition = Record<Nutrient, number | null>;
-export const slots = ["Breakfast", "Lunch", "Dinner", "Snack"] as const;
 export const foodUnits = [
   "g",
   "kg",
@@ -63,10 +64,9 @@ export type Eaten = FoodItem & {
   // amount was entered by hand and stays as entered.
   portioned?: true;
 };
-type Meal = {
+type Meal = Placed & {
   day: string;
   time: string;
-  slot: (typeof slots)[number];
   title: string;
   portions: number;
   // For all the portions together. A copy, so later edits never reach it.
@@ -145,6 +145,8 @@ export type NutritionBodies = {
   };
   // Daily targets from a day on, with water in ml.
   intake: Nutrition & { from: string; water: number | null; note: string };
+  // When this person has each meal, by its ID. One record for the account.
+  mealTimes: { times: Record<string, string> };
 };
 export const nutritionChecks: Checks<NutritionBodies> = {
   recipe: shape<NutritionBodies["recipe"]>({
@@ -161,11 +163,12 @@ export const nutritionChecks: Checks<NutritionBodies> = {
   }),
   meal: withOptional<NutritionBodies["meal"]>(
     { ...mealFields, steps: long },
-    { origin: oneOf(["recipe", "typed"]) },
+    { origin: oneOf(["recipe", "typed"]), meal: id },
   ),
   food: withOptional<NutritionBodies["food"]>(mealFields, {
     origin: oneOf(["recipe", "plan", "typed"]),
     dish: id,
+    meal: id,
   }),
   drink: (v) =>
     shape<NutritionBodies["drink"]>({
@@ -193,4 +196,10 @@ export const nutritionChecks: Checks<NutritionBodies> = {
       water: orNull(above(20000)),
       note: long,
     })(v) && some(...nutrients, "water")(v),
+  mealTimes: shape<NutritionBodies["mealTimes"]>({
+    times: (v) =>
+      plain(v) &&
+      Object.keys(v).length <= 50 &&
+      Object.entries(v).every(([key, time]) => id(key) && orBlank(clock)(time)),
+  }),
 };

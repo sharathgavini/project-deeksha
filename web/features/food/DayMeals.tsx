@@ -1,5 +1,7 @@
-import { slots } from "../../../src/contracts/nutrition.ts";
+import type { Home } from "../../../src/contracts/household.ts";
+import { mealOf } from "../../../src/contracts/meals.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
+import { mealsUsed } from "../../shared/meals.ts";
 import { portionText } from "../nutrition/FoodParts.tsx";
 import type { Open } from "../nutrition/foodPanel.ts";
 import { logsOf, total, valueText, type dayFood } from "../nutrition/intake.ts";
@@ -15,12 +17,14 @@ const eatenText = (body: Rec<"food">["body"]) => {
 // Planned and eaten meals of one day. Logging is offered up to today.
 export function DayMeals({
   food,
+  home,
   records,
   logged,
   isShared,
   open,
 }: {
   food: ReturnType<typeof dayFood>;
+  home: Home | null;
   records: Rec[];
   logged: boolean;
   isShared: (id: string) => boolean;
@@ -47,13 +51,15 @@ export function DayMeals({
       {!food.meals.length && !food.foods.length && (
         <p>{logged ? "Nothing planned or logged." : "Nothing planned."}</p>
       )}
-      {slots.map((slot) => {
-        const meals = food.meals.filter((m) => m.body.slot === slot);
-        const foods = food.foods.filter((f) => f.body.slot === slot);
-        if (!meals.length && !foods.length) return null;
+      {mealsUsed(
+        home,
+        [...food.meals, ...food.foods].map((r) => r.body),
+      ).map(({ id, name }) => {
+        const meals = food.meals.filter((m) => mealOf(m.body) === id);
+        const foods = food.foods.filter((f) => mealOf(f.body) === id);
         return (
-          <div className="slot" key={slot}>
-            <h4>{slot}</h4>
+          <div className="slot" key={id}>
+            <h4>{name}</h4>
             {meals.map((m) => (
               <div className="foodCard" key={m.id}>
                 <button

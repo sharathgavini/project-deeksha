@@ -66,6 +66,7 @@ export const parents: Record<Kind, Kind | null> = {
   drink: null,
   supplement: null,
   intake: null,
+  mealTimes: null,
   content: null,
   session: "content",
   post: "content",
@@ -88,6 +89,7 @@ function validChange(c: unknown): c is Change {
     // One progress record per step, whichever device logs it.
     (kind !== "progress" ||
       c.id === c.parent + "-" + (c.body as Bodies["progress"]).step) &&
+    (kind !== "mealTimes" || c.id === "meal-times") &&
     // One record per night, so a correction never counts twice.
     (kind !== "sleep" || c.id === "sleep-" + (c.body as Bodies["sleep"]).day)
   );

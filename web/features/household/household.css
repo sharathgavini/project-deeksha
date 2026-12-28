@@ -113,6 +113,10 @@
     color: var(--muted);
     text-decoration: line-through;
   }
+  .recordForm fieldset .actions button {
+    min-width: 44px;
+    text-align: start;
+  }
   .template {
     display: flex;
     align-items: center;

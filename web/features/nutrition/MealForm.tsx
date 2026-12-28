@@ -1,11 +1,14 @@
 import { useState } from "react";
-import { slots, type Eaten } from "../../../src/contracts/nutrition.ts";
-import type { Bodies, Rec } from "../../../src/contracts/records.ts";
-import { clockNow, slotNow } from "../../shared/clock.ts";
+import { mealOf, placed } from "../../../src/contracts/meals.ts";
+import type { Eaten } from "../../../src/contracts/nutrition.ts";
+import type { Rec } from "../../../src/contracts/records.ts";
+import { clockNow } from "../../shared/clock.ts";
 import { day } from "../../shared/dates.ts";
+import { suggestedMeal } from "../../shared/meals.ts";
 import { active, children } from "../../shared/records.ts";
 import { Field } from "../../ui/Controls.tsx";
-import { Long, Pick, RecordForm, Text } from "../../ui/RecordForm.tsx";
+import { MealPick } from "../../ui/MealPick.tsx";
+import { Long, RecordForm, Text } from "../../ui/RecordForm.tsx";
 import { LogDate, make, type FormProps } from "../../ui/recordForms.tsx";
 import {
   ItemFields,
@@ -39,6 +42,7 @@ export function MealForm({
   dish,
   date,
   records,
+  home,
   busy,
   error,
   save,
@@ -55,6 +59,7 @@ export function MealForm({
   date: string;
 }) {
   const [picked, pick] = useState(source);
+  const [suggested] = useState(() => suggestedMeal(home, records));
   // Rows from a recipe or plan follow the portions. Typed ones do not.
   const rowsOf = (from?: Rec): Row[] => {
     if (from?.kind === "recipe") return from.body.items.map(baseRow);
@@ -119,7 +124,7 @@ export function MealForm({
         const body = {
           day: v("day"),
           time: v("time"),
-          slot: v("slot") as Bodies["food"]["slot"],
+          ...placed(v("meal")),
           title:
             v("title") ||
             items
@@ -179,12 +184,7 @@ export function MealForm({
           </select>
         </Field>
       )}
-      <Pick
-        label="Meal"
-        name="slot"
-        value={dated ? dated.slot : slotNow()}
-        options={slots}
-      />
+      <MealPick home={home} value={dated ? mealOf(dated) : suggested} />
       {planning ? (
         <Text
           label="Date"

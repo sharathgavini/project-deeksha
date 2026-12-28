@@ -1,5 +1,6 @@
 import type {
   Home,
+  PlannedKind,
   Shared,
   SharedBodies,
 } from "../../src/contracts/household.ts";
@@ -19,7 +20,7 @@ export type Track = {
   // A form passes what it was opened with, since a refresh can land under it.
   // On a conflict that moves on to the latest version, for saving again.
   share: (
-    changes: Shared<"dish" | "template">[],
+    changes: Shared<PlannedKind>[],
     after?: () => void,
     opened?: { current: Shared[] },
   ) => void;

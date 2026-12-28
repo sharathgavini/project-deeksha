@@ -289,3 +289,11 @@ Evidence for the final `docs/SYSTEM_DESIGN.md`. Each entry says what was recorde
 - **Size.** What loads first may be 301,000 bytes and 99,000 compressed, 0.7% and 0.5% more, for those rows. Everything may be 575,000 and 198,000, for one more screen, which loads when it is opened.
 - **Left as it was.** Moving a session does not keep its earlier day. Plan week and Progress do not count sessions.
 - **Evidence.** `tests/e2e/create.test.ts`, `tests/unit/create.test.ts`, `tests/integration/isolation.test.ts`.
+
+## 04D · Meals by an ID, on the four types from before
+
+- **Chosen.** Each meal of the day has an ID. Its name, order and whether it is hidden are a shared row of the household (`slot`), and the times are a private record of each person (`mealTimes`). The six are defaults in code, so nothing is written until someone changes one. An old Snack is the mid-day snack.
+- **Old records and an older app.** A record keeps one of the four types from before and gets the ID only when the type does not tell the meal. No row is rewritten, and an older image shows the new meals under the nearest old type.
+- **After leaving.** Names of own meals belong to the household. A log of such a meal then shows under "Other meal".
+- **Size.** Everything may be 620,000 bytes and 214,000 compressed, 8% more, for the screens of Meals. What loads first stays at its limit, as Today works out its meals in the part that loads later.
+- **Evidence.** `tests/unit/meals.test.ts`, `tests/integration/meals.test.ts`, `tests/e2e/household.test.ts`.

@@ -5,8 +5,6 @@ import { EntryRows } from "../features/agenda/EntryRows.tsx";
 import { entryList, newEntry } from "../features/agenda/entryList.ts";
 import { onToday } from "../features/planner/schedule.ts";
 import type { Opened } from "../features/agenda/opened.ts";
-import { mealsFor } from "../features/household/meals.ts";
-import { onDay } from "../features/nutrition/intake.ts";
 import { EntryGroup } from "../features/agenda/EntryGroup.tsx";
 import {
   removedFirst,
@@ -113,7 +111,7 @@ function Screens({
   saving: ReturnType<typeof useSaving>;
 }) {
   const { busy, error, status, run, fail, clearFeedback } = session;
-  const { data, home, track, toggle, saveEntries, saveWeek } = saving;
+  const { data, track, toggle, saveEntries, saveWeek } = saving;
   const { items } = data;
   const { records } = track;
 
@@ -323,9 +321,6 @@ function Screens({
       .flatMap((d) => d.weeks ?? [])
       .map((start) => period(["agenda"], start, shift(start, 6))),
   );
-  const meals = today
-    ? onDay([...records, ...mealsFor(home)], "meal", date)
-    : [];
   const due: Item | undefined = list.recalls
     ? {
         ...blank,
@@ -500,9 +495,9 @@ function Screens({
             <FollowUps {...track} open={() => navigate("Career")} />
           </Suspense>
         )}
-        {today && meals.length > 0 && (
+        {today && (
           <Suspense fallback={null}>
-            <TodayMeals {...track} meals={meals} />
+            <TodayMeals {...track} date={date} />
           </Suspense>
         )}
       </Loaded>

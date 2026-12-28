@@ -24,7 +24,7 @@ import {
   sharedClash,
   withMedia,
 } from "./accountState.ts";
-import { savedOf } from "../features/household/meals.ts";
+import { savedOf } from "../features/household/shared.ts";
 import {
   current,
   isConflict,

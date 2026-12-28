@@ -13,22 +13,6 @@ import { scale } from "../nutrition/portions.ts";
 
 export const sharedOf = <K extends SharedKind>(home: Home, kind: K) =>
   home.shared.filter((s) => s.kind === kind) as Shared<K>[];
-// The household with these in place of what they had before.
-export function withShared(home: Home, changes: Shared[]): Home {
-  const key = (s: Shared) => s.kind + "/" + s.id;
-  const next = new Map(
-    changes.map((c) => [key(c), { ...c, author: home.me } as Shared]),
-  );
-  const kept = home.shared.map((old) => {
-    const changed = next.get(key(old));
-    next.delete(key(old));
-    return changed ?? old;
-  });
-  return { ...home, shared: [...kept, ...next.values()] };
-}
-
-export const savedOf = (home: Home | null, { kind, id }: Shared) =>
-  home?.shared.find((s) => s.kind === kind && s.id === id);
 export const planned = (home: Home) =>
   sharedOf(home, "dish").filter((d) => !d.archived);
 export const inWeek = (home: Home, week: string) =>
@@ -61,6 +45,7 @@ export const mealsFor = (home: Home | null): Rec<"meal">[] =>
               day: b.day,
               time: b.time,
               slot: b.slot,
+              ...(b.meal && { meal: b.meal }),
               title: b.title,
               portions,
               items: scale(b.items, portions / b.servings).map((i) => ({

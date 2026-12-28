@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { day, shortDate } from "../../shared/dates.ts";
+import { mealName } from "../../shared/meals.ts";
 import { plural } from "../../shared/plural.ts";
 import { period, useHistory } from "../../shared/history.ts";
 import { children, type Track } from "../../shared/records.ts";
@@ -40,7 +41,9 @@ export function MealDrawer({
   return (
     <Drawer
       title={b.title}
-      subtitle={[b.slot, shortDate(b.day), b.time].filter(Boolean).join(" · ")}
+      subtitle={[mealName(home, b), shortDate(b.day), b.time]
+        .filter(Boolean)
+        .join(" · ")}
       onClose={close}
     >
       {mode === "log" && meal ? (

@@ -35,7 +35,7 @@ export const readHome = `SELECT h.id,h.rev,h.ticks,m.owner AS me,(h.code IS NOT 
 (SELECT jsonb_agg(jsonb_build_object('id',u.id,'name',u.name) ORDER BY x.seat) FROM members x JOIN users u ON u.id=x.owner WHERE x.household=h.id) AS members,
 $2::text AS "from",
 COALESCE((SELECT json_agg(${sharedText} ORDER BY seq) FROM (
- SELECT * FROM shared_records s WHERE s.household=h.id AND s.kind='template'
+ SELECT * FROM shared_records s WHERE s.household=h.id AND s.kind IN ('template','slot')
  UNION ALL SELECT * FROM shared_records s WHERE s.household=h.id AND ${dated(">=$2")}
 ) s WHERE $3='rows'),'[]') AS shared
 FROM members m JOIN households h ON h.id=m.household WHERE m.owner=$1::int`;
@@ -84,7 +84,8 @@ const join = `WITH candidate AS (
  SELECT id FROM changed WHERE id=target
 ), moved AS (
  UPDATE shared_records s SET household=home.id FROM home,members m
- WHERE m.owner=$1::int AND s.household=m.household AND s.kind IN ('dish','template')
+ WHERE m.owner=$1::int AND s.household=m.household AND s.kind<>'tick'
+ AND NOT EXISTS(SELECT 1 FROM shared_records x WHERE x.household=home.id AND x.kind=s.kind AND x.id=s.id)
 )
 INSERT INTO members SELECT $1::int,home.id,CASE WHEN EXISTS(SELECT 1 FROM members x WHERE x.household=home.id AND x.seat=1) THEN 2 ELSE 1 END FROM home
 ON CONFLICT(owner) DO UPDATE SET household=excluded.household,seat=excluded.seat RETURNING household`;

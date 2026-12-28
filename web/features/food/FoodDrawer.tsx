@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Rec } from "../../../src/contracts/records.ts";
 import { day, shortDate } from "../../shared/dates.ts";
+import { mealName } from "../../shared/meals.ts";
 import { children, type Track } from "../../shared/records.ts";
 import { Drawer } from "../../ui/Drawer.tsx";
 import { Removed } from "../../ui/RecordForm.tsx";
@@ -84,7 +85,11 @@ export function FoodDrawer({
       }
       subtitle={
         meal
-          ? [meal.body.slot, shortDate(meal.body.day), meal.body.time]
+          ? [
+              mealName(track.home, meal.body),
+              shortDate(meal.body.day),
+              meal.body.time,
+            ]
               .filter(Boolean)
               .join(" · ")
           : "Food"

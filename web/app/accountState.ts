@@ -5,7 +5,7 @@ import type { Home, Shared } from "../../src/contracts/household.ts";
 import type { Data, Item } from "../../src/contracts/plan.ts";
 import type { Media } from "../../src/contracts/media.ts";
 import type { Rec } from "../../src/contracts/records.ts";
-import { savedOf, withShared } from "../features/household/meals.ts";
+import { savedOf, withShared } from "../features/household/shared.ts";
 import { same } from "../shared/same.ts";
 
 // `next` replaces what has the same key. The rest keeps its place and new ones

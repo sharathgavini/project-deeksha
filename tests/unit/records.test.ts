@@ -192,6 +192,7 @@ const full: { [K in Kind]: Required<Bodies[K]> } = {
     entry: "",
     note: "",
   },
+  mealTimes: { times: { breakfast: "07:30", "a-1": "" } },
   recipe: {
     title: "Porridge",
     servings: 2,
@@ -207,7 +208,8 @@ const full: { [K in Kind]: Required<Bodies[K]> } = {
   meal: {
     day,
     time: "08:00",
-    slot: "Breakfast",
+    slot: "Snack",
+    meal: "preworkout",
     title: "Porridge",
     portions: 1,
     items: [
@@ -227,7 +229,8 @@ const full: { [K in Kind]: Required<Bodies[K]> } = {
   food: {
     day,
     time: "08:00",
-    slot: "Breakfast",
+    slot: "Snack",
+    meal: "preworkout",
     title: "Porridge",
     portions: 1,
     items: [
@@ -269,6 +272,7 @@ const ids: Partial<Record<Kind, string>> = {
   checkin: "checkin-" + day,
   reflection: "reflection-" + day,
   sleep: "sleep-" + day,
+  mealTimes: "meal-times",
   progress: "parent-0",
 };
 

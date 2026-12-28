@@ -57,7 +57,9 @@ export const opened = (account: Account): Held => ({
   newest: account.rev,
   weeks: {},
 });
-export const refKey = ({ kind, id }: Ref) => kind + "/" + id;
+type Named = { kind: string; id: string };
+export const refKey = ({ kind, id }: Named) => kind + "/" + id;
+const isSame = (a: Named, b: Named) => refKey(a) === refKey(b);
 const itemKey = (item: Item) => "entry/" + item.id;
 const modeKey = (day: string) => "mode/" + day;
 const pagesOf = (held: Pick<Held, "scopes">) =>
@@ -337,8 +339,8 @@ function weeksLeft(before: Home | null, now: Home | null) {
       const { id, rev, ticks } = before;
       const shared = before.shared.filter(
         (s) =>
-          s.kind !== "template" &&
-          monday(s.kind === "dish" ? s.body.day : s.body.week) === start,
+          (s.kind === "dish" && monday(s.body.day) === start) ||
+          (s.kind === "tick" && s.body.week === start),
       );
       weeks[start] = { id, rev, ticks, shared };
     }
@@ -449,17 +451,15 @@ export function withWeeks(
 export const sharedClaim = (
   home: Home,
   weeks: Record<string, EarlierWeek>,
-  changes: Pick<Shared, "id">[],
+  changes: Pick<Shared, "kind" | "id">[],
 ) =>
   Math.min(
     home.rev,
     ...changes
-      .filter((c) => !home.shared.some((s) => s.id === c.id))
+      .filter((c) => !home.shared.some((s) => isSame(s, c)))
       .flatMap((c) => {
         const revs = Object.values(weeks)
-          .filter(
-            (w) => w.id === home.id && w.shared.some((s) => s.id === c.id),
-          )
+          .filter((w) => w.id === home.id && w.shared.some((s) => isSame(s, c)))
           .map((w) => w.rev);
         return revs.length ? Math.max(...revs) : [];
       }),
@@ -477,7 +477,7 @@ export function afterSharing(
   const account = afterShare(held.account, household, changes, { rev });
   if (account === held.account || !home) return { ...held, account };
   const saved = new Map(
-    changes.map((c) => [c.id, { ...c, author: home.me } as Shared]),
+    changes.map((c) => [refKey(c), { ...c, author: home.me } as Shared]),
   );
   return {
     ...held,
@@ -492,12 +492,12 @@ export function afterSharing(
               // It was up to date, and this is all that has changed since.
               rev: week.rev === home.rev ? rev : week.rev,
               shared: [
-                ...week.shared.map((s) => saved.get(s.id) ?? s),
+                ...week.shared.map((s) => saved.get(refKey(s)) ?? s),
                 ...[...saved.values()].filter(
                   (s) =>
                     s.kind === "dish" &&
                     monday(s.body.day) === start &&
-                    !week.shared.some((w) => w.id === s.id),
+                    !week.shared.some((w) => isSame(w, s)),
                 ),
               ],
             },

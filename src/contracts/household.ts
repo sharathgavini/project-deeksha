@@ -16,14 +16,15 @@ import {
   text,
   upTo,
   web,
+  withOptional,
   type Check,
 } from "./checks.ts";
-import { foodItem, slots, type FoodItem } from "./nutrition.ts";
+import { slots, type MealType, type Placed } from "./meals.ts";
+import { foodItem, type FoodItem } from "./nutrition.ts";
 
-export type Dish = {
+export type Dish = Placed & {
   day: string;
   time: string;
-  slot: (typeof slots)[number];
   title: string;
   // The ingredients are for this many portions. A copy, so later edits to a
   // recipe never reach a planned meal.
@@ -43,6 +44,8 @@ export type SharedBodies = {
     days: 1 | 7;
     dishes: (Omit<Dish, "day"> & { offset: number })[];
   };
+  // A meal of the day by its ID. The first six exist without one.
+  slot: Omit<MealType, "id">;
   // What was bought, in the base unit. More needed later opens the line again.
   tick: {
     week: string;
@@ -52,6 +55,7 @@ export type SharedBodies = {
   };
 };
 export type SharedKind = keyof SharedBodies;
+export type PlannedKind = Exclude<SharedKind, "tick">;
 export type Shared<K extends SharedKind = SharedKind> = {
   [P in K]: {
     kind: P;
@@ -64,8 +68,8 @@ export type Shared<K extends SharedKind = SharedKind> = {
 }[K];
 // What a person sends. The server knows who it is from, and ticks go apart.
 export type SharedChange = {
-  [K in "dish" | "template"]: Omit<Shared<K>, "author">;
-}["dish" | "template"];
+  [K in PlannedKind]: Omit<Shared<K>, "author">;
+}[PlannedKind];
 export type Home = {
   id: number;
   rev: number;
@@ -76,7 +80,7 @@ export type Home = {
   members: { id: number; name: string }[];
   // The first week that is complete.
   from: string;
-  // Every template, and the meals and ticks from that week on.
+  // Everything else, and the meals and ticks from that week on.
   shared: Shared[];
 };
 
@@ -95,19 +99,26 @@ const dish = {
     Object.entries(v).every(([k, n]) => /^\d{1,9}$/.test(k) && upTo(100)(n)) &&
     Object.values(v).some((n) => (n as number) > 0)) as Check,
 };
-const bodies: Record<"dish" | "template", Check> = {
-  dish: shape<Dish>({ ...dish, day }),
+// What dishes from before do not have.
+const later = { meal: id };
+const bodies: Record<PlannedKind, Check> = {
+  dish: withOptional<Dish>({ ...dish, day }, later),
   template: (v) =>
     shape<SharedBodies["template"]>({
       title: named,
       days: oneOf([1, 7]),
       dishes: listOf(
-        shape<SharedBodies["template"]["dishes"][number]>({
-          ...dish,
-          offset: (n) => Number.isInteger(n) && n >= 0,
-        }),
+        withOptional<SharedBodies["template"]["dishes"][number]>(
+          { ...dish, offset: (n) => Number.isInteger(n) && n >= 0 },
+          later,
+        ),
       ),
     })(v) && v.dishes.every((d: { offset: number }) => d.offset < v.days),
+  slot: shape<SharedBodies["slot"]>({
+    name: named,
+    order: upTo(1000),
+    hidden: oneOf([true, false]),
+  }),
 };
 const only = ["kind", "id", "archived", "body"];
 export const validShared = (input: unknown): input is SharedChange[] =>
@@ -118,10 +129,11 @@ export const validShared = (input: unknown): input is SharedChange[] =>
     (c) =>
       plain(c) &&
       Object.keys(c).every((k) => only.includes(k)) &&
-      (c.kind === "dish" || c.kind === "template") &&
+      typeof c.kind === "string" &&
+      Object.hasOwn(bodies, c.kind) &&
       id(c.id) &&
       typeof c.archived === "boolean" &&
-      bodies[c.kind](c.body),
+      bodies[c.kind as PlannedKind](c.body),
   ) &&
   new Set(input.map((c) => c.kind + "/" + c.id)).size === input.length;
 

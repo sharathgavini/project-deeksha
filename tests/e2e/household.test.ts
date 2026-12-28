@@ -99,7 +99,7 @@ test("two people plan meals, shop from one list and settle a conflict", async (t
   await theirs.drawer.getByLabel("Swap for").selectOption("Test porridge");
   assert.equal(
     await theirs.drawer.getByRole("combobox", { name: "Meal" }).inputValue(),
-    "Lunch",
+    "lunch",
   );
   // Meanwhile the first one moves another meal, so this save is stale.
   await mine.tap("Week");
@@ -348,4 +348,49 @@ test("leaving ends the sharing and keeps the log", async (t) => {
   assert.equal((await mine.read()).home, null);
   assert((await mine.read()).records.some((r) => r.id === eaten.id));
   assert.equal((await homeOf(theirs)).members.length, 1);
+});
+
+test("meals are renamed, hidden and added, and each person sets their times", async (t) => {
+  const [mine, theirs] = await openTwo(t);
+  await sharePorridge(mine, theirs);
+  const { drawer, page, tap, press } = mine;
+  await mine.openFood("Week");
+  await tap("Meals and times");
+  // Ten in the morning, so the nearest one is suggested from now on.
+  await drawer.getByLabel("Pre-workout").fill("10:05");
+  await mine.snapshot("meal-times-375");
+  await press("Save");
+  await drawer.waitFor({ state: "hidden" });
+  await tap("Meals and times");
+  await press("Names and order");
+  const meal = (n: number) =>
+    drawer.getByRole("group", { name: new RegExp(`^Meal ${n}\\b`) });
+  await meal(6).getByLabel("Name").fill("Supper");
+  await press("Move Supper up");
+  await press("Hide Mid-day snack");
+  await press("+ Add a meal");
+  await meal(7).getByLabel("Name").fill("Night shake");
+  await mine.snapshot("meal-names-375");
+  assert.deepEqual(await mine.smallTargets(".drawer button"), []);
+  await press("Save");
+  await drawer.waitFor({ state: "hidden" });
+  await page.getByText("Supper · 19:45").waitFor();
+  await mine.button(/^Add a meal on Friday/).click();
+  const pick = drawer.getByRole("combobox", { name: "Meal" });
+  assert.deepEqual(await pick.locator("option").allInnerTexts(), [
+    ...["Breakfast", "Pre-workout", "Lunch"],
+    ...["Supper", "Pre-dinner snack", "Night shake"],
+  ]);
+  assert.equal(await pick.inputValue(), "preworkout");
+  await press("Cancel");
+
+  // The partner has the names, and keeps their own times.
+  await theirs.page.reload();
+  await theirs.openFood("Week");
+  await theirs.page.getByText("Supper · 19:45").waitFor();
+  await theirs.tap("Meals and times");
+  assert.equal(
+    await theirs.drawer.getByLabel("Pre-workout").inputValue(),
+    "12:00",
+  );
 });

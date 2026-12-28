@@ -501,7 +501,7 @@ test("a meal of an earlier week is as old as that week", () => {
     sharedClaim(
       home,
       weeks,
-      names.map((id) => ({ id })),
+      names.map((id) => ({ kind: "dish", id })),
     );
   assert.deepEqual(
     [claim("now"), claim("new"), claim("now", "old")],

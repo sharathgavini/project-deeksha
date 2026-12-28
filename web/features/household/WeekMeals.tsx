@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import type { Home } from "../../../src/contracts/household.ts";
-import { slots } from "../../../src/contracts/nutrition.ts";
 import { day, shift, shortDate, weekOf, weekday } from "../../shared/dates.ts";
+import { mealName, mealOrder } from "../../shared/meals.ts";
 import type { Track } from "../../shared/records.ts";
 import { Drawer } from "../../ui/Drawer.tsx";
 import { Removed } from "../../ui/RecordForm.tsx";
@@ -11,7 +11,9 @@ import { Templates } from "./Templates.tsx";
 import { inWeek, sharedOf } from "./meals.ts";
 import { whoText } from "./people.ts";
 
-type Open = { id: string } | { day: string } | "templates";
+const MealSettings = lazy(() => import("./MealSettings.tsx"));
+
+type Open = { id: string } | { day: string } | "templates" | "settings";
 export function Week({
   home,
   week,
@@ -23,6 +25,7 @@ export function Week({
     open(undefined);
   };
   const dishes = inWeek(home, week);
+  const place = mealOrder(home);
   const all = { ...track, home };
   return (
     <>
@@ -46,33 +49,38 @@ export function Week({
               </button>
             </div>
             {!dishes.some((x) => x.body.day === d) && <p>Nothing planned.</p>}
-            {slots.flatMap((slot) =>
-              dishes
-                .filter((x) => x.body.day === d && x.body.slot === slot)
-                .sort((a, b) =>
+            {dishes
+              .filter((x) => x.body.day === d)
+              .sort(
+                (a, b) =>
+                  place(a.body) - place(b.body) ||
                   (a.body.time || "~").localeCompare(b.body.time || "~"),
-                )
-                .map((x) => (
-                  <button
-                    className="card"
-                    key={x.id}
-                    aria-haspopup="dialog"
-                    onClick={() => open({ id: x.id })}
-                  >
-                    {x.body.title}
-                    <small>
-                      {[slot, x.body.time].filter(Boolean).join(" · ")}
-                    </small>
-                    <small>{whoText(x.body, home)}</small>
-                  </button>
-                )),
-            )}
+              )
+              .map((x) => (
+                <button
+                  className="card"
+                  key={x.id}
+                  aria-haspopup="dialog"
+                  onClick={() => open({ id: x.id })}
+                >
+                  {x.body.title}
+                  <small>
+                    {[mealName(home, x.body), x.body.time]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </small>
+                  <small>{whoText(x.body, home)}</small>
+                </button>
+              ))}
           </section>
         ))}
       </div>
       <div className="actions">
         <button aria-haspopup="dialog" onClick={() => open("templates")}>
           Copy or use a template
+        </button>
+        <button aria-haspopup="dialog" onClick={() => open("settings")}>
+          Meals and times
         </button>
       </div>
       <Removed
@@ -90,6 +98,16 @@ export function Week({
           onClose={close}
         >
           <Templates {...all} week={week} close={close} />
+        </Drawer>
+      ) : opened === "settings" ? (
+        <Drawer
+          title="Meals and times"
+          subtitle="The meals of a day"
+          onClose={close}
+        >
+          <Suspense fallback={<p role="status">Loading…</p>}>
+            <MealSettings {...all} close={close} />
+          </Suspense>
         </Drawer>
       ) : opened && "id" in opened ? (
         <MealDrawer {...all} id={opened.id} close={close} />

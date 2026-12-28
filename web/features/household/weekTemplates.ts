@@ -4,13 +4,14 @@ import type {
   Shared,
   SharedBodies,
 } from "../../../src/contracts/household.ts";
+import { mealOf } from "../../../src/contracts/meals.ts";
 import { daysBetween, shift } from "../../shared/dates.ts";
 import { inWeek, planned, sharedOf } from "./meals.ts";
 
 export type Fill = { add: Shared<"dish">[]; taken: number; past: number };
 // Adds dishes to days from today on, where that meal is still free.
 function fill(home: Home, dishes: Dish[], today: string): Fill {
-  const place = (d: Dish) => d.day + d.slot;
+  const place = (d: Dish) => d.day + mealOf(d);
   const used = new Set(planned(home).map((d) => place(d.body)));
   const ahead = dishes.filter((d) => d.day >= today);
   const add = ahead.filter((d) => !used.has(place(d)));

@@ -92,6 +92,7 @@ export default function Food(track: Track) {
         <div className="foodDay">
           <DayMeals
             food={food}
+            home={track.home}
             records={records}
             logged={logged}
             isShared={isShared}

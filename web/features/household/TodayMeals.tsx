@@ -1,17 +1,26 @@
 import { useState } from "react";
-import type { Rec } from "../../../src/contracts/records.ts";
+import { mealName } from "../../shared/meals.ts";
 import type { Track } from "../../shared/records.ts";
 import { portionText } from "../nutrition/FoodParts.tsx";
-import { logsOf } from "../nutrition/intake.ts";
+import { logsOf, onDay } from "../nutrition/intake.ts";
 import { MealDrawer } from "./MealDrawer.tsx";
+import { mealsFor, sharedOf } from "./meals.ts";
 
-// Today's planned meals, one tap from what to cook.
+// The planned meals of a day, one tap from what to cook.
 export default function TodayMeals({
-  meals,
+  date,
   ...track
-}: Track & { meals: Rec<"meal">[] }) {
+}: Track & { date: string }) {
   const [opened, open] = useState<string>();
-  const shared = new Set(track.home?.shared.map((s) => s.id));
+  const shared = new Set(
+    track.home && sharedOf(track.home, "dish").map((s) => s.id),
+  );
+  const meals = onDay(
+    [...track.records, ...mealsFor(track.home)],
+    "meal",
+    date,
+  );
+  if (!meals.length) return null;
   return (
     <section className="todayMeals" aria-label="Meals">
       <h2>Meals</h2>
@@ -26,7 +35,7 @@ export default function TodayMeals({
             <span>{b.title}</span>
             <small>
               {[
-                b.slot,
+                mealName(track.home, b),
                 portionText(b.portions),
                 shared.has(id) && "Shared",
                 logsOf(track.records, id, b.day).length

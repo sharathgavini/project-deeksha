@@ -1,0 +1,54 @@
+import assert from "node:assert/strict";
+import { test, type TestContext } from "node:test";
+import type { Home, Shared } from "../../src/contracts/household.ts";
+import { householdRoutes } from "../../src/household.ts";
+import { createDatabase, queryOf } from "../helpers/database.ts";
+
+// Each person of one database with the household routes in short.
+async function open(t: TestContext, names = ["a", "b"]) {
+  const db = await createDatabase(names);
+  t.after(() => db.close());
+  const routes = householdRoutes(queryOf(db));
+  return names.map((_, i) => {
+    const owner = String(i + 1);
+    const act = async (action: string, code?: string) => {
+      const [status, body] = await routes.home(owner, { action, code });
+      return { status, ...(body as { code?: string; home?: Home }) };
+    };
+    const get = async () => {
+      const [, body] = await routes.home(owner, { from: "2026-01-05" });
+      return (body as { home: Home }).home;
+    };
+    const share = async (...changes: Shared[]) => {
+      const { id, rev } = await get();
+      const sent = changes.map(({ author: _, ...c }) => c);
+      const answer = { home: id, rev, changes: sent };
+      return (await routes.share(owner, answer))[0];
+    };
+    return { act, get, share };
+  });
+}
+
+test("names of meals belong to the household and survive joining", async (t) => {
+  const [a, b] = await open(t);
+  const slot = (id: string, name: string): Shared => ({
+    kind: "slot",
+    id,
+    archived: false,
+    body: { name, order: 1, hidden: false },
+  });
+  await a.act("start");
+  await b.act("start");
+  assert.equal(await a.share(slot("breakfast", "First bite")), 200);
+  assert.equal(
+    await b.share(slot("breakfast", "Morning"), slot("own-1", "Shake")),
+    200,
+  );
+  const { code } = await a.act("invite");
+  assert.equal((await b.act("join", code)).status, 200);
+  // The ones of the household that was joined count.
+  const names = (home: Home) =>
+    home.shared.flatMap((s) => (s.kind === "slot" ? s.body.name : []));
+  assert.deepEqual(names(await b.get()).sort(), ["First bite", "Shake"]);
+  assert.deepEqual(await a.get().then(names), await b.get().then(names));
+});

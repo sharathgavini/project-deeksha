@@ -1,13 +1,16 @@
 import { useRef, useState } from "react";
-import type { Dish, Home, Shared } from "../../../src/contracts/household.ts";
-import { slots, type FoodItem } from "../../../src/contracts/nutrition.ts";
+import type { Home, Shared } from "../../../src/contracts/household.ts";
+import { mealOf, placed } from "../../../src/contracts/meals.ts";
+import type { FoodItem } from "../../../src/contracts/nutrition.ts";
 import { shortDate } from "../../shared/dates.ts";
 import { usePlannedDishes } from "../../shared/history.ts";
+import { mealName, suggestedMeal } from "../../shared/meals.ts";
 import { active, children, type Track } from "../../shared/records.ts";
 import { same } from "../../shared/same.ts";
 import { Field } from "../../ui/Controls.tsx";
+import { MealPick } from "../../ui/MealPick.tsx";
 import { Loaded } from "../../ui/Loaded.tsx";
-import { Long, Pick, RecordForm, Text } from "../../ui/RecordForm.tsx";
+import { Long, RecordForm, Text } from "../../ui/RecordForm.tsx";
 import { Items, portionText } from "../nutrition/FoodParts.tsx";
 import {
   ItemFields,
@@ -35,7 +38,6 @@ export function DishForm({
   dish: current,
   swap = false,
   date,
-  slot,
   busy,
   error,
   share,
@@ -46,7 +48,6 @@ export function DishForm({
   dish?: Shared<"dish">;
   swap?: boolean;
   date: string;
-  slot?: Dish["slot"];
   done: () => void;
   cancel: () => void;
 }) {
@@ -73,6 +74,7 @@ export function DishForm({
   const earlier = [...before.values()].sort((x, y) =>
     x.body.title.localeCompare(y.body.title),
   );
+  const [suggested] = useState(() => suggestedMeal(home, records));
   const start = swap ? undefined : b;
   const [picked, pick] = useState("");
   const [title, setTitle] = useState(start?.title ?? "");
@@ -111,7 +113,7 @@ export function DishForm({
           body: {
             day: v("day"),
             time: v("time"),
-            slot: v("slot") as Dish["slot"],
+            ...placed(v("meal")),
             title: title.trim(),
             servings: makes,
             items,
@@ -141,7 +143,7 @@ export function DishForm({
             : "Now " +
               [
                 current.body.title,
-                current.body.slot,
+                mealName(home, current.body),
                 shortDate(current.body.day),
                 current.body.time,
                 whoText(current.body, home),
@@ -201,12 +203,7 @@ export function DishForm({
           onChange={(e) => setTitle(e.target.value)}
         />
       </Field>
-      <Pick
-        label="Meal"
-        name="slot"
-        value={b?.slot ?? slot ?? "Dinner"}
-        options={slots}
-      />
+      <MealPick home={home} value={b ? mealOf(b) : suggested} />
       <Text
         label="Date"
         name="day"
