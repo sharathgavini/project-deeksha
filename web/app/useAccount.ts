@@ -23,6 +23,7 @@ import {
   recordsClash,
   sharedClash,
   withMedia,
+  withoutPhoto,
 } from "./accountState.ts";
 import { savedOf } from "../features/household/shared.ts";
 import {
@@ -32,6 +33,7 @@ import {
   request,
   RequestError,
   uploadMedia,
+  uploadPhoto,
 } from "./api.ts";
 import { historyLoader } from "./historyLoader.ts";
 import {
@@ -432,9 +434,11 @@ export function useSaving(session: Session, held: Held) {
       update((now) => withMedia(now, saved));
       return saved;
     },
+    sendPhoto: uploadPhoto,
     busy,
     error: formError,
-    save: (changes, after) => {
+    save: (given, after) => {
+      const changes = given.map(withoutPhoto);
       const refs = refsOf([], changes);
       const close = closing(after);
       run(

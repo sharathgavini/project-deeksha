@@ -136,3 +136,10 @@ export function afterRead(now: Account | null, latest: Account): Account {
     home: homeIsOlder ? now.home : latest.home,
   };
 }
+
+// An archived log gives its photo up for good, and the server deletes it.
+export function withoutPhoto(change: Rec): Rec {
+  if (change.kind !== "food" || !change.archived) return change;
+  const { photo: _, ...body } = change.body;
+  return { ...change, body };
+}

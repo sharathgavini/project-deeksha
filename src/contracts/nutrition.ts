@@ -24,6 +24,7 @@ import {
   yesNo,
 } from "./checks.ts";
 import { demo } from "./exercises.ts";
+import { photoId } from "./photos.ts";
 import { slots, type Placed } from "./meals.ts";
 import { repeating, validRepeating, type Repeating } from "./repeats.ts";
 
@@ -133,7 +134,8 @@ export type NutritionBodies = {
   // Such a plan that comes back. A day of it that was changed or taken out is a
   // meal of its own.
   mealRepeat: Omit<NutritionBodies["meal"], "day"> & Repeating;
-  food: Meal;
+  // `photo` is the ID of its picture. One that was lost leaves the log as it is.
+  food: Meal & { photo?: string };
   // Electrolytes in mg. A capsule on its own has no volume.
   drink: {
     day: string;
@@ -187,6 +189,7 @@ export const nutritionChecks: Checks<NutritionBodies> = {
     origin: oneOf(["recipe", "plan", "typed"]),
     dish: id,
     meal: id,
+    photo: photoId,
   }),
   drink: (v) =>
     shape<NutritionBodies["drink"]>({

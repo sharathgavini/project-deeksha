@@ -23,6 +23,7 @@ import {
 } from "./http.ts";
 import { codeOf, logFailure } from "./log.ts";
 import { listMedia, sendMedia, uploads } from "./media.ts";
+import { photoUploads, sendPhoto } from "./photos.ts";
 import { recordRoutes } from "./records.ts";
 import { suggestArea } from "./suggest.ts";
 
@@ -59,7 +60,7 @@ const statusOf: Record<string, Refusal> = {
 
 // Leaves out the file a person opened and anything after a question mark.
 const placeOf = (url = "/") =>
-  url.replace(/\?.*|(?<=^\/media\/).*/, "").slice(0, 60);
+  url.replace(/\?.*|(?<=^\/(media|photo)\/).*/, "").slice(0, 60);
 
 // Handles every request. It keeps no state outside itself, so a test can make
 // one with a database of its own.
@@ -78,6 +79,7 @@ export function createApp(
 ): RequestListener {
   const accounts = accountRoutes(query, invitation);
   const upload = uploads(query);
+  const uploadPhoto = photoUploads(query);
   const has = <T extends object>(
     list: T,
     name: string,
@@ -139,6 +141,9 @@ export function createApp(
     const file = path.match(/^\/media\/([a-f0-9-]{36})$/)?.[1];
     if (req.method === "GET" && file)
       return sendMedia(query, req, res, sessionOf(req), file);
+    const photo = path.match(/^\/photo\/([a-f0-9-]{36})(\/small)?$/);
+    if (req.method === "GET" && photo)
+      return sendPhoto(query, res, sessionOf(req), photo[1], !!photo[2]);
     const account = path.match(/^\/export\?account=([1-9]\d*)$/)?.[1];
     if (req.method === "GET" && account) return sendExport(req, res, account);
     // Only the app itself can send anything, whatever cookie comes along.
@@ -149,10 +154,13 @@ export function createApp(
     // the same browser, and nothing of the first may be saved there.
     const shown = req.headers["x-account"];
     const isOther = (owner?: string) => !!shown && shown !== owner;
-    if (path.startsWith("/media?")) {
+    const take = path.startsWith("/media?")
+      ? upload
+      : path.startsWith("/photo?") && uploadPhoto;
+    if (take) {
       if (shown && isOther(await signedIn(query, session)))
         return reply(res, [401]);
-      return reply(res, await upload(req, session));
+      return reply(res, await take(req, session));
     }
     if (req.headers["content-type"] !== "application/json")
       return reply(res, [403]);

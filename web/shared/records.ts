@@ -12,6 +12,8 @@ export type Track = {
   // Uploaded demonstrations by name and type. The files load when shown.
   media: Media[];
   upload: (file: File) => Promise<Media>;
+  // Both sizes of a photo of food. The log that names it is saved after it.
+  sendPhoto: (photo: { id: string; small: Blob; large: Blob }) => Promise<void>;
   busy: boolean;
   error: string;
   save: (changes: Rec[], after?: () => void) => void;

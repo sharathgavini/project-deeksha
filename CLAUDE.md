@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: Meals (04D) is being built, one commit per step, no push. Steps a to e, up to the partner link, are done. Next step f, food photos, per CHECKPOINT.md. On the NAS, OPS-01 775ce98 and FIX-05 91574f2 run with synthetic data. Verify the first scheduled backup on 29 December and TrueNAS mail setup per docs/PRIVATE_LAUNCH.md D1, then devices and Immich import. Keep certificates on. Stop before real-data cutover.
+Handoff: Meals (04D) is being built, one commit per step, no push. Steps a to f, up to food photos, are done. Next step g, the encrypted photo backup, per CHECKPOINT.md. On the NAS, OPS-01 775ce98 and FIX-05 91574f2 run with synthetic data. Verify the first scheduled backup on 29 December and TrueNAS mail setup per docs/PRIVATE_LAUNCH.md D1, then devices and Immich import. Keep certificates on. Stop before real-data cutover.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

@@ -206,6 +206,9 @@ export function FoodDrawer({
           }
         >
           Archive {record.kind === "meal" ? "planned meal" : record.kind}
+          {record.kind === "food" &&
+            record.body.photo &&
+            " and delete its photo for good"}
         </button>
       )}
       {opened.name === "intake" && target && (

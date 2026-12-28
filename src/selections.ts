@@ -10,6 +10,7 @@ import {
   type Listed,
   type Ref,
 } from "./contracts/history.ts";
+import { mealOf, slots } from "./contracts/meals.ts";
 import { parents, type Kind } from "./contracts/records.ts";
 import { openEntries, openEntry } from "./planner.ts";
 import { openInterview } from "./records.ts";
@@ -222,6 +223,42 @@ export function listRows(
 )`,
     ],
     args: [owner, kind, before, ...(beyond || [])],
+  };
+}
+
+const photosOnPage = 30;
+// Food with a photo, from the latest day back, each with the plan it logs.
+export function photoRows(
+  owner: string,
+  { meal, text }: { meal?: string; text?: string },
+  after?: string,
+): Selection {
+  const args = [owner];
+  const arg = (value: string) => "$" + args.push(value);
+  const filters = [
+    meal &&
+      `COALESCE(body->>'meal',CASE body->>'slot' ${slots.map((slot) => `WHEN '${slot}' THEN '${mealOf({ slot })}'`).join(" ")} END)=${arg(meal)}`,
+    text &&
+      `strpos(lower((body->>'title')||' '||COALESCE((SELECT string_agg(i->>'name',' ') FROM jsonb_array_elements(body->'items') i),'')),lower(${arg(text)}))>0`,
+    after &&
+      `(body->>'day',seq)<(${arg(after.slice(0, 10))},${arg(after.slice(10))}::bigint)`,
+  ].filter(Boolean);
+  return {
+    descending: true,
+    places: photosOnPage,
+    parts: [
+      `found AS MATERIALIZED (
+ SELECT (body->>'day')||lpad(seq::text,19,'0') AS k,id,parent,pg_column_size(body) AS size FROM records
+ WHERE owner=$1::int AND kind='food' AND body->>'photo' IS NOT NULL ${filters.map((f) => "AND " + f).join(" ")}
+ ORDER BY body->>'day' DESC,seq DESC LIMIT ${photosOnPage + 1}
+)`,
+      `wanted AS (
+ SELECT k,'food' AS kind,id,size FROM found
+ UNION ALL SELECT max(f.k),'meal',m.id,max(pg_column_size(m.body)) FROM found f
+ CROSS JOIN LATERAL (SELECT id,body FROM records WHERE owner=$1::int AND kind='meal' AND id=f.parent LIMIT 1) m GROUP BY m.id
+)`,
+    ],
+    args,
   };
 }
 

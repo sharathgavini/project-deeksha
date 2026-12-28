@@ -6,7 +6,8 @@
 - c) Repeats: one row each (`src/contracts/repeats.ts`, `web/shared/repeats.ts`), past days locked. Unit, server and affected browser tests passed.
 - d) Vegetarian days per person, markers on recipes, dishes and repeats (`web/shared/vegDays.ts`). Same tests passed.
 - e) Partner link `/#join=` with the existing one-day code (`web/shared/joinLink.ts`), browser tests passed.
-- NEXT: f) Food photos. g) Encrypted photo backup, `scripts/fill.ts meals`.
+- f) Food photos (`src/photos.ts`, `src/jpeg.ts`, `web/features/food/Photos.tsx`), private, table `photos` without a new schema version. Unit, server and browser tests passed.
+- NEXT: g) Encrypted photo backup, `scripts/fill.ts meals`.
 - Last: full unit, PostgreSQL and browser suites, one review with privacy first, NAS image, picture sheet, report.
 
 Do not install a new scripts/backup.sh on the NAS before the 03:30 IST run of 29 December is checked. Never make or print a real key.

@@ -4,6 +4,7 @@ import { accountSchema } from "./accounts.ts";
 import type { OwnDatabase } from "./database.ts";
 import { schema as plannerSchema } from "./planner.ts";
 import { trackSchema } from "./records.ts";
+import { photoSchema } from "./photos.ts";
 import { mediaSchema } from "./media.ts";
 import { homeSchema } from "./household.ts";
 
@@ -27,7 +28,11 @@ const schemaSteps: readonly (readonly string[])[] = [
 // of a tenth of one. Counting again takes well under a second.
 const countRows = "ANALYZE entries,day_modes,records,shared_records";
 
-export const databaseSchema = [...schemaSteps.flat(), countRows];
+// Runs on every start and adds nothing twice. This is not a step, since a new
+// version would keep the app from before from starting, and that one has to
+// start again when this one is taken back. It never looks at these.
+const additions = photoSchema;
+export const databaseSchema = [...schemaSteps.flat(), ...additions, countRows];
 
 // Any number that nothing else locks.
 const lock = "SELECT pg_advisory_xact_lock(7304051)";
@@ -37,6 +42,7 @@ const lock = "SELECT pg_advisory_xact_lock(7304051)";
 export async function updateSchema(
   database: OwnDatabase,
   steps: readonly (readonly string[])[] = schemaSteps,
+  added: readonly string[] = steps === schemaSteps ? additions : [],
 ) {
   await database.transaction(async (query) => {
     await query(lock);
@@ -56,6 +62,7 @@ export async function updateSchema(
         String(next + 1),
       ]);
     }
+    for (const sql of added) await query(sql);
   });
   await database(countRows);
 }

@@ -2,10 +2,11 @@ import { useState } from "react";
 import { day, monday } from "../../shared/dates.ts";
 import type { Track } from "../../shared/records.ts";
 import { Invitation } from "../household/People.tsx";
+import { Photos } from "./Photos.tsx";
 import { SharedWeek } from "../household/SharedWeek.tsx";
 import "../../ui/records.css";
 
-const views = ["Week", "Groceries"] as const;
+const views = ["Week", "Groceries", "Photos"] as const;
 // What both people eat and what to buy for it. The one place to plan meals.
 export default function Meals(track: Track) {
   const [view, show] = useState<(typeof views)[number]>("Week");
@@ -20,7 +21,11 @@ export default function Meals(track: Track) {
           </button>
         ))}
       </div>
-      <SharedWeek {...track} view={view} week={week} go={goWeek} />
+      {view === "Photos" ? (
+        <Photos {...track} />
+      ) : (
+        <SharedWeek {...track} view={view} week={week} go={goWeek} />
+      )}
     </div>
   );
 }

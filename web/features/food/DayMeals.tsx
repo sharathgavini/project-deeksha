@@ -12,14 +12,9 @@ import {
   valueText,
   type dayFood,
 } from "../nutrition/intake.ts";
+import { PhotoView } from "../nutrition/PhotoView.tsx";
 import { amountText, originOf } from "../nutrition/portions.ts";
-
-const eatenText = (body: Rec<"food">["body"]) => {
-  const swaps = body.items.filter((i) => i.instead);
-  return swaps.length
-    ? swaps.map((i) => `${i.name} instead of ${i.instead}`).join(", ")
-    : "";
-};
+import { eatenText } from "./eatenText.ts";
 
 // Planned and eaten meals of one day. Logging is offered up to today.
 export function DayMeals({
@@ -110,6 +105,9 @@ export function DayMeals({
               const kcal = totalOf([f.body]).kcal;
               return (
                 <div className="foodCard" key={f.id}>
+                  {f.body.photo && (
+                    <PhotoView id={f.body.photo} title={f.body.title} small />
+                  )}
                   <button
                     className="card"
                     aria-haspopup="dialog"

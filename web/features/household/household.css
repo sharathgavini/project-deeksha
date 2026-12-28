@@ -127,6 +127,9 @@
   .moreOptions label:has(textarea) {
     grid-column: 1/-1;
   }
+  .drawer .views {
+    margin-top: 12px;
+  }
   .weekdays {
     display: flex;
     gap: 4px;

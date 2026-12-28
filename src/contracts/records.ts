@@ -93,6 +93,8 @@ function validChange(c: unknown): c is Change {
       c.id === c.parent + "-" + (c.body as Bodies["progress"]).step) &&
     (kind !== "mealTimes" || c.id === "meal-times") &&
     (kind !== "mealRepeat" || repeatId(c.id)) &&
+    // Its photo goes with it.
+    !(kind === "food" && c.archived && "photo" in (c.body as Bodies["food"])) &&
     // One record per night, so a correction never counts twice.
     (kind !== "sleep" || c.id === "sleep-" + (c.body as Bodies["sleep"]).day)
   );

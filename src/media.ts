@@ -3,7 +3,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { signedIn } from "./accounts.ts";
 import { maxUploadBytes, type Media } from "./contracts/media.ts";
 import type { Query } from "./database.ts";
-import { drained, reply, type Answer } from "./http.ts";
+import { drained, readFileBody, reply, type Answer } from "./http.ts";
 import { inspect } from "./mediaInspect.ts";
 
 // Uploaded demonstrations live in the database, so they stay outside the web
@@ -105,26 +105,15 @@ export function uploads(query: Query) {
     req: IncomingMessage,
     owner: string,
   ): Promise<Answer<Media>> => {
-    const parts: Buffer[] = [];
-    let size = 0;
-    for await (const part of req) {
-      size += part.length;
-      // A browser reads the answer only once it has sent the file, so the rest
-      // is read and dropped, within reason.
-      if (size <= maxUploadBytes) parts.push(part);
-      else if (size > maxUploadBytes * 4) break;
-      else parts.length = 0;
-    }
-    if (size > maxUploadBytes)
-      return [413, { error: "Keep the file to 5 MB or less." }];
-    const bytes = Buffer.concat(parts);
+    const bytes = await readFileBody(req, maxUploadBytes);
+    if (!bytes) return [413, { error: "Keep the file to 5 MB or less." }];
     const checked = inspect(bytes);
     if ("error" in checked) return [400, checked];
     const name = new URLSearchParams(req.url?.split("?")[1]).get("name") ?? "";
     const [saved] = await query<Media>(addMedia, [
       ...mediaRow(owner, name, bytes),
       checked.type,
-      String(size),
+      String(bytes.length),
       bytes,
     ]);
     return saved

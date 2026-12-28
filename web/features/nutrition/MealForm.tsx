@@ -4,7 +4,7 @@ import type { Eaten } from "../../../src/contracts/nutrition.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
 import { clockNow } from "../../shared/clock.ts";
 import { day } from "../../shared/dates.ts";
-import { suggestedMeal } from "../../shared/meals.ts";
+import { mealName, suggestedMeal } from "../../shared/meals.ts";
 import { partsOf } from "../../shared/repeats.ts";
 import { active, children } from "../../shared/records.ts";
 import { Field } from "../../ui/Controls.tsx";
@@ -18,8 +18,10 @@ import {
   typed,
   type Typed,
 } from "./ItemFields.tsx";
+import { PhotoField } from "./PhotoField.tsx";
 import { total } from "./intake.ts";
 import { amountText, followsPortions, originOf, scale } from "./portions.ts";
+import type { Photo } from "./shrinkPhoto.ts";
 
 type Row = { key: string; focus?: boolean } & (
   { base: Eaten; typed?: undefined } | { typed: Typed; base?: undefined }
@@ -44,6 +46,7 @@ export function MealForm({
   date,
   records,
   home,
+  sendPhoto,
   busy,
   error,
   save,
@@ -107,6 +110,13 @@ export function MealForm({
   const b = record?.body ?? picked?.body;
   const dated = record?.body ?? (picked?.kind === "meal" && picked.body);
   const planning = kind === "meal";
+  const [saved, keep] = useState(
+    record?.kind === "food" ? record.body.photo : undefined,
+  );
+  const [photo, choose] = useState<Photo>();
+  const [sending, send] = useState(false);
+  const [problem, setProblem] = useState("");
+  const photoOf = photo?.id ?? saved;
   return (
     <RecordForm
       title={
@@ -118,11 +128,11 @@ export function MealForm({
             ? "Edit food"
             : "Log food"
       }
-      busy={busy}
-      error={error}
+      busy={busy || sending}
+      error={problem || error}
       cancel={cancel}
       submit={(v) => {
-        if (!v("title") && !items.length)
+        if (!v("title") && !items.length && !photoOf)
           throw Error("Give it a title or a food.");
         const body = {
           day: v("day"),
@@ -133,7 +143,8 @@ export function MealForm({
             items
               .map((i) => i.name)
               .join(", ")
-              .slice(0, 200),
+              .slice(0, 200) ||
+            mealName(home, placed(v("meal"))),
           portions: Number(portions),
           items,
           note: v("note"),
@@ -144,37 +155,47 @@ export function MealForm({
           planning && record && partsOf(record.id)?.[1] === record.body.day
             ? record.body.day !== body.day
             : false;
-        save(
-          [
-            ...(left ? [{ ...record!, archived: true }] : []),
-            planning
-              ? make(
-                  "meal",
-                  {
-                    ...body,
-                    ...(record?.kind === "meal" &&
-                      record.body.veg !== undefined && {
-                        veg: record.body.veg,
-                      }),
-                    // A plan is never made from another plan.
-                    origin: origin === "recipe" ? "recipe" : "typed",
-                    steps:
-                      record?.kind === "meal"
-                        ? record.body.steps
-                        : (picked?.body.steps ?? ""),
-                  },
-                  left ? undefined : (record as Rec<"meal"> | undefined),
-                  picked?.kind === "recipe" ? picked.id : null,
-                )
-              : make(
-                  "food",
-                  { ...body, ...(shared && { dish: shared }) },
-                  record as Rec<"food"> | undefined,
-                  picked?.kind === "meal" && !shared ? picked.id : null,
-                ),
-          ],
-          done,
-        );
+        const changes = [
+          ...(left ? [{ ...record!, archived: true }] : []),
+          planning
+            ? make(
+                "meal",
+                {
+                  ...body,
+                  ...(record?.kind === "meal" &&
+                    record.body.veg !== undefined && {
+                      veg: record.body.veg,
+                    }),
+                  // A plan is never made from another plan.
+                  origin: origin === "recipe" ? "recipe" : "typed",
+                  steps:
+                    record?.kind === "meal"
+                      ? record.body.steps
+                      : (picked?.body.steps ?? ""),
+                },
+                left ? undefined : (record as Rec<"meal"> | undefined),
+                picked?.kind === "recipe" ? picked.id : null,
+              )
+            : make(
+                "food",
+                {
+                  ...body,
+                  ...(shared && { dish: shared }),
+                  ...(photoOf && { photo: photoOf }),
+                },
+                record as Rec<"food"> | undefined,
+                picked?.kind === "meal" && !shared ? picked.id : null,
+              ),
+        ];
+        if (!photo) return save(changes, done);
+        setProblem("");
+        send(true);
+        sendPhoto(photo)
+          .then(
+            () => save(changes, done),
+            (reason) => setProblem(reason.message),
+          )
+          .finally(() => send(false));
       }}
     >
       {!record && !source && recipes.length > 0 && (
@@ -196,6 +217,22 @@ export function MealForm({
             ))}
           </select>
         </Field>
+      )}
+      {!planning && (
+        <PhotoField
+          saved={saved}
+          title={b?.title ?? "food"}
+          chosen={photo}
+          choose={(next) => {
+            choose(next);
+            // A photo is enough, without the name of a food.
+            set(rows.filter((r) => !r.typed || r.typed.name.trim()));
+          }}
+          remove={() => {
+            choose(undefined);
+            keep(undefined);
+          }}
+        />
       )}
       <MealPick home={home} value={dated ? mealOf(dated) : suggested} />
       {planning ? (

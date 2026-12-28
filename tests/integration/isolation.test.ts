@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test, type TestContext } from "node:test";
 import ts from "typescript";
+import { samplePhoto } from "../../scripts/samplePhoto.ts";
 import { sampleGif, sampleJobs } from "../../scripts/sample.ts";
 import type { Api } from "../../src/contracts/api.ts";
 import type { Item } from "../../src/contracts/plan.ts";
@@ -109,6 +110,7 @@ const marked = <T>(value: T, mark: string): T =>
 // Ann shares a home with Ben. Cem was in it before, and Eve never was. Ann, Ben
 // and Cem have rows with the same IDs, so a mix-up shows in the words. Some rows
 // only Ann has.
+const annPhoto = "00000000-0000-4000-8000-0000000000aa";
 async function open(t: TestContext) {
   const server = await startServer();
   t.after(server.stop);
@@ -149,6 +151,13 @@ async function open(t: TestContext) {
           ...{ subject: "SQL", title: "Joins", cue: "", learned: "" },
           ...{ minutes: null, confidence: null, notebook: "", link: "" },
           mistakes: "",
+        },
+      },
+      {
+        ...{ kind: "food", id: "ann-food", parent: null, archived: false },
+        body: {
+          ...{ day: "2025-03-03", time: "", slot: "Lunch", title: "Plate" },
+          ...{ portions: 1, items: [], note: "", photo: annPhoto },
         },
       },
       {
@@ -205,6 +214,11 @@ async function open(t: TestContext) {
     return ((await answer.json()) as { id: string }).id;
   };
   const media = await upload(ann);
+  const picture = [samplePhoto(320, 1), samplePhoto(800, 1)] as const;
+  assert.equal(
+    (await server.photo(annPhoto, ...picture, ann.cookie)).status,
+    200,
+  );
   // The others bring the same jobs in later, which are new for them.
   await ann.ok("import", { rev: 1, jobs: sampleJobs.jobs });
   await ann.ok("save", {
@@ -264,6 +278,7 @@ async function casesOf(world: World): Promise<Record<string, Case>> {
     "history period again": own(
       await next("history", { view: "period", lanes, from, to: "2026-02-01" }),
     ),
+    "history photos": own({ view: "photos", text: "plate" }),
     "history list": own({ view: "list", kind: "sleep", before: week }),
     "history entries text": own({ view: "entries", text: "ann-private" }),
     "history entries text again": own(
@@ -389,6 +404,8 @@ test("no request reaches the rows of another person, and none is without a case"
       "/",
       String.raw`/^\/export\?account=([1-9]\d*)$/`,
       "/media?",
+      "/photo?",
+      String.raw`/^\/photo\/([a-f0-9-]{36})(\/small)?$/`,
       String.raw`/^\/assets\/[\w.-]+\.(js|css)$/`,
       String.raw`/^\/media\/([a-f0-9-]{36})$/`,
     ].sort(),
@@ -405,6 +422,7 @@ test("no request reaches the rows of another person, and none is without a case"
         "SELECT * FROM records WHERE owner=$1 ORDER BY seq",
         "SELECT * FROM day_modes WHERE owner=$1 ORDER BY day",
         "SELECT * FROM routine_templates WHERE owner=$1 ORDER BY name",
+        "SELECT owner,id,size,md5(small),md5(bytes) FROM photos WHERE owner=$1 ORDER BY id",
         "SELECT owner,id,digest,name FROM media WHERE owner=$1 ORDER BY id",
         "SELECT * FROM users WHERE id=$1",
         "SELECT * FROM sessions WHERE owner=$1 ORDER BY token",
@@ -439,6 +457,10 @@ test("no request reaches the rows of another person, and none is without a case"
       const answer = await who.get("/media/" + media, headers);
       assert.deepEqual([answer.status, await answer.text()], [404, "{}"]);
     }
+    for (const path of [annPhoto, annPhoto + "/small"]) {
+      const answer = await who.get("/photo/" + path);
+      assert.deepEqual([answer.status, await answer.text()], [404, "{}"]);
+    }
     // The same file is a new one for everybody else.
     assert.notEqual(await upload(who), media);
     const file = await who.get("/export?account=" + who.id);
@@ -448,6 +470,7 @@ test("no request reaches the rows of another person, and none is without a case"
     assert.equal(text.includes("in-the-home"), who === ben, who.name);
   };
   assert.equal((await ann.get("/media/" + media)).status, 200);
+  assert.equal((await ann.get("/photo/" + annPhoto)).status, 200);
   // Whoever is not in the home first, so that its rows still have to be as they were.
   for (const who of [eve, cem, ben]) {
     const partner = who === ben;
@@ -480,6 +503,7 @@ test("no request reaches the rows of another person, and none is without a case"
       if (!["login", "join", "logout"].includes(name))
         assert.equal((await who.post(name.split(" ")[0], body)).status, 401);
     assert.equal((await who.get("/media/" + media)).status, 404);
+    assert.equal((await who.get("/photo/" + annPhoto)).status, 404);
     assert.equal((await who.get("/export?account=" + who.id)).status, 401);
   }
   assert.deepEqual(await ownRows(), before.own);

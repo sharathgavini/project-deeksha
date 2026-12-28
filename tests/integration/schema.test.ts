@@ -55,8 +55,10 @@ test("a fresh database gets its tables and version, and a second start changes n
   );
   assert.deepEqual(await versions(db), first);
   assert.deepEqual(await tables(db), before);
-  // The lock, the table of versions and the question for the version.
-  assert.equal(sent.length, 3);
+  // The lock, the table of versions and the question for the version. The rest
+  // adds what the app from before does not know, so that it can still start.
+  assert(sent.slice(3).every((sql) => / IF NOT EXISTS /.test(sql)));
+  assert.equal(sent.length, 5);
 });
 
 test("a database from before versions is taken over with everything in it", async (t) => {

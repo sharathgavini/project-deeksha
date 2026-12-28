@@ -235,6 +235,7 @@ const full: { [K in Kind]: Required<Bodies[K]> } = {
     origin: "recipe",
   },
   food: {
+    photo: "00000000-0000-4000-8000-000000000001",
     day,
     time: "08:00",
     slot: "Snack",

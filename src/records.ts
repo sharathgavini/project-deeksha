@@ -48,12 +48,18 @@ const links = Object.entries(parents)
   .filter(([, parent]) => parent)
   .map(([kind, parent]) => `WHEN '${kind}' THEN '${parent}'`)
   .join(" ");
-// A record never moves to a different parent.
+// A record never moves to a different parent. A photo goes for good with the log
+// that had it, or when the log is saved without it.
 const put = (param: string) => `r AS (
  INSERT INTO records(owner,kind,id,parent_kind,parent,archived,body)
  SELECT c.id,x.kind,x.id,CASE WHEN x.parent IS NOT NULL THEN CASE x.kind ${links} END END,x.parent,x.archived,x.body
  FROM changed c CROSS JOIN LATERAL jsonb_to_recordset(${param}::jsonb) AS x(kind text,id text,parent text,archived boolean,body jsonb)
  ON CONFLICT(owner,kind,id) DO UPDATE SET archived=excluded.archived,body=excluded.body
+), gone AS (
+ DELETE FROM photos p USING changed c WHERE p.owner=c.id AND p.id IN (
+  SELECT o.body->>'photo' FROM jsonb_to_recordset(${param}::jsonb) AS x(kind text,id text,body jsonb)
+  CROSS JOIN LATERAL (SELECT body FROM records WHERE owner=$2::int AND kind='food' AND id=x.id LIMIT 1) o
+  WHERE x.kind='food' AND o.body->>'photo' IS DISTINCT FROM x.body->>'photo')
 )`;
 export const writeRecords = `WITH ${gate}, ${put("$1")} SELECT rev FROM changed`;
 // Entries and records in one statement, so a planned week never lands in part.

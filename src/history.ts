@@ -34,6 +34,7 @@ import {
   daysOf,
   entryRows,
   listRows,
+  photoRows,
   topicRows,
 } from "./selections.ts";
 
@@ -106,6 +107,20 @@ export function historyRoutes(query: Query): Routes<"history"> {
         return [400];
       return page(["list", kind, before], after, listedRow, (k) =>
         listRows(owner, kind as Listed, before as string, k),
+      );
+    },
+    photos: async (owner, b) => {
+      const { meal, text, after } = b;
+      if (
+        !only(b, "view", "meal", "text", "after") ||
+        (meal !== undefined && !id(meal)) ||
+        (text !== undefined &&
+          (!storable(text) || !text.trim() || text.length > 200))
+      )
+        return [400];
+      const search = { meal: meal as string, text: text as string };
+      return page(["photos", meal, text], after, listedRow, (k) =>
+        photoRows(owner, search, k),
       );
     },
     entries: async (owner, b) => {

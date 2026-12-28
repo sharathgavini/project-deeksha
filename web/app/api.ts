@@ -66,3 +66,27 @@ export async function uploadMedia(file: File): Promise<Media> {
     throw Error(saved?.error ?? "Upload unconfirmed. Check before retrying.");
   return saved;
 }
+
+// Sending the same one again stores it once.
+export async function uploadPhoto({
+  id,
+  small,
+  large,
+}: {
+  id: string;
+  small: Blob;
+  large: Blob;
+}) {
+  const answer = await fetch(`/photo?id=${id}&small=${small.size}`, {
+    signal: AbortSignal.timeout(90_000),
+    method: "POST",
+    headers: { "Content-Type": "application/octet-stream", ...shown() },
+    body: new Blob([small, large]),
+  }).catch(() => null);
+  if (answer?.status === 401) current.expired();
+  if (answer?.ok) return;
+  const refused = await answer?.json().catch(() => null);
+  throw Error(
+    refused?.error ?? "The photo did not arrive, so nothing was saved. Retry.",
+  );
+}

@@ -100,6 +100,24 @@ export async function startServer() {
         },
         body: new Uint8Array(body),
       }),
+    // Both sizes of a photo in one request, the small one first.
+    photo: (
+      id: string,
+      small: Buffer,
+      large: Buffer,
+      cookie = "",
+      headers = {},
+    ) =>
+      fetch(`${origin}/photo?id=${id}&small=${small.length}`, {
+        method: "POST",
+        headers: {
+          origin,
+          "Content-Type": "application/octet-stream",
+          cookie,
+          ...headers,
+        },
+        body: new Uint8Array(Buffer.concat([small, large])),
+      }),
     stop: async () => {
       server.closeAllConnections();
       server.close();
