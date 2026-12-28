@@ -2,7 +2,7 @@
 
 A runbook for putting Deeksha on the TrueNAS host for two people. It needs no earlier experience with servers. Do the steps in order. Each ends with a check. **Go** means continue. **Stop** means do not continue before it is solved.
 
-**State on 28 December 2026: synthetic rehearsal only.** The NAS runs 60ec645. At the owner's request Claude reviewed it in place of Codex, and it is merged into `main`. The synthetic NAS stack listens on loopback only. A tunnel address leads to it behind [the certificate gate](#the-certificate-gate). Until every item under [Still blocking](#still-blocking) is done, use only made-up records. [NAS.md](NAS.md) explains the limits and how to compare with Immich.
+**State on 28 December 2026: synthetic rehearsal only.** The NAS files matched 5901af2 at the launch review. FIX-05 is local only. The synthetic NAS stack listens on loopback only. A tunnel address leads to it behind [the certificate gate](#the-certificate-gate). Until every item under [Still blocking](#still-blocking) is done, use only made-up records. [NAS.md](NAS.md) explains the limits and how to compare with Immich.
 
 | I want to | Go to |
 | --- | --- |
@@ -25,9 +25,9 @@ Windows Docker Desktop rehearsal passed on f59b72c with two synthetic accounts, 
 
 ## Still blocking
 
-1. Done on 28 December 2026: image 5a91b20 with the phone fixes UX-1 to UX-7 runs on the NAS, and the owner checked it on an iPhone.
+1. After approval, install FIX-05 using Part B and reload every tab. Earlier tabs cannot export, and earlier clients may omit older ideas. Verify account switching, export and Create with synthetic data before cutover.
 2. Keep real records out until the three synthetic accounts are retired. The NAS rehearsal verified a third invitation, private entries, restart and a separate restore.
-3. The certificate gate on the other devices (A6). It is on again since 28 December 2026: a request without a certificate got `403`. The owner is deciding whether to pause it during development. It must be on before real records.
+3. The certificate gate on the other devices (A6). It is on again since 28 December 2026: a request without a certificate got `403`. Windows certificate access returned 200. It must be on before real records.
 4. The first scheduled nightly backup (D1). The job is set up and a restore passed (D3), but no scheduled run has been seen yet.
 5. Immich during a photo import (A9). The other checks there passed.
 6. The iPhone list (A8). The owner confirmed that the sign-in page no longer scrolls.
@@ -469,26 +469,57 @@ cp -p compose.yaml compose.previous.yaml
 
 ### B2. Back up
 
-Run the backup and check it as in D1, and copy it to the PC as in D2. **Stop** if this fails. An update without a backup has no way back from damage.
+Pause edits until B4 passes. In FOLDER on the NAS, outside the nightly backup window, run the installed D1 script. Keep a separate NAS-only rollback file because another run replaces today's daily dump. The following shell block stops on error and prints the verified path only on success.
+
+```sh
+(
+  set -eu
+  umask 077
+  sh backup.sh
+  daily="backups/deeksha-$(date +%F).dump"
+  test -s "$daily"
+  rollback=$(mktemp "backups/before-COMMIT-$(date +%Y%m%d-%H%M%S)-XXXXXX")
+  cp "$daily" "$rollback"
+  docker compose exec -T db pg_restore -f /dev/null < "$rollback"
+  printf 'Verified rollback file %s\n' "$rollback"
+)
+```
+
+**Stop** on any error or missing confirmation. Record the printed path for Part C. These files are outside daily rotation. Review them after successful restore checks and retain the copy for the previous release.
 
 ### B3. Build and copy
 
 Do A1 and A2 on the PC with the new version. Then copy, PC **[never ran]**:
 
 ```powershell
-scp deeksha-image.tar compose.yaml NASUSER@NASNAME:FOLDER/
+scp deeksha-image.tar NASUSER@NASNAME:FOLDER/
+scp compose.yaml NASUSER@NASNAME:FOLDER/compose.candidate.yaml
 ```
 
-Compare the SHA256 values as in A3. Do not copy `.env.example` over `.env`.
+Compare the SHA256 values as in A3. Keep the existing `.env`, overrides and live `compose.yaml`. The candidate is for comparison only. On the NAS run:
+
+```sh
+diff -u compose.yaml compose.candidate.yaml
+```
+
+Differences are expected. Apply only required service changes to the live file by hand. Keep the project name, loopback port, resource limits and host directory binding. Stop if unsure.
 
 ### B4. Start the new version
 
 NAS:
 
 ```sh
-diff compose.previous.yaml compose.yaml
-docker load -i deeksha-image.tar
+diff -u compose.previous.yaml compose.yaml
 docker compose config --quiet
+docker compose config --format json | python3 -c 'import json,sys; c=json.load(sys.stdin); print(c["name"], c["volumes"]["records"], c["services"]["db"]["volumes"])'
+docker volume inspect deeksha_records --format '{{.Options}}'
+docker inspect deeksha-db-1 --format '{{range .Mounts}}{{.Name}} {{.Destination}}{{end}}'
+```
+
+**Stop before starting** on errors, unexplained differences or missing settings. Confirm project `deeksha`, volume `deeksha_records`, the same database mount destination and the same bind device `FOLDER/postgres` in both the resolved configuration and the existing volume. Never recreate the volume to clear a mismatch. Only then run:
+
+```sh
+docker load -i deeksha-image.tar
 docker compose up -d --no-build
 sleep 20
 docker compose ps
@@ -510,6 +541,8 @@ The app extends its tables at each start. There is no separate command. If it is
 | The first planner versions | Entries move to a table of their own. Those versions cannot read the result, so going back needs the backup |
 
 ## Part C: Rollback
+
+For any database rollback use the exact verified B2 file in place of `backups/deeksha-BACKUPDAY.dump` in D3. A newer daily file may already contain the new schema. Stop if the rollback copy cannot be verified.
 
 **To the version before.** Nothing is restored and nothing is lost. NAS:
 

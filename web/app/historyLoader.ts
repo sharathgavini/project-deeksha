@@ -10,7 +10,10 @@ import { isStale, keyOf, type Held } from "./historyState.ts";
 const unused = 3;
 const mostWeeks = 8;
 const isPaged = ({ view }: HistoryRequest) =>
-  view === "period" || view === "topic" || view === "career";
+  view === "period" ||
+  view === "topic" ||
+  view === "career" ||
+  view === "create";
 
 export function historyLoader({
   ask,

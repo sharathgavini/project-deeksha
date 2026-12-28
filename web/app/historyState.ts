@@ -129,6 +129,7 @@ export function merged(
 // What came with the account whatever its day, by the rule of the server.
 const isCore = (item: Item, from: string) =>
   item.date >= from ||
+  (!item.date && item.area === "Planner") ||
   (item.status === "Pending" &&
     (!item.date || !item.kind || item.kind === "goal"));
 
@@ -364,13 +365,19 @@ export function afterFullRead(held: Held | null, latest: Account): Held {
 export async function readPages(
   read: (after?: string) => Promise<Account>,
   tries = 3,
+  expected?: number,
 ): Promise<Account> {
   const pages = [await read()];
+  // Startup has no displayed account yet. Pin it even across revision retries.
+  const owner = expected ?? pages[0].id;
+  if (pages[0].id !== owner) throw Error("Account changed. Sign in again.");
   for (let next = pages[0].next; next; next = pages.at(-1)!.next) {
-    pages.push(await read(next));
+    const page = await read(next);
+    if (page.id !== owner) throw Error("Account changed. Sign in again.");
+    pages.push(page);
     if (pages.at(-1)!.rev === pages[0].rev) continue;
     if (tries <= 1) throw Error("Try again.");
-    return readPages(read, tries - 1);
+    return readPages(read, tries - 1, owner);
   }
   const data = pages.flatMap((p) => p.data ?? []);
   return {

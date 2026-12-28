@@ -1,11 +1,13 @@
 // The condition of an index, so it cannot change without a new index.
 const pendingEntry = "status='Pending' AND COALESCE(kind,'goal')='goal'";
 // What never leaves the account however old it is: an open task or goal, and
-// anything open that has no day. Other blocks and routines belong to their day.
+// anything open that has no day. Planner has no separate area history, so its
+// undated rows stay in Unscheduled even after completion or skipping.
 // Each is looked up on its own, since each has its own index.
 export const openEntries = [
   `removed IS NULL AND ${pendingEntry}`,
   "removed IS NULL AND status='Pending' AND day=''",
+  "removed IS NULL AND area='Planner' AND day='' AND status<>'Pending'",
 ];
 export const openEntry = openEntries.join(" OR ");
 

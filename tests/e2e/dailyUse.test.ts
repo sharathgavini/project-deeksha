@@ -627,8 +627,9 @@ function privateWeek(who: string, kg: number) {
 // someone else where a request takes one.
 async function answersFor(app: Person, other: string) {
   const { server, cookie, send } = app;
+  const account = await app.read();
   const texts: Record<string, string> = {
-    read: JSON.stringify(await app.read()),
+    read: JSON.stringify(account),
     home: JSON.stringify(await send("home", { from: "0001-01-01" })),
   };
   const history = async (body: { view: string } & Record<string, unknown>) => {
@@ -655,7 +656,9 @@ async function answersFor(app: Person, other: string) {
   for (const category of categories)
     await history({ view: "exercises", category });
   await history({ view: "exercise", item: other + "-press" });
-  const file = await fetch(server.origin + "/export", { headers: { cookie } });
+  const file = await fetch(server.origin + "/export?account=" + account.id, {
+    headers: { cookie },
+  });
   assert.equal(file.status, 200);
   texts.export = await file.text();
   return texts;
@@ -869,13 +872,17 @@ test("everything is there after the server starts again", async (t) => {
     assert(before[table].length, table);
   const { db, origin } = await restart(t, mine.server.db);
   assert.deepEqual(await rowsOf(db), before);
-  const exported = async (at: string, cookie: string) =>
-    (await fetch(at + "/export", { headers: { cookie } })).text();
-  for (const { cookie } of [mine, theirs])
+  for (const { cookie, read } of [mine, theirs]) {
+    const { id } = await read();
+    const exported = async (at: string, cookie: string) =>
+      (
+        await fetch(at + "/export?account=" + id, { headers: { cookie } })
+      ).text();
     assert.equal(
       await exported(origin, cookie),
       await exported(mine.server.origin, cookie),
     );
+  }
   const media = await fetch(`${origin}/media/${clip}`, {
     headers: { cookie: mine.cookie },
   });

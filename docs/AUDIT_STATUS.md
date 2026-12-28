@@ -180,3 +180,16 @@ Hold real data. Launch-focused review of ENG-07, FIX-02, subsequent fixes, phone
 Live code and dependency checksum matched local 5901af2. Pool online, zero reported disk or scan errors, database host bind confirmed, loopback app, 0 restarts or OOM kills, correct limits. App 69-71 MiB, database 43 MiB idle. Anonymous 403, Windows certificate 200. Three accounts. Daily dump readable via pg_restore to null, not a fresh restore. Enabled 03:30 job, script timestamp 11:04 and latest dump 14:09. Confirm a scheduled run before the next manual backup. A6 other devices, A8 PC and phone scenarios, A9 Immich import and A10 cutover remain. A pool loss can take both data and backups.
 
 Windows checks, build and bundle passed. Standard 265 passed, PostgreSQL and Linux shutdown skipped. Edge 134/135 twice. Disposable local PostgreSQL 17 integration 100 passed, PGlite-only and Windows shutdown skipped. Shutdown passed separately in Linux Docker.
+
+## FIX-05 local changes, 28 December 2026
+
+The L1-L9 findings above describe the reviewed build. These corrections await owner review before deployment.
+
+- L1 and L2. Initial reads pin the first owner across pagination and retries. Export checks the displayed owner on the download itself against the authenticated session. Stale tabs must reload. See historyStore, export and isolation tests.
+- L3. Create loads its library in pages on demand. Dated plans still bring their family into the agenda. The one- and three-year fixtures both returned 61,113 bytes of Create records on startup. Opening the full library still uses memory proportional to its size. See DECISIONS.md and integration/history.
+- L4 and L5. Only clear an unchanged submitted idea, preserve a changed draft across uncertain saves and close only the original details drawer. Edge regression scenarios delayed the responses and dropped an acknowledgement.
+- L6. Handle Escape on the changed drawer and confirmation separately. The repeated Escape test now checks four bursts. A separate stress run passed ten bursts.
+- L7 and L8. Keep undated Planner rows across statuses on reload and give the Create return control a name. Covered by removal and Create browser tests.
+- L9. Part B stages Compose separately, requires a bind comparison and makes a unique NAS-only rollback file. Two same-second copies survived a daily file replacement in a disposable Linux shell simulation with a stubbed archive check. No live update or rollback was attempted.
+- Test reliability. The first Edge run counted a previous page's late history request in the startup measurement. Wait for the original page to settle before observing the reload. The exact expected request list remains unchanged.
+- Final verification. Next up relied on a timer or incidental render after focus. Explicitly refreshing on focus passed the existing afternoon test. npm run verify passed with 269 standard and 140 Edge passes. The two Windows skips were covered separately by PostgreSQL 17 integration (102 passed, PGlite-specific and shutdown cases skipped) and Linux shutdown (passed).

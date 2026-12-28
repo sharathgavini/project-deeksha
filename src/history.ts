@@ -30,7 +30,7 @@ import {
   type Selection,
 } from "./rows.ts";
 import {
-  careerRows,
+  libraryRows,
   daysOf,
   entryRows,
   listRows,
@@ -147,7 +147,11 @@ export function historyRoutes(query: Query): Routes<"history"> {
         : [400],
     career: async (owner, b) =>
       only(b, "view", "after")
-        ? page(["career"], b.after, anyRow, () => careerRows(owner))
+        ? page(["career"], b.after, anyRow, () => libraryRows(owner, "career"))
+        : [400],
+    create: async (owner, b) =>
+      only(b, "view", "after")
+        ? page(["create"], b.after, anyRow, () => libraryRows(owner, "create"))
         : [400],
     weeks: async (owner, b) => {
       if (!only(b, "view", "before") || !day(b.before)) return [400];

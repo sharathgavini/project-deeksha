@@ -26,6 +26,7 @@ export const careerKinds = [
   "stage",
   "round",
 ] as const;
+export const createKinds = ["content", "session", "post"] as const;
 export const listed = ["ride", "sleep", "symptom"] as const;
 export type Listed = (typeof listed)[number];
 // Kinds that a page is told of when there are any from before its days. Work can
@@ -98,6 +99,7 @@ export type HistoryViews = {
   topic: { request: { id: string } & Paged; response: Page };
   // Every job, application, stage and round.
   career: { request: Paged; response: Page };
+  create: { request: Paged; response: Page };
   // Mondays of the last twelve weeks before a day that have blocks to copy.
   weeks: { request: { before: string }; response: { weeks: string[] } };
   exercises: {

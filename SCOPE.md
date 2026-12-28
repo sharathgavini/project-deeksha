@@ -62,3 +62,9 @@ Asked for by the owner on 28 December 2026. State in CHECKPOINT.md.
 ## Explicit cuts
 
 Finance parked except inventory costs and offer comparison. No intelligent rescheduling, office integration, Telegram, WhatsApp, push, reminder emails, native apps, separate services per module, automatic AI planning or model-generated health guidance. No extra features until setup gate is signed off. If time runs out, preserve data integrity, checkpoint the unfinished slice and disclose it.
+
+## FIX-05 private launch readiness
+
+Preserve the existing Next up acceptance check when returning to Today after time passes.
+
+Resolve L1 through L9 in docs/AUDIT_STATUS.md. Keep paged reads and exports tied to the displayed account. Bound and measure Create history. Protect drafts against delayed responses and repeated Escape. Keep completed and skipped undated Planner entries visible after reload. Name Create navigation. Preserve NAS-specific Compose settings and NAS-only rollback copies in update instructions. Test locally and stop before deployment.

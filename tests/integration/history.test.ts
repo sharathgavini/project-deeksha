@@ -1394,3 +1394,54 @@ test(
     }
   },
 );
+
+test("Create history waits for its screen, agenda brings the whole dated item", async (t) => {
+  const { person } = await open(t);
+  const ann = await person("ann"),
+    ben = await person("ben");
+  const { sampleContent } = await import("../../scripts/sampleContent.ts");
+  const records = sampleContent((n) => shift(from, n - 365));
+  const work = records.find((r) => r.kind === "session")!;
+  await ann.fill({ records });
+  assert.deepEqual(namesOf(await ann.open()), []);
+  const family = records.filter(
+    (r) => r.id === work.parent || r.parent === work.parent,
+  );
+  assert.deepEqual(
+    (
+      await ann.view("period", {
+        lanes: ["agenda"],
+        from: work.body.day,
+        to: work.body.day,
+      })
+    ).records.filter((r) => r.parent === work.parent || r.id === work.parent),
+    family,
+  );
+  assert.deepEqual(
+    (await ann.open([{ kind: "session", id: work.id }])).records,
+    family,
+  );
+  assert.deepEqual((await ann.view("create", {})).records, records);
+  assert.deepEqual((await ben.view("create", {})).records, []);
+});
+
+test("one and three years of scripts have the same eight-week startup cost", async (t) => {
+  const { createYears } = await import("../fixtures/years.ts");
+  const { person } = await open(t);
+  const starts = [];
+  for (const years of [1, 3]) {
+    const account = await person("creator" + years);
+    const records = createYears(years, shift(from, 55));
+    await account.fill({ records });
+    const start = (await account.open()).records;
+    const pages = await account.pages({ view: "create" });
+    assert.deepEqual(
+      pages.flatMap((p) => p.records),
+      records,
+    );
+    assert.ok(Buffer.byteLength(JSON.stringify(start)) < 65_536);
+    starts.push(start);
+  }
+  assert.equal(starts[0].length, 72);
+  assert.deepEqual(starts[0], starts[1]);
+});

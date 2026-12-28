@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: Private launch HOLD after Codex review through 7545856. UX-1 to UX-7 and 05A approved, 5901af2 on NAS. Synthetic only. Next see CHECKPOINT.md and docs/AUDIT_STATUS.md for account isolation, lost drafts and failing Edge test before launch checks. Keep certificate gate on. Hold collaboration, 04C and remaining 05.
+Handoff: FIX-05 L1-L9 complete locally. npm run verify passed. Stop for owner review before NAS deployment. Synthetic only. See CHECKPOINT.md and docs/PRIVATE_LAUNCH.md before any update. Keep certificate gate on and preserve live Compose.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

@@ -94,7 +94,7 @@ export async function sharePorridge(mine: Person, theirs: Person) {
 
 // Holds the next matching request of this person until it is let go.
 export async function hold(
-  { page }: Person,
+  { page }: Pick<Person, "page">,
   path: string,
   which: (body: { action?: string }) => boolean = () => true,
 ) {

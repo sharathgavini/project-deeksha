@@ -38,7 +38,7 @@ import { parseArgs } from "node:util";
 import { gzipSync } from "node:zlib";
 import pg from "pg";
 import { monday, shift } from "../src/dates.ts";
-import { yearsOf } from "../tests/fixtures/years.ts";
+import { createYears, yearsOf } from "../tests/fixtures/years.ts";
 
 const { values: options } = parseArgs({
   options: {
@@ -67,6 +67,7 @@ const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 // The signed-in owner, as a page would send requests.
 type Page = {
+  owner: number;
   send: (path: string, body?: object) => Promise<Buffer>;
   get: (path: string) => Promise<Buffer>;
   sql: <Row extends pg.QueryResultRow>(sql: string) => Promise<Row[]>;
@@ -148,6 +149,7 @@ const scenarios: Scenario[] = [
     true,
   ),
   history("Career (`history`)", { view: "career" }),
+  history("Create (`history`)", { view: "create" }),
   {
     // As many steps as fit in five years, one after the other.
     name: "Go back 32 times, eight weeks each (`history`)",
@@ -176,7 +178,9 @@ const scenarios: Scenario[] = [
   {
     name: "Export everything (`export`)",
     needs: historyContract,
-    prepare: async (page) => async () => [await page.get("/export")],
+    prepare: async (page) => async () => [
+      await page.get(`/export?account=${page.owner}`),
+    ],
   },
   {
     name: "Household after a change (`home`)",
@@ -579,6 +583,7 @@ async function seed(url: string, server: Server, years: number) {
     end: lastDay,
     members: [owner, other],
   });
+  records.push(...createYears(years, lastDay));
   const { parents }: typeof import("../src/contracts/records.ts") =
     await import("../src/contracts/records.ts");
   const client = new pg.Client(url);
@@ -625,6 +630,7 @@ async function seed(url: string, server: Server, years: number) {
   await client.query("CHECKPOINT");
   await client.end();
   return {
+    owner,
     cookie,
     rows: {
       entries: items.length,
@@ -671,6 +677,7 @@ async function measure(
   scenario: Scenario,
   database: Database,
   cookie: string,
+  owner: number,
 ): Promise<Omit<Result, "years" | "run" | "rows">> {
   // A fresh process, so that no scenario inherits the memory of another.
   const serverCage = database.cage && appCage;
@@ -678,6 +685,7 @@ async function measure(
   const startMs = round(server.startedIn);
   const failures: string[] = [];
   const page: Page = {
+    owner,
     send: (url, body = {}) =>
       answered(request(server.agent, "POST", url, cookie, body)),
     get: (url) => answered(request(server.agent, "GET", url, cookie)),
@@ -915,12 +923,12 @@ async function run() {
       database.cage?.freeProcessor();
       // Its start creates the tables.
       const server = await startServer(own.url, appCage);
-      const { cookie, rows } = await seed(own.url, server, years);
+      const { owner, cookie, rows } = await seed(own.url, server, years);
       await server.stop();
       database.cage?.limitProcessor();
       database.cage?.dropCache();
       for (const scenario of chosen) {
-        const measured = await measure(scenario, own, cookie);
+        const measured = await measure(scenario, own, cookie, owner);
         results.push({ years, run, rows, ...measured });
         console.log(JSON.stringify(results.at(-1)));
         save();

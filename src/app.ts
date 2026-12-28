@@ -135,7 +135,8 @@ export function createApp(
     const file = path.match(/^\/media\/([a-f0-9-]{36})$/)?.[1];
     if (req.method === "GET" && file)
       return sendMedia(query, req, res, sessionOf(req), file);
-    if (req.method === "GET" && path === "/export") return sendExport(req, res);
+    const account = path.match(/^\/export\?account=([1-9]\d*)$/)?.[1];
+    if (req.method === "GET" && account) return sendExport(req, res, account);
     // Only the app itself can send anything, whatever cookie comes along.
     if (req.method !== "POST" || req.headers.origin !== origin)
       return reply(res, [403]);

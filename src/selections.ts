@@ -3,6 +3,7 @@
 // eaten the day after. Everything here only names rows. `rows.ts` opens them.
 import {
   careerKinds,
+  createKinds,
   lanes,
   type Lane,
   maxRows,
@@ -27,6 +28,7 @@ const quoted = (kinds: readonly string[]) =>
 const lasting = (Object.keys(parents) as Kind[]).filter(
   (kind) =>
     !Object.values(lanes).some((l: readonly Kind[]) => l.includes(kind)) &&
+    !createKinds.some((k) => k === kind) &&
     !careerKinds.some((k) => k === kind),
 );
 // Named by a block, or logged for one.
@@ -77,6 +79,15 @@ export function daysOf(
   }
   if (has("agenda")) {
     parts.push(
+      // A dated work session opens its whole idea, including sibling posts.
+      part("ideas", [
+        `SELECT parent AS id FROM records WHERE owner=$1::int AND kind IN ('session','post') AND NOT archived AND ${onDays}`,
+        ...core(
+          kept("content"),
+          kept("session", "parent"),
+          kept("post", "parent"),
+        ),
+      ]),
       part("planned", [
         `SELECT parent AS id FROM records WHERE owner=$1::int AND kind='progress' AND ${onDays}`,
         ...core(kept("progress", "parent")),
@@ -103,6 +114,9 @@ export function daysOf(
       `SELECT ${entryRow("e")} FROM entries e WHERE owner=$1::int AND ${among("id", "blocks")}`,
       `SELECT ${placeOf("r")},kind,id,size FROM linked r`,
       childrenOf("progress", "plans"),
+      named("content", "ideas"),
+      childrenOf("post", "ideas"),
+      childrenOf("session", "ideas"),
     );
   }
   if (has("food")) {
@@ -179,9 +193,12 @@ export const topicRows = (owner: string, id: string): Selection => ({
   args: [owner, id],
 });
 
-export const careerRows = (owner: string): Selection => ({
+export const libraryRows = (
+  owner: string,
+  view: "career" | "create",
+): Selection => ({
   parts: [
-    `wanted AS (SELECT ${recordRow("r")} FROM records r WHERE owner=$1::int AND kind IN (${quoted(careerKinds)}))`,
+    `wanted AS (SELECT ${recordRow("r")} FROM records r WHERE owner=$1::int AND kind IN (${quoted(view === "career" ? careerKinds : createKinds)}))`,
   ],
   args: [owner],
 });

@@ -34,11 +34,12 @@ async function readAll(
     take(page);
     after = page.next;
   }
-  for (let after: string | null | undefined; after !== null;) {
-    const page = await ask<Page>("history", { view: "career", after });
-    take(page);
-    after = page.next;
-  }
+  for (const view of ["career", "create"])
+    for (let after: string | null | undefined; after !== null;) {
+      const page = await ask<Page>("history", { view, after });
+      take(page);
+      after = page.next;
+    }
   const { home } = await ask<{ home: Account["home"] }>("home", {
     from: firstDay,
   });

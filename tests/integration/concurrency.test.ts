@@ -498,7 +498,7 @@ test("an export made while two devices save holds one moment", async (t) => {
   const read = async () => {
     try {
       for (const _ of many(12)) {
-        const answer = await fetch(server.origin + "/export", {
+        const answer = await fetch(server.origin + "/export?account=1", {
           headers: { cookie: ann.cookie },
         });
         assert.equal(answer.status, 200);

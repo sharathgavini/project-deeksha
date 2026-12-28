@@ -323,7 +323,7 @@ export function useAccount() {
         await request("history", { view: "weeks", before: day() }).catch(() => {
           throw Error("Export failed. Check your connection or sign in again.");
         });
-        downloadExport();
+        if (held) downloadExport(held.account.id);
       }),
     leave: () =>
       run(async () => {

@@ -242,7 +242,7 @@ function Screens({
     const next = onToday(before);
     const { id, title } = next;
     saveEntries([...items.filter((i) => i.id !== id), next], () => {
-      openDetails(undefined);
+      openDetails((now) => (now === opened ? undefined : now));
       closeEditorOf(new Set([id]));
       after?.();
       setUndo({ text: title + " is on today.", ids: new Set([id]), before });

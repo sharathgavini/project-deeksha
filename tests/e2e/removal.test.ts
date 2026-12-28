@@ -412,3 +412,22 @@ test("a drawer keeps what is typed when its block was removed elsewhere", async 
   await page.keyboard.press("Escape");
   await agenda.getByText("0 of 0 complete").waitFor();
 });
+
+test("Unscheduled retains finished Planner entries after reload", async (t) => {
+  const { page, navigate } = await openApp(t, {
+    items: [
+      task("p", "Pending task", "", { area: "Planner" }),
+      task("d", "Done task", "", { area: "Planner", status: "Done" }),
+      task("s", "Skipped task", "", { area: "Planner", status: "Skipped" }),
+    ],
+  });
+  await page.reload();
+  await navigate("Planner");
+  const list = group(page, "Unscheduled");
+  await list.getByText("Pending task", { exact: true }).waitFor();
+  for (const status of ["Done", "Skipped"])
+    assert.equal(
+      await list.getByText(status + " task", { exact: true }).count(),
+      1,
+    );
+});

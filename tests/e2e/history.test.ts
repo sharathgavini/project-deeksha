@@ -79,6 +79,8 @@ test("an account of two years starts with its last weeks only", async (t) => {
     records: [ride("ride-old", old, 41), ride("ride-new", today, 21)],
   });
   const { page, agenda, button, navigate, snapshot } = app;
+  // Finish the first page's follow-up lookup before measuring the reload.
+  await page.waitForLoadState("networkidle");
   const calls = traffic(app);
   await page.reload();
   await agenda.getByText("New gym").waitFor();

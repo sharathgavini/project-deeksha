@@ -105,9 +105,14 @@ FROM (SELECT (${opened})::text AS row,${kind} AS kind,${id} AS id FROM ${from} O
 
 export function exportRoute(database: Database) {
   const running = new Set<string>();
-  return async (req: IncomingMessage, res: ServerResponse) => {
+  return async (
+    req: IncomingMessage,
+    res: ServerResponse,
+    expected: string,
+  ) => {
     const owner = await signedIn(database, sessionOf(req));
-    if (!owner) return reply(res, [401]);
+    // The session grants access. The displayed account can only restrict it.
+    if (owner !== expected) return reply(res, [401]);
     if (running.has(owner) || running.size >= atOnce)
       return reply(res, [429, { error: "An export is running. Try again." }]);
     running.add(owner);

@@ -93,6 +93,7 @@ Proposed in ENG-02. On 26 December 2026 the owner approved ENG-02A and ENG-03 to
 | 8     | ENG-03B App coordination                    | Shared dates, styles and form helpers, then the typed request map (from ENG-04), then state transitions. AQ-07, 08, 09, 12, 14                                                                                        | Drafts and refresh need one place that owns requests.                                                           |
 | 9     | FIX-04 Drafts, sessions and refresh (new)   | F9, F13, F14, F18, F28. Built 28 December 2026                                                                                                                                                                        | Uses 8 instead of patching each form.                                                                           |
 | 10    | ENG-07 Bounded loading (new)                | F20 with AQ-01, AQ-10. Built 27 December 2026, in review                                                                                                                                                              | Changes what the client holds, so after 8. Required before real history is imported (06) and before setup (09). |
+| 11    | FIX-05 Private launch readiness | L1 to L9 in [AUDIT_STATUS.md](AUDIT_STATUS.md). Local changes only. | Stop for owner review before NAS deployment. |
 
 Changes to the existing engineering rows:
 

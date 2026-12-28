@@ -193,6 +193,27 @@ test("a save says which rows this page never saw, and how old the others are", (
   assert.deepEqual(claimOf(own, [ref("seen")]), { rev: 6 });
 });
 
+test("even equal revisions cannot combine two accounts during sign-in", async () => {
+  await assert.rejects(
+    readPages(async (after) =>
+      after ? { ...account(5), id: 2 } : account(5, { next: "more" }),
+    ),
+    /account/i,
+  );
+});
+
+test("a revision retry still belongs to the first account", async () => {
+  const pages = [
+    account(5, { next: "more" }),
+    account(6),
+    { ...account(6), id: 2 },
+  ];
+  await assert.rejects(
+    readPages(async () => pages.shift()!),
+    /account/i,
+  );
+});
+
 test("an account in pages starts again when it changes between them", async () => {
   const reads: (string | undefined)[] = [];
   const revs = [1, 2, 2, 2];

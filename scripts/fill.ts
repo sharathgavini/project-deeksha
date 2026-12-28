@@ -194,9 +194,21 @@ export async function connect(url: string, origin: string, login: Login) {
       state.items.push(...(page.data?.items ?? []));
       state.records.push(...page.records);
       Object.assign(state.modes, page.data?.modes);
-      if (!page.next) return { rev, state };
+      if (!page.next) break;
       page = await call("read", { from, after: page.next });
     }
+    // Include undated and archived ideas so a repeat fill cannot duplicate them.
+    const seen = new Set(state.records.map((r) => r.kind + "/" + r.id));
+    for (let after: string | null | undefined; after !== null;) {
+      const library = await call("history", { view: "create", after });
+      if (!("records" in library) || library.rev !== rev)
+        throw Error("Account changed. Run fill again.");
+      state.records.push(
+        ...library.records.filter((r) => !seen.has(r.kind + "/" + r.id)),
+      );
+      after = library.next;
+    }
+    return { rev, state };
   };
   return { call, read };
 }

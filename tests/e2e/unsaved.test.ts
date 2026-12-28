@@ -65,9 +65,11 @@ test("closing a changed drawer asks first, an unchanged one just closes", async 
   // However often Escape is pressed.
   await open();
   await title.fill("Heaps");
-  for (let i = 0; i < 7; i++) await page.keyboard.press("Escape");
-  assert.equal(await title.inputValue(), "Heaps");
-  if (await box.isVisible()) await press("Keep editing");
+  for (let burst = 0; burst < 4; burst++) {
+    for (let i = 0; i < 7; i++) await page.keyboard.press("Escape");
+    assert.equal(await title.inputValue(), "Heaps");
+    if (await box.isVisible()) await press("Keep editing");
+  }
   await drawer.getByLabel("Subject").fill("DSA");
   await drawer.getByRole("button", { name: "Save", exact: true }).click();
   await drawer.waitFor({ state: "hidden" });

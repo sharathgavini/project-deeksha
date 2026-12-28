@@ -125,8 +125,9 @@ Evidence for the final `docs/SYSTEM_DESIGN.md`. Each entry says what was recorde
 ## ENG-07 · An export that nobody holds
 
 - **Problem.** The export was built in the page from everything it held.
-- **Chosen.** `GET /export` reads with a database cursor in one read-only snapshot, 200 rows at a time, and waits when the reader is slow.
+- **Chosen.** `GET /export?account=id` reads with a database cursor in one read-only snapshot, 200 rows at a time, and waits when the reader is slow.
 - **Trade-off.** It keeps a connection while it runs, so there are at most two, for at most 15 minutes. A third is refused, which the browser shows as a failed download.
+- **FIX-05.** Tabs share cookies. The first page pins the owner across continuation pages and revision retries. A revision alone can coincide across accounts. A successful preflight also cannot guarantee the session remains the same for a later download. The download checks the displayed account against the session before opening a snapshot. The session alone grants access. Older tabs must reload before exporting.
 - **Source.** `src/export.ts`, `snapshot` in `src/database.ts`.
 
 ## Review of ENG-07 · Statistics at each start
@@ -282,7 +283,8 @@ Evidence for the final `docs/SYSTEM_DESIGN.md`. Each entry says what was recorde
 
 - **Chosen.** Three kinds of records: `content`, `session` and `post`. Ownership, conflicts, history, export and backup are those of every record. Stage, completed sessions and published posts are three separate facts, and none changes another. A post keeps its planned day when it is published, and a day that passes changes nothing.
 - **No migration.** Records need no new table or column, so the database stays at version 1. An older image starts on it and leaves the new kinds out.
-- **Loading.** They come with the account, like recipes and topics, because Today and Planner show open work. A thousand long scripts would make each start slower. A view of its own, as Career has, is the way out then.
+- **Loading (FIX-05 L3).** Startup reads only ideas with sessions or posts in the account window, including future plans, plus explicitly kept records. An older agenda range fetches each matching idea and all siblings so Show everything works. Opening Create requests its own paged library like Career. Search, overdue work, archive and filters still cover the full library. The browser holds the full result on that screen and briefly caches it after leaving. Reload old tabs after upgrading because older clients do not request this view.
+- **Growth.** Three 1,980-character scripts a week with one shoot and post each, every fifth idea archived. Raw JSON of the Create records alone measured 397,890 bytes for one year (468 rows) and 1,194,988 for three (1,404 rows). With no future work, both eight-week starts carried 72 rows and 61,113 bytes. This bounds historical startup growth, not the number of future plans, siblings per item or the memory required when opening Create. See tests/fixtures/years.ts and tests/integration/history.test.ts.
 - **Today.** Open sessions and posts are rows like interviews: they open the item and are completed there. Copying them into entries was the alternative, and would keep every day twice.
 - **Size.** What loads first may be 301,000 bytes and 99,000 compressed, 0.7% and 0.5% more, for those rows. Everything may be 575,000 and 198,000, for one more screen, which loads when it is opened.
 - **Left as it was.** Moving a session does not keep its earlier day. Plan week and Progress do not count sessions.

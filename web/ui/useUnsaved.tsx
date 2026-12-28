@@ -75,7 +75,15 @@ function Question({ leave, close }: { leave: Leave; close: () => void }) {
       role="alertdialog"
       className="unsaved"
       aria-label="Discard changes?"
-      onKeyDown={() => ref.current?.removeAttribute("data-touched")}
+      onKeyDown={(e) => {
+        e.currentTarget.removeAttribute("data-touched");
+        // Repeated native Escape can cancel the drawer as well as this
+        // question in a single press. Close only this topmost dialog.
+        if (e.key === "Escape" && !e.nativeEvent.isComposing) {
+          e.preventDefault();
+          e.currentTarget.close();
+        }
+      }}
       onClose={() => {
         // Asked again before the browser told that it had closed.
         if (ref.current?.open) return;

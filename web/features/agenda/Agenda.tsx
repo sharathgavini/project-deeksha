@@ -90,8 +90,14 @@ export function NextAction({
   // The time goes on while the page stays open.
   const [, pass] = useState(timeNow);
   useEffect(() => {
-    const timer = setInterval(() => pass(timeNow()), 30000);
-    return () => clearInterval(timer);
+    // Background tabs can suspend timers. Refresh independently of data requests.
+    const refresh = () => pass(timeNow());
+    const timer = setInterval(refresh, 30000);
+    window.addEventListener("focus", refresh);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+    };
   }, []);
   const next = nextUp(items, due, day(), timeNow());
   const passed = !next && items.some((i) => i.status === "Pending");

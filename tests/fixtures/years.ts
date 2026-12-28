@@ -772,3 +772,62 @@ type Day = {
   past: boolean;
   random: Random;
 };
+
+// Three scripts a week, each with a shoot and a published post. Kept separate
+// from yearsOf so callers can measure the marginal cost of Create alone.
+export function createYears(years: number, end: string): Rec[] {
+  const rows: Rec[] = [];
+  for (let i = 0; i < years * 52 * 3; i++) {
+    const day = shift(end, -Math.floor((i * 7) / 3)),
+      id = "script-" + i;
+    const own = { parent: id, archived: false };
+    rows.push(
+      {
+        kind: "content",
+        id,
+        parent: null,
+        archived: i % 5 === 4,
+        body: {
+          title: "Episode " + i,
+          stage: "Published",
+          concept: "",
+          channel: "",
+          format: "",
+          references: "",
+          script: "Film the sunrise. ".repeat(110),
+          shots: [],
+          location: "",
+          gear: "",
+          caption: "",
+        },
+      },
+      {
+        kind: "session",
+        id: "shoot-" + i,
+        ...own,
+        body: {
+          day,
+          time: "06:00",
+          type: "Shoot",
+          minutes: 30,
+          done: true,
+          note: "",
+        },
+      },
+      {
+        kind: "post",
+        id: "post-" + i,
+        ...own,
+        body: {
+          day,
+          time: "",
+          platform: "Sample",
+          published: day,
+          link: "",
+          note: "",
+        },
+      },
+    );
+  }
+  return rows;
+}

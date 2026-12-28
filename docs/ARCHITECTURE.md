@@ -21,7 +21,7 @@ flowchart TD
   Media --> DB
   Accounts --> DB
   App -->|"/read, /history"| History["account.ts, history.ts, exerciseHistory.ts"]
-  App -->|"GET /export"| Export["export.ts"]
+  App -->|"GET /export?account=id"| Export["export.ts"]
   History --> DB
   Export --> DB
   App -->|"rows and figures"| Account
@@ -73,9 +73,9 @@ The page never holds the whole history. It starts with what is in use, and a scr
 | Topics, recipes, content with its sessions and posts, exercises, templates, targets, goals, milestones | At the start                               | In use, not of a day. Topics grow with use, see below             |
 | Earlier days                                                                                           | `period`, by area and up to 400 days       | Whole days with everything that belongs to them                   |
 | Rides, nights, symptoms, entries of an area, search                                                    | `list` and `entries`, in pages             | Lists that can go back for years. Removed entries are one of them |
-| Every log of a topic, all jobs, sessions of an exercise                                                | `topic`, `career`, `exercises`, `exercise` | One subject over all years                                        |
+| Every log of a topic, all jobs, Create library, sessions of an exercise                                                | `topic`, `career`, `create`, `exercises`, `exercise` | One subject over all years                                        |
 | Earlier weeks of the household, dishes planned before                                                  | `/home` with `weeks` or `dishes`           | A change by one person sends the other only recent weeks          |
-| Everything                                                                                             | `GET /export`                              | Written while it is read, never held                              |
+| Everything                                                                                             | `GET /export?account=id`                   | Written while it is read, never held                              |
 
 Rules for a change here:
 

@@ -4,6 +4,7 @@ import { Icon } from "../ui/Icon.tsx";
 
 // What the way back from a screen's entries is called.
 const overviewNames: Record<string, string> = {
+  Create: "Content calendar",
   Career: "Applications",
   Learn: "Topics",
   Progress: "Progress overview",

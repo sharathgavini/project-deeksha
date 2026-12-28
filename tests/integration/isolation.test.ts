@@ -273,6 +273,7 @@ async function casesOf(world: World): Promise<Record<string, Case>> {
     "history entries removed": own({ view: "entries", removed: true }),
     "history topic": own({ view: "topic", id: "ann-topic" }),
     "history career": own({ view: "career" }),
+    "history create": own({ view: "create" }),
     "history weeks": {
       body: { view: "weeks", before: "2024-02-01" },
       hides: "2024-01-01",
@@ -382,7 +383,7 @@ test("no request reaches the rows of another person, and none is without a case"
     paths,
     [
       "/",
-      "/export",
+      String.raw`/^\/export\?account=([1-9]\d*)$/`,
       "/media?",
       String.raw`/^\/assets\/[\w.-]+\.(js|css)$/`,
       String.raw`/^\/media\/([a-f0-9-]{36})$/`,
@@ -436,7 +437,7 @@ test("no request reaches the rows of another person, and none is without a case"
     }
     // The same file is a new one for everybody else.
     assert.notEqual(await upload(who), media);
-    const file = await who.get("/export");
+    const file = await who.get("/export?account=" + who.id);
     assert.equal(file.status, 200);
     const text = await file.text();
     assert(!text.includes(ann.mark), who.name + " exports what is not theirs");
@@ -475,7 +476,7 @@ test("no request reaches the rows of another person, and none is without a case"
       if (!["login", "join", "logout"].includes(name))
         assert.equal((await who.post(name.split(" ")[0], body)).status, 401);
     assert.equal((await who.get("/media/" + media)).status, 404);
-    assert.equal((await who.get("/export")).status, 401);
+    assert.equal((await who.get("/export?account=" + who.id)).status, 401);
   }
   assert.deepEqual(await ownRows(), before.own);
   // Ann still has the home, with the meal that Ben changed in it.
