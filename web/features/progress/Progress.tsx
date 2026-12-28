@@ -91,7 +91,7 @@ export default function Progress({
         area.current?.scrollIntoView({ block: "start" });
       } else if (
         tab !== "Overview" ||
-        area.current!.getBoundingClientRect().top < 0
+        area.current!.getBoundingClientRect().top < 85
       )
         window.scrollTo(0, 0);
     });

@@ -5,6 +5,7 @@ import { Field } from "../../ui/Controls.tsx";
 import { needsDay } from "./schedule.ts";
 import { leave } from "../../ui/unsaved.ts";
 import { useUnsaved } from "../../ui/useUnsaved.tsx";
+import "./editor.css";
 
 // Moving a routine block by hand makes it an exception, which creating the
 // workday again leaves alone.

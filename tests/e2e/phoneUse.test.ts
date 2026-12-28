@@ -73,3 +73,59 @@ test("a new entry starts with the day on screen", async (t) => {
   await button("Save").click();
   await button("Add to today: Someday").waitFor();
 });
+
+test("the header stays at the top while the page goes under it", async (t) => {
+  const app = await openApp(t, {
+    width: 390,
+    items: Array.from({ length: 30 }, (_, i) =>
+      idea("i" + i, "Entry " + i, { date: today }),
+    ),
+  });
+  const { page, agenda, button, drawer, navigate } = app;
+  const bar = () =>
+    page.locator(".topbar").evaluate((el) => {
+      const { top, bottom } = el.getBoundingClientRect();
+      const { backgroundColor } = getComputedStyle(el);
+      return { top, bottom, backgroundColor };
+    });
+  await agenda.getByText("Entry 29").waitFor();
+  const first = await bar();
+  assert.equal(first.top, 0);
+  assert(first.bottom <= 72);
+  for (const theme of ["dark", "light"]) {
+    await page.evaluate((it) => {
+      document.documentElement.dataset.theme = it;
+      window.scrollTo(0, 700);
+    }, theme);
+    const { top, bottom, backgroundColor } = await bar();
+    assert.deepEqual([top, bottom], [0, first.bottom]);
+    assert.match(backgroundColor, /^rgb\(/);
+    await app.snapshot("header-" + theme);
+  }
+  // Going back by keyboard, what has the focus is never behind it.
+  await button("Toggle Entry 20").focus();
+  for (let i = 0; i < 24; i++) {
+    await page.keyboard.press("Shift+Tab");
+    const at = await page.evaluate(() => {
+      const el = document.activeElement!;
+      return el.closest("main")
+        ? el.getBoundingClientRect().top
+        : Number.MAX_VALUE;
+    });
+    assert(at >= first.bottom, "focus at " + at);
+  }
+  // A dialog is in front of it.
+  await agenda.getByRole("button", { name: /^Entry 3 / }).click();
+  await drawer.waitFor();
+  assert(
+    await page.evaluate(
+      () => !!document.elementFromPoint(20, 20)?.closest("dialog"),
+    ),
+  );
+  await page.keyboard.press("Escape");
+  for (const view of ["Planner", "Progress"]) {
+    await navigate(view);
+    await page.evaluate(() => window.scrollTo(0, 500));
+    assert.equal((await bar()).top, 0, view);
+  }
+});
