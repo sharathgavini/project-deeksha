@@ -60,9 +60,9 @@ Why: both partners train together and eat the same meals each day, read here as 
 
 - **MEAL-1 One screen.** Meals stands directly under More. It shows this week's plan and one grocery list for both people.
 - **MEAL-2 Connect once.** The partners connect one time, through a link that works once and expires after a day.
-- **MEAL-3 Shared by default.** Every meal is shared automatically. "Just me" is under More options.
+- **MEAL-3 Shared by default.** Every meal is shared automatically. "Just me" is on the form.
 - **MEAL-4 Same dish, own portions.** Each person's amount is remembered for next time.
-- **MEAL-5 Adding a meal.** Tap + Meal, pick a recent dish or a recipe or type a name, and save. The day is filled in and one of the meals of MEAL-8 is suggested from the times the person set in MEAL-12. Ingredients, time, notes and portions are under More options. A dish without ingredients is allowed and adds nothing to groceries or nutrition.
+- **MEAL-5 Adding a meal.** Tap + Meal, pick a recent dish or a recipe or type a name, and save. The day is filled in and one of the meals of MEAL-8 is suggested from the times the person set in MEAL-12. Repeat and time are on the form. Portions, ingredients and notes fold out for each dish. A dish without ingredients is allowed and adds nothing to groceries or nutrition.
 - **MEAL-6 Ate it.** Each person taps "Log food" to log their own planned portion. Logs and targets stay private.
 - **MEAL-7 Repeating.** Without a limit. Any meal can be used again on any day and as any of the meals of MEAL-8, as often as wanted, also more than once on one day. Optional, never the default.
 - **MEAL-8 Six meals.** The starting set, in this order: Breakfast, Mid-day snack, Pre-workout, Lunch, Pre-dinner snack, Dinner. MEAL-12 makes it configurable.

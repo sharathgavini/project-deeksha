@@ -64,26 +64,27 @@ The order of the features: week, agenda, create, career, progress, health, food,
 | Log a portion of a shared meal  | The account, as a private record that points to the meal                 | Moving or changing the meal leaves the log alone.                                                                                    |
 | Upload a file                   | The account's limit                                                      | Private to its owner. Someone else's file looks like a missing one.                                                                  |
 
-Three rules of Meals (04D) hold on the server, whichever program asks:
+Four rules of Meals (04D) hold on the server, whichever program asks:
 
 - A planned day that is over stays as it was (`findLocked` in `src/household.ts`). A repeat is one row, and its days are worked out in `web/shared/repeats.ts`. A day that was changed is a dish with the ID of the repeat and the date.
 - Only the person themself sets their vegetarian days, from today on.
 - A photo of food opens only for the person who logged it. A partner gets the same 404 as for one that does not exist. The photo goes for good with its log.
+- When to buy an ingredient is shared (`buy`), except for the meals of one person only (`buying`, a private record). What to buy is worked out in `web/features/household/buying.ts` and never stored.
 
 ## What the page holds
 
 The page never holds the whole history. It starts with what is in use, and a screen asks for the rest when it needs it.
 
-| Data                                                                                                   | Comes                                      | Why                                                               |
-| ------------------------------------------------------------------------------------------------------ | ------------------------------------------ | ----------------------------------------------------------------- |
-| Entries, logs and day modes of the last eight weeks and all that is ahead                              | At the start                               | Every screen opens here, and Progress shows eight weeks           |
-| Pending tasks and goals of any day that were not removed, scheduled interviews                         | At the start                               | They must not disappear because they are old                      |
-| Topics, recipes, content with its sessions and posts, exercises, templates, targets, goals, milestones | At the start                               | In use, not of a day. Topics grow with use, see below             |
-| Earlier days                                                                                           | `period`, by area and up to 400 days       | Whole days with everything that belongs to them                   |
-| Rides, nights, symptoms, entries of an area, search                                                    | `list` and `entries`, in pages             | Lists that can go back for years. Removed entries are one of them |
-| Every log of a topic, all jobs, Create library, sessions of an exercise                                                | `topic`, `career`, `create`, `exercises`, `exercise` | One subject over all years                                        |
-| Earlier weeks of the household, dishes planned before                                                  | `/home` with `weeks` or `dishes`           | A change by one person sends the other only recent weeks          |
-| Everything                                                                                             | `GET /export?account=id`                   | Written while it is read, never held                              |
+| Data                                                                                                   | Comes                                                | Why                                                               |
+| ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------- | ----------------------------------------------------------------- |
+| Entries, logs and day modes of the last eight weeks and all that is ahead                              | At the start                                         | Every screen opens here, and Progress shows eight weeks           |
+| Pending tasks and goals of any day that were not removed, scheduled interviews                         | At the start                                         | They must not disappear because they are old                      |
+| Topics, recipes, content with its sessions and posts, exercises, templates, targets, goals, milestones | At the start                                         | In use, not of a day. Topics grow with use, see below             |
+| Earlier days                                                                                           | `period`, by area and up to 400 days                 | Whole days with everything that belongs to them                   |
+| Rides, nights, symptoms, entries of an area, search                                                    | `list` and `entries`, in pages                       | Lists that can go back for years. Removed entries are one of them |
+| Every log of a topic, all jobs, Create library, sessions of an exercise                                | `topic`, `career`, `create`, `exercises`, `exercise` | One subject over all years                                        |
+| Earlier weeks of the household, dishes planned before                                                  | `/home` with `weeks` or `dishes`                     | A change by one person sends the other only recent weeks          |
+| Everything                                                                                             | `GET /export?account=id`                             | Written while it is read, never held                              |
 
 Rules for a change here:
 

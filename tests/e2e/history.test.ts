@@ -511,9 +511,7 @@ test("a list of earlier dishes says while it is not complete", async (t) => {
   await mine.dish().waitFor();
   await mine.drawer.getByText("Loading…").waitFor();
   await slow.release();
-  await mine.drawer.getByRole("option", { name: "Curry" }).waitFor({
-    state: "attached",
-  });
+  await mine.drawer.getByRole("button", { name: /^Curry/ }).waitFor();
   assert.equal(await mine.drawer.getByText("Loading…").count(), 0);
 });
 
