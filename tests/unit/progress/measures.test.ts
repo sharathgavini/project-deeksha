@@ -452,7 +452,7 @@ test("rehab counts whole sessions and tells partial from not logged", () => {
   );
   assert.deepEqual(
     [now.rehab.value, now.rehab.coverage],
-    [50, "1 of 2 logged sessions · 1 missing"],
+    [33, "1 of 3 due sessions · 1 missing"],
   );
   // Gym work is not rehab.
   assert.equal(reportOf(session(monday, "Gym", [{}])).now.rehab.rows.length, 0);

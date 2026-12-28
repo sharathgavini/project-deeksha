@@ -7,6 +7,7 @@ import { daysBetween, shift } from "../../shared/dates.ts";
 import { active, children } from "../../shared/records.ts";
 import {
   compareWeeks,
+  incomplete,
   format,
   metrics,
   report,
@@ -39,7 +40,7 @@ export function weekProgress(
         ? report(records, items, modes, end, exercise, r.lifts)
         : r;
     const p = from > week ? src.aggregate(from, end)[metric] : src.now[metric];
-    return p.missing ? null : p.value;
+    return incomplete(metric, p) ? null : p.value;
   };
   const checks = children(records, "checkin").filter(active);
   const reflection = children(records, "reflection").find(
@@ -61,9 +62,9 @@ export function weekProgress(
     const p = r.now[m],
       b = r.previous[m];
     if (p.value === null) return metrics[m].hint;
-    if (p.missing)
+    if (incomplete(m, p))
       return p.coverage + ". Change is hidden until missing values are logged.";
-    if (b.value === null || b.missing)
+    if (b.value === null || incomplete(m, b))
       return "No comparable result for the same days last week.";
     return (
       format(m, p.value) +

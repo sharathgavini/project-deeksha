@@ -1,12 +1,12 @@
 import type { Data, Item } from "../../../src/contracts/plan.ts";
 import { measures, type Measure } from "../../../src/contracts/progress.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
-import { monday, shift } from "../../shared/dates.ts";
+import { day, monday, shift } from "../../shared/dates.ts";
 import { active, children } from "../../shared/records.ts";
 import {
   exercises,
   kilograms,
-  sessionsOf,
+  rehabSessions,
   summaries,
 } from "../health/sessions.ts";
 import { targetOn, total } from "../nutrition/intake.ts";
@@ -202,31 +202,14 @@ export function report(
     );
   }
   // A block with a replaced plan is one session, shown by the plan that got
-  // furthest.
-  const ranks = ["Not logged", "Skipped", "Partial", "Done"] as const;
-  for (const { day, plans } of sessionsOf(records, items, "Rehab")) {
-    const results = plans.map((steps) => {
-      const done = steps.filter((s) => s === "Done").length;
-      const status =
-        done === steps.length
-          ? "Done"
-          : steps.every((s) => s === "Pending")
-            ? "Not logged"
-            : steps.every((s) => s === "Skipped")
-              ? "Skipped"
-              : "Partial";
-      return { status, done, of: steps.length } as const;
-    });
-    const { status, done, of } = results.reduce((best, next) =>
-      ranks.indexOf(next.status) > ranks.indexOf(best.status) ? next : best,
-    );
+  // furthest. A missing one is due too, so it counts against the figure.
+  for (const x of rehabSessions(records, items, day()))
     add(
       "rehab",
-      day,
-      status === "Not logged" ? null : Number(status === "Done"),
-      status + " · " + done + " of " + of + " exercises",
+      x.day,
+      x.status === "Not logged" ? null : Number(x.status === "Done"),
+      x.status + " · " + x.done + " of " + x.of + " exercises",
     );
-  }
   const foods = children(live, "food");
   for (const { body: b } of children(live, "checkin")) {
     if (b.day < earliest || b.day > end) continue;
@@ -272,10 +255,11 @@ export function report(
           n = vs.length,
           sum = vs.reduce((a, b) => a + b, 0),
           missing = rows.length - n;
-        const value = !n
+        const skipped = rows.filter((r) => r.text.startsWith("Skipped")).length;
+        const value = !(key === "rehab" ? rows.length : n)
           ? null
           : percent.includes(key)
-            ? Math.round((100 * sum) / n)
+            ? Math.round((100 * sum) / (key === "rehab" ? rows.length : n))
             : key === "sleep"
               ? Math.round(sum / n)
               : key === "weight"
@@ -301,13 +285,13 @@ export function report(
         const coverage = percent.includes(key)
           ? sum +
             " of " +
-            n +
+            (key === "rehab" ? rows.length : n) +
             " " +
             (
               {
                 protein: "fully logged days",
                 learning: "recalls",
-                rehab: "logged sessions",
+                rehab: "due sessions",
               } as Record<string, string>
             )[key]
           : n + " " + noun;
@@ -317,7 +301,10 @@ export function report(
             value,
             rows,
             missing,
-            coverage: coverage + (missing ? " · " + missing + " missing" : ""),
+            coverage:
+              coverage +
+              (key === "rehab" && skipped ? " · " + skipped + " skipped" : "") +
+              (missing ? " · " + missing + " missing" : ""),
           },
         ];
       }),
@@ -346,6 +333,10 @@ export function report(
   };
 }
 export type Report = ReturnType<typeof report>;
+// Missing values hide a change and a goal, as the figure would be of less than
+// the whole week. A rehab figure is out of every session that was due.
+export const incomplete = (k: Measure, p: { missing: number }) =>
+  k !== "rehab" && p.missing > 0;
 export function compareWeeks(
   r: Report,
   k: Measure,
@@ -354,7 +345,12 @@ export function compareWeeks(
 ) {
   const a = r.now[k],
     b = r.previous[k];
-  if (a.value === null || b.value === null || a.missing || b.missing)
+  if (
+    a.value === null ||
+    b.value === null ||
+    incomplete(k, a) ||
+    incomplete(k, b)
+  )
     return "Not enough data";
   if (
     (r.minimum || r.recovery) &&

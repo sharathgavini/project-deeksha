@@ -119,7 +119,7 @@ test("finished rehab stays finished when its plan is replaced", () => {
   const { rehab, rehabSessions, health } = figures(done);
   assert.deepEqual(sessions(rehab.rows), [[monday, "Done · 2 of 2 exercises"]]);
   assert.equal(rehab.value, 100);
-  assert.equal(rehab.coverage, "1 of 1 logged sessions");
+  assert.equal(rehab.coverage, "1 of 1 due sessions");
   assert.equal(rehabSessions, 1);
   // The bridge was prescribed twice for this block and is due once.
   assert.deepEqual(health, {
@@ -131,7 +131,7 @@ test("finished rehab stays finished when its plan is replaced", () => {
   });
   // Doing the new plan too is still one session.
   const both = figures([...done, ...logsOf(next, monday, [{}, {}])]);
-  assert.equal(both.rehab.coverage, "1 of 1 logged sessions");
+  assert.equal(both.rehab.coverage, "1 of 1 due sessions");
   assert.equal(both.rehabSessions, 1);
   assert.equal(both.health.prescribed, 3);
   assert.equal(both.health.done, 3);
@@ -176,7 +176,7 @@ test("a replaced plan with nothing done in it leaves no trace", () => {
   assert.deepEqual(sessions(rehab.rows), [
     [monday, "Not logged · 0 of 1 exercises"],
   ]);
-  assert.equal(rehabSessions, null);
+  assert.equal(rehabSessions, 0);
   assert.equal(health.prescribed, 1);
 });
 
@@ -212,9 +212,10 @@ test("archived logs count nowhere", () => {
     ].map((r) => ({ ...r, archived: true })),
   ]);
   assert.equal(result.strength.value, null);
-  assert.equal(result.rehab.value, null);
+  // The session was due, and without its logs it is missing.
+  assert.equal(result.rehab.value, 0);
   assert.equal(result.gymSessions, null);
-  assert.equal(result.rehabSessions, null);
+  assert.equal(result.rehabSessions, 0);
   assert.equal(result.health.done, 0);
   assert.equal(result.health.unlogged, 1);
   const removed = { ...logsOf(gym, monday, [{}])[0], archived: true };

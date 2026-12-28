@@ -4,7 +4,7 @@ import type { Rec } from "../../../src/contracts/records.ts";
 import { monday } from "../../shared/dates.ts";
 import { between, sleepAverage, total } from "./averages.ts";
 import { ftpOn } from "./rideFigures.ts";
-import { sessionsOf } from "./sessions.ts";
+import { rehabSessions, sessionsOf } from "./sessions.ts";
 
 export const goalUnit = {
   "Ride distance": "km a week",
@@ -41,7 +41,14 @@ export function goalProgress(
     "Ride time": () => figure("minutes"),
     Rides: () => ({ actual: rides.length || null, missing: 0 }),
     "Gym sessions": () => ({ actual: sessions("Gym"), missing: 0 }),
-    "Rehab sessions": () => ({ actual: sessions("Rehab"), missing: 0 }),
+    // Only the sessions that Progress counts as done.
+    "Rehab sessions": () => {
+      const due = rehabSessions(records, items, today).filter(
+        (x) => x.day >= start && x.day <= today,
+      );
+      const done = due.filter((x) => x.status === "Done").length;
+      return { actual: due.length ? done : null, missing: 0 };
+    },
     Sleep: () => ({
       actual: sleepAverage(records, today, start).minutes,
       missing: 0,

@@ -301,6 +301,7 @@ export function sessionsOf(records: Rec[], items: Item[], category: Category) {
   const found = new Map<
     string,
     {
+      entry: string;
       day: string;
       // The days on which something was done.
       worked: string[];
@@ -324,7 +325,12 @@ export function sessionsOf(records: Rec[], items: Item[], category: Category) {
         ? [...performed, blockDay].sort()[0]
         : blockDay;
     const key = plan.body.entry + "|" + day;
-    const session = found.get(key) ?? { day, worked: [], plans: [] };
+    const session = found.get(key) ?? {
+      entry: plan.body.entry,
+      day,
+      worked: [],
+      plans: [],
+    };
     session.worked.push(...performed);
     // The plan in use goes first, so that it is the one shown on a tie.
     session.plans[replaced ? "push" : "unshift"]({
@@ -336,7 +342,7 @@ export function sessionsOf(records: Rec[], items: Item[], category: Category) {
     });
     found.set(key, session);
   }
-  return [...found.values()].map(({ day, worked: days, plans }) => {
+  return [...found.values()].map(({ entry, day, worked: days, plans }) => {
     // What was skipped or left in a replaced plan is no longer prescribed.
     const carried = new Map<string, State>();
     for (const { replaced, steps } of plans)
@@ -356,8 +362,53 @@ export function sessionsOf(records: Rec[], items: Item[], category: Category) {
             return better(state, carried.get(key));
           }),
     );
-    return { day, worked: days, plans: states, due: [...due.values()] };
+    return {
+      entry,
+      day,
+      worked: days,
+      plans: states,
+      due: [...due.values()],
+    };
   });
+}
+
+const results = ["Not logged", "Skipped", "Partial", "Done"] as const;
+// The rehab sessions that are due, each shown by the plan that got furthest.
+// One is done when every exercise in it is done. Today's session is not due
+// while its block and an exercise of it are still open, nor is a later one.
+export function rehabSessions(records: Rec[], items: Item[], today: string) {
+  const blocks = new Map(items.map((i) => [i.id, i]));
+  return sessionsOf(records, items, "Rehab").flatMap(
+    ({ entry, day, plans }) => {
+      const block = blocks.get(entry);
+      const best = plans
+        .map((steps) => {
+          const done = steps.filter((s) => s === "Done").length;
+          const status: (typeof results)[number] =
+            done === steps.length
+              ? "Done"
+              : !done &&
+                  (block?.status === "Skipped" ||
+                    steps.every((s) => s === "Skipped"))
+                ? "Skipped"
+                : steps.every((s) => s === "Pending")
+                  ? "Not logged"
+                  : "Partial";
+          const open =
+            steps.includes("Pending") &&
+            !block?.removed &&
+            (block?.status ?? "Pending") === "Pending";
+          return { day, status, done, of: steps.length, open };
+        })
+        .reduce((a, b) =>
+          results.indexOf(b.status) > results.indexOf(a.status) ? b : a,
+        );
+      const due =
+        day < today ||
+        (day === today && (best.status === "Done" || !best.open));
+      return due ? [best] : [];
+    },
+  );
 }
 
 // Prescribed rehab exercises on the days their blocks are on, up to today. An

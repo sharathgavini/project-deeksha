@@ -378,7 +378,7 @@ test("Progress shows exactly the training, sleep and recalls that were logged", 
   for (const [name, coverage, lines] of [
     ["Cycling", "2 rides", ["24.2 km", "10.5 km"]],
     ["Strength", "1 sessions", ["8 × 40 kg, 8 × 42.5 kg, 6 × 45 kg"]],
-    ["Rehab", "1 of 1 logged sessions", ["Done · 1 of 1 exercises"]],
+    ["Rehab", "1 of 1 due sessions", ["Done · 1 of 1 exercises"]],
     ["Sleep", "1 nights", ["7h 20m"]],
     [
       "Learning",
