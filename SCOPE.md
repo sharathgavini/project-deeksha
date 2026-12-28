@@ -52,7 +52,7 @@ Asked for by the owner on 28 December 2026. State in CHECKPOINT.md.
 
 ## Meals (04D)
 
-Asked for by the owner on 28 December 2026, who confirmed MEAL-7 and MEAL-8 the same day. Scope agreed, not approved to build. It builds on 04A and 04B. State in CHECKPOINT.md.
+Asked for by the owner on 28 December 2026, who confirmed MEAL-7 and MEAL-8 the same day and then asked for MEAL-9 to MEAL-11. Scope agreed, not approved to build. It builds on 04A and 04B. State in CHECKPOINT.md.
 
 Why: both partners train together and eat the same meals each day, read here as the same dish, each with their own portion. Repeating a meal can feel boring, yet it should be possible.
 
@@ -66,8 +66,11 @@ Why: both partners train together and eat the same meals each day, read here as 
 - **MEAL-6 Ate it.** Each person taps "Ate it" to log their own planned portion. Logs and targets stay private.
 - **MEAL-7 Repeating.** Without a limit. Any meal can be used again on any day and as any of the six meals, as often as wanted, also more than once on one day. Optional, never the default.
 - **MEAL-8 Six meals.** Exactly these, in this order: Breakfast, Mid-day snack, Pre-workout, Lunch, Pre-dinner snack, Dinner.
+- **MEAL-9 How often.** A repeat keeps the meal in its slot, so a breakfast stays a breakfast. The person picks how often: daily, on alternate days, every N days (2, 3 and so on), on chosen weekdays, weekly, every N weeks or monthly. Still optional, as in MEAL-7.
+- **MEAL-10 Vegetarian days.** Chosen weekdays are purely vegetarian. Monday and Saturday are the owner's example, not a fixed default.
+- **MEAL-11 Food log with photos.** Log any food, also food that was not planned, with an optional photo. Photos are stored securely and are easy to find again. They are for looking back and analysis only.
 
-Left out for now: calorie suggestions, automatic meal plans, photos and barcode scanning.
+Left out for now: calorie suggestions, automatic meal plans and barcode scanning.
 
 **Proposed, not confirmed. The owner has to answer before these are built.**
 
@@ -76,6 +79,10 @@ Left out for now: calorie suggestions, automatic meal plans, photos and barcode 
 - **MEAL-C Just me.** Such a meal is hidden from the partner and stays off the shared groceries.
 - **MEAL-D Private meals already planned.** They stay private.
 - **MEAL-E Old meal types.** The mapping below, with its open questions.
+- **MEAL-F On a vegetarian day.** Only vegetarian dishes are suggested. A repeating meal that is not vegetarian skips that day. Adding one by hand warns but does not block. Recipes and dishes get a vegetarian marker. Without one they count as unknown, not as vegetarian.
+- **MEAL-G Photos.** They stay on the NAS and never leave it. Only the person who logged them sees them, after sign-in and an owner check. Location data is removed and the size reduced. Browse by date, meal slot and dish. Deleting a log or a photo removes the file. No calorie estimate from photos.
+- **MEAL-H End of a repeat.** Until a date, after a number of times, or until stopped.
+- **MEAL-I Where photos are stored.** The decision under "Photo storage" below.
 
 **Compared with what is built**, read from the code on 28 December 2026:
 
@@ -105,9 +112,42 @@ Open questions:
 
 - **Snack.** It can be Mid-day snack, Pre-workout or Pre-dinner snack. The time cannot settle it alone, as it can be empty. Until the owner decides, the old type has to stay readable, visible and accepted by the server for old records, and not be offered for new ones. If it were only taken off the list, old snacks would vanish from Day and the week, could not be saved, and their edit form would start at the first type.
 - **Times.** The hours that suggest each of the six are not decided. Pre-workout depends on when the workout is.
+- **Vegetarian.** Whether the days are one choice for both partners or one per person, and whether egg counts as vegetarian.
 - **Copying.** Whether "Copy last week" and the templates should still skip a type that already has a meal on that day.
 
+**Repeats, logs and photos today**, read from the code on 28 December 2026:
+
+- **Repeats.** Nothing holds a frequency. The Planner builds each day from the template chosen for it. Exercise routines have no dates. A meal template is one day or one week, applied by hand. None of them can carry MEAL-9, so it needs a rule of its own: slot, dish, first day, frequency, end and skipped days. A shared repeat belongs to the household, which today stores only dishes, templates and grocery ticks. Groceries count planned dishes, so they must count the days of a repeat too.
+- **Food log.** It exists. "+ Log food" in Health, Food, Day already logs unplanned food, today or earlier, typed or from a recipe. Quantity and nutrition can stay empty, but at least one named food is required. Extend this log, do not add a second one. It has no photo field, and no list by slot or dish across days.
+- **Vegetarian.** Recipes have a free text, "Dietary preferences", which is no reliable marker. Dishes have none, so every existing recipe and dish starts as unknown.
+- **Uploads.** Exercise and recipe demonstrations are stored in the database, in `media` (`src/media.ts`). Limits are 5 MB per file and 100 MB per account, one upload at a time for the whole server. Each file is served only to a signed-in owner.
+- **Reuse for photos.** The owner check and sending in parts fit. The file check does not: it accepts moving GIF and WebP, MP4 and WebM, and refuses still pictures and JPEG. Nothing reduces the size or removes location data. Uploads cannot be deleted. The same file is stored once per account, so two logs could share one photo. The list of all uploads comes with every account load, so photos must stay out of it. The JSON export leaves files out.
+- **Backup.** The nightly `pg_dump` holds the whole database, so photos in the database are covered. Photos as files in a folder would not be. Backups are not encrypted, so whoever administers the NAS can read photos in them.
+
+**Photo storage: the numbers.** Assumed: 2 people, 6 photos a day each, 300 KB per photo. That is 3.6 MB a day and 1.3 GB a year. A dump is about 8% larger than the photos, measured with random bytes written as hex and compressed with gzip, not with a real dump. The script keeps 13 full copies: 7 daily, 4 weekly, 2 rollback.
+
+| Photos in the nightly dump | One dump | 13 copies                |
+| -------------------------- | -------- | ------------------------ |
+| After about 3.5 months     | 0.4 GB   | 5 GB, the warning starts |
+| After 1 year               | 1.4 GB   | about 18 GB              |
+| After 2 years              | 2.8 GB   | about 37 GB              |
+
+- **Account limit.** One person reaches the current 100 MB in about 55 days. Photos need a limit of their own.
+- **Memory.** One upload of 5 MB at a time and parts of 256 KB fit the 256 MB of the app. Reducing the size belongs in the browser, not on the NAS. The server must still check the result. Two people uploading at once: the second is refused and has to retry.
+- **Database.** Its limit of 384 MB should be enough, as photos are read in parts. Not tested with this amount. The nightly dump and its check take longer as they grow, with half a processor. Not measured. docs/NAS.md asks for a look at 5 GiB of data, reached after about 4 years.
+
+**Photo storage: the decision (MEAL-I).** Nothing is built.
+
+1. In the existing `media` table. Simplest and covered by the backup, but 13 full copies.
+2. As files on the NAS. Small dumps, but a second backup, a new mount in Compose, and files that can drift apart from their logs.
+3. **Recommended.** In the database, in a photo table of its own, left out of the nightly dump and written to a separate photo dump of which two are kept. The same access check and no new mount. About 2.8 GB of backups after a year, and the warning after about 21 months. It needs a change to `scripts/backup.sh` and a restore drill with both dumps.
+
 Conflicts with current behaviour or data:
+
+- **Deleting photos.** The app deletes nothing: a removed log can be restored. MEAL-G removes the photo for good, so a restored log comes back without it. The photo also stays in older backups until they rotate out.
+- **Photo only.** A log needs a named food, so a photo alone cannot be saved today.
+- **Monthly.** The 29th to the 31st do not exist in every month. The rule for short months is not decided.
+- **Copies on vegetarian days.** "Copy last week" and the templates know no vegetarian days and could place a dish there that is not vegetarian.
 
 - **Connecting.** One person starts a household and makes a code, and the other types it in. The code already works once, for one day. The app reads nothing from its address, so no link can carry the code today.
 - **Sharing.** 04B says meals are shared explicitly. Health, Food, Day still has "+ Plan meal", which saves a private meal in the person's own records.
