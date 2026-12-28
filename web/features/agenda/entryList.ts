@@ -82,6 +82,8 @@ export function entryList(
           .map((i) => i.date)
           .sort()[0]
       : undefined,
+    // Whether an interview is before the days that Planner lists.
+    before: booked.some((i) => i.date < date),
     progress,
     planned,
     done: visible.filter((i) => i.status === "Done").length,

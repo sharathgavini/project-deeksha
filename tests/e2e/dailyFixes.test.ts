@@ -143,3 +143,35 @@ test("a block removed elsewhere can only be restored", async (t) => {
   const [saved] = await itemsOf();
   assert.deepEqual([saved.removed, saved.status], [undefined, "Pending"]);
 });
+
+test("Earlier entries reaches an interview older than every entry", async (t) => {
+  const { button, navigate, agenda } = await openApp(t, {
+    records: [
+      posting,
+      application(""),
+      {
+        kind: "round",
+        id: "screen",
+        parent: "sent",
+        archived: false,
+        body: {
+          title: "Old screen",
+          day: on(-7),
+          time: "11:00",
+          zone: "Asia/Kolkata",
+          minutes: 30,
+          link: "",
+          interviewer: "",
+          prep: "",
+          outcome: "Scheduled",
+          questions: "",
+          feedback: "",
+          mistakes: "",
+        },
+      },
+    ],
+  });
+  await navigate("Planner");
+  await button("Earlier entries").click();
+  await agenda.getByText(/^Old screen/).waitFor();
+});

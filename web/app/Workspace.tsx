@@ -246,11 +246,13 @@ function Screens({
   });
   // Planner turns by weeks, and goes over weeks ahead that hold nothing.
   const week = {
-    earlier: [account.older.entry, ...active.map((i) => i.date)].some(
-      (d) => d && d < date,
-    )
-      ? () => pickDate(shift(date, -7))
-      : undefined,
+    earlier:
+      list.before ||
+      [account.older.entry, ...active.map((i) => i.date)].some(
+        (d) => d && d < date,
+      )
+        ? () => pickDate(shift(date, -7))
+        : undefined,
     later:
       list.next || until < now
         ? () =>
