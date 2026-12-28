@@ -27,3 +27,13 @@ test("a Minimum day is complete when every block is done or skipped", () => {
   assert(!minimumDay([]).complete);
   assert(!minimumDay([entry("Done")]).complete);
 });
+
+// A routine block that was moved or edited is kept as a custom one.
+test("a moved block still counts on a Minimum day", () => {
+  const done = entry("Done", "routine");
+  assert(!minimumDay([done, entry("Pending", "custom")]).complete);
+  assert.deepEqual(minimumDay([entry("Skipped", "custom")]), {
+    complete: true,
+    skipped: 1,
+  });
+});

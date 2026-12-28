@@ -4,6 +4,7 @@ import { day, monday } from "../../shared/dates.ts";
 import { appointments } from "../career/applications.ts";
 import { rideProgress } from "../health/rideFigures.ts";
 import { dueTopics, type Topics } from "../learn/schedule.ts";
+import { isBlock } from "./nextUp.ts";
 import { stepProgress } from "./routines.ts";
 
 export const newEntry = (view: string, date: string): Item => ({
@@ -18,9 +19,7 @@ export const newEntry = (view: string, date: string): Item => ({
 
 // A Minimum day is complete once each of its blocks is done or skipped.
 export function minimumDay(items: Item[]) {
-  const blocks = items.filter(
-    (i) => i.kind === "block" || i.kind === "routine",
-  );
+  const blocks = items.filter(isBlock);
   return {
     complete: !!blocks.length && blocks.every((i) => i.status !== "Pending"),
     skipped: blocks.filter((i) => i.status === "Skipped").length,

@@ -67,7 +67,7 @@ In priority order. The owner decides when these start. FIX-01 resolved F1 and F6
 | F24 | Medium | Follow-up dates are never surfaced outside Career | Missing requirement | FIX-03 | Resolved 28 December 2026. A row on Today. Tests: `tests/unit/followUps.test.ts`, `tests/e2e/dailyFixes.test.ts`. |
 | F25 | Low | A completed Gym or Cycling block still reads 'Not logged' in Health | Optional improvement | 04 follow-up | Open |
 | F26 | Low | Changing the check-in date clears typed values | Confirmed defect | FIX-03 | Resolved 28 December 2026. With F9. |
-| F27 | Low | A Minimum day is only 'complete' when every block is done | Confirmed defect | FIX-03, after the owner confirms the definition | Resolved 28 December 2026. Every block done or skipped, as the owner decided. Tests: `tests/unit/minimumDay.test.ts`. |
+| F27 | Low | A Minimum day is only 'complete' when every block is done | Confirmed defect | FIX-03, after the owner confirms the definition | Resolved 28 December 2026. Every block done or skipped, as the owner decided. A second review found that moved blocks were left out, which is fixed too. Tests: `tests/unit/minimumDay.test.ts`. |
 | F28 | Low | Today does not pick up the partner's meal changes | Confirmed defect | FIX-04, with F13 | Resolved 28 December 2026. With F13. |
 | F29 | Low | No password change, session list or account removal | Planned functionality | 07 | Open |
 | F30 | Low | A capture cannot become a topic, recipe or job | Missing requirement | 05 | Open |
@@ -144,6 +144,9 @@ A second round by five reviewers and testers, each with an area of their own, on
 | R14 | Low | Right after an import into a running server one exercise takes 0.5 s to look up on PostgreSQL 17, until it has statistics. A start of the app makes them |
 | R15 | Low | Ticks still waiting when the session ends go back and have to be made again. The page says so |
 | R16 | Low | A second tick of an entry while the first is still being saved from a form can be refused with a message |
+| R17 | Low | A form closed while its save is running does not ask, and its text is lost if that save then fails |
+| R18 | Low | Moving a value from one field to another in a form is not seen as a change, so closing it does not ask |
+| R19 | Low | Closing or reloading the page while ticks wait on a slow connection loses the waiting ones without a warning |
 
 **Known findings that matter most for daily use.** None prevents it. F29: a lost password needs the owner, with a tested way in the runbook. F9 and F18: typed text can be lost, saved rows cannot. F10: read rehab in Health, not in Progress. F5: do not edit a goal to change its past. F19: the export is not a backup.
 

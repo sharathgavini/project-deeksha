@@ -32,6 +32,9 @@ test("a block stays next for an hour after its end", () => {
   assert.equal(pick(items, "07:29"), "early");
   assert.equal(pick(items, "07:30"), "later");
   assert.equal(pick([items[0]], "07:30"), undefined);
+  // One that was moved is a custom block.
+  const moved = { ...items[0], kind: "custom" as const };
+  assert.equal(pick([moved, items[1]], "07:30"), "later");
 });
 
 test("tasks, untimed blocks and other days are not judged by the clock", () => {

@@ -3,6 +3,10 @@ import { indiaIso } from "../../shared/dates.ts";
 
 export const timeNow = () => indiaIso(Date.now()).slice(11, 16);
 
+// A routine block that was moved or edited is a custom one.
+export const isBlock = (i: Item) =>
+  i.kind === "routine" || i.kind === "custom" || i.kind === "block";
+
 const minute = (time: string) =>
   Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
 // An interview is over at its end. A block can be done late, so it stays for an
@@ -12,7 +16,7 @@ function over(i: Item, today: string, now: string) {
   return (
     i.date === today &&
     !!i.time &&
-    (round || i.kind === "routine" || i.kind === "block") &&
+    (round || isBlock(i)) &&
     minute(i.time) + (i.timing?.minutes ?? 60) + (round ? 0 : 60) <= minute(now)
   );
 }
