@@ -33,7 +33,13 @@ export const stages = [
   "Hold",
 ] as const;
 export const channels = ["Direct", "Referral", "Recruiter", "Other"] as const;
-export const outcomes = ["Scheduled", "Passed", "Failed", "Cancelled"] as const;
+export const outcomes = [
+  "Scheduled",
+  "Awaiting result",
+  "Passed",
+  "Failed",
+  "Cancelled",
+] as const;
 const amount: Check = (v) => Number.isFinite(v) && v >= 0 && v <= 1e12;
 const zone: Check = (v) => {
   try {

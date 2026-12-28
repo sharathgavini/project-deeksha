@@ -47,7 +47,7 @@ export function strengthSessions(today: string, file: string) {
   const yesterday = shift(today, -1);
   const items = [
     block("before", "Strength", yesterday, "00:01"),
-    block("now", "Strength", today, "00:01"),
+    block("now", "Strength", today, "09:30"),
     block("ride", "Evening ride", today, "23:00"),
   ];
   const library = [

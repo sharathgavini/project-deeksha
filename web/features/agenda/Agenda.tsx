@@ -1,5 +1,7 @@
 import type { Item } from "../../../src/contracts/plan.ts";
+import { day, indiaIso } from "../../shared/dates.ts";
 import { endTime } from "../planner/schedule.ts";
+import { nextUp } from "./nextUp.ts";
 
 type Actions = {
   edit: (item: Item) => void;
@@ -76,18 +78,19 @@ export function NextAction({
   // Whether a block has a routine that can be started from here.
   planned: (item: Item) => boolean;
   start: (item: Item) => void;
-  // Due recalls come after the day's blocks, before optional ones.
   due?: Item;
 }) {
-  const next =
-    items.find((i) => i.status === "Pending" && !i.timing?.optional) ??
-    due ??
-    items.find((i) => i.status === "Pending");
+  const next = nextUp(items, due, day(), indiaIso(Date.now()).slice(11, 16));
+  const passed = !next && items.some((i) => i.status === "Pending");
   return (
     <section className="next" aria-label="Next action">
       <div className="summary">
         <small>
-          {next ? "Next up" : items.length ? "Day complete" : "Your agenda"}
+          {next
+            ? "Next up"
+            : items.length && !passed
+              ? "Day complete"
+              : "Your agenda"}
         </small>
         {next ? (
           <>
@@ -107,7 +110,11 @@ export function NextAction({
           </>
         ) : (
           <h2>
-            {items.length ? "Nothing pending." : "No entries for this day."}
+            {passed
+              ? "Earlier entries are pending."
+              : items.length
+                ? "Nothing pending."
+                : "No entries for this day."}
           </h2>
         )}
       </div>
