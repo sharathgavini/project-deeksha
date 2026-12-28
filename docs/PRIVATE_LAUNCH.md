@@ -2,7 +2,7 @@
 
 A runbook for putting Deeksha on the TrueNAS host for two people. It needs no earlier experience with servers. Do the steps in order. Each ends with a check. **Go** means continue. **Stop** means do not continue before it is solved.
 
-**State on 27 December 2026: reviewed for synthetic rehearsal only.** The synthetic NAS stack listens on loopback only. A tunnel address leads to it behind [the certificate gate](#the-certificate-gate). Until every item under [Still blocking](#still-blocking) is done, use only made-up records. [NAS.md](NAS.md) explains the limits and how to compare with Immich.
+**State on 28 December 2026: synthetic rehearsal only.** The NAS runs 60ec645, which Codex has not reviewed yet. The synthetic NAS stack listens on loopback only. A tunnel address leads to it behind [the certificate gate](#the-certificate-gate). Until every item under [Still blocking](#still-blocking) is done, use only made-up records. [NAS.md](NAS.md) explains the limits and how to compare with Immich.
 
 | I want to | Go to |
 | --- | --- |
@@ -25,12 +25,12 @@ Windows Docker Desktop rehearsal passed on f59b72c with two synthetic accounts, 
 
 ## Still blocking
 
-1. The owner's decision to merge the reviewed branch.
-2. Keep real records out until the synthetic accounts are retired. The NAS rehearsal verified a third invitation, private entries, restart and a separate restore.
-3. The certificate gate proved shut, then tried on one iPhone with made-up data, then on the others (A6).
-4. A nightly NAS backup restored to a separate database on the same NAS (D3).
-5. Memory, times and Immich on the NAS (A9).
-6. The iPhone list (A8).
+1. The merge into `main` and the push, which wait for the owner, and Codex's review of a78be3e..HEAD.
+2. Keep real records out until the three synthetic accounts are retired. The NAS rehearsal verified a third invitation, private entries, restart and a separate restore.
+3. The certificate gate on the other devices (A6). It is on again since 28 December 2026: a request without a certificate got `403`.
+4. The first scheduled nightly backup (D1). The job is set up and a restore passed (D3), but no scheduled run has been seen yet.
+5. Immich during a photo import (A9). The other checks there passed.
+6. The iPhone list (A8), and whether the sign-in page still scrolls there.
 
 ## Before you start
 
@@ -136,7 +136,7 @@ PC **[never ran]**:
 scp deeksha-image.tar compose.yaml .env.example NASUSER@NASNAME:FOLDER/
 ```
 
-If `ssh` is switched off on the NAS, copy the three files through a network share instead. Windows line endings in these files do no harm.
+If `ssh` is switched off on the NAS, copy the three files through a network share instead. On 28 December 2026 the image went over the home network to a receiver on the NAS that accepted one connection, and the SHA256 values matched. Windows line endings in these files do no harm.
 
 NAS:
 
@@ -426,6 +426,7 @@ docker inspect -f '{{.Name}} restarts={{.RestartCount}} out-of-memory={{.State.O
 - You see: `restarts=0 out-of-memory=false`, memory `268435456` and `402653184`, cpu `500000000`, log `local`.
 - In the cloud, with two people and five years of data, the app held 44 MB and at most 73 MB. PostgreSQL held 22 MB and at most 112 MB. With a restore or a long history it can climb to its limit of 384 MB. That is file cache, which it gives back. Only a restart or `out-of-memory=true` is a problem. Both used under 1% of a processor when idle, and 6% and 12% while two people worked without a pause.
 - **Go**: as above, and Immich feels the same as with Deeksha stopped. [NAS.md](NAS.md#compare-with-immich) says how to compare.
+- On the NAS on 28 December 2026, when busy: the app about 65 MB, the database about 45 MB, no restarts and no out-of-memory. The ping of Immich stayed under 1 ms while Deeksha was busy. Not tried during a photo import.
 - **Stop**: Immich slows down, a container restarts or memory runs out. Run `docker compose stop`.
 
 ### A10. Go live
@@ -573,7 +574,7 @@ ls -l backups
 - You see: `Backup written: deeksha-BACKUPDAY.dump` and a file that is not empty. A second run on the same day replaces the first.
 - **Stop**: any other message. There is no new backup then.
 
-**Every night [never ran].** In the TrueNAS web page: System, Advanced Settings, Cron Jobs, Add. Command `sh FOLDER/backup.sh`, user `root`, a time outside the photo import. Leave standard output visible for the first days, so that you get a mail. Look at `ls -l backups` the next morning, and once a week after that. Nothing in Deeksha warns you when backups stop.
+**Every night.** Set up on 28 December 2026 for 03:30. The script worked when run by hand. The first scheduled run has not been seen yet. In the TrueNAS web page: System, Advanced Settings, Cron Jobs, Add. Command `sh FOLDER/backup.sh`, user `root`, a time outside the photo import. Leave standard output visible for the first days, so that you get a mail. Look at `ls -l backups` the next morning, and once a week after that. Nothing in Deeksha warns you when backups stop.
 
 ### D2. NAS-local retention
 
@@ -600,6 +601,8 @@ docker compose exec -T db psql -U deeksha -d deeksha -c "SELECT (SELECT count(*)
   docker compose exec -T db dropdb -U deeksha restored
   docker compose exec -T db rm /tmp/restore.dump
   ```
+
+Last drill on the NAS: 28 December 2026, the restored copy matched.
 
 The local restore drill ends here. Part E only applies if the backup and deployment files survived the incident.
 
