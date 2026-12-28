@@ -52,7 +52,7 @@ Asked for by the owner on 28 December 2026. State in CHECKPOINT.md.
 
 ## Meals (04D)
 
-Asked for by the owner on 28 December 2026. Scope agreed, not approved to build. It builds on 04A and 04B. State in CHECKPOINT.md.
+Asked for by the owner on 28 December 2026, who confirmed MEAL-7 and MEAL-8 the same day. Scope agreed, not approved to build. It builds on 04A and 04B. State in CHECKPOINT.md.
 
 Why: both partners train together and eat the same meals each day, read here as the same dish, each with their own portion. Repeating a meal can feel boring, yet it should be possible.
 
@@ -62,22 +62,50 @@ Why: both partners train together and eat the same meals each day, read here as 
 - **MEAL-2 Connect once.** The partners connect one time, through a link that works once and expires after a day.
 - **MEAL-3 Shared by default.** Every meal is shared automatically. "Just me" is under More options.
 - **MEAL-4 Same dish, own portions.** Each person's amount is remembered for next time.
-- **MEAL-5 Adding a meal.** Tap + Meal, pick a recent dish or a recipe or type a name, and save. The day is filled in and the meal type is suggested from the time of day. Ingredients, time, notes and portions are under More options. A dish without ingredients is allowed and adds nothing to groceries or nutrition.
+- **MEAL-5 Adding a meal.** Tap + Meal, pick a recent dish or a recipe or type a name, and save. The day is filled in and one of the six meals of MEAL-8 is suggested from the time of day. Ingredients, time, notes and portions are under More options. A dish without ingredients is allowed and adds nothing to groceries or nutrition.
 - **MEAL-6 Ate it.** Each person taps "Ate it" to log their own planned portion. Logs and targets stay private.
-- **MEAL-7 Repeating.** Possible and optional, never the default.
+- **MEAL-7 Repeating.** Without a limit. Any meal can be used again on any day and as any of the six meals, as often as wanted, also more than once on one day. Optional, never the default.
+- **MEAL-8 Six meals.** Exactly these, in this order: Breakfast, Mid-day snack, Pre-workout, Lunch, Pre-dinner snack, Dinner.
 
 Left out for now: calorie suggestions, automatic meal plans, photos and barcode scanning.
 
 **Proposed, not confirmed. The owner has to answer before these are built.**
 
-- **MEAL-A How repeating works.** Repeat a single meal daily or on chosen weekdays. Change or skip one day without affecting the rest. Copy last week.
+- **MEAL-A One day of a repeat.** Change or skip one day without affecting the rest. "Copy last week" is the shortcut.
 - **MEAL-B Who can change what.** Either partner can change meals from today on. Past meals are locked.
+- **MEAL-C Just me.** Such a meal is hidden from the partner and stays off the shared groceries.
+- **MEAL-D Private meals already planned.** They stay private.
+- **MEAL-E Old meal types.** The mapping below, with its open questions.
 
 **Compared with what is built**, read from the code on 28 December 2026:
 
 - **Exists.** A shared week with + Meal on each day, own portions for two people, a shared checkable grocery list, private logs and targets, "Copy last week", and templates of a day or a week. The copy and the templates fill only free meals from today on. A dish can come from the person's own recipes or from any dish planned before.
 - **Changes.** The week and the groceries are now under Health, Food. The form shows day, time, portions and note at once, with ingredients for a typed dish. It starts at Dinner and lists earlier dishes by name, not by recency. The meal type already follows the time of day in the private form. Portions start at 1 for each person and are not remembered. "Log as eaten" opens a form to save.
 - **New.** The entry under More, a link for connecting, "Just me" in the shared form, remembered portions, logging with one tap, and repeating a single meal. A planned meal has one day and no repeat rule.
+
+**Meal types today**, read from the code on 28 December 2026:
+
+- **The list.** Four types, in this order: Breakfast, Lunch, Dinner, Snack. One list (`slots` in `src/contracts/nutrition.ts`) serves private planned meals, food logs, shared meals and the meals inside templates. Recipes have no type.
+- **Screens.** Health, Food, Day groups by type and the shared week sorts by it. Both go through the list, so a meal with a type outside it would not show. Today shows the type as text. Both forms offer the list.
+- **Time of day.** The private form and the food log suggest Breakfast before 11:00, Lunch before 16:00, Snack before 19:00, then Dinner. The shared form starts at Dinner. Types have no set times of their own, and there are no meal reminders.
+- **Checks.** The server refuses any type outside the list on every save, including an edit, removal or restore of an old record. The type is stored as text inside the record, and the database has no check on it.
+- **More than one per type and day.** Allowed by the forms, the server and the database. Only "Copy last week" and the templates skip a type that already has a meal on that day.
+- **Sizes.** A template holds at most 50 meals and one save at most 100 shared meals. Six meals on seven days are 42, so extra repeats can pass 50.
+
+**Proposed mapping.** Nothing is rewritten or deleted. An old record keeps its stored type until it is mapped.
+
+| Today     | New       | Match                     |
+| --------- | --------- | ------------------------- |
+| Breakfast | Breakfast | Same name                 |
+| Lunch     | Lunch     | Same name                 |
+| Dinner    | Dinner    | Same name                 |
+| Snack     | Open      | No clear match, see below |
+
+Open questions:
+
+- **Snack.** It can be Mid-day snack, Pre-workout or Pre-dinner snack. The time cannot settle it alone, as it can be empty. Until the owner decides, the old type has to stay readable, visible and accepted by the server for old records, and not be offered for new ones. If it were only taken off the list, old snacks would vanish from Day and the week, could not be saved, and their edit form would start at the first type.
+- **Times.** The hours that suggest each of the six are not decided. Pre-workout depends on when the workout is.
+- **Copying.** Whether "Copy last week" and the templates should still skip a type that already has a meal on that day.
 
 Conflicts with current behaviour or data:
 
