@@ -4,7 +4,7 @@ How the code is arranged today and the rules that keep it that way. Reasons are 
 
 ## The whole picture
 
-One Node process serves the built React app and a small JSON API. In memory it keeps only recent attempts to sign in or join a household, and whether an upload is running. PostgreSQL holds everything, uploads included.
+One Node process serves the built React app and a small JSON API. In memory it keeps only recent attempts to sign in or join a household, and how many uploads are running. PostgreSQL holds everything, uploads included.
 
 ```mermaid
 flowchart TD
@@ -14,11 +14,13 @@ flowchart TD
   App -->|owner| Records["/track, /import · records.ts"]
   App -->|"owner, then membership"| Household["/home, /share, /tick · household.ts"]
   App -->|request| Media["/media · media.ts, checks the session"]
+  App -->|request| Photos["/photo · photos.ts, checks the session"]
   App --> Accounts["/join, /login, /logout · accounts.ts"]
   Planner --> DB[(PostgreSQL)]
   Records --> DB
   Household --> DB
   Media --> DB
+  Photos --> DB
   Accounts --> DB
   App -->|"/read, /history"| History["account.ts, history.ts, exerciseHistory.ts"]
   App -->|"GET /export?account=id"| Export["export.ts"]
@@ -61,6 +63,12 @@ The order of the features: week, agenda, create, career, progress, health, food,
 | Log a step of a routine         | The account, as a private record of a dated plan                         | Its date changes only when the date is edited. Replacing the plan leaves the work in place, and a block counts as one session a day. |
 | Log a portion of a shared meal  | The account, as a private record that points to the meal                 | Moving or changing the meal leaves the log alone.                                                                                    |
 | Upload a file                   | The account's limit                                                      | Private to its owner. Someone else's file looks like a missing one.                                                                  |
+
+Three rules of Meals (04D) hold on the server, whichever program asks:
+
+- A planned day that is over stays as it was (`findLocked` in `src/household.ts`). A repeat is one row, and its days are worked out in `web/shared/repeats.ts`. A day that was changed is a dish with the ID of the repeat and the date.
+- Only the person themself sets their vegetarian days, from today on.
+- A photo of food opens only for the person who logged it. A partner gets the same 404 as for one that does not exist. The photo goes for good with its log.
 
 ## What the page holds
 
@@ -114,5 +122,6 @@ Stored names stay. This maps them to what people see.
 | Goal     | A planner entry of kind `goal`, a training goal (`goal` record), a Progress goal (`milestone` record)          |
 | Progress | The screen, and the record of one logged exercise step (`progress`)                                            |
 | Plan     | The dated copy of a routine on a block (`plan`). A planned meal is `meal` when private and `dish` when shared. |
+| Meal     | A planned private meal (`meal` record), or which meal of the day (`meal` field, `slot` for the first four)     |
 | Template | A day of blocks in the planner, or a day or week of shared meals                                               |
 | `logsOf` | Recall logs in `learn`, food logs in `nutrition`                                                               |

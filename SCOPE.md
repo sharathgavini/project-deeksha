@@ -137,7 +137,7 @@ Open questions:
 - **Memory.** One upload of 5 MB at a time and parts of 256 KB fit the 256 MB of the app. Reducing the size belongs in the browser, not on the NAS. The server must still check the result. Two people uploading at once: the second is refused and has to retry.
 - **Database.** Its limit of 384 MB should be enough, as photos are read in parts. Not tested with this amount. The nightly dump and its check take longer as they grow, with half a processor. Not measured. docs/NAS.md asks for a look at 5 GiB of data, reached after about 4 years.
 
-**Photo storage: the decision (MEAL-I).** Nothing is built.
+**Photo storage: the decision (MEAL-I).** Built as option 3 on 28 December 2026, with encrypted photo backups. See docs/DECISIONS.md, "04D". The notes on current behaviour here describe the app before that.
 
 1. In the existing `media` table. Simplest and covered by the backup, but 13 full copies.
 2. As files on the NAS. Small dumps, but a second backup, a new mount in Compose, and files that can drift apart from their logs.

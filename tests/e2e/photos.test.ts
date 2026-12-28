@@ -135,6 +135,33 @@ test("food is logged with a photo, found again, and private", async (t) => {
   assert.deepEqual([gone.archived, gone.body.photo], [true, undefined]);
 });
 
+test("undoing a one-tap log says that its photo goes too", async (t) => {
+  const [mine, theirs] = await openTwo(t);
+  await sharePorridge(mine, theirs);
+  const { page, drawer, press, server } = mine;
+  const plan = page.getByRole("button", { name: /^Test porridge.*19:45/ });
+  await mine.openFood("Week");
+  await plan.click();
+  await press("Ate it");
+  await drawer.waitFor({ state: "hidden" });
+  const [log] = await mine.recordsOf("food");
+  const id = "00000000-0000-4000-8000-000000000001";
+  await server.db.query(
+    "INSERT INTO photos(owner,id,size,small,bytes) VALUES((SELECT owner FROM records WHERE id=$1),$2,1,'x','x')",
+    [log.id, id],
+  );
+  await server.db.query(
+    `UPDATE records SET body=body||jsonb_build_object('photo',$2::text) WHERE id=$1`,
+    [log.id, id],
+  );
+  await page.reload();
+  await mine.openFood("Week");
+  await plan.click();
+  await press("Undo Ate it and delete its photo for good");
+  await drawer.getByRole("button", { name: "Ate it", exact: true }).waitFor();
+  const { rows } = await server.db.query("SELECT 1 FROM photos");
+  assert.equal(rows.length, 0);
+});
 test("a photo that does not arrive keeps the form, and a lost one the log", async (t) => {
   const [mine] = await openTwo(t);
   const { page, drawer, tap, press, navigate, server } = mine;

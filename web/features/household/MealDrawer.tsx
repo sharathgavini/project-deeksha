@@ -152,6 +152,7 @@ export function MealDrawer({
                   onClick={() => save([{ ...oneTap, archived: true }])}
                 >
                   Undo Ate it
+                  {oneTap.body.photo && " and delete its photo for good"}
                 </button>
               )}
             </section>
