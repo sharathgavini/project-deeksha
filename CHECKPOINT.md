@@ -1,6 +1,6 @@
 # Meals (04D) built. 9a6cf70 runs on the synthetic NAS. Real data on hold.
 
-**NEXT, for Codex: MEAL-17 in SCOPE.md.** On 28 December the owner rejected the look of the dish suggestions and the layout of the "Log food" form. Findings, code pointers and suggested acceptance points are there.
+**NEXT, for Codex, both in SCOPE.md:** MEAL-17, the rejected look of the dish suggestions and layout of the "Log food" form. MEAL-18, the same meal several times a day, each with its own amounts. Not started, documentation only.
 
 **Meals.** Approved. The work branch is pushed, main is unchanged. Push only when asked.
 
@@ -9,7 +9,7 @@
 - Sample data: `scripts/fill.ts meals`. `--remove` first renews it.
 - After the owner's first iPhone test: MEAL-13 to MEAL-16 in SCOPE.md. Each dish stays a row, and the rows of one day and meal show as one meal. When to buy is one new row per household and one per person.
 - BUILT: MEAL-13 (`DishRows.tsx`, `LogFood.tsx`, `MealLog.tsx`), MEAL-14 (`VegDot.tsx`), MEAL-15 (`buying.ts`, `ToBuy.tsx`), MEAL-16 (`web/shared/saving.ts`).
-- Full suites passed. Apart from MEAL-17 the owner's iPhone check of 9a6cf70 is still open, with HEIC, camera and share sheet.
+- Full suites passed. The owner's iPhone check of 9a6cf70 is still open, with HEIC, camera and share sheet.
 
 Do not install a new scripts/backup.sh on the NAS before the 03:30 IST run of 29 December is checked. Never print a real key.
 
