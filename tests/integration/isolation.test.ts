@@ -244,6 +244,7 @@ async function casesOf(world: World): Promise<Record<string, Case>> {
   return {
     read: own({ from: "2027-01-01", keep }),
     "read again": own(await next("read", { from, keep })),
+    revision: { body: {}, hides: "" },
     "history period": own({ view: "period", lanes, from, to: "2025-04-01" }),
     "history period again": own(
       await next("history", { view: "period", lanes, from, to: "2026-02-01" }),

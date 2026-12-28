@@ -7,7 +7,7 @@ import { readFile } from "node:fs/promises";
 import { readAccount, readRequest } from "./account.ts";
 import { accountRoutes, sessionOf, signedIn } from "./accounts.ts";
 import type { Config } from "./config.ts";
-import type { Account } from "./contracts/api.ts";
+import type { Account, Revision } from "./contracts/api.ts";
 import type { Media } from "./contracts/media.ts";
 import type { Database } from "./database.ts";
 import { exportRoute } from "./export.ts";
@@ -103,6 +103,7 @@ export function createApp(
   const sendExport = exportRoute(query);
   const routes: Routes<
     | "read"
+    | "revision"
     | "history"
     | "save"
     | "track"
@@ -113,6 +114,12 @@ export function createApp(
     | "classify"
   > = {
     read,
+    revision: async (owner) => [
+      200,
+      (
+        await query<Revision>("SELECT rev FROM users WHERE id=$1::int", [owner])
+      )[0],
+    ],
     ...historyRoutes(query),
     ...recordRoutes(query),
     ...householdRoutes(query),

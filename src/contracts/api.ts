@@ -74,6 +74,8 @@ export type Api = {
     request: { from: string; keep?: Ref[]; after?: string };
     response: Account;
   };
+  // The cheap question whether anything was saved elsewhere.
+  revision: { request: object; response: Revision };
   history: {
     request: HistoryRequest;
     response: HistoryViews[HistoryView]["response"];

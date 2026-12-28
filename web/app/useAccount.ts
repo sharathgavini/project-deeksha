@@ -132,6 +132,17 @@ export function useAccount() {
   const takeRead = (latest: Account) =>
     set(afterFullRead(store.held ?? null, latest));
 
+  // Asks whether anything was saved elsewhere. The account is only read again
+  // when it was, below.
+  const look = () =>
+    request("revision")
+      .then(({ rev }) => {
+        const now = store.held;
+        if (now && rev > now.account.rev)
+          set({ ...now, newest: Math.max(now.newest, rev) });
+      })
+      .catch(() => {});
+
   // An answer about older rows can be the first to show that something was
   // saved elsewhere. The account is then read again, once for each revision. It
   // is also read again when a saved row needs others that never came.
@@ -212,6 +223,7 @@ export function useAccount() {
     update,
     takeRead,
     readLatest,
+    look,
     fail: setError,
     clearFeedback() {
       setStatus("");
@@ -448,6 +460,21 @@ export function useSaving(session: Session, held: Held) {
         after(added.length);
       }, true),
   };
+  // On coming back to the page, as when a phone is unlocked.
+  useEffect(() => {
+    const back = () => {
+      if (document.visibilityState !== "visible") return;
+      void session.look();
+      if (!isEditing()) track.refresh();
+    };
+    addEventListener("focus", back);
+    document.addEventListener("visibilitychange", back);
+    return () => {
+      removeEventListener("focus", back);
+      document.removeEventListener("visibilitychange", back);
+    };
+  });
+
   const { loader } = session;
   const history: HistorySource = useMemo(
     () => ({ ...account, scopes, weeks, ...loader }),
