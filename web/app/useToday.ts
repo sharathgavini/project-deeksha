@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { day } from "../shared/dates.ts";
-import { isEditing } from "./useAccount.ts";
+import { isEditing } from "./place.ts";
 
 // Notices a new day in India while the page stays open: at midnight, and when a
 // phone comes back to it. An open form keeps the day that it was opened on, so

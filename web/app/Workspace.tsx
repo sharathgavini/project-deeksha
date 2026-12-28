@@ -382,7 +382,7 @@ function Screens({
             data={data}
             chosen={chosen}
             busy={busy}
-            error={error}
+            error={track.error}
             save={(next, templates, after) =>
               saveEntries(next, () => after?.(), data.modes, templates)
             }

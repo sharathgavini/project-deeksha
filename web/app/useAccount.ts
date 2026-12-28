@@ -39,6 +39,7 @@ import {
   withWeeks,
   type Held,
 } from "./historyState.ts";
+import { isAt, isEditing, placeNow, type Place } from "./place.ts";
 
 // An account starts with the eight weeks that Progress shows and all that is
 // ahead or still in use.
@@ -53,10 +54,6 @@ const readAccount = (from = firstDay(), keep: Ref[] = []) =>
       ...(after && { after }),
     }),
   );
-// Someone typing in a form expects a warning when what they opened has changed.
-export const isEditing = () =>
-  !!document.querySelector(".drawer[open], .editor");
-
 // An answer closes the form it was saved in, unless that is gone by now. Another
 // one can be open in its place.
 function closing(after?: () => void) {
@@ -87,7 +84,24 @@ export function useAccount() {
   const [held, show] = useState<Held | null>();
   const [store] = useState(() => storeOf(show));
   const { set } = store;
-  const [error, setError] = useState("");
+  // `place` goes once the form that a failure belongs to is no longer in front.
+  const [{ text: error, place: errorPlace }, setFailure] = useState<{
+    text: string;
+    place?: Place;
+  }>({ text: "" });
+  const setError = (text: string, place?: Place) =>
+    setFailure({ text, place: place && isAt(place) ? place : undefined });
+  useEffect(() => {
+    if (!errorPlace) return;
+    const look = () => isAt(errorPlace) || setFailure({ text: error });
+    look();
+    const observer = new MutationObserver(look);
+    observer.observe(document.body, {
+      ...{ childList: true, subtree: true },
+      attributeFilter: ["open"],
+    });
+    return () => observer.disconnect();
+  }, [error, errorPlace]);
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -129,18 +143,23 @@ export function useAccount() {
       () => changes.current,
     ).catch(() => null);
   };
-  const takeRead = (latest: Account) =>
-    set(afterFullRead(store.held ?? null, latest));
+  const notice = (rev: number) => {
+    const now = store.held;
+    if (now && rev > now.account.rev)
+      set({ ...now, newest: Math.max(now.newest, rev) });
+  };
+  // Another form that was opened meanwhile shows what was here before, so its
+  // save has to be refused. The latest state is then taken in once it closes.
+  const takeRead = (latest: Account, place?: Place) =>
+    place && isEditing() && !isAt(place)
+      ? notice(latest.rev)
+      : set(afterFullRead(store.held ?? null, latest));
 
   // Asks whether anything was saved elsewhere. The account is only read again
   // when it was, below.
   const look = () =>
     request("revision")
-      .then(({ rev }) => {
-        const now = store.held;
-        if (now && rev > now.account.rev)
-          set({ ...now, newest: Math.max(now.newest, rev) });
-      })
+      .then(({ rev }) => notice(rev))
       .catch(() => {});
 
   // An answer about older rows can be the first to show that something was
@@ -177,6 +196,7 @@ export function useAccount() {
     rows: Ref[] = [],
   ) {
     if (busy) return;
+    const place = placeNow();
     setBusy(true);
     setStatus(saving ? "Saving…" : "");
     setError("");
@@ -190,7 +210,7 @@ export function useAccount() {
       // Take in what was saved elsewhere. Open forms keep what was typed, and
       // saving again then builds on the latest version.
       const latest = conflict && (await readLatest(rows));
-      if (latest) takeRead(latest);
+      if (latest) takeRead(latest, place);
       const clash = !!latest && (await touched(latest));
       setError(
         problem instanceof Error &&
@@ -205,6 +225,7 @@ export function useAccount() {
                 : clash
                   ? "Conflict. This was also changed elsewhere. Your version is still here, and saving again replaces the other one."
                   : "Conflict. Something else changed meanwhile and is now loaded. Your version is still here. Check it and save again.",
+        place,
       );
     } finally {
       setBusy(false);
@@ -217,6 +238,8 @@ export function useAccount() {
     loader,
     busy,
     error,
+    // What the form in front has to show.
+    formError: errorPlace ? error : "",
     status,
     run,
     change,
@@ -224,7 +247,7 @@ export function useAccount() {
     takeRead,
     readLatest,
     look,
-    fail: setError,
+    fail: (text: string) => setError(text),
     clearFeedback() {
       setStatus("");
       setError("");
@@ -258,7 +281,7 @@ export type Session = ReturnType<typeof useAccount>;
 // What a signed-in person can save. Each write sends the revision it was built
 // on, and the server refuses it when anything was saved since.
 export function useSaving(session: Session, held: Held) {
-  const { busy, error, run, change, update, takeRead, readLatest, fail } =
+  const { busy, formError, run, change, update, takeRead, readLatest, fail } =
     session;
   const { account, readAt, saved, scopes, weeks } = held;
   const rows = useMemo(
@@ -351,7 +374,7 @@ export function useSaving(session: Session, held: Held) {
       return saved;
     },
     busy,
-    error,
+    error: formError,
     save: (changes, after) => {
       const refs = refsOf([], changes);
       const close = closing(after);
@@ -407,6 +430,7 @@ export function useSaving(session: Session, held: Held) {
       const { client } = tapCounter.current;
       const tapNumber = ++tapCounter.current.taps;
       const household = home!.id;
+      const place = placeNow();
       tapCounter.current.latestOnLine[id] = tapNumber;
       changePendingTicks((pending) => ({
         ...pending,
@@ -427,7 +451,7 @@ export function useSaving(session: Session, held: Held) {
           if (tapCounter.current.latestOnLine[id] !== tapNumber) return;
           // It may have been saved even so, which the latest state tells.
           const latest = await readLatest();
-          if (latest) takeRead(latest);
+          if (latest) takeRead(latest, place);
           changePendingTicks((pending) => dropTick(pending, id, tapNumber));
           fail("The list did not save. Check it and tick again.");
         });
