@@ -1,6 +1,6 @@
 # FIX-05 deployed on synthetic NAS. Real data on hold.
 
-OPS-01 backup rotation built on local branch claude/project-thread-khpach, on top of claude/peaceful-ride-mzj0vh. Not pushed, not installed on the NAS. FIX-05 91574f2 deployed 28 December 2026 at about 16:02 IST. Image checksum and identity matched. Only app replaced. Existing Compose, tunnel, certificates, host bind and PostgreSQL preserved. Reload every tab. No merge or account cutover.
+OPS-01 backup rotation built locally on claude/peaceful-ride-mzj0vh. Not pushed, not installed on the NAS. FIX-05 91574f2 deployed 28 December 2026 at about 16:02 IST. Image checksum and identity matched. Only app replaced. Existing Compose, tunnel, certificates, host bind and PostgreSQL preserved. Reload every tab. No merge or account cutover.
 
 Next check first scheduled 03:30 IST backup on 29 December before manual backup. Only then install scripts/backup.sh per D1, dry run first. Synthetic backups go at A10 step 7, not before. Complete docs/PRIVATE_LAUNCH.md A6 and A8 device checks, A9 Immich import comparison, then owner-approved A10. Keep certificate gate on and preserve NAS Compose. Three synthetic accounts must be retired before real data.
 
