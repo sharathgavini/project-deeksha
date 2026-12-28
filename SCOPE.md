@@ -50,6 +50,45 @@ Asked for by the owner on 28 December 2026. State in CHECKPOINT.md.
 - **UX-6 Add to today from anywhere.** Every open entry that is not on today has one "Add to today" action, where it is listed (Inbox, search, unscheduled, unfinished, other days, the entries of an area), in its details and in its form. Quick capture offers "Save to inbox" and "Add to today". One tap saves it, says so with Undo, and Today shows it at once. Only the date changes. An entry of the Inbox leaves it and gets the area Planner, like a new entry of Today. A routine block becomes an exception, as when it is moved by hand. Finished and skipped entries, interviews, notes, recipes and logs do not have it.
 - **UX-7 Saving and Saved.** They stand in the header, between the name and the theme button, with errors and Undo. They never cover a control and never move the page.
 
+## Meals (04D)
+
+Asked for by the owner on 28 December 2026. Scope agreed, not approved to build. It builds on 04A and 04B. State in CHECKPOINT.md.
+
+Why: both partners train together and eat the same meals each day, read here as the same dish, each with their own portion. Repeating a meal can feel boring, yet it should be possible.
+
+**Agreed**
+
+- **MEAL-1 One screen.** Meals stands directly under More. It shows this week's plan and one grocery list for both people.
+- **MEAL-2 Connect once.** The partners connect one time, through a link that works once and expires after a day.
+- **MEAL-3 Shared by default.** Every meal is shared automatically. "Just me" is under More options.
+- **MEAL-4 Same dish, own portions.** Each person's amount is remembered for next time.
+- **MEAL-5 Adding a meal.** Tap + Meal, pick a recent dish or a recipe or type a name, and save. The day is filled in and the meal type is suggested from the time of day. Ingredients, time, notes and portions are under More options. A dish without ingredients is allowed and adds nothing to groceries or nutrition.
+- **MEAL-6 Ate it.** Each person taps "Ate it" to log their own planned portion. Logs and targets stay private.
+- **MEAL-7 Repeating.** Possible and optional, never the default.
+
+Left out for now: calorie suggestions, automatic meal plans, photos and barcode scanning.
+
+**Proposed, not confirmed. The owner has to answer before these are built.**
+
+- **MEAL-A How repeating works.** Repeat a single meal daily or on chosen weekdays. Change or skip one day without affecting the rest. Copy last week.
+- **MEAL-B Who can change what.** Either partner can change meals from today on. Past meals are locked.
+
+**Compared with what is built**, read from the code on 28 December 2026:
+
+- **Exists.** A shared week with + Meal on each day, own portions for two people, a shared checkable grocery list, private logs and targets, "Copy last week", and templates of a day or a week. The copy and the templates fill only free meals from today on. A dish can come from the person's own recipes or from any dish planned before.
+- **Changes.** The week and the groceries are now under Health, Food. The form shows day, time, portions and note at once, with ingredients for a typed dish. It starts at Dinner and lists earlier dishes by name, not by recency. The meal type already follows the time of day in the private form. Portions start at 1 for each person and are not remembered. "Log as eaten" opens a form to save.
+- **New.** The entry under More, a link for connecting, "Just me" in the shared form, remembered portions, logging with one tap, and repeating a single meal. A planned meal has one day and no repeat rule.
+
+Conflicts with current behaviour or data:
+
+- **Connecting.** One person starts a household and makes a code, and the other types it in. The code already works once, for one day. The app reads nothing from its address, so no link can carry the code today.
+- **Sharing.** 04B says meals are shared explicitly. Health, Food, Day still has "+ Plan meal", which saves a private meal in the person's own records.
+- **Existing private meals.** They are not in the shared week or its groceries, and joining a household does not move them. Nothing turns a private meal into a shared one.
+- **Just me.** A shared meal with a portion of 0 for the partner stays visible to the partner and counts in the groceries. A private meal does neither.
+- **No ingredients.** The server refuses a shared meal, a private meal, a food log, a recipe or a template meal with an empty ingredient list. This affects MEAL-5, and MEAL-6 for such a dish.
+- **Past meals.** Either person can edit, swap, move or remove a past shared meal, and the server does not check the day. This is finding F16, still open.
+- **Timing.** "Explicit cuts" allows no extra features until the setup gate is signed off.
+
 ## Access and integrations
 
 - Invite-only users, revocable sessions, owner isolation on every operation including search, attachments and export. Admin manages users without in-app access to their private records. Explicit item-level sharing. Per-user modules, preferences and deletion/recovery. Never infer a user from model-generated input.
