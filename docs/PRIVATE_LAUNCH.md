@@ -25,9 +25,9 @@ Windows Docker Desktop rehearsal passed on f59b72c with two synthetic accounts, 
 
 ## Still blocking
 
-1. A new image on the NAS with the phone layout pass (Part B).
+1. A new image on the NAS with the phone fixes UX-1 to UX-4 (Part B), then the iPhone check. It needs the owner to sign in to TrueNAS.
 2. Keep real records out until the three synthetic accounts are retired. The NAS rehearsal verified a third invitation, private entries, restart and a separate restore.
-3. The certificate gate on the other devices (A6). It is on again since 28 December 2026: a request without a certificate got `403`.
+3. The certificate gate on the other devices (A6). It is on again since 28 December 2026: a request without a certificate got `403`. The owner is deciding whether to pause it during development. It must be on before real records.
 4. The first scheduled nightly backup (D1). The job is set up and a restore passed (D3), but no scheduled run has been seen yet.
 5. Immich during a photo import (A9). The other checks there passed.
 6. The iPhone list (A8). The owner confirmed that the sign-in page no longer scrolls.
@@ -225,6 +225,8 @@ For the certificate gate use neither. Its own tunnel container is described belo
 #### The certificate gate
 
 Steps 2, 3, 4 and 6 ran on 27 December 2026, from the PC on one network and with a tunnel that existed already. No certificate and a made-up one were refused, a valid one was admitted, and a revoked one was refused at the first check after the revocation. Step 8 ran the same day: the owner installed the certificate on one iPhone and reported that it worked, also from the Home Screen icon. Step 9 is only partly done. Not confirmed: whether Wi-Fi was off, the next-day and restart checks, and other devices. Steps 5 and 7, and step 6 from a network outside home, **[never ran]**. Written from the Cloudflare documentation. The free plan includes [100 client certificates](https://developers.cloudflare.com/ssl/client-certificates/create-a-client-certificate/) and [five custom rules](https://developers.cloudflare.com/waf/custom-rules/). This needs one rule and one certificate for each device. Menu names can differ.
+
+**Keep HTTP/3 off** in the Cloudflare settings of the domain while the gate is used. It was switched off on 28 December 2026, because blocked requests of an iPhone had come over HTTP/3. Safari probably sends no client certificate there. That is the likely cause, not a confirmed one.
 
 The order matters. The gate is built and proved shut while nothing stands behind it. Starting the tunnel container is the last step and the only one that makes Deeksha reachable. Leave the DNS records, tunnels and rules that exist already as they are.
 
