@@ -276,7 +276,9 @@ export function DemoPick({
   // this is still on screen, and it goes to the form as it is by then.
   const turn = useRef(0);
   const latest = useRef(choose);
-  latest.current = choose;
+  useEffect(() => {
+    latest.current = choose;
+  });
   useEffect(() => () => void turn.current++, []);
   function choose(next: Demo) {
     turn.current++;

@@ -1,7 +1,7 @@
 import type { Item } from "../../../src/contracts/plan.ts";
-import { day, indiaIso } from "../../shared/dates.ts";
+import { day } from "../../shared/dates.ts";
 import { endTime } from "../planner/schedule.ts";
-import { nextUp } from "./nextUp.ts";
+import { nextUp, timeNow } from "./nextUp.ts";
 
 type Actions = {
   edit: (item: Item) => void;
@@ -80,7 +80,7 @@ export function NextAction({
   start: (item: Item) => void;
   due?: Item;
 }) {
-  const next = nextUp(items, due, day(), indiaIso(Date.now()).slice(11, 16));
+  const next = nextUp(items, due, day(), timeNow());
   const passed = !next && items.some((i) => i.status === "Pending");
   return (
     <section className="next" aria-label="Next action">

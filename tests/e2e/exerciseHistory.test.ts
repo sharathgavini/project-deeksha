@@ -201,7 +201,8 @@ test("the form and Health compare with the same earlier session", async (t) => {
     ],
   });
   await agenda.getByRole("button", { name: /^Session gym/ }).click();
-  await button("Start routine").click();
+  // Next up has the same button, behind the drawer.
+  await drawer.getByRole("button", { name: "Start routine" }).click();
   await drawer.getByText(/^Last time.*50 kg/).waitFor();
   await button("Fill from last time").click();
   const load = drawer.getByLabel(/^Set 1 load/i);

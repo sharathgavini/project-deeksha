@@ -1,4 +1,7 @@
 import type { Item } from "../../../src/contracts/plan.ts";
+import { indiaIso } from "../../shared/dates.ts";
+
+export const timeNow = () => indiaIso(Date.now()).slice(11, 16);
 
 const minute = (time: string) =>
   Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
