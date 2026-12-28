@@ -11,9 +11,9 @@ COPY --from=build /app/web/dist ./web/dist
 COPY src ./src
 COPY package.json ./
 # Fills a synthetic account, see scripts/fill.ts.
-COPY scripts/fill.ts scripts/sampleContent.ts ./scripts/
+COPY scripts/fill.ts scripts/sampleContent.ts scripts/sampleMeals.ts scripts/samplePhoto.ts ./scripts/
 COPY web/features/learn/interview.ts ./web/features/learn/
 COPY web/features/planner/schedule.ts ./web/features/planner/
-COPY web/shared/dates.ts ./web/shared/
+COPY web/shared/dates.ts web/shared/repeats.ts web/shared/vegDays.ts ./web/shared/
 USER node
 CMD ["node","src/server.ts"]
