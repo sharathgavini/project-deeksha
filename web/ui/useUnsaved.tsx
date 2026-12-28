@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { changedIn, forms, type Leave } from "./unsaved.ts";
 import "./unsaved.css";
 
@@ -59,7 +60,8 @@ function Question({ leave, close }: { leave: Leave; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const left = useRef(false);
   useLayoutEffect(() => ref.current?.showModal(), [leave]);
-  return (
+  // Outside the form, which can be hidden while an older day loads.
+  return createPortal(
     <dialog
       ref={ref}
       role="alertdialog"
@@ -92,6 +94,7 @@ function Question({ leave, close }: { leave: Leave; close: () => void }) {
       >
         Discard
       </button>
-    </dialog>
+    </dialog>,
+    document.body,
   );
 }

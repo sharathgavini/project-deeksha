@@ -328,6 +328,8 @@ export function useAccount() {
     leave: () =>
       run(async () => {
         await request("logout");
+        // Without the forms, so that the browser does not ask about them again.
+        flushSync(() => set(undefined));
         location.reload();
       }),
   };

@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import type { Item } from "../../../src/contracts/plan.ts";
 import { day } from "../../shared/dates.ts";
 import { endTime } from "../planner/schedule.ts";
@@ -80,6 +81,12 @@ export function NextAction({
   start: (item: Item) => void;
   due?: Item;
 }) {
+  // The time goes on while the page stays open.
+  const [, pass] = useState(timeNow);
+  useEffect(() => {
+    const timer = setInterval(() => pass(timeNow()), 30000);
+    return () => clearInterval(timer);
+  }, []);
   const next = nextUp(items, due, day(), timeNow());
   const passed = !next && items.some((i) => i.status === "Pending");
   return (

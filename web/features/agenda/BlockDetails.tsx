@@ -129,37 +129,43 @@ export default function BlockDetails({
         <SymptomForm {...shared} />
       );
     }
-    // By another device, while this was open. A form keeps what is typed, but
-    // nothing else can change the block until it is back.
-    if (item?.removed) {
-      const { removed: _, ...back } = item;
+    const going = running && plan && item;
+    // By another device, while this was open. A form keeps what is typed, also
+    // the one of a running routine, but nothing else can change the block until
+    // it is back.
+    const gone = item?.removed && (
+      <>
+        {error && !going && <p role="alert">{error}</p>}
+        <p>This block was removed.</p>
+        <div className="actions">
+          <button
+            className="primary"
+            disabled={busy}
+            onClick={() => {
+              const { removed: _, ...back } = item;
+              change(back);
+            }}
+          >
+            Restore
+          </button>
+        </div>
+      </>
+    );
+    if (going)
       return (
         <>
-          {error && <p role="alert">{error}</p>}
-          <p>This block was removed.</p>
-          <div className="actions">
-            <button
-              className="primary"
-              disabled={busy}
-              onClick={() => change(back)}
-            >
-              Restore
-            </button>
-          </div>
+          {gone}
+          <Run
+            {...track}
+            plan={plan}
+            item={item}
+            toggle={toggle}
+            symptom={() => openForm({ name: "symptom" })}
+            back={() => run(false)}
+          />
         </>
       );
-    }
-    if (running && plan && item)
-      return (
-        <Run
-          {...track}
-          plan={plan}
-          item={item}
-          toggle={toggle}
-          symptom={() => openForm({ name: "symptom" })}
-          back={() => run(false)}
-        />
-      );
+    if (gone) return gone;
     const left = plan?.body.steps.filter((s) =>
       [undefined, "Pending"].includes(logOf(records, plan, s.key)?.body.state),
     ).length;

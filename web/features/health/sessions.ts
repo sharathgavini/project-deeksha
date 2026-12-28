@@ -381,6 +381,12 @@ export function rehabSessions(records: Rec[], items: Item[], today: string) {
   return sessionsOf(records, items, "Rehab").flatMap(
     ({ entry, day, plans }) => {
       const block = blocks.get(entry);
+      // A step to do in any plan of the block, as a new one can take over from
+      // one that was skipped.
+      const open =
+        plans.some((steps) => steps.includes("Pending")) &&
+        !block?.removed &&
+        (block?.status ?? "Pending") === "Pending";
       const best = plans
         .map((steps) => {
           const done = steps.filter((s) => s === "Done").length;
@@ -394,18 +400,13 @@ export function rehabSessions(records: Rec[], items: Item[], today: string) {
                 : steps.every((s) => s === "Pending")
                   ? "Not logged"
                   : "Partial";
-          const open =
-            steps.includes("Pending") &&
-            !block?.removed &&
-            (block?.status ?? "Pending") === "Pending";
-          return { day, status, done, of: steps.length, open };
+          return { day, status, done, of: steps.length };
         })
         .reduce((a, b) =>
           results.indexOf(b.status) > results.indexOf(a.status) ? b : a,
         );
       const due =
-        day < today ||
-        (day === today && (best.status === "Done" || !best.open));
+        day < today || (day === today && (best.status === "Done" || !open));
       return due ? [best] : [];
     },
   );
