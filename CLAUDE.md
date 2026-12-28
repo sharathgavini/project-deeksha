@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: UX-1 phone layout built in 0cf5db7, not on the NAS. Next UX-2 "Add to today", UX-3 fixed header, UX-4 alignment, from "Phone use" in SCOPE.md, then a NAS image and the iPhone check, then 05A Independent content calendar from SCOPE.md §6. Nothing after 1bd3e4a is pushed. Certificate gate is on. Defer collaboration, 04C and the rest of 05. Synthetic data only until launch checks pass.
+Handoff: UX-1 phone layout (0cf5db7, sent to the NAS) and UX-2 "Add to today" built. Next UX-3 fixed header, UX-4 alignment, UX-5 day type, from "Phone use" in SCOPE.md, then a NAS image and the iPhone check, then 05A Independent content calendar from SCOPE.md §6. Nothing after 1bd3e4a is pushed. Certificate gate is on. Defer collaboration, 04C and the rest of 05. Synthetic data only until launch checks pass.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

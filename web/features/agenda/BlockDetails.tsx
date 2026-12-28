@@ -15,7 +15,7 @@ import { symptomText } from "../health/symptoms.ts";
 import { Recall } from "../learn/Recall.tsx";
 import { practiceChanges } from "../learn/schedule.ts";
 import { unfinished } from "../planner/removal.ts";
-import { endTime } from "../planner/schedule.ts";
+import { endTime, needsDay, onDate } from "../planner/schedule.ts";
 import { Attach } from "./Attach.tsx";
 import { Plan } from "./BlockPlan.tsx";
 import { Ride, ridden } from "./BlockRide.tsx";
@@ -205,12 +205,12 @@ export default function BlockDetails({
                   : "Mark block done"}
               </button>
               <button onClick={() => edit(item)}>Edit block</button>
-              {late && (
+              {(late || needsDay(item)) && (
                 <button
                   disabled={busy}
-                  onClick={() => change({ ...item, date: day() })}
+                  onClick={() => change(onDate(item, day()))}
                 >
-                  Move to today
+                  {late ? "Move to today" : "Add to today"}
                 </button>
               )}
               {item.status !== "Done" && (

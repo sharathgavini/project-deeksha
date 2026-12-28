@@ -119,3 +119,13 @@ export function endTime(time: string, minutes: number) {
     String(end % 60).padStart(2, "0")
   );
 }
+
+// Captured, or taken off its day, and still to do.
+export const needsDay = (i: Item) => !i.date && i.status === "Pending";
+// Only the day changes. A routine block becomes an exception, as when it is
+// moved by hand.
+export const onDate = (i: Item, date: string): Item => ({
+  ...i,
+  date,
+  ...(i.kind === "routine" && { kind: "custom" }),
+});

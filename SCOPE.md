@@ -45,6 +45,7 @@ Asked for by the owner on 28 December 2026. State in CHECKPOINT.md.
 - **UX-2 Into today.** A new entry made on Today or on a day in Planner starts with that day, which can be cleared. Quick capture and Inbox stay undated. An open entry without a date has "Add to today" in its Planner row and in its form. It sets only the date, a time stays optional. An entry of today without a time shows in Today under "Anytime". Today is the day in Asia/Kolkata.
 - **UX-3 Header.** The name and the theme button stay at the top while the page scrolls under them, on every screen and in the Home Screen app, below dialogs. A focused field never ends up behind it. The sign-in page still does not scroll.
 - **UX-4 Alignment.** An action beside a heading shares its baseline and ends at the right edge. Save is as wide in the entry form as in other forms. Counts read "1 normal day".
+- **UX-5 Day type.** The choice of Normal, Minimum or Recovery day looks like the other fields in Today and Planner, with a visible "Day type" label and an arrow. Every dropdown has the same arrow, also in Safari. Date, day type and search stay on one line at 375 pixels.
 
 ## Access and integrations
 

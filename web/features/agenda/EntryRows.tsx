@@ -26,6 +26,7 @@ export function EntryRows({
   busy: boolean;
   edit: (item: Item) => void;
   toggle: (item: Item) => void;
+  addToday: (item: Item) => void;
 }) {
   const minimum = today && mode === "Minimum" ? minimumDay(visible) : undefined;
   return (

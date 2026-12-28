@@ -8,19 +8,25 @@ const step = 50;
 export function EntryGroup({
   title,
   items,
+  unfold = false,
   ...actions
 }: {
   title: string;
+  // Starts open while it is short.
+  unfold?: boolean;
   items: Item[];
   busy: boolean;
   edit: (item: Item) => void;
   toggle: (item: Item) => void;
+  addToday: (item: Item) => void;
 }) {
-  const [shown, show] = useState(0);
+  const [open] = useState(unfold && items.length <= 5);
+  const [shown, show] = useState(open ? step : 0);
   if (!items.length) return null;
   return (
     <details
       className="entryGroup"
+      open={open}
       onToggle={(e) => show(e.currentTarget.open ? shown || step : 0)}
     >
       <summary>

@@ -3,6 +3,7 @@ import { areas, type Item } from "../../src/contracts/plan.ts";
 import { NextAction } from "../features/agenda/Agenda.tsx";
 import { EntryRows } from "../features/agenda/EntryRows.tsx";
 import { entryList, newEntry } from "../features/agenda/entryList.ts";
+import { onDate } from "../features/planner/schedule.ts";
 import type { Opened } from "../features/agenda/opened.ts";
 import { mealsFor } from "../features/household/meals.ts";
 import { onDay } from "../features/nutrition/intake.ts";
@@ -308,6 +309,12 @@ function Screens({
           )
         : openEditor(item),
     toggle,
+    addToday: (item: Item) =>
+      saveEntries(
+        items.map((i) => (i.id === item.id ? onDate(i, day()) : i)),
+        // Its button goes away with it.
+        focusPage,
+      ),
   };
 
   const editor = edited && (
@@ -400,6 +407,7 @@ function Screens({
       {planner && (
         <EntryGroup
           title="Unscheduled"
+          unfold
           items={unscheduled(active)}
           {...actions}
         />

@@ -146,7 +146,8 @@ test("a task without a day is found in Planner and gets one", async (t) => {
   const { page, agenda, button, drawer, navigate } = app;
   await navigate("Planner");
   const undated = group(page, "Unscheduled");
-  await undated.getByText("Unscheduled · 1").click();
+  // It is open while it is short.
+  await undated.getByText("Unscheduled · 1").waitFor();
   assert.equal(await undated.getByText("An idea").count(), 0);
   await undated.getByRole("button", { name: /^Renew passport/ }).click();
   await drawer.getByRole("button", { name: "Edit block" }).click();

@@ -448,6 +448,14 @@ article time {
   text-align: right;
   flex-shrink: 0;
 }
+article > .toToday {
+  flex-shrink: 0;
+  padding-right: 0;
+}
+.editor > .toToday {
+  margin: -8px 0 8px;
+  padding-left: 0;
+}
 .feedback {
   position: sticky;
   top: 32px;

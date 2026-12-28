@@ -1,5 +1,8 @@
+import { useRef } from "react";
 import { areas, states, type Item } from "../../../src/contracts/plan.ts";
+import { day } from "../../shared/dates.ts";
 import { Field } from "../../ui/Controls.tsx";
+import { needsDay } from "./schedule.ts";
 import { leave } from "../../ui/unsaved.ts";
 import { useUnsaved } from "../../ui/useUnsaved.tsx";
 
@@ -36,6 +39,7 @@ export function EntryEditor({
   suggestArea?: () => void;
 }) {
   const { form, sent, question } = useUnsaved(busy);
+  const confirm = useRef<HTMLButtonElement>(null);
   return (
     <form
       {...form}
@@ -108,6 +112,19 @@ export function EntryEditor({
           />
         </label>
       </section>
+      {needsDay(edit) && (
+        <button
+          type="button"
+          className="toToday"
+          onClick={() => {
+            change({ ...edit, date: day() });
+            // This one goes away, and a time is optional.
+            confirm.current?.focus();
+          }}
+        >
+          Add to today
+        </button>
+      )}
       <section>
         {edit.kind !== "routine" && edit.kind !== "custom" && (
           <Field label="Entry type">
@@ -205,7 +222,7 @@ export function EntryEditor({
         />
       </label>
       <div className="buttons">
-        <button className="primary" disabled={busy}>
+        <button ref={confirm} className="primary" disabled={busy}>
           Save
         </button>
         <button type="button" onClick={() => leave(cancel)}>
