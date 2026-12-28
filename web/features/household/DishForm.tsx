@@ -14,11 +14,13 @@ import { newId } from "../../shared/newId.ts";
 import { partsOf } from "../../shared/repeats.ts";
 import { active, children, type Track } from "../../shared/records.ts";
 import { same } from "../../shared/same.ts";
+import { vegFor } from "../../shared/vegDays.ts";
 import { Field } from "../../ui/Controls.tsx";
 import { Loaded } from "../../ui/Loaded.tsx";
 import { MealPick } from "../../ui/MealPick.tsx";
 import { Long, RecordForm, Text } from "../../ui/RecordForm.tsx";
 import { make } from "../../ui/recordForms.tsx";
+import { VegPick, vegPart, vegText, type Veg } from "../../ui/VegPick.tsx";
 import { Items, portionText } from "../nutrition/FoodParts.tsx";
 import {
   ItemFields,
@@ -47,6 +49,7 @@ const rowOf = (item?: FoodItem): Row => ({
 // What a dish that was planned before brings along.
 type Before = Pick<Dish, "title" | "servings" | "items" | "steps" | "link"> & {
   portions?: Dish["portions"];
+  veg?: boolean;
 };
 // How many stand on top, the latest first.
 const mostRecent = 8;
@@ -151,6 +154,8 @@ export function DishForm({
   const [link, setLink] = useState(start?.link ?? "");
   const [steps, setSteps] = useState(start?.steps ?? "");
   const [servings, setServings] = useState(String(start?.servings ?? 1));
+  const [veg, setVeg] = useState(vegText(start?.veg));
+  const [when, setWhen] = useState(b?.day ?? date);
   const [rows, set] = useState<Row[]>(() => start?.items.map(rowOf) ?? []);
   const [typing, type] = useState(!start?.items.length);
   const [alone, justMe] = useState(!home || repeat?.kind === "mealRepeat");
@@ -178,6 +183,8 @@ export function DishForm({
     (sum, m) => sum + (Number(portions[m.id]) || 0),
     0,
   );
+  // The people for whom the chosen day is vegetarian.
+  const strict = when ? vegFor(home, when, alone ? me : undefined) : [];
   const makes = Number(servings) > 0 ? Number(servings) : 1;
   const name = repeat
     ? "Change repeat"
@@ -213,6 +220,7 @@ export function DishForm({
         const body = {
           time: v("time"),
           ...placed(v("meal")),
+          ...vegPart(veg),
           title: title.trim(),
           steps: steps.trim(),
           note: v("note"),
@@ -311,24 +319,35 @@ export function DishForm({
               setTitle(found?.title ?? "");
               setLink(found?.link ?? "");
               setSteps(found?.steps ?? "");
+              setVeg(vegText(found?.veg));
               setServings(String(found?.servings ?? 1));
               set(found?.items.map(rowOf) ?? []);
               if (!touched) setPortions(amounts(found));
             }}
           >
             <option value="">New dish</option>
-            {groups.map(
-              ([label, list]) =>
-                list.length > 0 && (
-                  <optgroup key={label} label={label}>
-                    {list.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.body.title}
-                      </option>
-                    ))}
-                  </optgroup>
-                ),
-            )}
+            {groups
+              .map(
+                ([label, list]) =>
+                  [
+                    label,
+                    strict.length
+                      ? list.filter((r) => r.body.veg || r.id === picked)
+                      : list,
+                  ] as const,
+              )
+              .map(
+                ([label, list]) =>
+                  list.length > 0 && (
+                    <optgroup key={label} label={label}>
+                      {list.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.body.title}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ),
+              )}
           </select>
         </Field>
       )}
@@ -342,6 +361,7 @@ export function DishForm({
             setTitle(e.target.value);
             const known = before.get(e.target.value.trim().toLowerCase());
             if (!touched && !picked) setPortions(amounts(known));
+            if (!veg && known) setVeg(vegText(known.veg));
           }}
         />
       </Field>
@@ -353,8 +373,23 @@ export function DishForm({
         min={alone ? undefined : day()}
         max="9999-12-25"
         value={b?.day ?? date}
+        onChange={(e) => setWhen(e.target.value)}
         required
       />
+      {strict.length > 0 && (
+        <p role="status">
+          Vegetarian day for{" "}
+          {strict.map((m) => (m.id === me ? "you" : m.name)).join(" and ")}.{" "}
+          {(swap || !dish) &&
+            !repeat &&
+            "Only dishes marked vegetarian are offered. "}
+          {veg === "yes"
+            ? ""
+            : rule.often
+              ? "A repeat that is not marked vegetarian skips such days."
+              : "This meal is not marked vegetarian. You can still save it."}
+        </p>
+      )}
       <details
         className="moreOptions"
         open={!!dish || !!repeat}
@@ -384,6 +419,10 @@ export function DishForm({
               Just me
             </label>
           )}
+          <VegPick
+            value={veg}
+            onChange={(e) => setVeg(e.target.value as Veg)}
+          />
           {!dish && <RepeatFields rule={rule} change={setRule} />}
           <Text label="Time" name="time" type="time" value={b?.time} />
           {eaters.map((m) => (

@@ -32,7 +32,7 @@ export function MealDrawer({
   );
   const dish = home && dishOf(home, id);
   // A private one, which only this person has.
-  const own = dish ? undefined : ownMeal(records, id);
+  const own = dish ? undefined : ownMeal(home, records, id);
   const meal = dish
     ? mealsFor(home, dish.body.day).find((m) => m.id === id)
     : own;

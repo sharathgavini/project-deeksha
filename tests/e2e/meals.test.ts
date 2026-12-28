@@ -250,3 +250,62 @@ test("a repeat for just me can skip a day, move a day and stop", async (t) => {
   assert.equal(await tea.count(), 1);
   assert(!JSON.stringify(await theirs.read()).includes("Tea"));
 });
+
+test("a vegetarian day offers vegetarian dishes, warns and skips repeats", async (t) => {
+  const [mine, theirs] = await openTwo(t);
+  await sharePorridge(mine, theirs);
+  const { page, drawer, tap, press } = mine;
+  const closed = () => drawer.waitFor({ state: "hidden" });
+  const plan = async (
+    title: string,
+    date: string,
+    { veg = "", daily = false } = {},
+  ) => {
+    await tap("Add a meal on " + weekday(date));
+    await drawer.getByLabel("Title").fill(title);
+    await mine.more();
+    if (veg) await drawer.getByLabel("Vegetarian").selectOption(veg);
+    if (daily) await drawer.getByLabel("Repeat").selectOption("Every day");
+    await press("Save");
+    await closed();
+  };
+  await mine.openFood("Week");
+  await plan("Dal", today, { veg: "yes" });
+  await plan("Curry", today, { veg: "no", daily: true });
+
+  // The partner chooses Friday, and it counts for both.
+  await theirs.openFood("Week");
+  await theirs.tap("Meals and times");
+  await theirs.press("Vegetarian");
+  await theirs.press("Friday");
+  await theirs.snapshot("veg-days-375");
+  await theirs.press("Save");
+  await theirs.drawer.waitFor({ state: "hidden" });
+  const friday = page.getByRole("region", { name: "Friday" });
+  await friday.getByText("Vegetarian for " + theirs.name).waitFor();
+  await friday.getByText("Curry is skipped on this day.").waitFor();
+  await page
+    .getByRole("region", { name: "Saturday" })
+    .getByRole("button", { name: /^Curry/ })
+    .waitFor();
+
+  await tap("Add a meal on Friday");
+  await drawer.getByText(/^Vegetarian day for/).waitFor();
+  const offered = drawer.getByLabel("Dish").locator("option");
+  await drawer.getByLabel("Dish").selectOption("Dal");
+  assert.deepEqual(await offered.allTextContents(), ["New dish", "Dal"]);
+  await drawer.getByLabel("Dish").selectOption("New dish");
+  await drawer.getByLabel("Title").fill("Fish");
+  await drawer.getByText("not marked vegetarian. You can still").waitFor();
+  await mine.snapshot("veg-warning-375");
+  await press("Save");
+  await closed();
+  await friday
+    .getByRole("button", { name: /^Fish.*Not marked as vegetarian/ })
+    .waitFor();
+  await mine.snapshot("veg-week-375");
+  // The other person cannot change these days, only see them.
+  await tap("Meals and times");
+  await press("Vegetarian");
+  await drawer.getByText(theirs.name + ": Friday").waitFor();
+});

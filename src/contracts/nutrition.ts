@@ -21,6 +21,7 @@ import {
   web,
   id,
   some,
+  yesNo,
 } from "./checks.ts";
 import { demo } from "./exercises.ts";
 import { slots, type Placed } from "./meals.ts";
@@ -78,8 +79,8 @@ type Meal = Placed & {
   // Where it started, kept even when none of that food is left. Absent only on
   // records saved before it was written down.
   origin?: "recipe" | "plan" | "typed";
-  // The shared household meal this logs, or the day of a repeat. Only a pointer for the owner, and the
-  // food itself is copied, so the log outlives the household.
+  // The shared household meal this logs, or the day of a repeat. Only a pointer
+  // for the owner. The food itself is copied, so the log outlives the household.
   dish?: string;
 };
 export const nutrition = Object.fromEntries(
@@ -119,12 +120,15 @@ export type NutritionBodies = {
     storage: string;
     link: string;
     clip: `file:${string}` | "";
+    // No eggs, meat or fish. Absent means that nobody said.
+    veg?: boolean;
   };
   // What is planned, and separately what was eaten. A plan can come from a
   // recipe and a log can come from a plan.
   meal: Omit<Meal, "origin" | "dish"> & {
     steps: string;
     origin?: "recipe" | "typed";
+    veg?: boolean;
   };
   // Such a plan that comes back. A day of it that was changed or taken out is a
   // meal of its own.
@@ -155,26 +159,29 @@ export type NutritionBodies = {
   mealTimes: { times: Record<string, string> };
 };
 export const nutritionChecks: Checks<NutritionBodies> = {
-  recipe: shape<NutritionBodies["recipe"]>({
-    title: named,
-    servings: above(100),
-    prep: orNull(minutes),
-    cook: orNull(minutes),
-    items: listOf(shape<FoodItem>(foodItem)),
-    steps: long,
-    diet: line,
-    storage: long,
-    link: orBlank(web),
-    clip: (v) => demo(v) && !v.startsWith("move:"),
-  }),
+  recipe: withOptional<NutritionBodies["recipe"]>(
+    {
+      title: named,
+      servings: above(100),
+      prep: orNull(minutes),
+      cook: orNull(minutes),
+      items: listOf(shape<FoodItem>(foodItem)),
+      steps: long,
+      diet: line,
+      storage: long,
+      link: orBlank(web),
+      clip: (v) => demo(v) && !v.startsWith("move:"),
+    },
+    { veg: yesNo },
+  ),
   meal: withOptional<NutritionBodies["meal"]>(
     { ...mealFields, steps: long },
-    { origin: oneOf(["recipe", "typed"]), meal: id },
+    { origin: oneOf(["recipe", "typed"]), meal: id, veg: yesNo },
   ),
   mealRepeat: (v) =>
     withOptional<NutritionBodies["mealRepeat"]>(
       { ...planFields, ...repeating, steps: long },
-      { origin: oneOf(["recipe", "typed"]), meal: id },
+      { origin: oneOf(["recipe", "typed"]), meal: id, veg: yesNo },
     )(v) && validRepeating(v),
   food: withOptional<NutritionBodies["food"]>(mealFields, {
     origin: oneOf(["recipe", "plan", "typed"]),

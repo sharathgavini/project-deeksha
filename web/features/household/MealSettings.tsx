@@ -6,30 +6,97 @@ import {
   mealTypes,
   offeredMeals,
 } from "../../shared/meals.ts";
+import { day } from "../../shared/dates.ts";
+import {
+  chosenFrom,
+  vegDaysOf,
+  vegWeekdays,
+  weekdayName,
+} from "../../shared/vegDays.ts";
 import { newId } from "../../shared/newId.ts";
 import { children, type Track } from "../../shared/records.ts";
 import { same } from "../../shared/same.ts";
 import { Field } from "../../ui/Controls.tsx";
+import { Weekdays } from "../../ui/Weekdays.tsx";
 import { RecordForm, Text } from "../../ui/RecordForm.tsx";
 
+const parts = ["Your times", "Names", "Vegetarian"] as const;
 // The meals of a day. Names and order belong to the household, times to one
 // person, so each part is saved by itself.
 export default function MealSettings(
   track: Track & { home: Home; close: () => void },
 ) {
-  const [timing, showTimes] = useState(true);
+  const [view, show] = useState<(typeof parts)[number]>("Your times");
   return (
     <>
       <div className="views" role="group" aria-label="Meal settings">
-        <button aria-pressed={timing} onClick={() => showTimes(true)}>
-          Your times
-        </button>
-        <button aria-pressed={!timing} onClick={() => showTimes(false)}>
-          Names and order
-        </button>
+        {parts.map((p) => (
+          <button key={p} aria-pressed={p === view} onClick={() => show(p)}>
+            {p}
+          </button>
+        ))}
       </div>
-      {timing ? <Times {...track} /> : <Names {...track} />}
+      {view === "Your times" ? (
+        <Times {...track} />
+      ) : view === "Names" ? (
+        <Names {...track} />
+      ) : (
+        <Vegetarian {...track} />
+      )}
     </>
+  );
+}
+
+function Vegetarian({
+  home,
+  busy,
+  error,
+  share,
+  close,
+}: Track & { home: Home; close: () => void }) {
+  const today = day();
+  const saved = vegDaysOf(home, home.me);
+  const [days, set] = useState(() => vegWeekdays(home, home.me, today));
+  const opened = useRef<Shared[]>(saved ? [saved] : []);
+  return (
+    <RecordForm
+      title="Your vegetarian days"
+      heading={false}
+      busy={busy}
+      error={error}
+      cancel={close}
+      submit={() =>
+        share(
+          [
+            {
+              ...{ kind: "vegDays", id: String(home.me), archived: false },
+              body: { sets: chosenFrom(saved?.body.sets ?? [], days, today) },
+            },
+          ],
+          close,
+          opened,
+        )
+      }
+    >
+      <p>
+        No eggs, meat or fish on these weekdays. Milk is fine. A shared meal
+        follows the days of everyone in the household.
+      </p>
+      <Weekdays label="Your vegetarian days" days={days} change={set} />
+      {home.members
+        .filter((m) => m.id !== home.me)
+        .map((m) => (
+          <p key={m.id}>
+            {m.name}:{" "}
+            {vegWeekdays(home, m.id, today).map(weekdayName).join(", ") ||
+              "no vegetarian days"}
+          </p>
+        ))}
+      <p>
+        From today on. A repeating meal skips such a day unless it is marked
+        vegetarian. Everything planned by hand stays.
+      </p>
+    </RecordForm>
   );
 }
 

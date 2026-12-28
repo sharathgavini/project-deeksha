@@ -2,6 +2,7 @@ import { useState } from "react";
 import { mealName } from "../../shared/meals.ts";
 import type { Track } from "../../shared/records.ts";
 import { day } from "../../shared/dates.ts";
+import { isVegDay } from "../../shared/vegDays.ts";
 import { ateIt } from "../nutrition/ateIt.ts";
 import { portionText } from "../nutrition/FoodParts.tsx";
 import { logsOf, onDay } from "../nutrition/intake.ts";
@@ -20,7 +21,7 @@ export default function TodayMeals({
   const meals = onDay(
     [
       ...track.records,
-      ...ownRepeated(track.records, date),
+      ...ownRepeated(track.home, track.records, date),
       ...mealsFor(track.home, date),
     ],
     "meal",
@@ -33,6 +34,7 @@ export default function TodayMeals({
         <h2>Meals</h2>
         <button onClick={week}>Week</button>
       </div>
+      {isVegDay(track.home, date) && <p>Vegetarian day.</p>}
       {meals.map((meal) => {
         const { id, body: b } = meal;
         const eaten = logsOf(track.records, id, b.day).length > 0;

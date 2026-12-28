@@ -10,6 +10,7 @@ import type { FoodItem } from "../../../src/contracts/nutrition.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
 import { shift } from "../../shared/dates.ts";
 import { occurrences, partsOf } from "../../shared/repeats.ts";
+import { fitsDay } from "../../shared/vegDays.ts";
 import { scale } from "../nutrition/portions.ts";
 
 export const sharedOf = <K extends SharedKind>(home: Home, kind: K) =>
@@ -21,16 +22,20 @@ const dayOf = ({ body }: Sharing, id: string, day: string): Shared<"dish"> => {
   const { from, every, n, days, until, skip, ...dish } = body;
   return { kind: "dish", id, archived: false, body: { ...dish, day } };
 };
+const comingBack = (home: Home, from: string, to: string) =>
+  occurrences(sharedOf(home, "repeat"), sharedOf(home, "dish"), from, to).map(
+    ({ repeat, id, date }) => dayOf(repeat, id, date),
+  );
 // What is planned on these days, with each day of the repeats.
 export const inDays = (home: Home, from: string, to = from) => [
   ...single(home).filter((d) => d.body.day >= from && d.body.day <= to),
-  ...occurrences(
-    sharedOf(home, "repeat"),
-    sharedOf(home, "dish"),
-    from,
-    to,
-  ).map(({ repeat, id, date }) => dayOf(repeat, id, date)),
+  ...comingBack(home, from, to).filter(({ body: b }) =>
+    fitsDay(home, b, b.day),
+  ),
 ];
+// What a vegetarian day leaves out.
+export const skipped = (home: Home, from: string, to = from) =>
+  comingBack(home, from, to).filter(({ body: b }) => !fitsDay(home, b, b.day));
 export const inWeek = (home: Home, week: string) =>
   inDays(home, week, shift(week, 6));
 // One planned dish, also when it is only a day of a repeat.

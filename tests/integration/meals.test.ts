@@ -117,3 +117,28 @@ test("the past days of a repeat cannot change, and its future can", async (t) =>
   today = "2027-01-02";
   assert.equal(await a.share(put({})), 403);
 });
+
+test("vegetarian days are changed by their own person, from today on", async (t) => {
+  let today = "2026-12-28";
+  const [a, b] = await open(t, () => today);
+  await a.act("start");
+  const { code } = await a.act("invite");
+  await b.act("join", code);
+  const { me } = await a.get();
+  const chosen = (sets: { from: string; days: number[] }[], id = me) => ({
+    ...({ kind: "vegDays", id: String(id), archived: false } as const),
+    body: { sets },
+  });
+  const first = { from: today, days: [0] };
+  assert.equal(await b.share(chosen([first])), 403);
+  assert.equal(await a.share(chosen([{ from: "2026-12-27", days: [0] }])), 403);
+  assert.equal(await a.share(chosen([first])), 200);
+  assert.equal(await a.share(chosen([{ from: today, days: [0, 5] }])), 200);
+  today = "2026-12-30";
+  const kept = { from: "2026-12-28", days: [0, 5] };
+  const next = { from: today, days: [2] };
+  for (const sets of [[], [next], [first, next]])
+    assert.equal(await a.share(chosen(sets)), 403, JSON.stringify(sets));
+  assert.equal(await a.share(chosen([kept, next])), 200);
+  assert.equal(await b.share(chosen([kept])), 403);
+});

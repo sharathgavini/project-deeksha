@@ -152,6 +152,10 @@ export function MealForm({
                   "meal",
                   {
                     ...body,
+                    ...(record?.kind === "meal" &&
+                      record.body.veg !== undefined && {
+                        veg: record.body.veg,
+                      }),
                     // A plan is never made from another plan.
                     origin: origin === "recipe" ? "recipe" : "typed",
                     steps:

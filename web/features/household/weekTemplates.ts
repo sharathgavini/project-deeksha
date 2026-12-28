@@ -6,9 +6,15 @@ import type {
 } from "../../../src/contracts/household.ts";
 import { mealOf } from "../../../src/contracts/meals.ts";
 import { daysBetween, shift } from "../../shared/dates.ts";
+import { fitsDay } from "../../shared/vegDays.ts";
 import { inDays, sharedOf } from "./meals.ts";
 
-export type Fill = { add: Shared<"dish">[]; taken: number; past: number };
+export type Fill = {
+  add: Shared<"dish">[];
+  taken: number;
+  past: number;
+  meat: number;
+};
 // Adds dishes to days from today on, where that meal is still free.
 function fill(home: Home, dishes: Dish[], today: string): Fill {
   const place = (d: Dish) => d.day + mealOf(d);
@@ -19,7 +25,9 @@ function fill(home: Home, dishes: Dish[], today: string): Fill {
       place(d.body),
     ),
   );
-  const add = ahead.filter((d) => !used.has(place(d)));
+  const free = ahead.filter((d) => !used.has(place(d)));
+  // Unmarked ones too, so that a vegetarian day stays one.
+  const add = free.filter((d) => fitsDay(home, d, d.day));
   return {
     add: add.map((body) => ({
       kind: "dish",
@@ -27,7 +35,8 @@ function fill(home: Home, dishes: Dish[], today: string): Fill {
       archived: false,
       body,
     })),
-    taken: ahead.length - add.length,
+    taken: ahead.length - free.length,
+    meat: free.length - add.length,
     past: dishes.length - ahead.length,
   };
 }

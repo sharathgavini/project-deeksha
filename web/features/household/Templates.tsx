@@ -8,10 +8,11 @@ import { RecordForm, Removed, Text } from "../../ui/RecordForm.tsx";
 import { inWeek, sharedOf } from "./meals.ts";
 import { copyWeek, fillFrom, templateOf, type Fill } from "./weekTemplates.ts";
 
-const fillText = ({ add, taken, past }: Fill) =>
+const fillText = ({ add, taken, past, meat }: Fill) =>
   [
     add.length ? "Adds " + plural(add.length, "meal") : "Nothing to add",
     taken && plural(taken, "meal") + " already planned there",
+    meat && plural(meat, "meal") + " not marked vegetarian, on vegetarian days",
     past && plural(past, "meal") + " on days already over",
   ]
     .filter(Boolean)

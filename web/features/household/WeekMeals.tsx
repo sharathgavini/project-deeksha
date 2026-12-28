@@ -2,14 +2,15 @@ import { lazy, Suspense, useState } from "react";
 import type { Home, Shared } from "../../../src/contracts/household.ts";
 import { day, shift, shortDate, weekOf, weekday } from "../../shared/dates.ts";
 import { mealName, mealOrder } from "../../shared/meals.ts";
+import { fitsDay, isVegDay, vegFor } from "../../shared/vegDays.ts";
 import type { Track } from "../../shared/records.ts";
 import { Drawer } from "../../ui/Drawer.tsx";
 import { Removed } from "../../ui/RecordForm.tsx";
 import { DishForm } from "./DishForm.tsx";
 import { MealDrawer } from "./MealDrawer.tsx";
 import { Templates } from "./Templates.tsx";
-import { inWeek, repeatOf, sharedOf } from "./meals.ts";
-import { ownMeals, ownRepeatOf } from "./ownMeals.ts";
+import { inWeek, repeatOf, sharedOf, skipped } from "./meals.ts";
+import { ownMeals, ownRepeatOf, ownSkipped } from "./ownMeals.ts";
 import { whoText } from "./people.ts";
 
 const MealSettings = lazy(() => import("./MealSettings.tsx"));
@@ -29,10 +30,16 @@ export function Week({
   const own = new Set<string>();
   const dishes: Pick<Shared<"dish">, "id" | "body">[] = [
     ...inWeek(home, week),
-    ...ownMeals(track.records, week, shift(week, 6)).map(({ id, body }) => {
-      own.add(id);
-      return { id, body: { ...body, servings: 1, link: "", portions: {} } };
-    }),
+    ...ownMeals(home, track.records, week, shift(week, 6)).map(
+      ({ id, body }) => {
+        own.add(id);
+        return { id, body: { ...body, servings: 1, link: "", portions: {} } };
+      },
+    ),
+  ];
+  const left = [
+    ...skipped(home, week, shift(week, 6)),
+    ...ownSkipped(home, track.records, week, shift(week, 6)),
   ];
   const place = mealOrder(home);
   const all = { ...track, home };
@@ -59,6 +66,14 @@ export function Week({
                 </button>
               )}
             </div>
+            {isVegDay(home, d) && (
+              <p>
+                Vegetarian for{" "}
+                {vegFor(home, d)
+                  .map((m) => (m.id === home.me ? "you" : m.name))
+                  .join(" and ")}
+              </p>
+            )}
             {!dishes.some((x) => x.body.day === d) && <p>Nothing planned.</p>}
             {dishes
               .filter((x) => x.body.day === d)
@@ -89,7 +104,27 @@ export function Week({
                   <small>
                     {own.has(x.id) ? "Just me" : whoText(x.body, home)}
                   </small>
+                  {(x.body.veg ||
+                    !fitsDay(
+                      home,
+                      x.body,
+                      d,
+                      own.has(x.id) ? home.me : undefined,
+                    )) && (
+                    <small>
+                      {x.body.veg
+                        ? "Vegetarian"
+                        : x.body.veg === false
+                          ? "Not vegetarian"
+                          : "Not marked as vegetarian"}
+                    </small>
+                  )}
                 </button>
+              ))}
+            {left
+              .filter((x) => x.body.day === d)
+              .map((x) => (
+                <p key={x.id}>{x.body.title} is skipped on this day.</p>
               ))}
           </section>
         ))}

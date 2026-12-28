@@ -16,7 +16,7 @@ export function FoodToday({
 }) {
   const { meals, foods, eaten, water, target } = dayFood(records, day(), [
     ...mealsFor(home, day()),
-    ...ownRepeated(records, day()),
+    ...ownRepeated(home, records, day()),
   ]);
   const left = meals.filter(
     (m) => !logsOf(records, m.id, m.body.day).length,

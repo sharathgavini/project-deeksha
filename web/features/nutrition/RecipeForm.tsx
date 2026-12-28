@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Field } from "../../ui/Controls.tsx";
 import { Long, RecordForm, Text, numberOrNull } from "../../ui/RecordForm.tsx";
+import { VegPick, vegPart, vegText } from "../../ui/VegPick.tsx";
 import { make, type FormProps } from "../../ui/recordForms.tsx";
 import { ItemFields, itemFrom, totalText, typed } from "./ItemFields.tsx";
 import { total } from "./intake.ts";
@@ -48,6 +49,7 @@ export function RecipeForm({
                 storage: v("storage"),
                 link: v("link"),
                 clip,
+                ...vegPart(v("veg")),
               },
               record,
             ),
@@ -118,6 +120,7 @@ export function RecipeForm({
       </div>
       <p role="status">Whole recipe: {totalText(total(items))}</p>
       <Long label="Instructions" name="steps" value={b?.steps} />
+      <VegPick name="veg" defaultValue={vegText(b?.veg)} />
       <Text label="Dietary preferences" name="diet" value={b?.diet} />
       <Long label="Storage" name="storage" value={b?.storage} />
       <Text

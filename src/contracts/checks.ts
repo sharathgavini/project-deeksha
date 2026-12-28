@@ -80,6 +80,7 @@ export const withOptional =
         Object.entries(optional).filter(([key]) => Object.hasOwn(v, key)),
       ),
     })(v);
+export const yesNo: Check = (v) => typeof v === "boolean";
 export const listOrNone =
   (check: Check): Check =>
   (v) =>

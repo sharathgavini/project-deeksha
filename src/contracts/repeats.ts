@@ -2,6 +2,11 @@
 // so a repeat without an end is one row.
 import { day, oneOf, orBlank, whole, type Check } from "./checks.ts";
 
+// Some of the weekdays. Monday is 0.
+export const weekdays: Check = (v) =>
+  Array.isArray(v) &&
+  v.every((d) => whole(0, 6)(d)) &&
+  new Set(v).size === v.length;
 export type Repeating = {
   from: string;
   every: "day" | "week" | "month";
@@ -18,10 +23,7 @@ export const repeating: { [K in keyof Repeating]: Check } = {
   from: day,
   every: oneOf(["day", "week", "month"]),
   n: whole(1, 365),
-  days: (v) =>
-    Array.isArray(v) &&
-    v.every((d) => whole(0, 6)(d)) &&
-    new Set(v).size === v.length,
+  days: weekdays,
   until: orBlank(day),
   skip: (v) => Array.isArray(v) && v.length <= 400 && v.every(day),
 };

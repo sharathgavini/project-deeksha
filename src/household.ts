@@ -35,7 +35,7 @@ export const readHome = `SELECT h.id,h.rev,h.ticks,m.owner AS me,(h.code IS NOT 
 (SELECT jsonb_agg(jsonb_build_object('id',u.id,'name',u.name) ORDER BY x.seat) FROM members x JOIN users u ON u.id=x.owner WHERE x.household=h.id) AS members,
 $2::text AS "from",
 COALESCE((SELECT json_agg(${sharedText} ORDER BY seq) FROM (
- SELECT * FROM shared_records s WHERE s.household=h.id AND s.kind IN ('template','slot','repeat')
+ SELECT * FROM shared_records s WHERE s.household=h.id AND s.kind IN ('template','slot','repeat','vegDays')
  UNION ALL SELECT * FROM shared_records s WHERE s.household=h.id AND ${dated(">=$2")}
 ) s WHERE $3='rows'),'[]') AS shared
 FROM members m JOIN households h ON h.id=m.household WHERE m.owner=$1::int`;
@@ -112,7 +112,8 @@ const writeShared = `WITH changed AS (
 // The past days of a repeat follow from its row. Once it has begun, only its end
 // can change, and to no earlier than yesterday. One that is over stays over, and
 // a new one begins today or later. A dish that stands for one day of a repeat
-// belongs to that day.
+// belongs to that day. Vegetarian days are changed only by the person they are
+// of, from today on.
 const findLocked = `SELECT 1 FROM members m
 CROSS JOIN jsonb_to_recordset($1::jsonb) AS x(kind text,id text,archived boolean,body jsonb)
 LEFT JOIN shared_records s ON s.household=m.household AND s.kind=x.kind AND s.id=x.id
@@ -124,6 +125,9 @@ WHEN 'repeat' THEN CASE WHEN s.id IS NULL OR s.body->>'from'>=$3 THEN x.body->>'
  ELSE s.archived OR x.archived OR s.body-'until'<>x.body-'until'
  OR (s.body->>'until'<>'' AND s.body->>'until'<$4)
  OR (x.body->>'until'<>'' AND x.body->>'until'<$4) END
+WHEN 'vegDays' THEN x.id<>$2::int::text
+ OR jsonb_path_query_array(x.body,'$.sets[*] ? (@.from < $day)',jsonb_build_object('day',$3::text))
+ <>COALESCE(jsonb_path_query_array(s.body,'$.sets[*] ? (@.from < $day)',jsonb_build_object('day',$3::text)),'[]')
 ELSE false END LIMIT 1`;
 // Not gated, so two people can tick at once. The last tap on a line counts, and
 // one that arrives after a later one from the same page changes nothing. The old

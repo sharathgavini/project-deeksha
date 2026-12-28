@@ -18,6 +18,7 @@ import {
   upTo,
   web,
   withOptional,
+  yesNo,
   type Check,
 } from "./checks.ts";
 import { slots, type MealType, type Placed } from "./meals.ts";
@@ -25,6 +26,7 @@ import {
   repeatId,
   repeating,
   validRepeating,
+  weekdays,
   type Repeating,
 } from "./repeats.ts";
 import { foodItem, type FoodItem } from "./nutrition.ts";
@@ -42,6 +44,8 @@ export type Dish = Placed & {
   note: string;
   // By account ID. Zero, or no entry, means not eating.
   portions: Record<string, number>;
+  // No eggs, meat or fish. Absent means that nobody said.
+  veg?: boolean;
 };
 export type SharedBodies = {
   dish: Dish;
@@ -56,6 +60,9 @@ export type SharedBodies = {
   // A dish that comes back. A day of it that was changed or taken out is a dish
   // of its own.
   repeat: Omit<Dish, "day"> & Repeating;
+  // The weekdays on which one person eats vegetarian, each set from a day on.
+  // The ID is that of the account, and only that person can change it.
+  vegDays: { sets: { from: string; days: number[] }[] };
   // What was bought, in the base unit. More needed later opens the line again.
   tick: {
     week: string;
@@ -110,7 +117,7 @@ const dish = {
     Object.values(v).some((n) => (n as number) > 0)) as Check,
 };
 // What dishes from before do not have.
-const later = { meal: id };
+const later = { meal: id, veg: yesNo };
 const bodies: Record<PlannedKind, Check> = {
   dish: withOptional<Dish>({ ...dish, day }, later),
   template: (v) =>
@@ -127,6 +134,15 @@ const bodies: Record<PlannedKind, Check> = {
   repeat: (v) =>
     withOptional<SharedBodies["repeat"]>({ ...dish, ...repeating }, later)(v) &&
     validRepeating(v),
+  vegDays: shape<SharedBodies["vegDays"]>({
+    sets: (v) =>
+      Array.isArray(v) &&
+      v.length <= 400 &&
+      v.every(
+        shape<{ from: string; days: number[] }>({ from: day, days: weekdays }),
+      ) &&
+      v.every((s, i) => !i || v[i - 1].from < s.from),
+  }),
   slot: shape<SharedBodies["slot"]>({
     name: named,
     order: upTo(1000),

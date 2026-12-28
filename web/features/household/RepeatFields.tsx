@@ -1,7 +1,8 @@
 import type { Repeating } from "../../../src/contracts/repeats.ts";
-import { daysBetween, shift, weekday } from "../../shared/dates.ts";
+import { daysBetween, shift } from "../../shared/dates.ts";
 import { lastOf, weekdayOf } from "../../shared/repeats.ts";
 import { Field } from "../../ui/Controls.tsx";
+import { Weekdays } from "../../ui/Weekdays.tsx";
 
 const choices = [
   ["", "Does not repeat"],
@@ -122,29 +123,7 @@ export function RepeatFields({
         </Field>
       )}
       {(often === "days" || often === "weeks") && (
-        <div className="weekdays" role="group" aria-label="Weekdays">
-          {Array.from({ length: 7 }, (_, d) => {
-            const name = weekday(shift("2026-01-05", d));
-            const on = rule.days.includes(d);
-            return (
-              <button
-                type="button"
-                key={d}
-                aria-pressed={on}
-                aria-label={name}
-                onClick={() =>
-                  put({
-                    days: on
-                      ? rule.days.filter((x) => x !== d)
-                      : [...rule.days, d],
-                  })
-                }
-              >
-                {name.slice(0, 2)}
-              </button>
-            );
-          })}
-        </div>
+        <Weekdays days={rule.days} change={(days) => put({ days })} />
       )}
       {often && (
         <Field label="Ends">

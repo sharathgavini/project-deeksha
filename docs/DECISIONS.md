@@ -318,3 +318,12 @@ Evidence for the final `docs/SYSTEM_DESIGN.md`. Each entry says what was recorde
 - **Older app.** It ignores repeats. Days that were changed show as ordinary dishes.
 - **Rejected.** A row for each day ahead. It needs a job that adds more, and changing the rest would rewrite many rows.
 - **Evidence.** `tests/unit/repeats.test.ts`, `tests/integration/meals.test.ts`, `tests/e2e/meals.test.ts`.
+
+## 04D · Vegetarian days are chosen from a day on
+
+- **Chosen.** A shared `vegDays` row for each person, with the account number as its ID. Each choice counts from a day on, so a day that is over keeps the choice it had. The server lets a person change only their own, and only from today on.
+- **Marker.** `veg` is yes or no on a recipe, a dish, a repeat and a private meal. Without it the dish is unknown, which never counts as vegetarian. The free text "Dietary preferences" is not read.
+- **Whose day.** A shared meal follows the days of everyone in the household. A "Just me" meal follows only one's own.
+- **What it does.** Only marked dishes are offered. Another one can be typed, with a warning. A repeat that is not marked skips the day and the week says so. A copied week or a template leaves such dishes out and counts them.
+- **Known limit.** When someone joins or leaves, the days of that person start or stop counting for past repeats too. Logs are copies and never change.
+- **Evidence.** `tests/unit/vegDays.test.ts`, `tests/integration/meals.test.ts`, `tests/e2e/meals.test.ts`.

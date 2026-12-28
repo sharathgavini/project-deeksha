@@ -359,7 +359,7 @@ test("meals are renamed, hidden and added, and each person sets their times", as
   await press("Save");
   await drawer.waitFor({ state: "hidden" });
   await tap("Meals and times");
-  await press("Names and order");
+  await press("Names");
   const meal = (n: number) =>
     drawer.getByRole("group", { name: new RegExp(`^Meal ${n}\\b`) });
   await meal(6).getByLabel("Name").fill("Supper");

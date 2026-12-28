@@ -39,7 +39,7 @@ export default function Food({
   const isShared = (id: string) => shared.some((m) => m.id === id);
   const food = dayFood(records, date, [
     ...shared,
-    ...ownRepeated(records, date),
+    ...ownRepeated(track.home, records, date),
   ]);
   const today = date === day();
   const logged = date <= day();
