@@ -155,3 +155,56 @@ test("a changed entry is kept when another area is tapped", async (t) => {
   assert.equal((await itemsOf())[0].title, "Pay rent and water");
   assert.equal(await drawer.count(), 0);
 });
+
+test("a check-in moved to another day keeps what was typed", async (t) => {
+  const { page, drawer, button, navigate, recordsOf } = await openApp(t, {
+    records: [
+      {
+        ...{ kind: "checkin", id: "checkin-" + on(-2), parent: null },
+        archived: false,
+        body: {
+          ...{ day: on(-2), kg: 71, life: 40 },
+          ...{ foodComplete: true, dayType: "" },
+        },
+      },
+    ],
+  });
+  const { box, press } = question(page);
+  await navigate("Progress");
+  await button("+ Daily check-in").click();
+  const date = drawer.getByLabel("Check-in date");
+  const weight = drawer.getByLabel("Weight (kg)");
+  const project = drawer.getByLabel("Personal project complete (%)");
+  await weight.fill("72.4");
+  await date.fill(on(-1));
+  await weight.waitFor();
+  assert.equal(await weight.inputValue(), "72.4");
+  // That day has one, which would take the place of what is typed.
+  await date.fill(on(-2));
+  await press("Keep editing");
+  assert.equal(await date.inputValue(), on(-1));
+  assert.equal(await weight.inputValue(), "72.4");
+  await date.fill(on(-2));
+  await press("Discard");
+  await drawer.getByRole("form").waitFor();
+  assert.equal(await weight.inputValue(), "71");
+  // Only what was typed moves on, not what the other day had.
+  await weight.fill("70");
+  await date.fill(on(-3));
+  await weight.waitFor();
+  assert.equal(await weight.inputValue(), "70");
+  assert.equal(await project.inputValue(), "");
+  await page.keyboard.press("Escape");
+  await press("Keep editing");
+  await drawer.getByRole("button", { name: "Save", exact: true }).click();
+  await drawer.waitFor({ state: "hidden" });
+  assert.equal(await box.count(), 0);
+  const saved = await recordsOf("checkin");
+  assert.deepEqual(
+    saved.map((r) => [r.body.day, r.body.kg, r.body.life]).sort(),
+    [
+      [on(-3), 70, null],
+      [on(-2), 71, 40],
+    ],
+  );
+});
