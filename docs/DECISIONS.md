@@ -327,3 +327,10 @@ Evidence for the final `docs/SYSTEM_DESIGN.md`. Each entry says what was recorde
 - **What it does.** Only marked dishes are offered. Another one can be typed, with a warning. A repeat that is not marked skips the day and the week says so. A copied week or a template leaves such dishes out and counts them.
 - **Known limit.** When someone joins or leaves, the days of that person start or stop counting for past repeats too. Logs are copies and never change.
 - **Evidence.** `tests/unit/vegDays.test.ts`, `tests/integration/meals.test.ts`, `tests/e2e/meals.test.ts`.
+
+## 04D · The partner link carries the code behind the
+
+- **Chosen.** `/#join=` and the code that existed before, which works once and for a day. A browser never sends what stands behind the #, so it is in no server log, proxy log or referrer. It stays in the address through signing in and reloading, and leaves it once it was used or put aside.
+- **Nothing by itself.** Opening the link only asks. Joining needs an own account, the certificate gate as for every page, and a tap.
+- **Rejected.** A link that signs in or creates an account. It would let anyone who sees the message in.
+- **Evidence.** `tests/e2e/partnerLink.test.ts`.

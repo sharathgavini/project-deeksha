@@ -4,22 +4,22 @@ A runbook for putting Deeksha on the TrueNAS host for two people. It needs no ea
 
 **State on 28 December 2026: synthetic rehearsal only.** The NAS runs FIX-05 (91574f2). The synthetic NAS stack listens on loopback only. A tunnel address leads to it behind [the certificate gate](#the-certificate-gate). Until every item under [Still blocking](#still-blocking) is done, use only made-up records. [NAS.md](NAS.md) explains the limits and how to compare with Immich.
 
-| I want to | Go to |
-| --- | --- |
-| Install for the first time | [Part A](#part-a-first-installation) |
-| Install a newer version | [Part B](#part-b-update) |
-| Go back to the version before | [Part C](#part-c-rollback) |
-| Back up, or test a backup | [Part D](#part-d-backup) |
-| Bring everything back after a loss | [Part E](#part-e-disaster-recovery) |
+| I want to                                            | Go to                                        |
+| ---------------------------------------------------- | -------------------------------------------- |
+| Install for the first time                           | [Part A](#part-a-first-installation)         |
+| Install a newer version                              | [Part B](#part-b-update)                     |
+| Go back to the version before                        | [Part C](#part-c-rollback)                   |
+| Back up, or test a backup                            | [Part D](#part-d-backup)                     |
+| Bring everything back after a loss                   | [Part E](#part-e-disaster-recovery)          |
 | Reset a password, begin again with an empty database | [Part F](#part-f-password-and-starting-over) |
-| Find out what an error means | [Part G](#part-g-when-something-is-wrong) |
+| Find out what an error means                         | [Part G](#part-g-when-something-is-wrong)    |
 
 ## What was tried, and where
 
-| Mark | Meaning |
-| --- | --- |
-| No mark | The command ran on 27 December 2026 on a Linux cloud machine: Docker 29, PostgreSQL 17, the real image, the limits of `compose.yaml`, made-up data |
-| **[never ran]** | Written from documentation. Read it twice, and expect to adapt it |
+| Mark            | Meaning                                                                                                                                            |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No mark         | The command ran on 27 December 2026 on a Linux cloud machine: Docker 29, PostgreSQL 17, the real image, the limits of `compose.yaml`, made-up data |
+| **[never ran]** | Written from documentation. Read it twice, and expect to adapt it                                                                                  |
 
 Windows Docker Desktop rehearsal passed on f59b72c with two synthetic accounts, restart, container replacement, rollback, backup and restored sign-in. The synthetic NAS deployment passed restart, invitation and local restore checks. The certificate gate was checked from the PC, and the owner reports that one iPhone works. The full iPhone list (A8) is open. In the cloud a small test proxy with a test certificate stood in for the real one. Sign-in, saving, a 5 MB upload and an export worked through it in Chromium.
 
@@ -45,16 +45,16 @@ The hostname served the new bundle and returned 200 with the Windows certificate
 
 Commands contain these words in capital letters. Replace the whole word, also inside quotes. Everything else is typed as shown.
 
-| Word | What it is | Example |
-| --- | --- | --- |
-| `NASUSER` | Your user name on the NAS | `truenas_admin` |
-| `NASNAME` | Name or address of the NAS in your network | `192.168.1.20` |
-| `FOLDER` | Folder for Deeksha on the NAS, on a data pool | `/mnt/tank/deeksha` |
-| `ADDRESS` | What you will type in the browser, without `https://` and without a slash. Small letters. With the port if it is not 443 | `deeksha.example.com` or `deeksha.example.com:8443` |
-| `COMMIT` | The version you install, from step A1 | `7dbc6dd` |
-| `PREVIOUS` | The version that ran before, from step B1 | `41a8c9d` |
-| `BACKUPDAY` | The day in the name of a backup file | `2026-12-27` |
-| `PROXY` | Name of the container of your HTTPS proxy, if it is one | `nginx-proxy-manager` |
+| Word        | What it is                                                                                                               | Example                                             |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------- |
+| `NASUSER`   | Your user name on the NAS                                                                                                | `truenas_admin`                                     |
+| `NASNAME`   | Name or address of the NAS in your network                                                                               | `192.168.1.20`                                      |
+| `FOLDER`    | Folder for Deeksha on the NAS, on a data pool                                                                            | `/mnt/tank/deeksha`                                 |
+| `ADDRESS`   | What you will type in the browser, without `https://` and without a slash. Small letters. With the port if it is not 443 | `deeksha.example.com` or `deeksha.example.com:8443` |
+| `COMMIT`    | The version you install, from step A1                                                                                    | `7dbc6dd`                                           |
+| `PREVIOUS`  | The version that ran before, from step B1                                                                                | `41a8c9d`                                           |
+| `BACKUPDAY` | The day in the name of a backup file                                                                                     | `2026-12-27`                                        |
+| `PROXY`     | Name of the container of your HTTPS proxy, if it is one                                                                  | `nginx-proxy-manager`                               |
 
 ### Two windows
 
@@ -367,14 +367,14 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST -H 'Origin: https://ADDRESS' -H
 head -c 5242880 /dev/zero | curl -s -o /dev/null -w '%{http_code}\n' -H 'Origin: https://ADDRESS' -H 'Content-Type: application/octet-stream' --data-binary @- 'https://ADDRESS/media?name=check'
 ```
 
-| Answers | Meaning |
-| --- | --- |
-| `200`, `400`, `401` | **Go.** The proxy works, the address matches, and 5 MB get through. Nothing was stored |
-| `000` | No connection, or the certificate is not trusted. Run the first line with `-v` instead of `-s` to see why |
-| `502` or `504` | The proxy does not reach the app. Check the target, and `docker compose ps` |
-| `403` on every line | The certificate gate refused you. Add the certificate |
-| `403` on the second line only | `ORIGIN` in `.env` is not this address, or the proxy changes the `Origin` header |
-| `413` on the third line | The proxy allows less than 5 MB |
+| Answers                       | Meaning                                                                                                   |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `200`, `400`, `401`           | **Go.** The proxy works, the address matches, and 5 MB get through. Nothing was stored                    |
+| `000`                         | No connection, or the certificate is not trusted. Run the first line with `-v` instead of `-s` to see why |
+| `502` or `504`                | The proxy does not reach the app. Check the target, and `docker compose ps`                               |
+| `403` on every line           | The certificate gate refused you. Add the certificate                                                     |
+| `403` on the second line only | `ORIGIN` in `.env` is not this address, or the proxy changes the `Origin` header                          |
+| `413` on the third line       | The proxy allows less than 5 MB                                                                           |
 
 Then open `https://ADDRESS` on the PC and on both phones. **Stop** at any certificate warning. Do not click it away.
 
@@ -382,7 +382,7 @@ Then open `https://ADDRESS` on the PC and on both phones. **Stop** at any certif
 
 1. Show the invitation: `grep ^INVITE= .env` on the NAS.
 2. On two devices choose Use invitation. Enter a name of two or more letters or digits, a password of 12 or more characters, and the invitation. After six tries for one name in a minute the app refuses for up to a minute.
-3. One person opens Food and chooses Start a household, then Invite your partner. The code works once, for one day. The other enters it in the same place under I have a code.
+3. One person opens More, Meals and chooses Start a household, then Invite your partner. Send the link in a private message. It works once, for one day. The other opens it on a device that has the certificate, signs in with their own account and chooses Join. Typing the code under I have a code does the same.
 4. **Apart.** Each writes a task, a food log and a symptom with a word that nobody else uses, and removes one task. Each searches for the other's words and looks at Removed entries, Health and Progress. Each uses Export week in Progress and searches the file. Only shared meals and groceries of the other may appear.
 5. **Together.** A shared meal and a grocery tick show for both within about ten seconds.
 6. **Signed out.** Sign out on one device. Back shows no private data after a reload.
@@ -550,10 +550,10 @@ sh backup.sh --rotate-only
 
 The app extends its tables at each start. There is no separate command. If it is interrupted, by a power cut for instance, start it again. It continues without loss or duplicates.
 
-| From | What changes in the database |
-| --- | --- |
-| ENG-07 | One empty column, `entries.removed`, and one index. No row is rewritten |
-| Before ENG-07 | Eight more indexes. Under a second for five years of data in the cloud |
+| From                       | What changes in the database                                                                                |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| ENG-07                     | One empty column, `entries.removed`, and one index. No row is rewritten                                     |
+| Before ENG-07              | Eight more indexes. Under a second for five years of data in the cloud                                      |
 | The first planner versions | Entries move to a table of their own. Those versions cannot read the result, so going back needs the backup |
 
 ## Part C: Rollback
@@ -613,12 +613,12 @@ sh backup.sh
 ls -l backups
 ```
 
-| Files in `backups` | Kept |
-| --- | --- |
-| `deeksha-DATE.dump` | The newest 7 by date in the name |
-| `weekly-DATE.dump` | The newest 4 by date in the name |
-| `before-COMMIT`, with or without a suffix and `.dump` | The newest 2 readable ones by modification time, and everything newer than them |
-| Anything else: `synthetic-*`, restored files, folders, links | Never touched. They count towards the size |
+| Files in `backups`                                           | Kept                                                                            |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| `deeksha-DATE.dump`                                          | The newest 7 by date in the name                                                |
+| `weekly-DATE.dump`                                           | The newest 4 by date in the name                                                |
+| `before-COMMIT`, with or without a suffix and `.dump`        | The newest 2 readable ones by modification time, and everything newer than them |
+| Anything else: `synthetic-*`, restored files, folders, links | Never touched. They count towards the size                                      |
 
 A new backup that fails or cannot be read deletes nothing. If fewer than two rollback copies are readable, none of them is deleted. Above 5 GB (5,000,000,000 bytes) for all files together, the script prints a warning with the largest files and ends with code 75. The backup itself is kept then.
 
@@ -790,20 +790,20 @@ df -h FOLDER
 
 The log of the app never contains what someone wrote. The log of the database can quote it. Do not send that one to anybody.
 
-| You see | Meaning | What to do |
-| --- | --- | --- |
-| `required variable ... is missing a value` | A line in `.env` is empty, or you are in the wrong folder | A4 |
-| `INVITE needs 16 characters or more` | The invitation is too short | A10, step 5 |
-| `Require HTTPS through your reverse proxy`, `ORIGIN must be the address alone` | The address in `.env` is not in the form that browsers send | Correct `ORIGIN`, then `docker compose up -d --no-build` |
-| `password authentication failed for user` | `DB_PASSWORD` is not the one of the first start | Put the old one back. If it is lost, see below |
-| `Invalid URL` | `DB_PASSWORD` has characters other than letters and digits | Same |
-| `ECONNREFUSED`, `ENOTFOUND db`, `database connection` | The database is not there, or was restarting | The app tries again by itself within a minute. If not, read the log of `db` |
-| `No space left on device` | The disk is full. Saving fails, reading may still work, or the database stops | Make room, outside `deeksha_records`. Then `docker compose up -d --no-build` |
-| `pull access denied for deeksha`, `No such image` | The image is not loaded | `docker load -i deeksha-image.tar` |
-| `port is already allocated` | Another program has 8787 | Find it with `docker ps`. Do not stop what you do not know |
-| Page opens, but signing in says "Could not complete request" | Wrong name, password or invitation, or `ORIGIN` does not match | The second check in A6 |
-| "Wait one minute and retry" | Six tries for this name in a minute | Wait |
-| Sign-in page although you were signed in | Seven days are over, or the database is not there | Sign in. If that fails, look at `ps` |
+| You see                                                                        | Meaning                                                                       | What to do                                                                   |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `required variable ... is missing a value`                                     | A line in `.env` is empty, or you are in the wrong folder                     | A4                                                                           |
+| `INVITE needs 16 characters or more`                                           | The invitation is too short                                                   | A10, step 5                                                                  |
+| `Require HTTPS through your reverse proxy`, `ORIGIN must be the address alone` | The address in `.env` is not in the form that browsers send                   | Correct `ORIGIN`, then `docker compose up -d --no-build`                     |
+| `password authentication failed for user`                                      | `DB_PASSWORD` is not the one of the first start                               | Put the old one back. If it is lost, see below                               |
+| `Invalid URL`                                                                  | `DB_PASSWORD` has characters other than letters and digits                    | Same                                                                         |
+| `ECONNREFUSED`, `ENOTFOUND db`, `database connection`                          | The database is not there, or was restarting                                  | The app tries again by itself within a minute. If not, read the log of `db`  |
+| `No space left on device`                                                      | The disk is full. Saving fails, reading may still work, or the database stops | Make room, outside `deeksha_records`. Then `docker compose up -d --no-build` |
+| `pull access denied for deeksha`, `No such image`                              | The image is not loaded                                                       | `docker load -i deeksha-image.tar`                                           |
+| `port is already allocated`                                                    | Another program has 8787                                                      | Find it with `docker ps`. Do not stop what you do not know                   |
+| Page opens, but signing in says "Could not complete request"                   | Wrong name, password or invitation, or `ORIGIN` does not match                | The second check in A6                                                       |
+| "Wait one minute and retry"                                                    | Six tries for this name in a minute                                           | Wait                                                                         |
+| Sign-in page although you were signed in                                       | Seven days are over, or the database is not there                             | Sign in. If that fails, look at `ps`                                         |
 
 **`DB_PASSWORD` is lost.** The database container itself needs none. This gives PostgreSQL the one that is in `.env` now. If the last line is missing, `.env` has other characters than letters and digits:
 

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { day, monday } from "../../shared/dates.ts";
 import type { Track } from "../../shared/records.ts";
+import { Invitation } from "../household/People.tsx";
 import { SharedWeek } from "../household/SharedWeek.tsx";
 import "../../ui/records.css";
 
@@ -11,6 +12,7 @@ export default function Meals(track: Track) {
   const [week, goWeek] = useState(monday(day()));
   return (
     <div className="career">
+      <Invitation {...track} />
       <div className="views" role="group" aria-label="Meal views">
         {views.map((v) => (
           <button key={v} aria-pressed={v === view} onClick={() => show(v)}>

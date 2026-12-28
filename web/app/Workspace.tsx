@@ -34,6 +34,7 @@ import { request } from "./api.ts";
 import type { Held } from "./historyState.ts";
 import { Shell } from "./Shell.tsx";
 import { useSaving, type Session } from "./useAccount.ts";
+import { useJoinCode } from "../shared/joinLink.ts";
 import { useToday } from "./useToday.ts";
 import { useEntryPages } from "./useEntryPages.ts";
 import { WorkspaceHeader } from "./WorkspaceHeader.tsx";
@@ -117,6 +118,11 @@ function Screens({
   const { records } = track;
 
   const [view, setView] = useState("Today");
+  // A partner's link opens the screen that asks about it.
+  const invited = useJoinCode();
+  useEffect(() => {
+    if (invited) setView("Meals");
+  }, [invited]);
   const [date, pickDate] = useState(day());
   const [search, setSearch] = useState("");
   const [searchOpen, showSearch] = useState(false);

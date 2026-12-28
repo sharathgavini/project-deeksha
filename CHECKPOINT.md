@@ -5,7 +5,8 @@
 - DONE: a) configurable meals and times, 2372da8. b) Meals screen under More (`web/features/food/Meals.tsx`), dishes without ingredients, last portions, Just me, Ate it, past meals locked by the server. Unit, isolation, household and affected browser tests passed.
 - c) Repeats: one row each (`src/contracts/repeats.ts`, `web/shared/repeats.ts`), past days locked. Unit, server and affected browser tests passed.
 - d) Vegetarian days per person, markers on recipes, dishes and repeats (`web/shared/vegDays.ts`). Same tests passed.
-- NEXT: e) Partner link. f) Food photos. g) Encrypted photo backup, `scripts/fill.ts meals`.
+- e) Partner link `/#join=` with the existing one-day code (`web/shared/joinLink.ts`), browser tests passed.
+- NEXT: f) Food photos. g) Encrypted photo backup, `scripts/fill.ts meals`.
 - Last: full unit, PostgreSQL and browser suites, one review with privacy first, NAS image, picture sheet, report.
 
 Do not install a new scripts/backup.sh on the NAS before the 03:30 IST run of 29 December is checked. Never make or print a real key.
