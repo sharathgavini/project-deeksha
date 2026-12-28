@@ -2,22 +2,16 @@ import type { Item } from "../../../src/contracts/plan.ts";
 import { endTime } from "../planner/schedule.ts";
 
 type Actions = {
-  busy: boolean;
   edit: (item: Item) => void;
   toggle: (item: Item) => void;
 };
-function Toggle({
-  item,
-  busy,
-  toggle,
-}: Omit<Actions, "edit"> & { item: Item }) {
+function Toggle({ item, toggle }: Pick<Actions, "toggle"> & { item: Item }) {
   return (
     <button
       className="toggle"
       aria-label={"Toggle " + item.title}
       aria-pressed={item.status === "Done"}
-      aria-disabled={busy}
-      onClick={() => !busy && toggle(item)}
+      onClick={() => toggle(item)}
     >
       <span>{item.status === "Done" ? "✓" : ""}</span>
     </button>
@@ -47,7 +41,7 @@ export function AgendaRow({
       {fixed ? (
         <span className="toggle" aria-hidden="true" />
       ) : (
-        <Toggle item={item} {...actions} />
+        <Toggle item={item} toggle={actions.toggle} />
       )}
       <button
         id={"entry-" + item.id}

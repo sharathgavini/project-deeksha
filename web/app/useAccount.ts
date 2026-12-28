@@ -40,6 +40,7 @@ import {
   type Held,
 } from "./historyState.ts";
 import { isAt, isEditing, placeNow, type Place } from "./place.ts";
+import { useTicks, type TickSave } from "./useTicks.ts";
 
 // An account starts with the eight weeks that Progress shows and all that is
 // ahead or still in use.
@@ -186,7 +187,9 @@ export function useAccount() {
   });
 
   // One request at a time. Everything saved is built on what was on screen when
-  // it started, and `busy` is what keeps that true.
+  // it started, and `busy` is what keeps that true. The answer tells whether it
+  // succeeded, and is undefined when something else was still running.
+  const running = useRef(false);
   async function run(
     work: () => Promise<void>,
     saving = false,
@@ -194,15 +197,18 @@ export function useAccount() {
     touched: (latest: Account) => boolean | Promise<boolean> = () => false,
     // The rows that are being saved.
     rows: Ref[] = [],
+    tick?: TickSave,
   ) {
-    if (busy) return;
-    const place = placeNow();
+    if (busy || running.current) return;
+    running.current = true;
+    const place = tick?.place ?? placeNow();
     setBusy(true);
     setStatus(saving ? "Saving…" : "");
-    setError("");
+    if (!tick || tick.first) setError("");
     try {
       await work();
       setStatus(saving ? "Saved" : "");
+      return true;
     } catch (problem) {
       const message = problem instanceof Error ? problem.message : "";
       setStatus("");
@@ -222,12 +228,16 @@ export function useAccount() {
               ? "Save failed. " + message
               : !latest
                 ? "Conflict. Could not load the latest changes. Try again."
-                : clash
-                  ? "Conflict. This was also changed elsewhere. Your version is still here, and saving again replaces the other one."
-                  : "Conflict. Something else changed meanwhile and is now loaded. Your version is still here. Check it and save again.",
+                : tick
+                  ? "Conflict. Something changed elsewhere meanwhile. Check it and tick again."
+                  : clash
+                    ? "Conflict. This was also changed elsewhere. Your version is still here, and saving again replaces the other one."
+                    : "Conflict. Something else changed meanwhile and is now loaded. Your version is still here. Check it and save again.",
         place,
       );
+      return false;
     } finally {
+      running.current = false;
       setBusy(false);
     }
   }
@@ -288,7 +298,8 @@ export function useSaving(session: Session, held: Held) {
     () => merged({ account, readAt, saved, scopes }),
     [account, readAt, saved, scopes],
   );
-  const { items, modes, records } = rows;
+  const { modes, records } = rows;
+  const { items, toggle } = useTicks(session, rows.items);
   const templates = account.data?.templates;
   const data: Data = useMemo(
     () => ({ items, modes, templates }),
@@ -504,5 +515,5 @@ export function useSaving(session: Session, held: Held) {
     () => ({ ...account, scopes, weeks, ...loader }),
     [account, scopes, weeks, loader],
   );
-  return { data, home, track, saveEntries, saveWeek, history };
+  return { data, home, track, toggle, saveEntries, saveWeek, history };
 }

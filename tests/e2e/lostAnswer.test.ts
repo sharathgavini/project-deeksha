@@ -155,9 +155,9 @@ test("a new idea never replaces one whose answer was lost", async (t) => {
   await send.click();
   await page.getByText(/^Save failed/).waitFor();
   await button("Close").click();
-  // Something else is refused, and that brings the saved idea to the page.
+  // A tick is refused and tried again, and that brings the saved idea to the page.
   await agenda.getByLabel("Toggle Pay rent").click();
-  await page.getByText(/^Conflict/).waitFor();
+  await page.getByText("Saved", { exact: true }).waitFor();
   await button("Quick capture").click();
   await text.fill("Call the bank");
   await send.click();

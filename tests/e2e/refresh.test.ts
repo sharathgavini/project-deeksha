@@ -18,7 +18,7 @@ const task = (id: string, title: string): Item => ({
 });
 const two = [task("a", "Pay rent"), task("b", "Call the bank")];
 const sleep: Rec<"sleep"> = {
-  ...{ kind: "sleep", id: "night", parent: null, archived: false },
+  ...{ kind: "sleep", id: "sleep-" + on(-1), parent: null, archived: false },
   body: {
     ...{ day: on(-1), minutes: 480, bed: "23:00", wake: "07:00" },
     ...{ quality: 4, note: "" },

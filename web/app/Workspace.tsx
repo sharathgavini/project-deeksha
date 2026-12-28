@@ -92,7 +92,7 @@ function Screens({
   saving: ReturnType<typeof useSaving>;
 }) {
   const { busy, error, status, run, fail, clearFeedback } = session;
-  const { data, home, track, saveEntries, saveWeek } = saving;
+  const { data, home, track, toggle, saveEntries, saveWeek } = saving;
   const { items } = data;
   const { records } = track;
 
@@ -296,8 +296,7 @@ function Screens({
                 : { kind: "block", id: item.id },
           )
         : openEditor(item),
-    toggle: (item: Item) =>
-      put({ ...item, status: item.status === "Done" ? "Pending" : "Done" }),
+    toggle,
   };
 
   const editor = edited && (
