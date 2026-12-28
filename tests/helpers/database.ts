@@ -6,7 +6,7 @@ import { parents, type Rec } from "../../src/contracts/records.ts";
 import {
   liteDatabase,
   openDatabase,
-  type Database,
+  type OwnDatabase,
 } from "../../src/database.ts";
 import { databaseSchema } from "../../src/schema.ts";
 
@@ -27,7 +27,7 @@ export const queryOf = (db: PGlite) => liteDatabase(db);
 // PGlite runs one statement at a time. With TEST_DATABASE_URL a test server gets
 // a database of its own in a real PostgreSQL, through the pool of the app.
 export const postgresUrl = process.env.TEST_DATABASE_URL;
-export async function openStore(): Promise<{ db: PGlite; query: Database }> {
+export async function openStore(): Promise<{ db: PGlite; query: OwnDatabase }> {
   if (!postgresUrl) {
     const db = await createDatabase([]);
     return { db, query: queryOf(db) };

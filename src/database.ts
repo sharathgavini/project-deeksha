@@ -14,6 +14,11 @@ type Args = (string | Buffer)[];
 export type Database = Query & {
   snapshot: <T>(work: (query: Query) => Promise<T>) => Promise<T>;
 };
+// Only what starts the server also writes in several statements. Everything that
+// `work` writes lands together or not at all.
+export type OwnDatabase = Database & {
+  transaction: <T>(work: (query: Query) => Promise<T>) => Promise<T>;
+};
 const isolation = "ISOLATION LEVEL REPEATABLE READ READ ONLY";
 
 // The parts of PGlite that are used here, since production does not have it.
@@ -22,7 +27,7 @@ type Lite = {
 };
 export function liteDatabase(
   db: Lite & { transaction: <T>(work: (tx: Lite) => Promise<T>) => Promise<T> },
-): Database {
+): OwnDatabase {
   const on =
     (lite: Lite): Query =>
     async <Row>(sql: string, args: Args = []) =>
@@ -33,16 +38,18 @@ export function liteDatabase(
         await tx.query("SET TRANSACTION " + isolation, []);
         return work(on(tx));
       }),
+    transaction: <T>(work: (query: Query) => Promise<T>) =>
+      db.transaction((tx) => work(on(tx))),
   });
 }
 
 // PGlite runs inside the process and is only for the demo and tests, so the
 // production image does not contain it.
-async function openDemo(): Promise<Database> {
+async function openDemo(): Promise<OwnDatabase> {
   const { PGlite } = await import("@electric-sql/pglite");
   return liteDatabase(new PGlite());
 }
-function openPool(connectionString?: string): Database {
+function openPool(connectionString?: string): OwnDatabase {
   // Four connections suit a household and a small server.
   const pool = new pg.Pool({
     connectionString,
@@ -57,8 +64,9 @@ function openPool(connectionString?: string): Database {
     (client: pg.Pool | pg.PoolClient): Query =>
     async <Row>(sql: string, args: Args = []) =>
       (await client.query(sql, args)).rows as Row[];
-  return Object.assign(on(pool), {
-    snapshot: async <T>(work: (query: Query) => Promise<T>) => {
+  const within =
+    (begin: string) =>
+    async <T>(work: (query: Query) => Promise<T>) => {
       const client = await pool.connect();
       // A connection that drops between two statements has no other listener.
       const dropped = (error: Error) =>
@@ -66,7 +74,7 @@ function openPool(connectionString?: string): Database {
       client.on("error", dropped);
       let failed = true;
       try {
-        await client.query("BEGIN " + isolation);
+        await client.query(begin);
         const result = await work(on(client));
         await client.query("COMMIT");
         failed = false;
@@ -76,7 +84,10 @@ function openPool(connectionString?: string): Database {
         // Closing the connection also ends what was left open in it.
         client.release(failed);
       }
-    },
+    };
+  return Object.assign(on(pool), {
+    snapshot: within("BEGIN " + isolation),
+    transaction: within("BEGIN"),
   });
 }
 export const openDatabase = ({

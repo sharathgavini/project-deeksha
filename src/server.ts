@@ -3,12 +3,12 @@ import { createServer } from "node:http";
 import { createApp } from "./app.ts";
 import { readConfig } from "./config.ts";
 import { openDatabase, waitForDatabase } from "./database.ts";
-import { databaseSchema } from "./schema.ts";
+import { updateSchema } from "./schema.ts";
 
 const config = readConfig(process.env);
 const query = await openDatabase(config);
 if (!config.demo) await waitForDatabase(query);
-for (const sql of databaseSchema) await query(sql);
+await updateSchema(query);
 const server = createServer(createApp(query, config));
 server.listen(config.port, config.host, () =>
   console.log("Ready on", config.port),
