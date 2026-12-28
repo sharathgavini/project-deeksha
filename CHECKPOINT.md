@@ -1,13 +1,13 @@
-# Deeksha handoff - 05A content calendar built, waiting for review
+# Deeksha handoff - 05A content calendar done, approved by the owner
 
-Branch claude/peaceful-ride-mzj0vh. Phone use (UX-1 to UX-7) is done and on GitHub main. The NAS runs 9bc601d. Later commits are local, no push for 05A without the owner. Synthetic data only.
+Branch claude/peaceful-ride-mzj0vh. Phone use (UX-1 to UX-7) is done and on GitHub main. So is 05A, which the owner looked at and approved on 28 December 2026. Synthetic data only.
 
-| 05A step (SCOPE.md §6)                                | State                                                |
-| ----------------------------------------------------- | ---------------------------------------------------- |
-| Records `content`, `session`, `post`, isolation tests | Done                                                 |
-| Create: ideas, week, month, details, forms            | Done                                                 |
-| Today and Planner rows, "Add to today"                | Done                                                 |
-| `scripts/fill.ts content`, pictures, NAS image        | Done, the owner tries it in a synthetic account next |
+| 05A step (SCOPE.md §6)                                | State                               |
+| ----------------------------------------------------- | ----------------------------------- |
+| Records `content`, `session`, `post`, isolation tests | Done                                |
+| Create: ideas, week, month, details, forms            | Done                                |
+| Today and Planner rows, "Add to today"                | Done                                |
+| `scripts/fill.ts content`, pictures, NAS image        | Done, image 5901af2 sent to the NAS |
 
 **Choices the scope leaves open, simplest reading taken:**
 
