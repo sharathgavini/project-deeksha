@@ -25,7 +25,7 @@ Windows Docker Desktop rehearsal passed on f59b72c with two synthetic accounts, 
 
 ## Still blocking
 
-1. A new image on the NAS with the phone fixes UX-1 to UX-7 (Part B), then the iPhone check. It needs the owner to sign in to TrueNAS.
+1. Done on 28 December 2026: image 5a91b20 with the phone fixes UX-1 to UX-7 runs on the NAS, and the owner checked it on an iPhone.
 2. Keep real records out until the three synthetic accounts are retired. The NAS rehearsal verified a third invitation, private entries, restart and a separate restore.
 3. The certificate gate on the other devices (A6). It is on again since 28 December 2026: a request without a certificate got `403`. The owner is deciding whether to pause it during development. It must be on before real records.
 4. The first scheduled nightly backup (D1). The job is set up and a restore passed (D3), but no scheduled run has been seen yet.
