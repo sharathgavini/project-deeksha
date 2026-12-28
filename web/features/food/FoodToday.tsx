@@ -2,6 +2,7 @@ import { day } from "../../shared/dates.ts";
 import { plural } from "../../shared/plural.ts";
 import type { Track } from "../../shared/records.ts";
 import { mealsFor } from "../household/meals.ts";
+import { ownRepeated } from "../household/ownMeals.ts";
 import { totalText } from "../nutrition/ItemFields.tsx";
 import { dayFood, logsOf } from "../nutrition/intake.ts";
 
@@ -13,11 +14,10 @@ export function FoodToday({
 }: Pick<Track, "records" | "home"> & {
   open: () => void;
 }) {
-  const { meals, foods, eaten, water, target } = dayFood(
-    records,
-    day(),
-    mealsFor(home),
-  );
+  const { meals, foods, eaten, water, target } = dayFood(records, day(), [
+    ...mealsFor(home, day()),
+    ...ownRepeated(records, day()),
+  ]);
   const left = meals.filter(
     (m) => !logsOf(records, m.id, m.body.day).length,
   ).length;

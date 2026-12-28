@@ -307,3 +307,14 @@ Evidence for the final `docs/SYSTEM_DESIGN.md`. Each entry says what was recorde
 - **Past days.** The server refuses to change or move a shared meal of a day that is over, by its own date in India. A new row in the past is accepted by the server and not offered by the app. Private meals and logs stay editable.
 - **Older app.** It shows a dish without ingredients but refuses to save a change to it.
 - **Evidence.** `tests/e2e/meals.test.ts`, `tests/integration/meals.test.ts`.
+
+## 04D · A repeat is one row, and its days are worked out
+
+- **Chosen.** A shared `repeat` or a private `mealRepeat` holds the dish, the rule, the first day and the last day. The app works out the days that a screen shows, so a repeat without an end never fills the database. After three years a daily repeat is still one row, plus one for each day that was changed or left out.
+- **One day.** Such a day has the ID of the repeat and the date. A dish with that ID stands in for it, and an archived one leaves it out. The groceries, the logs and "Ate it" use the same ID.
+- **The rest.** A change from a day on ends the old repeat the day before and starts another. The server lets only the end of a repeat change once it has begun, so past days stay as they were.
+- **A number of times** is saved as the day of the last one. A month that is too short uses its last day.
+- **Copying a week** leaves repeats out, since they go on by themselves. A template keeps them as single dishes.
+- **Older app.** It ignores repeats. Days that were changed show as ordinary dishes.
+- **Rejected.** A row for each day ahead. It needs a job that adds more, and changing the rest would rewrite many rows.
+- **Evidence.** `tests/unit/repeats.test.ts`, `tests/integration/meals.test.ts`, `tests/e2e/meals.test.ts`.

@@ -77,3 +77,43 @@ test("a planned day that is over cannot be changed by either person", async (t) 
   assert.deepEqual(await a.get(), before);
   assert.equal(await b.share({ ...later, archived: true }), 200);
 });
+
+test("the past days of a repeat cannot change, and its future can", async (t) => {
+  let today = "2026-12-28";
+  const [a, b] = await open(t, () => today);
+  await a.act("start");
+  const { code } = await a.act("invite");
+  await b.act("join", code);
+  const { day: _, ...body } = dish("oats", today, [oats]).body;
+  const rule = { every: "day", n: 1, until: "" as string } as const;
+  const row = {
+    ...({ kind: "repeat", id: "oats", archived: false } as const),
+    body: { ...body, ...rule, days: [], skip: [], from: today },
+  };
+  const put = (patch: Partial<typeof row.body>) => ({
+    ...row,
+    body: { ...row.body, ...patch },
+  });
+  assert.equal(await a.share(put({ from: "2026-12-27" })), 403);
+  assert.equal(await a.share(row), 200);
+  // On its first day everything about it can still change.
+  assert.equal(await b.share(put({ title: "Oat bowl" })), 200);
+  assert.equal(await b.share(row), 200);
+  today = "2026-12-31";
+  for (const change of [
+    put({ title: "Oat bowl" }),
+    put({ from: "2026-12-31" }),
+    put({ until: "2026-12-29" }),
+    { ...row, archived: true },
+    // A day of it that is over, and one that is stored under another day.
+    dish("oats-2026-12-30", "2026-12-30", []),
+    dish("oats-2026-12-30", "2027-01-02", []),
+  ])
+    assert.equal(await b.share(change), 403, JSON.stringify(change));
+  assert.equal(await b.share(dish("oats-2026-12-31", today, [])), 200);
+  assert.equal(await b.share(put({ until: "2027-01-31" })), 200);
+  assert.equal(await b.share(put({ until: "2026-12-30" })), 200);
+  // It stays over, once it is.
+  today = "2027-01-02";
+  assert.equal(await a.share(put({})), 403);
+});

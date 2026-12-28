@@ -3,16 +3,19 @@ import { day, shortDate } from "../../shared/dates.ts";
 import { mealName } from "../../shared/meals.ts";
 import { plural } from "../../shared/plural.ts";
 import { period, useHistory } from "../../shared/history.ts";
-import { active, children, type Track } from "../../shared/records.ts";
+import { repeatText } from "../../shared/repeats.ts";
+import type { Track } from "../../shared/records.ts";
 import { Drawer } from "../../ui/Drawer.tsx";
 import { Loaded } from "../../ui/Loaded.tsx";
 import { Notes } from "../../ui/RecordForm.tsx";
-import { ateId, ateIt } from "../nutrition/ateIt.ts";
+import { ateId, ateIt, isSaved } from "../nutrition/ateIt.ts";
 import { Compared, Items, portionText } from "../nutrition/FoodParts.tsx";
 import { MealForm } from "../nutrition/MealForm.tsx";
 import { logsOf, totalOf } from "../nutrition/intake.ts";
 import { DishForm } from "./DishForm.tsx";
-import { cooked, mealsFor, portionsFor, sharedOf } from "./meals.ts";
+import { endedBefore } from "./RepeatFields.tsx";
+import { cooked, dishOf, mealsFor, portionsFor, repeatOf } from "./meals.ts";
+import { ownMeal, ownRepeatOf } from "./ownMeals.ts";
 import { whoText } from "./people.ts";
 import "../../ui/records.css";
 import "./household.css";
@@ -24,11 +27,16 @@ export function MealDrawer({
   ...track
 }: Track & { id: string; close: () => void }) {
   const { home, records, busy, error, save, share } = track;
-  const [mode, go] = useState<"view" | "edit" | "swap" | "log">("view");
-  const dish = home && sharedOf(home, "dish").find((d) => d.id === id);
+  const [mode, go] = useState<"view" | "edit" | "swap" | "log" | "repeat">(
+    "view",
+  );
+  const dish = home && dishOf(home, id);
   // A private one, which only this person has.
-  const own = children(records, "meal").find((m) => m.id === id && active(m));
-  const meal = mealsFor(home).find((m) => m.id === id) ?? own;
+  const own = dish ? undefined : ownMeal(records, id);
+  const meal = dish
+    ? mealsFor(home, dish.body.day).find((m) => m.id === id)
+    : own;
+  const repeat = (home && repeatOf(home, id)) ?? ownRepeatOf(records, id);
   // Archived here or on the other phone while this was open.
   const b = dish ? dish.body : meal?.body;
   // What was eaten of it, which a week of the household does not hold.
@@ -37,6 +45,7 @@ export function MealDrawer({
   const logs = logsOf(records, id, b.day);
   const eaten = totalOf(logs.map((l) => l.body));
   const oneTap = meal && logs.find((l) => l.id === ateId(meal));
+  const repeats = repeat && !repeat.archived ? repeat : undefined;
   const locked = !!dish && b.day < day();
   const back = () => go("view");
   const form = { ...track, done: close, cancel: back };
@@ -49,12 +58,14 @@ export function MealDrawer({
         .join(" · ")}
       onClose={close}
     >
-      {mode === "log" && meal ? (
+      {mode === "repeat" && repeat ? (
+        <DishForm {...form} repeat={repeat} date={b.day} />
+      ) : mode === "log" && meal ? (
         <MealForm
           {...form}
           kind="food"
           source={meal}
-          dish={dish ? id : undefined}
+          dish={isSaved(meal, records) ? undefined : id}
           date={b.day}
         />
       ) : mode === "edit" && own ? (
@@ -85,7 +96,7 @@ export function MealDrawer({
                     <button
                       className="primary"
                       disabled={busy}
-                      onClick={() => save([ateIt(meal, !!dish)], close)}
+                      onClick={() => save([ateIt(meal, records)], close)}
                     >
                       Ate it
                     </button>
@@ -98,7 +109,9 @@ export function MealDrawer({
               {!locked && (
                 <>
                   {dish && <button onClick={() => go("swap")}>Swap</button>}
-                  <button onClick={() => go("edit")}>Edit</button>
+                  <button onClick={() => go("edit")}>
+                    {repeats ? "Change this day" : "Edit"}
+                  </button>
                 </>
               )}
             </div>
@@ -143,6 +156,27 @@ export function MealDrawer({
               )}
             </section>
           )}
+          {repeats && b.day >= day() && (
+            <section aria-label="Repeat">
+              <h3>Repeat</h3>
+              <p>{repeatText(repeats.body)}</p>
+              <div className="actions">
+                <button onClick={() => go("repeat")}>
+                  Change from this day on
+                </button>
+                <button
+                  disabled={busy}
+                  onClick={() => {
+                    const ended = endedBefore(repeats, b.day);
+                    if (ended.kind === "repeat") share([ended], close);
+                    else save([ended], close);
+                  }}
+                >
+                  Stop from this day on
+                </button>
+              </div>
+            </section>
+          )}
           {!locked && !dish?.archived && (
             <button
               disabled={busy}
@@ -152,7 +186,7 @@ export function MealDrawer({
                   : own && save([{ ...own, archived: true }], close)
               }
             >
-              Remove from plan
+              {repeats ? "Skip this day" : "Remove from plan"}
             </button>
           )}
         </Loaded>

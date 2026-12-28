@@ -8,6 +8,7 @@ import { type HealthBodies, healthChecks } from "./health.ts";
 import { type LearnBodies, learnChecks } from "./learn.ts";
 import { type NutritionBodies, nutritionChecks } from "./nutrition.ts";
 import { type ProgressBodies, progressChecks } from "./progress.ts";
+import { repeatId } from "./repeats.ts";
 import { type RoutineBodies, routineChecks } from "./routines.ts";
 
 export type Bodies = ProgressBodies &
@@ -67,6 +68,7 @@ export const parents: Record<Kind, Kind | null> = {
   supplement: null,
   intake: null,
   mealTimes: null,
+  mealRepeat: null,
   content: null,
   session: "content",
   post: "content",
@@ -90,6 +92,7 @@ function validChange(c: unknown): c is Change {
     (kind !== "progress" ||
       c.id === c.parent + "-" + (c.body as Bodies["progress"]).step) &&
     (kind !== "mealTimes" || c.id === "meal-times") &&
+    (kind !== "mealRepeat" || repeatId(c.id)) &&
     // One record per night, so a correction never counts twice.
     (kind !== "sleep" || c.id === "sleep-" + (c.body as Bodies["sleep"]).day)
   );

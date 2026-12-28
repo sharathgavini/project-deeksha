@@ -24,6 +24,7 @@ import {
 } from "./checks.ts";
 import { demo } from "./exercises.ts";
 import { slots, type Placed } from "./meals.ts";
+import { repeating, validRepeating, type Repeating } from "./repeats.ts";
 
 export const nutrients = ["kcal", "protein", "carbs", "fat", "fibre"] as const;
 export type Nutrient = (typeof nutrients)[number];
@@ -77,7 +78,7 @@ type Meal = Placed & {
   // Where it started, kept even when none of that food is left. Absent only on
   // records saved before it was written down.
   origin?: "recipe" | "plan" | "typed";
-  // The shared household meal this logs. Only a pointer for the owner, and the
+  // The shared household meal this logs, or the day of a repeat. Only a pointer for the owner, and the
   // food itself is copied, so the log outlives the household.
   dish?: string;
 };
@@ -90,8 +91,7 @@ export const foodItem = {
   unit: oneOf(foodUnits),
   ...nutrition,
 };
-const mealFields = {
-  day,
+const planFields = {
   time: orBlank(clock),
   slot: oneOf(slots),
   title: named,
@@ -104,6 +104,7 @@ const mealFields = {
   ),
   note: long,
 };
+const mealFields = { ...planFields, day };
 
 export type NutritionBodies = {
   // The items make this many servings.
@@ -125,6 +126,9 @@ export type NutritionBodies = {
     steps: string;
     origin?: "recipe" | "typed";
   };
+  // Such a plan that comes back. A day of it that was changed or taken out is a
+  // meal of its own.
+  mealRepeat: Omit<NutritionBodies["meal"], "day"> & Repeating;
   food: Meal;
   // Electrolytes in mg. A capsule on its own has no volume.
   drink: {
@@ -167,6 +171,11 @@ export const nutritionChecks: Checks<NutritionBodies> = {
     { ...mealFields, steps: long },
     { origin: oneOf(["recipe", "typed"]), meal: id },
   ),
+  mealRepeat: (v) =>
+    withOptional<NutritionBodies["mealRepeat"]>(
+      { ...planFields, ...repeating, steps: long },
+      { origin: oneOf(["recipe", "typed"]), meal: id },
+    )(v) && validRepeating(v),
   food: withOptional<NutritionBodies["food"]>(mealFields, {
     origin: oneOf(["recipe", "plan", "typed"]),
     dish: id,

@@ -3,7 +3,7 @@ import { mealOf } from "../../../src/contracts/meals.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
 import { mealsUsed } from "../../shared/meals.ts";
 import type { Track } from "../../shared/records.ts";
-import { ateIt } from "../nutrition/ateIt.ts";
+import { ateIt, isSaved } from "../nutrition/ateIt.ts";
 import { portionText } from "../nutrition/FoodParts.tsx";
 import type { Open } from "../nutrition/foodPanel.ts";
 import {
@@ -76,7 +76,7 @@ export function DayMeals({
                   aria-haspopup="dialog"
                   onClick={() =>
                     open({
-                      name: isShared(m.id) ? "shared" : "meal",
+                      name: isSaved(m, records) ? "meal" : "shared",
                       id: m.id,
                     })
                   }
@@ -99,7 +99,7 @@ export function DayMeals({
                   <button
                     aria-label={"Ate " + m.body.title}
                     disabled={busy}
-                    onClick={() => save([ateIt(m, isShared(m.id))])}
+                    onClick={() => save([ateIt(m, records)])}
                   >
                     Ate it
                   </button>

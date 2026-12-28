@@ -11,6 +11,7 @@ import { children, type Track } from "../../shared/records.ts";
 import { Loaded } from "../../ui/Loaded.tsx";
 import { Removed } from "../../ui/RecordForm.tsx";
 import { mealsFor } from "../household/meals.ts";
+import { ownRepeated } from "../household/ownMeals.ts";
 import type { Open } from "../nutrition/foodPanel.ts";
 import { dayFood } from "../nutrition/intake.ts";
 import { DayDrinks, DaySupplements } from "./DayIntake.tsx";
@@ -30,13 +31,16 @@ export default function Food({
   const { records, busy, save } = track;
   const [date, go] = useState(day());
   const [opened, open] = useState<Open>();
-  const shared = mealsFor(track.home);
+  const shared = mealsFor(track.home, date);
   const shown = together(
     useHistory(period(["food"], date)),
     useSharedWeek(date),
   );
   const isShared = (id: string) => shared.some((m) => m.id === id);
-  const food = dayFood(records, date, shared);
+  const food = dayFood(records, date, [
+    ...shared,
+    ...ownRepeated(records, date),
+  ]);
   const today = date === day();
   const logged = date <= day();
   const intake = { food, date, records, busy, save, open };

@@ -2,13 +2,14 @@ import { lazy, Suspense, useState } from "react";
 import type { Home, Shared } from "../../../src/contracts/household.ts";
 import { day, shift, shortDate, weekOf, weekday } from "../../shared/dates.ts";
 import { mealName, mealOrder } from "../../shared/meals.ts";
-import { active, children, type Track } from "../../shared/records.ts";
+import type { Track } from "../../shared/records.ts";
 import { Drawer } from "../../ui/Drawer.tsx";
 import { Removed } from "../../ui/RecordForm.tsx";
 import { DishForm } from "./DishForm.tsx";
 import { MealDrawer } from "./MealDrawer.tsx";
 import { Templates } from "./Templates.tsx";
-import { inWeek, sharedOf } from "./meals.ts";
+import { inWeek, repeatOf, sharedOf } from "./meals.ts";
+import { ownMeals, ownRepeatOf } from "./ownMeals.ts";
 import { whoText } from "./people.ts";
 
 const MealSettings = lazy(() => import("./MealSettings.tsx"));
@@ -28,14 +29,10 @@ export function Week({
   const own = new Set<string>();
   const dishes: Pick<Shared<"dish">, "id" | "body">[] = [
     ...inWeek(home, week),
-    ...children(track.records, "meal")
-      .filter(
-        (m) => active(m) && m.body.day >= week && m.body.day < shift(week, 7),
-      )
-      .map(({ id, body }) => {
-        own.add(id);
-        return { id, body: { ...body, servings: 1, link: "", portions: {} } };
-      }),
+    ...ownMeals(track.records, week, shift(week, 6)).map(({ id, body }) => {
+      own.add(id);
+      return { id, body: { ...body, servings: 1, link: "", portions: {} } };
+    }),
   ];
   const place = mealOrder(home);
   const all = { ...track, home };
@@ -79,7 +76,13 @@ export function Week({
                 >
                   {x.body.title}
                   <small>
-                    {[mealName(home, x.body), x.body.time]
+                    {[
+                      mealName(home, x.body),
+                      x.body.time,
+                      (repeatOf(home, x.id) ??
+                        ownRepeatOf(track.records, x.id)) &&
+                        "Repeats",
+                    ]
                       .filter(Boolean)
                       .join(" · ")}
                   </small>

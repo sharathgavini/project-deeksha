@@ -5,6 +5,7 @@ import type { Rec } from "../../../src/contracts/records.ts";
 import { clockNow } from "../../shared/clock.ts";
 import { day } from "../../shared/dates.ts";
 import { suggestedMeal } from "../../shared/meals.ts";
+import { partsOf } from "../../shared/repeats.ts";
 import { active, children } from "../../shared/records.ts";
 import { Field } from "../../ui/Controls.tsx";
 import { MealPick } from "../../ui/MealPick.tsx";
@@ -138,8 +139,14 @@ export function MealForm({
           note: v("note"),
           origin,
         };
+        // A day of a repeat that moves leaves its own day empty.
+        const left =
+          planning && record && partsOf(record.id)?.[1] === record.body.day
+            ? record.body.day !== body.day
+            : false;
         save(
           [
+            ...(left ? [{ ...record!, archived: true }] : []),
             planning
               ? make(
                   "meal",
@@ -152,7 +159,7 @@ export function MealForm({
                         ? record.body.steps
                         : (picked?.body.steps ?? ""),
                   },
-                  record as Rec<"meal"> | undefined,
+                  left ? undefined : (record as Rec<"meal"> | undefined),
                   picked?.kind === "recipe" ? picked.id : null,
                 )
               : make(

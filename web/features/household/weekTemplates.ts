@@ -6,14 +6,19 @@ import type {
 } from "../../../src/contracts/household.ts";
 import { mealOf } from "../../../src/contracts/meals.ts";
 import { daysBetween, shift } from "../../shared/dates.ts";
-import { inWeek, planned, sharedOf } from "./meals.ts";
+import { inDays, sharedOf } from "./meals.ts";
 
 export type Fill = { add: Shared<"dish">[]; taken: number; past: number };
 // Adds dishes to days from today on, where that meal is still free.
 function fill(home: Home, dishes: Dish[], today: string): Fill {
   const place = (d: Dish) => d.day + mealOf(d);
-  const used = new Set(planned(home).map((d) => place(d.body)));
   const ahead = dishes.filter((d) => d.day >= today);
+  const days = ahead.map((d) => d.day).sort();
+  const used = new Set(
+    (days.length ? inDays(home, days[0], days.at(-1)) : []).map((d) =>
+      place(d.body),
+    ),
+  );
   const add = ahead.filter((d) => !used.has(place(d)));
   return {
     add: add.map((body) => ({
@@ -35,10 +40,16 @@ export const copyWeek = (
   const days = daysBetween(from, to);
   return fill(
     home,
-    inWeek(home, from).map((d) => ({
-      ...d.body,
-      day: shift(d.body.day, days),
-    })),
+    // Repeats go on by themselves.
+    sharedOf(home, "dish")
+      .filter(
+        ({ archived, body: b }) =>
+          !archived && b.day >= from && b.day < shift(from, 7),
+      )
+      .map((d) => ({
+        ...d.body,
+        day: shift(d.body.day, days),
+      })),
     today,
   );
 };
@@ -74,12 +85,12 @@ export function templateOf(
     body: {
       title: title.trim(),
       days,
-      dishes: planned(home)
-        .filter(({ body: b }) => b.day >= start && b.day < shift(start, days))
-        .map(({ body: { day, ...rest } }) => ({
+      dishes: inDays(home, start, shift(start, days - 1)).map(
+        ({ body: { day, ...rest } }) => ({
           ...rest,
           offset: daysBetween(start, day),
-        })),
+        }),
+      ),
     },
   };
 }

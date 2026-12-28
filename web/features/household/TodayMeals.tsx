@@ -6,7 +6,8 @@ import { ateIt } from "../nutrition/ateIt.ts";
 import { portionText } from "../nutrition/FoodParts.tsx";
 import { logsOf, onDay } from "../nutrition/intake.ts";
 import { MealDrawer } from "./MealDrawer.tsx";
-import { mealsFor, sharedOf } from "./meals.ts";
+import { mealsFor } from "./meals.ts";
+import { ownRepeated } from "./ownMeals.ts";
 
 // The planned meals of a day, one tap from what to cook.
 export default function TodayMeals({
@@ -15,11 +16,13 @@ export default function TodayMeals({
   ...track
 }: Track & { date: string; week: () => void }) {
   const [opened, open] = useState<string>();
-  const shared = new Set(
-    track.home && sharedOf(track.home, "dish").map((s) => s.id),
-  );
+  const shared = new Set(mealsFor(track.home, date).map((m) => m.id));
   const meals = onDay(
-    [...track.records, ...mealsFor(track.home)],
+    [
+      ...track.records,
+      ...ownRepeated(track.records, date),
+      ...mealsFor(track.home, date),
+    ],
     "meal",
     date,
   );
@@ -58,7 +61,7 @@ export default function TodayMeals({
                 className="toToday"
                 disabled={track.busy}
                 aria-label={"Ate " + b.title}
-                onClick={() => track.save([ateIt(meal, shared.has(id))])}
+                onClick={() => track.save([ateIt(meal, track.records)])}
               >
                 Ate it
               </button>

@@ -9,16 +9,40 @@ import type {
 import type { FoodItem } from "../../../src/contracts/nutrition.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
 import { shift } from "../../shared/dates.ts";
+import { occurrences, partsOf } from "../../shared/repeats.ts";
 import { scale } from "../nutrition/portions.ts";
 
 export const sharedOf = <K extends SharedKind>(home: Home, kind: K) =>
   home.shared.filter((s) => s.kind === kind) as Shared<K>[];
-export const planned = (home: Home) =>
+const single = (home: Home) =>
   sharedOf(home, "dish").filter((d) => !d.archived);
+type Sharing = Shared<"repeat">;
+const dayOf = ({ body }: Sharing, id: string, day: string): Shared<"dish"> => {
+  const { from, every, n, days, until, skip, ...dish } = body;
+  return { kind: "dish", id, archived: false, body: { ...dish, day } };
+};
+// What is planned on these days, with each day of the repeats.
+export const inDays = (home: Home, from: string, to = from) => [
+  ...single(home).filter((d) => d.body.day >= from && d.body.day <= to),
+  ...occurrences(
+    sharedOf(home, "repeat"),
+    sharedOf(home, "dish"),
+    from,
+    to,
+  ).map(({ repeat, id, date }) => dayOf(repeat, id, date)),
+];
 export const inWeek = (home: Home, week: string) =>
-  planned(home).filter(
-    (d) => d.body.day >= week && d.body.day < shift(week, 7),
+  inDays(home, week, shift(week, 6));
+// One planned dish, also when it is only a day of a repeat.
+export function dishOf(home: Home, id: string): Shared<"dish"> | undefined {
+  const saved = sharedOf(home, "dish").find((d) => d.id === id);
+  const date = partsOf(id)?.[1];
+  return (
+    saved ?? (date ? inDays(home, date).find((d) => d.id === id) : undefined)
   );
+}
+export const repeatOf = (home: Home, id: string) =>
+  sharedOf(home, "repeat").find((r) => r.id === partsOf(id)?.[0]);
 
 export const portionOf = (dish: Pick<Dish, "portions">, member: number) =>
   dish.portions[member] ?? 0;
@@ -29,10 +53,15 @@ export const portionsFor = (dish: Pick<Dish, "portions">, home: Home) =>
 export const cooked = (dish: Omit<Dish, "day">, home: Home): FoodItem[] =>
   scale(dish.items, portionsFor(dish, home) / dish.servings);
 
-// The owner's portion of each shared meal, in the form their own plan has.
-export const mealsFor = (home: Home | null): Rec<"meal">[] =>
+// The owner's portion of each shared meal, in the form their own plan has. With
+// days also what repeats on them.
+export const mealsFor = (
+  home: Home | null,
+  from = "",
+  to = from,
+): Rec<"meal">[] =>
   home
-    ? planned(home)
+    ? (from ? inDays(home, from, to) : single(home))
         .filter((d) => portionOf(d.body, home.me) > 0)
         .map(({ id, body: b }) => {
           const portions = portionOf(b, home.me);

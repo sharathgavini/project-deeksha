@@ -192,6 +192,12 @@ const full: { [K in Kind]: Required<Bodies[K]> } = {
     entry: "",
     note: "",
   },
+  mealRepeat: {
+    ...{ time: "", slot: "Snack", meal: "midday", title: "Nuts", portions: 1 },
+    ...{ items: [], note: "", steps: "", origin: "typed" },
+    ...{ from: day, every: "week", n: 2, days: [0, 6] },
+    ...{ until: "2027-01-31", skip: ["2026-12-28"] },
+  },
   mealTimes: { times: { breakfast: "07:30", "a-1": "" } },
   recipe: {
     title: "Porridge",

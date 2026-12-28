@@ -127,6 +127,21 @@
   .moreOptions label:has(textarea) {
     grid-column: 1/-1;
   }
+  .weekdays {
+    display: flex;
+    gap: 4px;
+  }
+  .weekdays button {
+    flex: 1;
+    min-width: 40px;
+    padding: 0;
+    border: 1px solid var(--edge);
+    color: var(--muted);
+  }
+  .weekdays [aria-pressed="true"] {
+    border-color: var(--accent);
+    color: var(--ink);
+  }
   .check {
     display: flex;
     align-items: center;

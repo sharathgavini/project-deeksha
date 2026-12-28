@@ -21,6 +21,12 @@ import {
   type Check,
 } from "./checks.ts";
 import { slots, type MealType, type Placed } from "./meals.ts";
+import {
+  repeatId,
+  repeating,
+  validRepeating,
+  type Repeating,
+} from "./repeats.ts";
 import { foodItem, type FoodItem } from "./nutrition.ts";
 
 export type Dish = Placed & {
@@ -47,6 +53,9 @@ export type SharedBodies = {
   };
   // A meal of the day by its ID. The first six exist without one.
   slot: Omit<MealType, "id">;
+  // A dish that comes back. A day of it that was changed or taken out is a dish
+  // of its own.
+  repeat: Omit<Dish, "day"> & Repeating;
   // What was bought, in the base unit. More needed later opens the line again.
   tick: {
     week: string;
@@ -115,6 +124,9 @@ const bodies: Record<PlannedKind, Check> = {
         ),
       ),
     })(v) && v.dishes.every((d: { offset: number }) => d.offset < v.days),
+  repeat: (v) =>
+    withOptional<SharedBodies["repeat"]>({ ...dish, ...repeating }, later)(v) &&
+    validRepeating(v),
   slot: shape<SharedBodies["slot"]>({
     name: named,
     order: upTo(1000),
@@ -132,7 +144,7 @@ export const validShared = (input: unknown): input is SharedChange[] =>
       Object.keys(c).every((k) => only.includes(k)) &&
       typeof c.kind === "string" &&
       Object.hasOwn(bodies, c.kind) &&
-      id(c.id) &&
+      (c.kind === "repeat" ? repeatId : id)(c.id) &&
       typeof c.archived === "boolean" &&
       bodies[c.kind as PlannedKind](c.body),
   ) &&

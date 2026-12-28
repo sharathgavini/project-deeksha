@@ -127,7 +127,7 @@ export function FoodDrawer({
           meal={meal}
           logs={logsOf(records, meal.id, meal.body.day)}
           open={into}
-          ate={() => save([ateIt(meal, false)], close)}
+          ate={() => save([ateIt(meal, records)], close)}
         />
       ) : opened.name === "recipeForm" ? (
         <RecipeForm
