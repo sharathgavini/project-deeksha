@@ -30,7 +30,12 @@ export function SignIn({
       >
         <label>
           Username
-          <input name="name" required minLength={2} />
+          <input
+            name="name"
+            required
+            pattern="\s*[A-Za-z0-9._\-]{2,50}\s*"
+            title="Use 2 to 50 letters, numbers, dots, dashes or underscores, no spaces."
+          />
         </label>
         <label>
           Password · 12+ characters

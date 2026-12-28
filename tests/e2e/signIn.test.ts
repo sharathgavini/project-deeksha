@@ -40,3 +40,26 @@ test("sign-in fits a phone and scrolls only when it has to", async (t) => {
   const last = await button("Back").boundingBox();
   assert(last && last.y + last.height <= 320);
 });
+
+test("a username that cannot exist is refused with the reason", async (t) => {
+  const { page, button } = await openApp(t, { signedOut: true });
+  let asked = 0;
+  await page.route("**/login", (route) => {
+    asked++;
+    return route.continue();
+  });
+  const name = page.getByLabel("Username");
+  await name.fill("two words");
+  await page.getByLabel(/^Password/).fill("synthetic password");
+  await button("Sign in").click();
+  assert.equal(asked, 0);
+  assert.match((await name.getAttribute("title"))!, /no spaces/);
+  assert(
+    await name.evaluate((el: HTMLInputElement) => el.validity.patternMismatch),
+  );
+  // The server ignores case and spaces around it, so those stay allowed.
+  await name.fill(" Person.One ");
+  await button("Sign in").click();
+  await page.getByRole("alert").waitFor();
+  assert.equal(asked, 1);
+});
