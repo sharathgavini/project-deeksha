@@ -4,11 +4,11 @@
 
 - DONE: a) meals and times, b) Meals screen (`web/features/food/Meals.tsx`), c) repeats, d) vegetarian days, e) partner link, f) private food photos (`src/photos.ts`, table `photos`, no new schema version).
 - g) Encrypted photo backup in `scripts/backup.sh`, restore drill passed on the PC. Install it after the 29 December run was checked and before the new image (PRIVATE_LAUNCH.md B, D5).
-- Sample data: `scripts/fill.ts meals` (`scripts/sampleMeals.ts`).
-- Image 4e959bb with a) to g) is on the NAS since 28 December, with sample data only.
+- Sample data: `scripts/fill.ts meals` (`scripts/sampleMeals.ts`). `--remove` first renews it.
+- Image 4e959bb with a) to g) is on the NAS, sample data only.
 - NOW: MEAL-13 to MEAL-15 in SCOPE.md, after the owner's iPhone test. Each dish stays a row, and the rows of one day and meal show as one meal. When to buy is one new row per household and one per person.
-- BUILT, own tests pass: MEAL-13 (`DishRows.tsx`, `LogFood.tsx`, `MealLog.tsx`), MEAL-14 (`VegDot.tsx`), MEAL-15 (`buying.ts`, `ToBuy.tsx`).
-- Full suites passed 28 December. NEXT: owner review, then their approval to send the image. Not tested: HEIC, camera and share sheet on an iPhone.
+- BUILT: MEAL-13 (`DishRows.tsx`, `LogFood.tsx`, `MealLog.tsx`), MEAL-14 (`VegDot.tsx`), MEAL-15 (`buying.ts`, `ToBuy.tsx`).
+- Full suites passed, image cce62ae rehearsed there and back on the PC. NEXT: owner review, then their approval to send the image. Not tested: HEIC, camera and share sheet on an iPhone.
 
 Do not install a new scripts/backup.sh on the NAS before the 03:30 IST run of 29 December is checked. Never print a real key.
 
