@@ -1,0 +1,78 @@
+/* One look for what stands in a row on a phone. The root in front lets these
+   rules win from the styles of a screen, which load later. */
+@media (max-width: 850px) {
+  /* Bare text starts and ends where its row does. */
+  :root
+    :is(
+      main,
+      section,
+      .career,
+      .content,
+      .pg-review,
+      .drawer,
+      .templateForm,
+      .templateBar,
+      .turns,
+      .trainingBar,
+      .weekHead > div,
+      .weekTools > div,
+      .bar,
+      .heading,
+      .utilities
+    )
+    > button:not([class], [aria-pressed], :disabled) {
+    min-width: 44px;
+    padding-inline: 0;
+    text-align: start;
+  }
+  :root :is(.templateBar, .turns, .trainingBar) {
+    column-gap: 20px;
+  }
+  .turns:not(.turns .turns) {
+    margin-bottom: 12px;
+  }
+  :root header {
+    row-gap: 14px;
+  }
+  /* An arrow or an icon has a target wider than itself. */
+  :root .weekHead > div > button[aria-label] {
+    text-align: center;
+  }
+  :root .weekHead > div > button[aria-label]:first-child,
+  :root .dayBar > button:first-child {
+    margin-left: -16px;
+  }
+  .topbar .theme,
+  .utilities > .searchButton:only-child {
+    margin-right: -12px;
+  }
+  /* The tools of a day share the width, and one border. */
+  .utilities:has(select) {
+    width: 100%;
+    gap: 8px;
+  }
+  .utilities:has(select) > :is(select, .plannerDate) {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .utilities:has(select) > .plannerDate:not(select) {
+    flex-grow: 1.4;
+  }
+  .utilities:has(select) > select {
+    padding-inline: 8px;
+  }
+  .utilities:has(select) > :is(select, .datePicker, .searchButton) {
+    border: 0;
+    box-shadow: inset 0 0 0 1px var(--edge);
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .utilities:has(select) > button:not(.searchButton) {
+    flex: 1 0 100%;
+    order: 1;
+  }
+  :root .dayBar input {
+    flex: 1 1 118px;
+    width: auto;
+  }
+}

@@ -7,6 +7,11 @@ addEventListener("beforeunload", (e) => {
   if (changedIn()) e.preventDefault();
 });
 
+// A ring shows where the keyboard is. After a touch there is nothing to show.
+let touched = false;
+addEventListener("pointerdown", () => (touched = true), true);
+addEventListener("keydown", () => (touched = false), true);
+
 // Empty fields are left out, as some only appear once older rows are here.
 const read = (form: HTMLFormElement | null) =>
   [
@@ -59,7 +64,10 @@ export function useUnsaved(busy: boolean) {
 function Question({ leave, close }: { leave: Leave; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const left = useRef(false);
-  useLayoutEffect(() => ref.current?.showModal(), [leave]);
+  useLayoutEffect(() => {
+    ref.current?.toggleAttribute("data-touched", touched);
+    ref.current?.showModal();
+  }, [leave]);
   // Outside the form, which can be hidden while an older day loads.
   return createPortal(
     <dialog
@@ -67,6 +75,7 @@ function Question({ leave, close }: { leave: Leave; close: () => void }) {
       role="alertdialog"
       className="unsaved"
       aria-label="Discard changes?"
+      onKeyDown={() => ref.current?.removeAttribute("data-touched")}
       onClose={() => {
         // Asked again before the browser told that it had closed.
         if (ref.current?.open) return;
@@ -76,24 +85,26 @@ function Question({ leave, close }: { leave: Leave; close: () => void }) {
     >
       <h2>Discard changes?</h2>
       <p>What you changed here is not saved.</p>
-      <button
-        type="button"
-        className="primary"
-        onClick={() => ref.current?.close()}
-      >
-        Keep editing
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          left.current = true;
-          // First, as it gives the focus back.
-          ref.current?.close();
-          leave.go();
-        }}
-      >
-        Discard
-      </button>
+      <div className="buttons">
+        <button
+          type="button"
+          className="primary"
+          onClick={() => ref.current?.close()}
+        >
+          Keep editing
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            left.current = true;
+            // First, as it gives the focus back.
+            ref.current?.close();
+            leave.go();
+          }}
+        >
+          Discard
+        </button>
+      </div>
     </dialog>,
     document.body,
   );

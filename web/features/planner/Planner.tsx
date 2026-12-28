@@ -6,7 +6,7 @@ import {
   type Slot,
   type Template,
 } from "../../../src/contracts/plan.ts";
-import { shift } from "../../shared/dates.ts";
+import { shift, shortDate } from "../../shared/dates.ts";
 import type { Status } from "../../shared/history.ts";
 import { Field } from "../../ui/Controls.tsx";
 export { EntryEditor } from "./EntryEditor.tsx";
@@ -115,8 +115,8 @@ export function Planner({
             Apply template
           </button>
           <small role="status">
-            {dates[0]}
-            {repeat ? " – " + dates[6] : ""} ·{" "}
+            {shortDate(dates[0])}
+            {repeat ? " – " + shortDate(dates[6]) : ""} ·{" "}
             {count ? count + " new entries" : "No missing entries"}. Existing
             entries stay in place.
           </small>

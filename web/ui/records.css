@@ -389,7 +389,7 @@
     gap: 14px 12px;
     align-items: end;
   }
-  .attach p {
+  .attach :is(p, small) {
     grid-column: 1/-1;
   }
   .sectionBar {

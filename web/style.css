@@ -1,4 +1,5 @@
 @import "./ui/tokens.css";
+@import "./ui/phone.css";
 * {
   box-sizing: border-box;
 }
@@ -54,6 +55,23 @@ textarea {
   margin-top: 6px;
   scroll-margin: 120px;
 }
+/* Safari ignores min-height on native controls, so they get a height too. */
+select,
+:where(input:not([type="checkbox"], [type="radio"], [type="file"])) {
+  height: 44px;
+}
+/* On an iPhone the native look also keeps its own width, over the next field. */
+@media (max-width: 850px), (pointer: coarse) {
+  :where([type="date"], [type="time"], [type="datetime-local"]),
+  :where([type="month"], [type="week"]) {
+    appearance: none;
+    max-width: 100%;
+  }
+  ::-webkit-date-and-time-value {
+    text-align: left;
+    margin: 0;
+  }
+}
 input::placeholder {
   color: var(--muted);
   opacity: 1;
@@ -66,9 +84,14 @@ button {
   font-weight: 550;
   cursor: pointer;
 }
-button:where(:hover),
 dialog [aria-current="page"] {
   background: var(--wash);
+}
+/* After a touch a phone would keep it. */
+@media (hover: hover) {
+  button:where(:hover) {
+    background: var(--wash);
+  }
 }
 button:disabled {
   color: var(--muted);
@@ -86,6 +109,11 @@ button:disabled {
 .primary:hover:not(:disabled) {
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 .auth {
   max-width: 460px;
@@ -282,6 +310,9 @@ header,
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px;
+}
+.editor section {
+  align-items: end;
 }
 header {
   padding: clamp(24px, 3vw, 44px) 0;
@@ -545,13 +576,16 @@ article time {
   }
   .capturePanel,
   .capture {
-    gap: 4px;
+    gap: 8px;
   }
   .capturePanel button {
     padding-inline: 8px;
   }
   .utilities {
     margin-left: auto;
+  }
+  label {
+    min-width: 0;
   }
   header {
     gap: 8px;

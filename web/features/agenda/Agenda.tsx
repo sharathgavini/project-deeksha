@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Item } from "../../../src/contracts/plan.ts";
-import { day } from "../../shared/dates.ts";
+import { day, shortDate } from "../../shared/dates.ts";
 import { endTime } from "../planner/schedule.ts";
 import { nextUp, timeNow } from "./nextUp.ts";
 
@@ -53,7 +53,7 @@ export function AgendaRow({
       >
         <span>{item.title}</span>
         <small>
-          {showDate && item.date && item.date + " · "}
+          {showDate && item.date && shortDate(item.date) + " · "}
           {item.kind === "goal"
             ? "Goal · "
             : item.kind === "block"

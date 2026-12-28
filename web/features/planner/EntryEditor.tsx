@@ -204,22 +204,24 @@ export function EntryEditor({
           onChange={(e) => change({ ...edit, note: e.target.value })}
         />
       </label>
-      <button className="primary" disabled={busy}>
-        Save
-      </button>
-      <button type="button" onClick={() => leave(cancel)}>
-        Cancel
-      </button>
-      {saved && (
-        <button type="button" disabled={busy} onClick={remove}>
-          Remove
+      <div className="buttons">
+        <button className="primary" disabled={busy}>
+          Save
         </button>
-      )}
-      {suggestArea && (
-        <button type="button" onClick={suggestArea}>
-          Suggest area from title locally
+        <button type="button" onClick={() => leave(cancel)}>
+          Cancel
         </button>
-      )}
+        {saved && (
+          <button type="button" disabled={busy} onClick={remove}>
+            Remove
+          </button>
+        )}
+        {suggestArea && (
+          <button type="button" onClick={suggestArea}>
+            Suggest area from title locally
+          </button>
+        )}
+      </div>
       {question}
     </form>
   );

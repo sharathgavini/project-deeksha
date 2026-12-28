@@ -492,3 +492,20 @@ button.pg-row > :last-child,
     font-size: 15px;
   }
 }
+@media (max-width: 850px) {
+  .pg .drawer button {
+    border-radius: var(--radius);
+  }
+  .pg .drawer label {
+    display: block;
+    margin-bottom: 14px;
+  }
+  .pg .drawer .recordSave {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .pg .drawer .recordSave .primary {
+    flex: 1 0 auto;
+  }
+}

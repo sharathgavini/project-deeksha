@@ -110,7 +110,7 @@ test("a dated plan is logged from Today and outlives its routine", async (t) => 
   await page.reload();
   await navigate("Planner");
   await dayInput.fill("2035-04-02");
-  await planned.getByText(/2035-04-02/).waitFor();
+  await planned.getByText(/2 Apr 2035/).waitFor();
   await planned.getByRole("button", { name: /^Gym with wife/ }).click();
   await gym.getByText("Pause at the top").waitFor();
   assert.equal(await icon.count(), 1);

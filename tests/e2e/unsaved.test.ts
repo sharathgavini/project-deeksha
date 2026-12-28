@@ -191,7 +191,9 @@ test("a check-in moved to another day keeps what was typed", async (t) => {
   // Only what was typed moves on, not what the other day had.
   await weight.fill("70");
   await date.fill(on(-3));
-  await weight.waitFor();
+  await page.waitForFunction(
+    () => document.querySelector<HTMLInputElement>("[name=life]")?.value === "",
+  );
   assert.equal(await weight.inputValue(), "70");
   assert.equal(await project.inputValue(), "");
   await page.keyboard.press("Escape");

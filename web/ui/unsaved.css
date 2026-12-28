@@ -1,6 +1,16 @@
 .unsaved {
   padding: 22px 20px;
 }
-.unsaved button {
+.unsaved .buttons {
   margin-top: 16px;
+}
+.unsaved button {
+  flex: 1 1 0;
+}
+.unsaved button:not(.primary) {
+  border-color: var(--edge);
+  color: var(--ink);
+}
+.unsaved[data-touched] button {
+  outline: none;
 }

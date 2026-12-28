@@ -40,7 +40,7 @@ test("a changed template applies once and keeps moved blocks", async (t) => {
   await navigate("Planner");
   await dayInput.fill("2035-03-13");
   const ride = page.getByRole("article").filter({ hasText: "Morning ride" });
-  await ride.getByText(/2035-03-13/).waitFor();
+  await ride.getByText(/13 Mar 2035/).waitFor();
   assert.equal(await ride.count(), 1);
   await dayInput.fill("2035-03-12");
   assert(await button("Apply template").isDisabled());
@@ -57,12 +57,12 @@ test("a changed template applies once and keeps moved blocks", async (t) => {
   await button("Apply template").click();
   await page
     .getByRole("article")
-    .filter({ hasText: "2035-03-15" })
+    .filter({ hasText: "15 Mar 2035" })
     .getByText("Study · 20 min")
     .waitFor();
   await page
     .getByRole("article")
-    .filter({ hasText: "2035-03-16" })
+    .filter({ hasText: "16 Mar 2035" })
     .getByText("Study · 90 min")
     .waitFor();
   assert(await button("Apply template").isDisabled());

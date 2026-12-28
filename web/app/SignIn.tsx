@@ -48,12 +48,14 @@ export function SignIn({
           </label>
         )}
         {error && <p role="alert">{error}</p>}
-        <button disabled={busy} className="primary">
-          {join ? "Create account" : "Sign in"}
-        </button>
-        <button type="button" onClick={() => choose(!join)}>
-          {join ? "Back" : "Use invitation"}
-        </button>
+        <div className="buttons">
+          <button disabled={busy} className="primary">
+            {join ? "Create account" : "Sign in"}
+          </button>
+          <button type="button" onClick={() => choose(!join)}>
+            {join ? "Back" : "Use invitation"}
+          </button>
+        </div>
       </form>
     </main>
   );

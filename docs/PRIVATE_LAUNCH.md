@@ -25,12 +25,12 @@ Windows Docker Desktop rehearsal passed on f59b72c with two synthetic accounts, 
 
 ## Still blocking
 
-1. A new image on the NAS for 5a5dc1b, which corrects moved blocks on a Minimum day (Part B).
+1. A new image on the NAS with the phone layout pass (Part B).
 2. Keep real records out until the three synthetic accounts are retired. The NAS rehearsal verified a third invitation, private entries, restart and a separate restore.
 3. The certificate gate on the other devices (A6). It is on again since 28 December 2026: a request without a certificate got `403`.
 4. The first scheduled nightly backup (D1). The job is set up and a restore passed (D3), but no scheduled run has been seen yet.
 5. Immich during a photo import (A9). The other checks there passed.
-6. The iPhone list (A8), and whether the sign-in page still scrolls there.
+6. The iPhone list (A8). The owner confirmed that the sign-in page no longer scrolls.
 
 ## Before you start
 

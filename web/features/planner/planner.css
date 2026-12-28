@@ -82,15 +82,3 @@
     bottom: -32px;
   }
 }
-@media (max-width: 850px) {
-  .utilities:has(.plannerDate) {
-    width: 100%;
-  }
-  .plannerDate {
-    flex: 1 1 130px;
-    min-width: 0;
-  }
-  .plannerDate + select {
-    flex: 1 1 110px;
-  }
-}
