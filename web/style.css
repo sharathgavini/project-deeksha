@@ -89,7 +89,10 @@ button:disabled {
 }
 .auth {
   max-width: 460px;
-  margin: 9vh auto;
+  margin: 9dvh auto 0;
+}
+html:has(.auth) {
+  overscroll-behavior: none;
 }
 .auth h1 {
   margin: 16px 0 32px;
