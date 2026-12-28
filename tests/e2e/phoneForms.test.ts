@@ -6,7 +6,8 @@ import type { Item } from "../../src/contracts/plan.ts";
 import type { Rec } from "../../src/contracts/records.ts";
 import { block } from "../fixtures/plan.ts";
 import { planOf } from "../fixtures/replaced.ts";
-import { openApp, today, type App } from "../helpers/app.ts";
+import { sampleContent } from "../../scripts/sampleContent.ts";
+import { on, openApp, today, type App } from "../helpers/app.ts";
 
 const rent: Item = {
   ...{ id: "a", title: "Pay rent", area: "Life", date: today },
@@ -133,7 +134,11 @@ for (const width of [390, 375])
     const app = await openApp(t, {
       width,
       items: [rent, gym],
-      records: [...routine, planOf("plan", gym, "Gym", ["Squat"])],
+      records: [
+        ...routine,
+        planOf("plan", gym, "Gym", ["Squat"]),
+        ...sampleContent(on),
+      ],
     });
     const { page, agenda, drawer, button, navigate, snapshot } = app;
     const look = async (name: string) => {
@@ -173,6 +178,23 @@ for (const width of [390, 375])
       await look(view + "-form");
       await shut();
     }
+    await navigate("Create");
+    await page.getByLabel("New idea").waitFor();
+    await look("create");
+    await button("Month").click();
+    await look("create-month");
+    await button(/^Sample: sunrise by the lake/)
+      .first()
+      .click();
+    await look("create-item");
+    for (const form of ["Edit content", "+ Plan session", "+ Plan post"]) {
+      await button(form).click();
+      await drawer.getByRole("form").waitFor();
+      await look("create-" + form.replace(/\W+/g, ""));
+      await button("Cancel").click();
+      await button("Edit content").waitFor();
+    }
+    await shut();
     await navigate("Learn");
     await page.getByLabel("Subject").waitFor();
     await look("learn");

@@ -2,12 +2,12 @@
 
 Branch claude/peaceful-ride-mzj0vh. Phone use (UX-1 to UX-7) is done, on the NAS (5a91b20), checked on the owner's iPhone and on GitHub main. Later commits are local, no push for 05A without the owner. Synthetic data only.
 
-| 05A step (SCOPE.md §6)                                | State |
-| ----------------------------------------------------- | ----- |
-| Records `content`, `session`, `post`, isolation tests | Next  |
-| Create: ideas, week, month, details, forms            | Open  |
-| Today and Planner rows, "Add to today"                | Open  |
-| `scripts/fill.ts content`, pictures, NAS image        | Open  |
+| 05A step (SCOPE.md §6)                                | State                                  |
+| ----------------------------------------------------- | -------------------------------------- |
+| Records `content`, `session`, `post`, isolation tests | Done                                   |
+| Create: ideas, week, month, details, forms            | Done                                   |
+| Today and Planner rows, "Add to today"                | Done                                   |
+| `scripts/fill.ts content`, pictures, NAS image        | Script done, full tests and image next |
 
 **Choices the scope leaves open, simplest reading taken:**
 

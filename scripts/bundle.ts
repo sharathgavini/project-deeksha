@@ -2,7 +2,8 @@
 // The limits leave about 5% above the size of December 2026. Raise one only
 // together with the reason in docs/DECISIONS.md. FIX-02 raised the two for
 // everything, and the daily use fixes these two and what a phone loads first,
-// compressed, by 1.6%. Phone use raised what loads first by 0.7% and 0.5%.
+// compressed, by 1.6%. Phone use raised what loads first by 0.7% and 0.5%. The
+// content calendar raised it by as much again, and everything by 2.7%.
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
@@ -21,10 +22,10 @@ const sum = (list: typeof files, unit: "bytes" | "zipped") =>
   list.reduce((total, file) => total + file[unit], 0);
 
 const sizes = [
-  ["Everything", sum(files, "bytes"), 560_000],
-  ["Everything, compressed", sum(files, "zipped"), 193_000],
-  ["Loaded first", sum(first, "bytes"), 299_000],
-  ["Loaded first, compressed", sum(first, "zipped"), 98_500],
+  ["Everything", sum(files, "bytes"), 575_000],
+  ["Everything, compressed", sum(files, "zipped"), 198_000],
+  ["Loaded first", sum(first, "bytes"), 301_000],
+  ["Loaded first, compressed", sum(first, "zipped"), 99_000],
   ["Largest screen", Math.max(...later.map((f) => f.bytes)), 45_000],
 ] as const;
 for (const [what, size, limit] of sizes) {

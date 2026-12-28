@@ -277,3 +277,13 @@ Evidence for the final `docs/SYSTEM_DESIGN.md`. Each entry says what was recorde
 - **Messages.** Saving, Saved, errors and Undo have fixed room in the header. Floating over the page always covered something. On a computer they stand on a second line, under shorter tabs, as the names of the screens leave too little room for an error.
 - **Size.** The first load may be 299,000 bytes and 98,500 compressed, 0.7% and 0.5% more. Capture and the lists of Today need the action from the start. The styles of the sign-in page and the entry form moved out to make room.
 - **Evidence.** `tests/e2e/phoneUse.test.ts`, at seven widths.
+
+## 05A · Content is a record with sessions and posts
+
+- **Chosen.** Three kinds of records: `content`, `session` and `post`. Ownership, conflicts, history, export and backup are those of every record. Stage, completed sessions and published posts are three separate facts, and none changes another. A post keeps its planned day when it is published, and a day that passes changes nothing.
+- **No migration.** Records need no new table or column, so the database stays at version 1. An older image starts on it and leaves the new kinds out.
+- **Loading.** They come with the account, like recipes and topics, because Today and Planner show open work. A thousand long scripts would make each start slower. A view of its own, as Career has, is the way out then.
+- **Today.** Open sessions and posts are rows like interviews: they open the item and are completed there. Copying them into entries was the alternative, and would keep every day twice.
+- **Size.** What loads first may be 301,000 bytes and 99,000 compressed, 0.7% and 0.5% more, for those rows. Everything may be 575,000 and 198,000, for one more screen, which loads when it is opened.
+- **Left as it was.** Moving a session does not keep its earlier day. Plan week and Progress do not count sessions.
+- **Evidence.** `tests/e2e/create.test.ts`, `tests/unit/create.test.ts`, `tests/integration/isolation.test.ts`.

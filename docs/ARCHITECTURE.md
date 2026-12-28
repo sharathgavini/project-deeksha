@@ -29,18 +29,18 @@ flowchart TD
 
 ## Folders
 
-| Folder | Owns | May import |
-| --- | --- | --- |
-| `src/contracts/` | The shape of every record, request and answer, and the check for it. Used on both sides | Nothing else |
-| `src/` | Requests, access rules and SQL. `app.ts` handles a request, each area returns a status and a body, `server.ts` only starts things | `src/contracts` |
-| `web/shared/` | Dates, record lookups and small rules that several areas use | `src/contracts` |
-| `web/ui/` | Drawer, forms, tables and Ember styles that know no feature | `web/shared`, `src/contracts` |
-| `web/features/<area>/` | The screens, rules and styles of one area | The three above, and the features after it in the list below |
-| `web/app/` | Signing in, navigation, and the one copy of what the server holds | Everything in `web` |
-| `scripts/` | Demo, checkpoint, checks, and measurements for the NAS | Everything |
-| `tests/` | See [TESTING.md](TESTING.md) | Everything |
+| Folder                 | Owns                                                                                                                              | May import                                                   |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `src/contracts/`       | The shape of every record, request and answer, and the check for it. Used on both sides                                           | Nothing else                                                 |
+| `src/`                 | Requests, access rules and SQL. `app.ts` handles a request, each area returns a status and a body, `server.ts` only starts things | `src/contracts`                                              |
+| `web/shared/`          | Dates, record lookups and small rules that several areas use                                                                      | `src/contracts`                                              |
+| `web/ui/`              | Drawer, forms, tables and Ember styles that know no feature                                                                       | `web/shared`, `src/contracts`                                |
+| `web/features/<area>/` | The screens, rules and styles of one area                                                                                         | The three above, and the features after it in the list below |
+| `web/app/`             | Signing in, navigation, and the one copy of what the server holds                                                                 | Everything in `web`                                          |
+| `scripts/`             | Demo, checkpoint, checks, and measurements for the NAS                                                                            | Everything                                                   |
+| `tests/`               | See [TESTING.md](TESTING.md)                                                                                                      | Everything                                                   |
 
-The order of the features: week, agenda, career, progress, health, food, household, nutrition, exercises, learn, planner. `scripts/structure.ts` holds this list, and `npm run check` fails on an import against it, on a circle and on a feature without a place.
+The order of the features: week, agenda, create, career, progress, health, food, household, nutrition, exercises, learn, planner. `scripts/structure.ts` holds this list, and `npm run check` fails on an import against it, on a circle and on a feature without a place.
 
 ## Adding to it
 
@@ -52,30 +52,30 @@ The order of the features: week, agenda, career, progress, health, food, househo
 
 ## Who decides
 
-| Change | Decided by | Must stay true |
-| --- | --- | --- |
-| Save entries or private records | The account's revision (`users.rev`) | All or nothing. A save built on an older revision is refused with 409. |
-| Remove or restore an entry | The account's revision, like any save | The row, its status and its logs stay. No list, count or plan shows it, except Removed entries. |
-| Edit a shared meal or template | The household's revision (`households.rev`) and membership | Compared with the meal as it was when the form opened. The draft stays through a conflict. |
-| Tick a grocery line | Household membership, and the order of taps from one page (`tick_order`) | Never conflicts with planning. Two people can tick at once. |
-| Log a step of a routine | The account, as a private record of a dated plan | Its date changes only when the date is edited. Replacing the plan leaves the work in place, and a block counts as one session a day. |
-| Log a portion of a shared meal | The account, as a private record that points to the meal | Moving or changing the meal leaves the log alone. |
-| Upload a file | The account's limit | Private to its owner. Someone else's file looks like a missing one. |
+| Change                          | Decided by                                                               | Must stay true                                                                                                                       |
+| ------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Save entries or private records | The account's revision (`users.rev`)                                     | All or nothing. A save built on an older revision is refused with 409.                                                               |
+| Remove or restore an entry      | The account's revision, like any save                                    | The row, its status and its logs stay. No list, count or plan shows it, except Removed entries.                                      |
+| Edit a shared meal or template  | The household's revision (`households.rev`) and membership               | Compared with the meal as it was when the form opened. The draft stays through a conflict.                                           |
+| Tick a grocery line             | Household membership, and the order of taps from one page (`tick_order`) | Never conflicts with planning. Two people can tick at once.                                                                          |
+| Log a step of a routine         | The account, as a private record of a dated plan                         | Its date changes only when the date is edited. Replacing the plan leaves the work in place, and a block counts as one session a day. |
+| Log a portion of a shared meal  | The account, as a private record that points to the meal                 | Moving or changing the meal leaves the log alone.                                                                                    |
+| Upload a file                   | The account's limit                                                      | Private to its owner. Someone else's file looks like a missing one.                                                                  |
 
 ## What the page holds
 
 The page never holds the whole history. It starts with what is in use, and a screen asks for the rest when it needs it.
 
-| Data | Comes | Why |
-| --- | --- | --- |
-| Entries, logs and day modes of the last eight weeks and all that is ahead | At the start | Every screen opens here, and Progress shows eight weeks |
-| Pending tasks and goals of any day that were not removed, scheduled interviews | At the start | They must not disappear because they are old |
-| Topics, recipes, exercises, templates, targets, goals, milestones | At the start | In use, not of a day. Topics grow with use, see below |
-| Earlier days | `period`, by area and up to 400 days | Whole days with everything that belongs to them |
-| Rides, nights, symptoms, entries of an area, search | `list` and `entries`, in pages | Lists that can go back for years. Removed entries are one of them |
-| Every log of a topic, all jobs, sessions of an exercise | `topic`, `career`, `exercises`, `exercise` | One subject over all years |
-| Earlier weeks of the household, dishes planned before | `/home` with `weeks` or `dishes` | A change by one person sends the other only recent weeks |
-| Everything | `GET /export` | Written while it is read, never held |
+| Data                                                                                                   | Comes                                      | Why                                                               |
+| ------------------------------------------------------------------------------------------------------ | ------------------------------------------ | ----------------------------------------------------------------- |
+| Entries, logs and day modes of the last eight weeks and all that is ahead                              | At the start                               | Every screen opens here, and Progress shows eight weeks           |
+| Pending tasks and goals of any day that were not removed, scheduled interviews                         | At the start                               | They must not disappear because they are old                      |
+| Topics, recipes, content with its sessions and posts, exercises, templates, targets, goals, milestones | At the start                               | In use, not of a day. Topics grow with use, see below             |
+| Earlier days                                                                                           | `period`, by area and up to 400 days       | Whole days with everything that belongs to them                   |
+| Rides, nights, symptoms, entries of an area, search                                                    | `list` and `entries`, in pages             | Lists that can go back for years. Removed entries are one of them |
+| Every log of a topic, all jobs, sessions of an exercise                                                | `topic`, `career`, `exercises`, `exercise` | One subject over all years                                        |
+| Earlier weeks of the household, dishes planned before                                                  | `/home` with `weeks` or `dishes`           | A change by one person sends the other only recent weeks          |
+| Everything                                                                                             | `GET /export`                              | Written while it is read, never held                              |
 
 Rules for a change here:
 
@@ -109,11 +109,10 @@ Rules for a change here:
 
 Stored names stay. This maps them to what people see.
 
-| Word | Meanings |
-| --- | --- |
-| Goal | A planner entry of kind `goal`, a training goal (`goal` record), a Progress goal (`milestone` record) |
-| Progress | The screen, and the record of one logged exercise step (`progress`) |
-| Plan | The dated copy of a routine on a block (`plan`). A planned meal is `meal` when private and `dish` when shared. |
-| Template | A day of blocks in the planner, or a day or week of shared meals |
-| `logsOf` | Recall logs in `learn`, food logs in `nutrition` |
-
+| Word     | Meanings                                                                                                       |
+| -------- | -------------------------------------------------------------------------------------------------------------- |
+| Goal     | A planner entry of kind `goal`, a training goal (`goal` record), a Progress goal (`milestone` record)          |
+| Progress | The screen, and the record of one logged exercise step (`progress`)                                            |
+| Plan     | The dated copy of a routine on a block (`plan`). A planned meal is `meal` when private and `dish` when shared. |
+| Template | A day of blocks in the planner, or a day or week of shared meals                                               |
+| `logsOf` | Recall logs in `learn`, food logs in `nutrition`                                                               |

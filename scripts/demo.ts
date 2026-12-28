@@ -23,6 +23,7 @@ if (process.argv.includes("--sample")) {
     sampleFood,
     sampleHome,
   } = await import("./sample.ts");
+  const { sampleContent } = await import("./sampleContent.ts");
   const { routine, defaults } =
     await import("../web/features/planner/schedule.ts");
   const { day, monday, shift, weekOf } = await import("../web/shared/dates.ts");
@@ -126,6 +127,7 @@ if (process.argv.includes("--sample")) {
       ...sampleRoutine,
       ...sampleGym,
       ...sampleRehab,
+      ...sampleContent((days) => shift(day(), days)),
       {
         kind: "round",
         id: "northstar-manager",
