@@ -43,3 +43,17 @@ test("a due follow-up is on Today and opens Career", async (t) => {
   await row.click();
   await page.getByRole("table", { name: "Applications" }).waitFor();
 });
+
+test("a job whose applications are all archived is Saved again", async (t) => {
+  const { page, navigate } = await openApp(t, {
+    records: [posting, application("", true)],
+  });
+  await navigate("Career");
+  const rows = page.locator("tbody tr");
+  await rows.getByText("Saved").waitFor();
+  assert.equal(await rows.count(), 1);
+  const stage = page.getByRole("combobox", { name: "Stage" });
+  await stage.selectOption("Archived");
+  await rows.getByText("Direct").waitFor();
+  assert.equal(await rows.count(), 1);
+});

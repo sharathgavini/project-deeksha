@@ -36,9 +36,11 @@ function Jobs(track: Track) {
   const postings = children(records, "posting");
   const rows: Row[] = postings.flatMap((posting): Row[] => {
     const own = children(records, "application", posting.id);
-    return own.length
-      ? own.map((application) => ({ posting, application }))
-      : [{ posting }];
+    const rows = own.map((application) => ({ posting, application }));
+    // An active job with no application in use is still Saved.
+    return own.every((a) => a.archived) && (!own.length || !posting.archived)
+      ? [...rows, { posting }]
+      : rows;
   });
   const isArchived = (r: Row) =>
     r.posting.archived || !!r.application?.archived;
