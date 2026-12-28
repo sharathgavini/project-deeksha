@@ -270,3 +270,10 @@ Evidence for the final `docs/SYSTEM_DESIGN.md`. Each entry says what was recorde
 - **Expired session.** Signing in happens over the page, so the form stays. When someone else signs in, everything of the first person goes before the page loads again.
 - **Size.** The first load may be 98,000 bytes compressed, 1.6% more than before, and everything 560,000. The question, the queue of ticks and the refresh have to be there from the start. The sign-in page moved out of the first load to make room.
 - **Review.** Its findings sat where the parts meet, such as a question inside a hidden form. Two small ones stay open (R15, R16). `tests/e2e/reviewFixes.test.ts`.
+
+## Phone use · One way to today, and one place for messages
+
+- **Chosen.** `onToday` and `AddToday` are the only way to put an entry on today, from Capture, any list, the details or the form. Undo restores its day, area and kind. An entry of the Inbox gets the area Planner, as it is sorted now. Keeping it in the Inbox was the alternative, and would list it twice.
+- **Messages.** Saving, Saved, errors and Undo have fixed room in the header. Floating over the page always covered something. On a computer they stand on a second line, under shorter tabs, as the names of the screens leave too little room for an error.
+- **Size.** The first load may be 299,000 bytes and 98,500 compressed, 0.7% and 0.5% more. Capture and the lists of Today need the action from the start. The styles of the sign-in page and the entry form moved out to make room.
+- **Evidence.** `tests/e2e/phoneUse.test.ts`, at seven widths.

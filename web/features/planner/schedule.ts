@@ -4,6 +4,7 @@ import type {
   Slot,
   Template,
 } from "../../../src/contracts/plan.ts";
+import { day } from "../../shared/dates.ts";
 
 // Keep the original workday slot keys even when a row is disabled or reordered.
 // Key 2 is reserved for legacy office blocks. New office blocks are manual.
@@ -120,12 +121,13 @@ export function endTime(time: string, minutes: number) {
   );
 }
 
-// Captured, or taken off its day, and still to do.
-export const needsDay = (i: Item) => !i.date && i.status === "Pending";
+// Still to do, and not on today.
+export const offToday = (i: Item) => i.status === "Pending" && i.date !== day();
 // Only the day changes. A routine block becomes an exception, as when it is
-// moved by hand.
-export const onDate = (i: Item, date: string): Item => ({
+// moved by hand, and what was in the Inbox is sorted now.
+export const onToday = (i: Item): Item => ({
   ...i,
-  date,
+  date: day(),
   ...(i.kind === "routine" && { kind: "custom" }),
+  ...(i.area === "Inbox" && { area: "Planner" }),
 });

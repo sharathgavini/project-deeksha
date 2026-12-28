@@ -186,7 +186,7 @@ test("unfinished tasks wait in a line until something is done about them", async
   await late.getByText("Unfinished from earlier · 2").waitFor();
   await page.keyboard.press("Escape");
   await late.getByRole("button", { name: /^Call plumber/ }).click();
-  await drawer.getByRole("button", { name: "Move to today" }).click();
+  await drawer.getByRole("button", { name: /^Add to today/ }).click();
   await page.keyboard.press("Escape");
   await agenda.getByText("0 of 2 complete").waitFor();
   await late.getByRole("button", { name: /^Old errand/ }).click();

@@ -85,7 +85,7 @@ test("a week is captured, planned, corrected and still there on every day", asyn
   for (const [n, idea] of ["Film idea", "Gift for Asha"].entries()) {
     await button("Quick capture").click();
     await page.getByRole("textbox", { name: "Quick capture" }).fill(idea);
-    await button("Capture").click();
+    await button("Save to inbox").click();
     await button("Inbox " + (n + 1)).waitFor();
   }
   for (const [title, date] of [
@@ -105,7 +105,7 @@ test("a week is captured, planned, corrected and still there on every day", asyn
     .filter({ hasText: "Unfinished from earlier" });
   await late.getByText("Unfinished from earlier · 1").click();
   await late.getByRole("button", { name: /^Pay electricity/ }).click();
-  await drawer.getByRole("button", { name: "Move to today" }).click();
+  await drawer.getByRole("button", { name: /^Add to today/ }).click();
   await page.keyboard.press("Escape");
   await late.waitFor({ state: "detached" });
   await agenda.getByText("0 of 2 complete").waitFor();

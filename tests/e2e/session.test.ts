@@ -116,7 +116,7 @@ test("a page never saves into the account that another tab signed in", async (t)
     .addCookies([{ name: key, value, url: server.origin, httpOnly: true }]);
   await button("Quick capture").click();
   await page.getByRole("textbox", { name: "Quick capture" }).fill("Film idea");
-  await button("Capture").click();
+  await button("Save to inbox").click();
   await overlay.waitFor();
   assert.equal((await server.read(cookie)).rev, 0);
 });

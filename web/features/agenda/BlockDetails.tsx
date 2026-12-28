@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Item } from "../../../src/contracts/plan.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
 import type { PlanStep } from "../../../src/contracts/routines.ts";
-import { day, shortDate } from "../../shared/dates.ts";
+import { shortDate } from "../../shared/dates.ts";
 import { period, useHistory } from "../../shared/history.ts";
 import { active, children, type Track } from "../../shared/records.ts";
 import { Drawer } from "../../ui/Drawer.tsx";
@@ -14,8 +14,8 @@ import { logText, stateText } from "../health/sessions.ts";
 import { symptomText } from "../health/symptoms.ts";
 import { Recall } from "../learn/Recall.tsx";
 import { practiceChanges } from "../learn/schedule.ts";
-import { unfinished } from "../planner/removal.ts";
-import { endTime, needsDay, onDate } from "../planner/schedule.ts";
+import { AddToday } from "../planner/AddToday.tsx";
+import { endTime } from "../planner/schedule.ts";
 import { Attach } from "./Attach.tsx";
 import { Plan } from "./BlockPlan.tsx";
 import { Ride, ridden } from "./BlockRide.tsx";
@@ -34,6 +34,7 @@ export default function BlockDetails({
   edit,
   toggle,
   change,
+  addToday,
   remove,
   stop,
   go,
@@ -46,6 +47,7 @@ export default function BlockDetails({
   edit: (item: Item) => void;
   toggle: (item: Item) => void;
   change: (item: Item) => void;
+  addToday: (item: Item) => void;
   remove: (item: Item) => void;
   // Removes this block and every later one of its routine.
   stop: (item: Item) => void;
@@ -83,7 +85,6 @@ export default function BlockDetails({
       Remove link
     </button>
   );
-  const late = !!item && unfinished([item], day()).length > 0;
   const when =
     item &&
     [
@@ -205,14 +206,7 @@ export default function BlockDetails({
                   : "Mark block done"}
               </button>
               <button onClick={() => edit(item)}>Edit block</button>
-              {(late || needsDay(item)) && (
-                <button
-                  disabled={busy}
-                  onClick={() => change(onDate(item, day()))}
-                >
-                  {late ? "Move to today" : "Add to today"}
-                </button>
-              )}
+              <AddToday item={item} busy={busy} add={addToday} />
               {item.status !== "Done" && (
                 <button
                   disabled={busy}

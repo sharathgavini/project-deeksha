@@ -40,11 +40,15 @@ export function Capture({
   change,
   busy,
   submit,
+  addToday,
+  close,
 }: {
   text: string;
   change: (s: string) => void;
   busy: boolean;
   submit: () => void;
+  addToday: () => void;
+  close: () => void;
 }) {
   return (
     <form
@@ -58,14 +62,20 @@ export function Capture({
         <input
           autoFocus
           id="capture"
-          placeholder="Add to Inbox…"
+          placeholder="What is it?"
           readOnly={busy}
           value={text}
           onChange={(e) => change(e.target.value)}
         />
       </Field>
       <button className="primary" disabled={busy || !text.trim()}>
-        Capture
+        Save to inbox
+      </button>
+      <button type="button" disabled={busy || !text.trim()} onClick={addToday}>
+        Add to today
+      </button>
+      <button type="button" onClick={close}>
+        Close
       </button>
     </form>
   );

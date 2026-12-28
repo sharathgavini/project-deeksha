@@ -97,12 +97,12 @@ test("a capture survives a conflict and lands in the Inbox", async (t) => {
   await page.route("**/save", (route) => route.fulfill({ status: 409 }), {
     times: 1,
   });
-  await page.getByRole("button", { name: "Capture", exact: true }).click();
+  await page.getByRole("button", { name: "Save to inbox" }).click();
   await page
     .getByRole("alert")
     .getByText(/Conflict/)
     .waitFor();
-  await page.getByRole("button", { name: "Capture", exact: true }).click();
+  await page.getByRole("button", { name: "Save to inbox" }).click();
   await page.getByRole("button", { name: "Inbox 1" }).click();
   await page.getByText("Film idea").waitFor();
 });

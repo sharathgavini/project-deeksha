@@ -108,7 +108,7 @@ test("a recall and a capture whose answers were lost are saved once", async (t) 
   const send = page
     .locator("form")
     .filter({ has: text })
-    .getByRole("button", { name: "Capture", exact: true });
+    .getByRole("button", { name: "Save to inbox" });
   const film = async () =>
     (await itemsOf()).filter((i) => i.title === "Film idea").length;
   await button("Quick capture").click();
@@ -148,7 +148,7 @@ test("a new idea never replaces one whose answer was lost", async (t) => {
   const send = page
     .locator("form")
     .filter({ has: text })
-    .getByRole("button", { name: "Capture", exact: true });
+    .getByRole("button", { name: "Save to inbox" });
   await button("Quick capture").click();
   await text.fill("Film idea");
   await loseFirstAnswer(page, "save");

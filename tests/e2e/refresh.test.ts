@@ -198,7 +198,7 @@ test("a failure that arrives late is not shown in another form", async (t) => {
   await drawer.getByLabel("Supplement", { exact: true }).fill("Iron");
   answer();
   await page
-    .locator("main")
+    .locator(".topbar")
     .getByText(/^Save failed/)
     .first()
     .waitFor({ state: "attached" });

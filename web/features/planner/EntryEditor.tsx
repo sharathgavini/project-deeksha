@@ -1,8 +1,6 @@
-import { useRef } from "react";
 import { areas, states, type Item } from "../../../src/contracts/plan.ts";
-import { day } from "../../shared/dates.ts";
 import { Field } from "../../ui/Controls.tsx";
-import { needsDay } from "./schedule.ts";
+import { offToday } from "./schedule.ts";
 import { leave } from "../../ui/unsaved.ts";
 import { useUnsaved } from "../../ui/useUnsaved.tsx";
 import "./editor.css";
@@ -24,6 +22,7 @@ export function EntryEditor({
   change,
   busy,
   save,
+  addToday,
   cancel,
   remove,
   suggestArea,
@@ -34,20 +33,22 @@ export function EntryEditor({
   change: (entry: Item) => void;
   busy: boolean;
   save: (entry: Item) => void;
+  addToday: (entry: Item) => void;
   cancel: () => void;
   remove: () => void;
   // Only with a local model.
   suggestArea?: () => void;
 }) {
   const { form, sent, question } = useUnsaved(busy);
-  const confirm = useRef<HTMLButtonElement>(null);
   return (
     <form
       {...form}
       className="editor"
       onSubmit={(e) => {
         e.preventDefault();
-        save(asException(edit, saved));
+        const { submitter } = e.nativeEvent as SubmitEvent;
+        const today = submitter?.getAttribute("name") === "today";
+        (today ? addToday : save)(asException(edit, saved));
         sent();
       }}
     >
@@ -113,19 +114,6 @@ export function EntryEditor({
           />
         </label>
       </section>
-      {needsDay(edit) && (
-        <button
-          type="button"
-          className="toToday"
-          onClick={() => {
-            change({ ...edit, date: day() });
-            // This one goes away, and a time is optional.
-            confirm.current?.focus();
-          }}
-        >
-          Add to today
-        </button>
-      )}
       <section>
         {edit.kind !== "routine" && edit.kind !== "custom" && (
           <Field label="Entry type">
@@ -223,9 +211,15 @@ export function EntryEditor({
         />
       </label>
       <div className="buttons">
-        <button ref={confirm} className="primary" disabled={busy}>
+        <button className="primary" disabled={busy}>
           Save
         </button>
+        {/* Saves what was typed too, with today as the day. */}
+        {offToday(edit) && (
+          <button name="today" disabled={busy}>
+            Add to today
+          </button>
+        )}
         <button type="button" onClick={() => leave(cancel)}>
           Cancel
         </button>

@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import type { Item } from "../../../src/contracts/plan.ts";
 import { day, shortDate } from "../../shared/dates.ts";
-import { endTime, needsDay } from "../planner/schedule.ts";
+import { AddToday } from "../planner/AddToday.tsx";
+import { endTime } from "../planner/schedule.ts";
 import { nextUp, timeNow } from "./nextUp.ts";
 
 type Actions = {
   edit: (item: Item) => void;
   toggle: (item: Item) => void;
-  // Puts an entry without a day into today.
   addToday: (item: Item) => void;
   busy: boolean;
 };
@@ -68,15 +68,8 @@ export function AgendaRow({
           {!item.time && item.timing && " · " + item.timing.minutes + " min"}
         </small>
       </button>
-      {!fixed && needsDay(item) && (
-        <button
-          className="toToday"
-          aria-label={"Add to today: " + item.title}
-          disabled={actions.busy}
-          onClick={() => actions.addToday(item)}
-        >
-          Add to today
-        </button>
+      {!fixed && (
+        <AddToday item={item} busy={actions.busy} add={actions.addToday} />
       )}
     </article>
   );

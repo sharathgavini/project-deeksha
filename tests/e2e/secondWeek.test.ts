@@ -112,11 +112,17 @@ test("without a connection nothing typed is lost, and saving works when it is ba
   await page.getByRole("button", { name: "Capture", exact: true }).click();
   const capture = page.getByRole("textbox", { name: "Quick capture" });
   await capture.fill("Film idea on the train");
-  await page.locator("form").getByRole("button", { name: "Capture" }).click();
+  await page
+    .locator("form")
+    .getByRole("button", { name: "Save to inbox" })
+    .click();
   await failed.waitFor();
   assert.equal(await capture.inputValue(), "Film idea on the train");
   await online();
-  await page.locator("form").getByRole("button", { name: "Capture" }).click();
+  await page
+    .locator("form")
+    .getByRole("button", { name: "Save to inbox" })
+    .click();
   await capture.waitFor({ state: "detached" });
   // Once, although it was sent twice.
   const ideas = (await itemsOf()).filter((i) => i.area === "Inbox");

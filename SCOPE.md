@@ -1,4 +1,5 @@
 # Deeksha · దీక్ష • scope freeze
+
 25 December 2026 · build target 25 Dec · TrueNAS setup target 26 Dec · Asia/Kolkata default
 
 Deeksha answers “What do I do next?” The second purpose is to preserve a personal record over decades. Success means one glance at the next commitment, recording most actions in one or two taps, and under five minutes of daily administration. Do not expand scope during the build. Dates are targets. Completion requires evidence in CHECKPOINT.md.

@@ -3,7 +3,7 @@ import { areas, type Item } from "../../src/contracts/plan.ts";
 import { NextAction } from "../features/agenda/Agenda.tsx";
 import { EntryRows } from "../features/agenda/EntryRows.tsx";
 import { entryList, newEntry } from "../features/agenda/entryList.ts";
-import { onDate } from "../features/planner/schedule.ts";
+import { onToday } from "../features/planner/schedule.ts";
 import type { Opened } from "../features/agenda/opened.ts";
 import { mealsFor } from "../features/household/meals.ts";
 import { onDay } from "../features/nutrition/intake.ts";
@@ -179,6 +179,8 @@ function Screens({
     text: string;
     ids: Set<string>;
     stopped?: Stopped;
+    // As it was before it came to today.
+    before?: Item;
   }>();
   // Only once the drawer is gone, as nothing behind an open one takes the focus.
   useEffect(() => {
@@ -223,6 +225,37 @@ function Screens({
       data.modes,
       stopped && startAgain(data.templates, stopped),
     );
+
+  // From wherever an entry is shown, also one that is new.
+  function addToday(before: Item, after?: () => void) {
+    const next = onToday(before);
+    const { id, title } = next;
+    saveEntries([...items.filter((i) => i.id !== id), next], () => {
+      openDetails(undefined);
+      closeEditorOf(new Set([id]));
+      after?.();
+      setUndo({ text: title + " is on today.", ids: new Set([id]), before });
+    });
+  }
+  const takeBack = ({ ids, stopped, before }: NonNullable<typeof undo>) =>
+    before
+      ? saveEntries(
+          items.map((i) =>
+            ids.has(i.id)
+              ? {
+                  ...i,
+                  date: before.date,
+                  area: before.area,
+                  kind: before.kind,
+                }
+              : i,
+          ),
+          () => {
+            setUndo(undefined);
+            focusPage();
+          },
+        )
+      : bringBack(ids, stopped);
 
   const blank = newEntry(view, date);
   const today = view === "Today" && !search;
@@ -309,12 +342,7 @@ function Screens({
           )
         : openEditor(item),
     toggle,
-    addToday: (item: Item) =>
-      saveEntries(
-        items.map((i) => (i.id === item.id ? onDate(i, day()) : i)),
-        // Its button goes away with it.
-        focusPage,
-      ),
+    addToday: (item: Item) => addToday(item),
   };
 
   const editor = edited && (
@@ -325,6 +353,7 @@ function Screens({
         change={edit}
         busy={busy}
         save={put}
+        addToday={actions.addToday}
         cancel={closeEditor}
         remove={() => takeOut([edited])}
         suggestArea={
@@ -496,6 +525,26 @@ function Screens({
     setUndo(undefined);
     if (next === "Today") pickDate(day());
   }
+  // What was captured, as it is saved.
+  function idea() {
+    const next = {
+      ...newEntry("Inbox", ""),
+      id: captureId,
+      title: captured.trim(),
+    };
+    // The one before was saved after all, so this is another idea.
+    const known = items.find((i) => i.id === captureId);
+    if (known && !same(known, next) && !same(known, onToday(next)))
+      next.id = crypto.randomUUID();
+    renewCapture(next.id);
+    return next;
+  }
+  function closeCapture() {
+    capture("");
+    renewCapture(crypto.randomUUID());
+    showCapture(false);
+    captureTrigger.current?.focus();
+  }
   const screen = (
     <Suspense fallback={loading}>
       {view === "Progress" ? (
@@ -517,6 +566,26 @@ function Screens({
 
   return (
     <Shell
+      feedback={
+        <Feedback
+          error={planner && weekOpen && !edited ? "" : error}
+          status={undo && status === "Saved" ? "" : status}
+        >
+          {/* Always there, so that a screen reader hears the text arrive. */}
+          <div aria-live="polite">
+            {undo && !edited && status !== "Saving…" && (
+              <>
+                {!error && <span>{undo.text}</span>}
+                {undo.ids.size > 0 && (
+                  <button disabled={busy} onClick={() => takeBack(undo)}>
+                    Undo
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+        </Feedback>
+      }
       demo={account.demo}
       captureOpen={captureOpen}
       toggleCapture={toggleCapture}
@@ -543,29 +612,18 @@ function Screens({
             text={captured}
             change={capture}
             submit={() => {
-              const next = {
-                ...blank,
-                id: captureId,
-                date: "",
-                title: captured.trim(),
-                area: "Inbox",
-              };
-              // The one before was saved after all, so this is another idea.
-              const known = items.find((i) => i.id === captureId);
-              if (known && !same(known, next)) next.id = crypto.randomUUID();
-              renewCapture(next.id);
+              const next = idea();
               saveEntries(
                 [...items.filter((i) => i.id !== next.id), next],
                 () => {
-                  capture("");
-                  renewCapture(crypto.randomUUID());
-                  showCapture(false);
-                  captureTrigger.current?.focus();
+                  closeCapture();
+                  setUndo({ text: "Saved to Inbox.", ids: new Set() });
                 },
               );
             }}
+            addToday={() => addToday(idea(), closeCapture)}
+            close={toggleCapture}
           />
-          <button onClick={toggleCapture}>Close</button>
         </div>
       )}
       <WorkspaceHeader
@@ -611,25 +669,6 @@ function Screens({
           />
         </Field>
       )}
-      <Feedback
-        error={planner && weekOpen && !edited ? "" : error}
-        status={undo && status === "Saved" ? "" : status}
-      >
-        {/* Always there, so that a screen reader hears the text arrive. */}
-        <div aria-live="polite">
-          {undo && !edited && (
-            <>
-              {undo.text}{" "}
-              <button
-                disabled={busy}
-                onClick={() => bringBack(undo.ids, undo.stopped)}
-              >
-                Undo
-              </button>
-            </>
-          )}
-        </div>
-      </Feedback>
       {screenVisible ? (
         screen
       ) : (
@@ -661,6 +700,7 @@ function Screens({
             items={items}
             toggle={actions.toggle}
             change={put}
+            addToday={actions.addToday}
             remove={(item) => takeOut([item])}
             stop={(item) => {
               const stopped = stopRoutine(data, records, item, now);

@@ -6,6 +6,7 @@ import { ThemeToggle } from "../ui/ThemeToggle.tsx";
 
 export function Shell({
   demo,
+  feedback,
   children,
   captureOpen,
   toggleCapture,
@@ -17,6 +18,8 @@ export function Shell({
   download,
 }: {
   demo: boolean;
+  // What was saved, or went wrong. It has room of its own in the header.
+  feedback: ReactNode;
   children: ReactNode;
   captureOpen: boolean;
   toggleCapture: () => void;
@@ -81,6 +84,7 @@ export function Shell({
             More <span aria-hidden="true">⌄</span>
           </button>
         </nav>
+        {feedback}
         <ThemeToggle />
         <button
           className="quick"
