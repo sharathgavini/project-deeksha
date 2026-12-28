@@ -2,6 +2,7 @@ import { areas, type Item } from "../../../src/contracts/plan.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
 import { day, monday } from "../../shared/dates.ts";
 import { appointments } from "../career/applications.ts";
+import { planItems } from "../create/plans.ts";
 import { rideProgress } from "../health/rideFigures.ts";
 import { dueTopics, type Topics } from "../learn/schedule.ts";
 import { isBlock } from "./nextUp.ts";
@@ -53,11 +54,13 @@ export function entryList(
   const today = day();
   const within = (d: string) => !until || (d >= date && d <= until);
   const agenda = !search && (view === "Today" || view === "Planner");
-  const booked = agenda ? appointments(records).map((a) => a.item) : [];
+  const booked = agenda
+    ? [...appointments(records).map((a) => a.item), ...planItems(records)]
+    : [];
   const interviews = booked.filter((i) =>
     view === "Planner" ? within(i.date) : i.date === date,
   );
-  // Completed in Career, so the list only shows them.
+  // Completed in Career or Create, so the list only shows them.
   const fixed = new Set(interviews.map((i) => i.id));
   const progress = new Map(agenda ? stepProgress(records) : []);
   const planned = new Set(progress.keys());

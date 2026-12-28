@@ -45,6 +45,12 @@ const Progress = lazy(() => import("../features/progress/Progress.tsx"));
 const Health = lazy(() => import("../features/health/Health.tsx"));
 const Career = lazy(() => import("../features/career/Career.tsx"));
 const Learn = lazy(() => import("../features/learn/Learn.tsx"));
+const Create = lazy(() => import("../features/create/Create.tsx"));
+const PlannedContent = lazy(() =>
+  import("../features/create/Create.tsx").then((m) => ({
+    default: m.PlannedContent,
+  })),
+);
 const Planner = lazy(() =>
   import("../features/planner/Planner.tsx").then((m) => ({
     default: m.Planner,
@@ -73,8 +79,13 @@ const WeekPlan = lazy(() =>
     default: m.WeekPlan,
   })),
 );
-const ownScreens = ["Career", "Learn", "Health", "Progress"];
+const ownScreens = ["Create", "Career", "Learn", "Health", "Progress"];
 const loading = <p role="status">Loading…</p>;
+// The interview, session or post that a row stands for.
+function bookedOf({ id }: Item): Opened {
+  const at = id.indexOf("-");
+  return { kind: id.slice(0, at), id: id.slice(at + 1) } as Opened;
+}
 // Takes the focus when a button goes, but never from someone who types.
 const focusPage = () =>
   document.activeElement?.matches("input,textarea,select") ||
@@ -337,7 +348,7 @@ function Screens({
             item === due
               ? { kind: "recalls" }
               : list.fixed.has(item.id)
-                ? { kind: "round", id: item.id.slice("round-".length) }
+                ? bookedOf(item)
                 : { kind: "block", id: item.id },
           )
         : openEditor(item),
@@ -556,6 +567,8 @@ function Screens({
         />
       ) : view === "Career" ? (
         <Career {...track} />
+      ) : view === "Create" ? (
+        <Create {...track} />
       ) : view === "Learn" ? (
         <Learn {...track} />
       ) : (
@@ -693,30 +706,38 @@ function Screens({
         </div>
       )}
       <Suspense fallback={null}>
-        {opened && (
-          <BlockDetails
+        {opened?.kind === "session" || opened?.kind === "post" ? (
+          <PlannedContent
             {...track}
-            opened={opened}
-            items={items}
-            toggle={actions.toggle}
-            change={put}
-            addToday={actions.addToday}
-            remove={(item) => takeOut([item])}
-            stop={(item) => {
-              const stopped = stopRoutine(data, records, item, now);
-              if (stopped) takeOut(stopped.items, stopped);
-            }}
+            {...opened}
             close={() => openDetails(undefined)}
-            edit={(item) => {
-              openDetails(undefined);
-              openEditor(item);
-              opener.current = "entry-" + item.id;
-            }}
-            go={(area) => {
-              openDetails(undefined);
-              setView(area);
-            }}
           />
+        ) : (
+          opened && (
+            <BlockDetails
+              {...track}
+              opened={opened}
+              items={items}
+              toggle={actions.toggle}
+              change={put}
+              addToday={actions.addToday}
+              remove={(item) => takeOut([item])}
+              stop={(item) => {
+                const stopped = stopRoutine(data, records, item, now);
+                if (stopped) takeOut(stopped.items, stopped);
+              }}
+              close={() => openDetails(undefined)}
+              edit={(item) => {
+                openDetails(undefined);
+                openEditor(item);
+                opener.current = "entry-" + item.id;
+              }}
+              go={(area) => {
+                openDetails(undefined);
+                setView(area);
+              }}
+            />
+          )
         )}
         {routinesOpen && (
           <Routines {...track} close={() => showRoutines(false)} />

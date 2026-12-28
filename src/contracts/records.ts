@@ -2,6 +2,7 @@
 // body in the shape its kind asks for. Each area describes its own kinds.
 import { type CareerBodies, careerChecks } from "./career.ts";
 import { type Check, plain, id } from "./checks.ts";
+import { type CreateBodies, createChecks } from "./create.ts";
 import type { Demo } from "./exercises.ts";
 import { type HealthBodies, healthChecks } from "./health.ts";
 import { type LearnBodies, learnChecks } from "./learn.ts";
@@ -12,6 +13,7 @@ import { type RoutineBodies, routineChecks } from "./routines.ts";
 export type Bodies = ProgressBodies &
   CareerBodies &
   LearnBodies &
+  CreateBodies &
   RoutineBodies &
   HealthBodies &
   NutritionBodies;
@@ -19,6 +21,7 @@ const bodies: Record<Kind, Check> = {
   ...progressChecks,
   ...careerChecks,
   ...learnChecks,
+  ...createChecks,
   ...routineChecks,
   ...healthChecks,
   ...nutritionChecks,
@@ -63,6 +66,9 @@ export const parents: Record<Kind, Kind | null> = {
   drink: null,
   supplement: null,
   intake: null,
+  content: null,
+  session: "content",
+  post: "content",
 };
 // Kinds whose parent can be left out.
 const loose: Kind[] = ["topic", "meal", "food"];

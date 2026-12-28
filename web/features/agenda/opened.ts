@@ -10,4 +10,5 @@ export type Opened =
   // `run` starts its routine straight away.
   | { kind: "block"; id: string; run?: boolean }
   | { kind: "round"; id: string }
+  | { kind: "session" | "post"; id: string }
   | { kind: "recalls" };

@@ -9,6 +9,7 @@ import ts from "typescript";
 export const features = [
   "week",
   "agenda",
+  "create",
   "career",
   "progress",
   "health",

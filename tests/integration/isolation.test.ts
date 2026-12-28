@@ -9,6 +9,7 @@ import { sampleGif, sampleJobs } from "../../scripts/sample.ts";
 import type { Api } from "../../src/contracts/api.ts";
 import type { Item } from "../../src/contracts/plan.ts";
 import type { Rec } from "../../src/contracts/records.ts";
+import { emptyContent } from "../../web/features/create/plans.ts";
 import { dish, oats } from "../fixtures/household.ts";
 import { block } from "../fixtures/plan.ts";
 import { yearsOf } from "../fixtures/years.ts";
@@ -155,6 +156,18 @@ async function open(t: TestContext) {
         body: {
           ...{ type: "Attempt", day: "2026-01-01", passed: true, note: "x" },
           ...{ independent: true, direction: "", minutes: null },
+        },
+      },
+      {
+        ...{ kind: "content", id: "ann-film", parent: null, archived: false },
+        body: { ...emptyContent("Film"), script: "ann-private script" },
+      },
+      {
+        ...{ kind: "post", id: "ann-post", parent: "ann-film" },
+        archived: false,
+        body: {
+          ...{ platform: "ann-private channel", day: "", time: "" },
+          ...{ published: "", link: "", note: "" },
         },
       },
     ],
@@ -475,4 +488,30 @@ test("no request reaches the rows of another person, and none is without a case"
     now!.members.map((m) => m.name),
     ["ann"],
   );
+});
+
+test("content of one person takes nothing from another", async (t) => {
+  const server = await startServer();
+  t.after(server.stop);
+  const [ann, ben] = [await server.join("ann"), await server.join("ben")];
+  const film = (title: string): Rec => ({
+    ...{ kind: "content", id: "film", parent: null, archived: false },
+    body: emptyContent(title),
+  });
+  const shoot: Rec = {
+    ...{ kind: "session", id: "shoot", parent: "film", archived: false },
+    body: {
+      ...{ type: "Shoot", day: week, time: "", minutes: null },
+      ...{ done: false, note: "" },
+    },
+  };
+  const track = async (who: string, changes: Rec[]) =>
+    (await server.call("track", { rev: 0, changes }, who)).status;
+  assert.equal(await track(ann, [film("Ann's")]), 200);
+  // Ben has no item with this ID, so nothing can be planned for it.
+  assert.equal(await track(ben, [shoot]), 400);
+  // The same ID is another item for him.
+  assert.equal(await track(ben, [film("Ben's"), shoot]), 200);
+  const { records } = await server.read(ann);
+  assert.deepEqual(records, [film("Ann's")]);
 });

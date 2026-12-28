@@ -56,6 +56,19 @@ const full: { [K in Kind]: Required<Bodies[K]> } = {
     },
   },
   stage: { stage: "Applied", day, note: "" },
+  content: {
+    ...{ title: "Lake", stage: "Shot list", concept: "", channel: "" },
+    ...{ format: "Reel", references: "", script: "", location: "" },
+    ...{ shots: [{ text: "Wide", done: true }], gear: "", caption: "" },
+  },
+  session: {
+    ...{ type: "Shoot", day, time: "05:45", minutes: 60, done: false },
+    note: "",
+  },
+  post: {
+    ...{ platform: "YouTube", day: "", time: "", published: day },
+    ...{ link: "https://video.example/1", note: "" },
+  },
   round: {
     title: "System design",
     // The hour that comes twice when clocks go back.

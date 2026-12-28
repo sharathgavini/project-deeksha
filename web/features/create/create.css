@@ -1,0 +1,257 @@
+.create {
+  h2 {
+    font-size: 22px;
+    margin: 28px 0 8px;
+  }
+  h2 span,
+  h3 small {
+    font-size: 15px;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--muted);
+  }
+  h3 {
+    font-size: 17px;
+    margin: 0 0 6px;
+  }
+  .overdue {
+    color: var(--error);
+  }
+  .now {
+    color: var(--accent);
+  }
+  .idea {
+    display: flex;
+    align-items: end;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .idea label {
+    flex: 1;
+    min-width: 0;
+  }
+  .idea input {
+    width: 100%;
+    margin-bottom: 0;
+  }
+  .filters {
+    flex-wrap: wrap;
+  }
+}
+.calendar .switcher {
+  margin-block: 20px 8px;
+}
+.calendar .switcher button {
+  min-width: 44px;
+}
+.calendarHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.create .calendarHead h2 {
+  margin: 0;
+}
+.calendarHead > div {
+  display: flex;
+}
+.calendarHead button {
+  min-width: 44px;
+}
+.weekDays {
+  display: grid;
+  gap: 20px;
+}
+.weekDays p {
+  margin: 0;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 14px;
+}
+.planRow {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 4px 12px;
+  align-items: baseline;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 0;
+  text-align: left;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  overflow-wrap: anywhere;
+}
+.planRow.item {
+  grid-template-columns: minmax(0, 1fr);
+}
+.planRow time {
+  color: var(--muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.planRow small {
+  display: block;
+  margin-top: 4px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.planRow.closed {
+  color: var(--muted);
+}
+.month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin-bottom: 24px;
+}
+.month > small {
+  padding: 6px 0;
+  text-align: center;
+  color: var(--muted);
+}
+.month > button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 8px 2px;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  font-variant-numeric: tabular-nums;
+}
+.month > .outside {
+  color: var(--muted);
+}
+.month > .now {
+  color: var(--accent);
+}
+.month > [aria-pressed="true"] {
+  background: var(--rail);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.month span {
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+  max-width: 100%;
+}
+/* A dot on a phone, the title on a computer. */
+.month i {
+  width: 6px;
+  height: 6px;
+  border-radius: 100%;
+  background: var(--accent);
+  overflow: hidden;
+  text-indent: 20px;
+}
+.month i.closed {
+  background: var(--muted);
+}
+.month i.late {
+  background: var(--error);
+}
+.month em {
+  font-size: 11px;
+  line-height: 6px;
+  font-style: normal;
+  color: var(--muted);
+}
+.shots {
+  margin: 0 0 20px;
+  padding: 0;
+  border: 0;
+}
+.shots legend {
+  padding: 0 0 6px;
+  font-weight: 550;
+  font-size: 14px;
+}
+.shots label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.shots input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.shots :checked + span {
+  color: var(--muted);
+}
+.focused b {
+  display: block;
+  margin: 4px 0;
+  font-size: 18px;
+  font-weight: 550;
+}
+.focused time {
+  color: var(--muted);
+  font-size: 14px;
+}
+.focused p {
+  margin: 4px 0;
+}
+@media (min-width: 1100px) {
+  .weekDays {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .weekDays h3 small {
+    display: block;
+  }
+  .weekDays .planRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .month > button {
+    align-items: stretch;
+    min-height: 104px;
+    padding: 8px;
+    text-align: left;
+  }
+  .month span {
+    flex-direction: column;
+  }
+  .month i {
+    width: auto;
+    height: auto;
+    background: none;
+    text-indent: 0;
+    font-size: 13px;
+    font-style: normal;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--ink);
+  }
+  .month i.closed {
+    background: none;
+    color: var(--muted);
+  }
+  .month i.late {
+    background: none;
+    color: var(--error);
+  }
+}
+@media (max-width: 850px) {
+  .create .filters label:first-child {
+    flex: 1 0 100%;
+  }
+}
