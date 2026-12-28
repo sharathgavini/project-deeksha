@@ -1,16 +1,18 @@
 # Deeksha handoff - phone fixes
 
-Branch claude/peaceful-ride-mzj0vh. main and GitHub are at 1bd3e4a, everything after is local. The image of 0cf5db7 was sent to the NAS on 28 December. Synthetic data only.
+Branch claude/peaceful-ride-mzj0vh. main and GitHub are at 1bd3e4a, everything after is local. The NAS runs 787ae7d (UX-1 to UX-5). Synthetic data only.
 
-**Asked for on 28 December 2026.** Requirements in SCOPE.md, "Phone use". All built, the owner has yet to check them.
+**Asked for on 28 December 2026.** Requirements in SCOPE.md, "Phone use". UX-6 and UX-7 came from the first try on the iPhone.
 
 | Item | State |
 | --- | --- |
-| UX-1 Phone layout without overlaps | Built in 0cf5db7. Needs the owner's iPhone check. |
-| UX-2 Put an entry into today easily | Built in Planner, details and form. phoneUse and entryDay tests |
-| UX-3 Header stays at the top | Built, also on a computer |
+| UX-1 Phone layout without overlaps | Built. Needs the owner's iPhone check |
+| UX-2 Put an entry into today easily | Built. phoneUse and entryDay tests |
+| UX-3 Header stays at the top | Built. The owner confirms it on the iPhone |
 | UX-4 Review heading, "1 normal day", Save width | Built. phoneForms also checks headings with an action |
 | UX-5 Day type looks like a dropdown | Built, with one arrow for every select |
+| UX-6 Add to today from anywhere | Next |
+| UX-7 Saving and Saved inside the header | After UX-6 |
 
 **Standing rule:** AGENTS.md step 3. Update this file with every finished item, in the same commit.
 
