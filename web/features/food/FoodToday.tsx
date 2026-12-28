@@ -1,3 +1,4 @@
+import { mealOf } from "../../../src/contracts/meals.ts";
 import { day } from "../../shared/dates.ts";
 import { plural } from "../../shared/plural.ts";
 import type { Track } from "../../shared/records.ts";
@@ -18,9 +19,12 @@ export function FoodToday({
     ...mealsFor(home, day()),
     ...ownRepeated(home, records, day()),
   ]);
-  const left = meals.filter(
-    (m) => !logsOf(records, m.id, m.body.day).length,
-  ).length;
+  // The dishes of one meal count as one.
+  const left = new Set(
+    meals
+      .filter((m) => !logsOf(records, m.id, m.body.day).length)
+      .map((m) => mealOf(m.body)),
+  ).size;
   return (
     <section className="career" aria-label="Food today">
       <div>

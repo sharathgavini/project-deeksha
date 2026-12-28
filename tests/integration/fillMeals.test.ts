@@ -20,7 +20,7 @@ test("made-up meals are added once to a household and come out again", async (t)
   const state = async (who = amber) => who.read(shift(today, -60));
 
   assert.deepEqual(await fillMeals(amber, today, false), {
-    ...{ shared: 10, own: 6, photos: 4 },
+    ...{ shared: 15, own: 6, photos: 4 },
   });
   assert.deepEqual(await fillMeals(amber, today, false), {
     ...{ shared: 0, own: 0, photos: 0 },
@@ -55,6 +55,6 @@ test("made-up meals are added once to a household and come out again", async (t)
   assert.equal(photos.rows.length, 0);
   // And once more from the start.
   assert.deepEqual(await fillMeals(amber, next, false), {
-    ...{ shared: 10, own: 6, photos: 4 },
+    ...{ shared: 15, own: 6, photos: 4 },
   });
 });

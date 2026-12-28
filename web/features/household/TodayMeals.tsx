@@ -5,6 +5,7 @@ import type { Track } from "../../shared/records.ts";
 import { day } from "../../shared/dates.ts";
 import { isVegDay } from "../../shared/vegDays.ts";
 import { portionText } from "../nutrition/FoodParts.tsx";
+import { VegDot } from "../../ui/VegDot.tsx";
 import { MealLog } from "../nutrition/MealLog.tsx";
 import { logsOf, onDay } from "../nutrition/intake.ts";
 import { MealDrawer } from "./MealDrawer.tsx";
@@ -54,7 +55,10 @@ export default function TodayMeals({
                   aria-haspopup="dialog"
                   onClick={() => open(id)}
                 >
-                  <span>{b.title}</span>
+                  <span>
+                    {b.title}
+                    <VegDot veg={b.veg} />
+                  </span>
                   <small>
                     {[
                       portionText(b.portions),

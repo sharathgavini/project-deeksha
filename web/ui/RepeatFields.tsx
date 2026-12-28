@@ -1,11 +1,11 @@
-import type { Repeating } from "../../../src/contracts/repeats.ts";
-import { daysBetween, shift } from "../../shared/dates.ts";
-import { lastOf, weekdayOf } from "../../shared/repeats.ts";
-import { Field } from "../../ui/Controls.tsx";
-import { Weekdays } from "../../ui/Weekdays.tsx";
+import type { Repeating } from "../../src/contracts/repeats.ts";
+import { daysBetween, shift } from "../shared/dates.ts";
+import { lastOf, weekdayOf } from "../shared/repeats.ts";
+import { Field } from "./Controls.tsx";
+import { Weekdays } from "./Weekdays.tsx";
 
 const choices = [
-  ["", "Does not repeat"],
+  ["", "Never"],
   ["1", "Every day"],
   ["2", "Every other day"],
   ["n", "Every few days"],

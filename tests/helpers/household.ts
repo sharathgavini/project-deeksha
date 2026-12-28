@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import type { TestContext } from "node:test";
+import type { Locator } from "@playwright/test";
 import type {
   Shared,
   SharedChange,
@@ -8,6 +9,27 @@ import type {
 import type { Rec } from "../../src/contracts/records.ts";
 import { porridge } from "../fixtures/plan.ts";
 import { openApp, today, type App } from "./app.ts";
+
+export const dishField = (drawer: Locator, n = 1) =>
+  drawer.getByRole("textbox", {
+    name: n > 1 ? "Dish " + n : "Dish",
+    exact: true,
+  });
+// One that was planned or logged before, or a recipe.
+export async function pickDish(drawer: Locator, name: string, n = 1) {
+  await dishField(drawer, n).fill(name);
+  await drawer
+    .getByRole("group", { name: "Pick a dish" })
+    .getByRole("button", { name: new RegExp("^" + name) })
+    .click();
+}
+// Portions, ingredients and the note of every dish.
+export async function openMore(drawer: Locator) {
+  const shut = drawer.locator("details:not([open]) > summary", {
+    hasText: "Portions and ingredients",
+  });
+  while (await shut.count()) await shut.first().click();
+}
 
 // The taps that both people make on the food screens.
 const taps = (app: App) => {
@@ -22,7 +44,9 @@ const taps = (app: App) => {
     list: page.getByRole("region", { name: "Grocery list" }),
     line: (name: string) => page.locator(".groceries li", { hasText: name }),
     // What is not needed to plan a meal.
-    more: () => drawer.getByText("More options").click(),
+    more: () => openMore(drawer),
+    dish: (n = 1) => dishField(drawer, n),
+    pick: (name: string, n = 1) => pickDish(drawer, name, n),
     openFood: async (view: "Week" | "Groceries") => {
       await app.navigate("Meals");
       await button(view).click();

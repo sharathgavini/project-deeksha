@@ -5,6 +5,7 @@ import { plural } from "../../shared/plural.ts";
 import { period, useHistory } from "../../shared/history.ts";
 import { repeatText } from "../../shared/repeats.ts";
 import type { Track } from "../../shared/records.ts";
+import { VegDot } from "../../ui/VegDot.tsx";
 import { Drawer } from "../../ui/Drawer.tsx";
 import { Loaded } from "../../ui/Loaded.tsx";
 import { Notes } from "../../ui/RecordForm.tsx";
@@ -13,7 +14,7 @@ import { Compared, Items, portionText } from "../nutrition/FoodParts.tsx";
 import { MealForm } from "../nutrition/MealForm.tsx";
 import { logsOf, totalOf } from "../nutrition/intake.ts";
 import { DishForm } from "./DishForm.tsx";
-import { endedBefore } from "./RepeatFields.tsx";
+import { endedBefore } from "../../ui/RepeatFields.tsx";
 import { cooked, dishOf, mealsFor, portionsFor, repeatOf } from "./meals.ts";
 import { ownMeal, ownRepeatOf } from "./ownMeals.ts";
 import { whoText } from "./people.ts";
@@ -82,6 +83,7 @@ export function MealDrawer({
         <Loaded {...past}>
           {error && <p role="alert">{error}</p>}
           <p>
+            <VegDot veg={b.veg} />
             {dish && home
               ? whoText(dish.body, home)
               : meal && portionText(meal.body.portions)}

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   foodUnits,
   nutrients,
@@ -64,7 +65,10 @@ export function ItemFields({
   change,
   remove,
   focus,
+  children,
 }: {
+  // More about it, after the unit.
+  children?: ReactNode;
   title: string;
   // Added by a tap, so typing starts here.
   focus?: boolean;
@@ -109,6 +113,7 @@ export function ItemFields({
           ))}
         </select>
       </Field>
+      {children}
       <details>
         <summary>
           Nutrition for this quantity ({known} of {nutrients.length} known)

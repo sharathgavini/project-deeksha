@@ -1,13 +1,16 @@
 import { useEffect, useState } from "react";
 import { active, children, type Track } from "../../shared/records.ts";
 import { shortDate, day } from "../../shared/dates.ts";
-import { usePages } from "../../shared/history.ts";
+import { period, useHistory, usePages } from "../../shared/history.ts";
 import { mealName, mealTypes } from "../../shared/meals.ts";
 import { Drawer } from "../../ui/Drawer.tsx";
 import { Field } from "../../ui/Controls.tsx";
 import { Loaded, Turns } from "../../ui/Loaded.tsx";
 import { Notes } from "../../ui/RecordForm.tsx";
+import { LogFood } from "../household/LogFood.tsx";
 import { MealForm } from "../nutrition/MealForm.tsx";
+import { mealOf } from "../../../src/contracts/meals.ts";
+import { onDay } from "../nutrition/intake.ts";
 import { PhotoView } from "../nutrition/PhotoView.tsx";
 import { eatenText } from "./eatenText.ts";
 
@@ -44,6 +47,13 @@ export function Photos(track: Track) {
   const log = children(records, "food").find(
     (f) => f.id === opened && active(f),
   );
+  // The other dishes of that meal, which the photo stands for too.
+  useHistory(log ? period(["food"], log.body.day) : null);
+  const beside = log
+    ? onDay(records, "food", log.body.day).filter(
+        (f) => f.id !== log.id && mealOf(f.body) === mealOf(log.body),
+      )
+    : [];
   const close = () => {
     document.querySelector<HTMLDialogElement>(".drawer[open]")?.close();
     open("");
@@ -51,6 +61,9 @@ export function Photos(track: Track) {
   };
   return (
     <section aria-label="Photos">
+      <div className="actions">
+        <LogFood {...track} />
+      </div>
       <p>
         Food you logged with a photo. Only you can see these. Add one with “Log
         other food”, or with “Add photo” on a meal you logged.
@@ -118,6 +131,9 @@ export function Photos(track: Track) {
                 <PhotoView id={log.body.photo} title={log.body.title} />
               )}
               <p>{eatenText(log.body)}</p>
+              {beside.length > 0 && (
+                <p>With {beside.map((f) => f.body.title).join(", ")}</p>
+              )}
               <Notes items={[["Note", log.body.note]]} />
               <div className="actions">
                 <button onClick={() => edit(true)}>Edit</button>

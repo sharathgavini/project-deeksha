@@ -1,6 +1,7 @@
 import type { Rec } from "../../../src/contracts/records.ts";
 import { plural } from "../../shared/plural.ts";
 import { active, children, type Track } from "../../shared/records.ts";
+import { VegDot } from "../../ui/VegDot.tsx";
 import { Removed } from "../../ui/RecordForm.tsx";
 import type { Open } from "./foodPanel.ts";
 import { total, valueText } from "./intake.ts";
@@ -35,6 +36,7 @@ export function RecipeList({
             onClick={() => open({ name: "recipe", id: r.id })}
           >
             {r.body.title}
+            <VegDot veg={r.body.veg} />
             <small>
               {plural(r.body.servings, "serving")} · 1 portion:{" "}
               {one.kcal.value === null

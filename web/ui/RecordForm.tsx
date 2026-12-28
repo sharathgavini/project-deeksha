@@ -88,7 +88,7 @@ export function RecordForm({
   const [ids] = useState<Ids>({});
   useEffect(() => {
     form.ref.current
-      ?.querySelector<HTMLElement>("input, select, textarea")
+      ?.querySelector<HTMLElement>("input:not([type=file]), select, textarea")
       ?.focus();
     // Keep the keyboard inside the drawer when the form gives way to details.
     return () =>

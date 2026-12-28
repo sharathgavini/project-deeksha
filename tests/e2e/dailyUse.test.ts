@@ -427,7 +427,7 @@ test("two people share a dinner and a list, and each keeps a food log", async (t
       .waitFor();
   }
   await mine.tap("Add a meal on " + weekday(today));
-  await mine.drawer.getByLabel("Dish").selectOption("Test porridge");
+  await mine.pick("Test porridge");
   await mine.more();
   await mine.drawer.getByLabel("Portions for " + theirs.name).fill("0.5");
   await mine.drawer
@@ -475,8 +475,10 @@ test("two people share a dinner and a list, and each keeps a food log", async (t
   await mine.navigate("Health");
   await mine.tap("Food");
   await mine.tap("+ Log other food");
-  await drawer.getByLabel("Title (optional)").fill("Peanut toast");
-  const toast = drawer.getByRole("group", { name: "Food 1" });
+  await mine.dish().fill("Peanut toast");
+  await mine.more();
+  await mine.press("+ Add ingredient");
+  const toast = drawer.getByRole("group", { name: "Ingredient 1" });
   await toast.getByLabel("Name").fill("Toast");
   await toast.getByLabel("Quantity").fill("50");
   await toast.getByText(/^Nutrition for/).click();

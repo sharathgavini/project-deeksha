@@ -1,5 +1,6 @@
 // Everything a person tracks is a record: a kind, an ID, perhaps a parent, and a
 // body in the shape its kind asks for. Each area describes its own kinds.
+import { buyingId } from "./buying.ts";
 import { type CareerBodies, careerChecks } from "./career.ts";
 import { type Check, plain, id } from "./checks.ts";
 import { type CreateBodies, createChecks } from "./create.ts";
@@ -68,6 +69,7 @@ export const parents: Record<Kind, Kind | null> = {
   supplement: null,
   intake: null,
   mealTimes: null,
+  buying: null,
   mealRepeat: null,
   content: null,
   session: "content",
@@ -92,6 +94,7 @@ function validChange(c: unknown): c is Change {
     (kind !== "progress" ||
       c.id === c.parent + "-" + (c.body as Bodies["progress"]).step) &&
     (kind !== "mealTimes" || c.id === "meal-times") &&
+    (kind !== "buying" || c.id === buyingId) &&
     (kind !== "mealRepeat" || repeatId(c.id)) &&
     // Its photo goes with it.
     !(kind === "food" && c.archived && "photo" in (c.body as Bodies["food"])) &&

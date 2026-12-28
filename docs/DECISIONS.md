@@ -295,7 +295,7 @@ Evidence for the final `docs/SYSTEM_DESIGN.md`. Each entry says what was recorde
 - **Chosen.** Each meal of the day has an ID. Its name, order and whether it is hidden are a shared row of the household (`slot`), and the times are a private record of each person (`mealTimes`). The six are defaults in code, so nothing is written until someone changes one. An old Snack is the mid-day snack.
 - **Old records and an older app.** A record keeps one of the four types from before and gets the ID only when the type does not tell the meal. No row is rewritten, and an older image shows the new meals under the nearest old type.
 - **After leaving.** Names of own meals belong to the household. A log of such a meal then shows under "Other meal".
-- **Size.** Everything may be 620,000 bytes and 214,000 compressed, 8% more, for the screens of Meals. What loads first stays at its limit, as Today works out its meals in the part that loads later.
+- **Size.** Everything may be 645,000 bytes and 223,000 compressed, 12% more, for the screens of Meals. What loads first stays at its limit, as Today works out its meals in the part that loads later.
 - **Evidence.** `tests/unit/meals.test.ts`, `tests/integration/meals.test.ts`, `tests/e2e/household.test.ts`.
 
 ## 04D · One screen and one form to plan a meal
@@ -356,3 +356,23 @@ Evidence for the final `docs/SYSTEM_DESIGN.md`. Each entry says what was recorde
 - **Measured.** 1,000 pictures of 300 KB took 57 s with the limits of `compose.yaml`, 14% more than the pictures. No restart and no memory kill. Restored next to the normal dump, all rows were equal.
 - **Rejected.** A password on the NAS, which would lie beside the backups. Files on a share, which can drift apart from their logs.
 - **Evidence.** `tests/unit/backup.test.ts`, with a key made for the test, and the drill in docs/PRIVATE_LAUNCH.md, D5.
+
+## 04D · A meal is the dishes of one day and slot
+
+- **Rows.** Each dish is a row of its own, as before. The dishes with the same day and meal show as one meal. No field was added, the app from before shows the same rows, and each dish is remembered, repeated, swapped and removed by itself.
+- **One tap.** "Log food" on a meal writes one log for each of its dishes. A dish that was logged by itself is not logged again. A tap while something else saves waits for its turn (`quickSave.ts`), so no button is locked by another one.
+- **One photo.** It belongs to the first log of the meal, and shows at the meal.
+- **Vegetarian days.** A repeat skips only the dishes that are not marked. The rest of that meal stays.
+- **Starting to repeat.** Editing a single meal can turn on a repeat from its day on. The repeat then takes its place. A meal that was logged already stays, and the repeat leaves that day out, so the log keeps its meal.
+- **Rejected.** A list of dishes inside one row. The app from before would refuse to save it, and each dish would need its own portions, marker and memory in there again.
+
+## 04D · What to buy is worked out from the plan
+
+- **When.** `usualWhen` tells it from the name: meat and fish on the morning, eggs on the Sunday before. What a person chooses instead is kept per ingredient name, in one shared row (`buy`) and in one private record (`buying`) for "Just me" meals, so a private ingredient is never told to the partner.
+- **No copies.** `toBuy` reads the plan each time. A meal that is moved, removed or skipped leaves nothing behind.
+- **Ticks.** They are those of the grocery line. A tick for Tuesday holds what is needed up to Tuesday, so Friday's chicken opens the line again. What was bought for private meals is in the private record.
+- **Going back.** The app from before does not read the two new kinds. They stay in the database and are used again later.
+
+## 04D · The vegetarian mark has three shapes
+
+A green circle, a red triangle and a hollow grey circle, each with a spoken label. A clear name such as chicken or egg fills in "No" in the form, which the person can change. Nothing is ever filled in as vegetarian. Logs of food that was not planned have no mark.

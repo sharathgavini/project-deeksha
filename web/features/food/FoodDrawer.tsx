@@ -6,6 +6,7 @@ import { children, type Track } from "../../shared/records.ts";
 import { Drawer } from "../../ui/Drawer.tsx";
 import { Removed } from "../../ui/RecordForm.tsx";
 import { DishForm } from "../household/DishForm.tsx";
+import { LogForm } from "../household/LogFood.tsx";
 import { MealDrawer } from "../household/MealDrawer.tsx";
 import { ateIt } from "../nutrition/ateIt.ts";
 import type { Open } from "../nutrition/foodPanel.ts";
@@ -145,6 +146,8 @@ export function FoodDrawer({
           done={close}
           cancel={from ? leave : close}
         />
+      ) : opened.name === "food" && !opened.record && !opened.source ? (
+        <LogForm {...track} date={date} done={close} cancel={close} />
       ) : opened.name === "plan" || opened.name === "food" ? (
         <MealForm
           {...form}

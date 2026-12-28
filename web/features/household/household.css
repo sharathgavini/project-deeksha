@@ -117,6 +117,65 @@
     min-width: 44px;
     text-align: start;
   }
+  .dishRow {
+    grid-column: 1/-1;
+  }
+  .dish {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+  }
+  .dish > .named {
+    display: flex;
+    align-items: end;
+    gap: 4px;
+  }
+  .dish > .named label {
+    flex: 1;
+  }
+  .dish > .named button {
+    width: 44px;
+    padding: 0;
+    color: var(--ink);
+    font-size: 24px;
+    line-height: 1;
+  }
+  .dishRow + .dishRow {
+    border-top: 1px solid var(--line);
+    padding-top: 14px;
+  }
+  .dish > .actions,
+  .dishRow + .actions {
+    margin: 0;
+  }
+  .dish > .offers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .offers > button {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    border: 1px solid var(--edge);
+    color: var(--ink);
+    text-align: left;
+  }
+  .offers > button .vegDot {
+    margin-right: 0;
+  }
+  .drawer .recordForm .dish .moreOptions {
+    margin: 0;
+  }
+  .slot + .slot {
+    margin-top: 14px;
+  }
+  .toBuy {
+    margin: 24px 0 8px;
+  }
+  .toBuy h2 {
+    margin-bottom: 8px;
+  }
   .moreOptions summary small {
     margin-left: 10px;
   }

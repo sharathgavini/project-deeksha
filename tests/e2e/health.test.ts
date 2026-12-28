@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { porridgeLog } from "../fixtures/plan.ts";
 import { test } from "node:test";
+import { dishField, openMore } from "../helpers/household.ts";
 import { openApp, today } from "../helpers/app.ts";
 import { sampleChanges } from "../../scripts/sample.ts";
 
@@ -41,6 +42,9 @@ test("food with unknown calories says so and stays readable", async (t) => {
   const addMeal = page.getByRole("button", { name: "Log other food" });
   await addMeal.click();
   const meal = page.getByRole("dialog", { name: "Food" });
+  await dishField(meal).fill("Breakfast drink");
+  await openMore(meal);
+  await meal.getByRole("button", { name: "+ Add ingredient" }).click();
   await meal.getByLabel("Name").fill("Oat milk");
   await meal.getByLabel("Quantity").fill("0");
   await meal.getByRole("combobox", { name: "Unit" }).selectOption("ml");
@@ -68,7 +72,7 @@ test("food with unknown calories says so and stays readable", async (t) => {
   assert(contrast >= 4.5, "Hovered meal action must remain readable");
   await snapshot("health-form");
   await saveMeal.click();
-  const portion = page.getByText(/125.5 ml · calories unknown/);
+  const portion = page.getByText(/1 portion · calories unknown/);
   await portion.waitFor();
   assert(
     await portion.evaluate(

@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Field } from "../../ui/Controls.tsx";
+import { Icon } from "../../ui/Icon.tsx";
 import { ChosenPhoto, PhotoView } from "./PhotoView.tsx";
 import { shrinkPhoto, type Photo } from "./shrinkPhoto.ts";
+import "./mealLog.css";
 
 // Takes or chooses a photo of a meal. It is sent with the log, not before.
 export function PhotoField({
@@ -28,7 +29,9 @@ export function PhotoField({
       ) : (
         saved && <PhotoView id={saved} title={title} />
       )}
-      <Field label={has ? "Another photo" : "Photo (only you can see it)"}>
+      <label className="addPhoto">
+        <Icon name="Photo" />
+        {has ? "Another photo" : "Add photo"}
         <input
           type="file"
           accept="image/*"
@@ -47,7 +50,8 @@ export function PhotoField({
             }
           }}
         />
-      </Field>
+      </label>
+      {!has && <small>Only you can see it.</small>}
       {working && <p role="status">Preparing the photo…</p>}
       {problem && <p role="alert">{problem}</p>}
       {has && (

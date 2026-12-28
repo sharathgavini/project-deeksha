@@ -80,6 +80,7 @@ export const mealsFor = (
               time: b.time,
               slot: b.slot,
               ...(b.meal && { meal: b.meal }),
+              ...(b.veg !== undefined && { veg: b.veg }),
               title: b.title,
               portions,
               items: scale(b.items, portions / b.servings).map((i) => ({

@@ -73,6 +73,7 @@ const FollowUps = lazy(() =>
     default: m.FollowUps,
   })),
 );
+const ToBuy = lazy(() => import("../features/household/ToBuy.tsx"));
 const TodayMeals = lazy(() => import("../features/household/TodayMeals.tsx"));
 const WeekPlan = lazy(() =>
   import("../features/week/WeekPlan.tsx").then((m) => ({
@@ -475,6 +476,11 @@ function Screens({
           />
         )}
         {today && date === now && late}
+        {(today || planner) && date >= now && (
+          <Suspense fallback={null}>
+            <ToBuy key={date} {...track} date={date} />
+          </Suspense>
+        )}
         <EntryRows
           list={list}
           today={today}

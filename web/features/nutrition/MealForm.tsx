@@ -1,13 +1,16 @@
 import { useState } from "react";
 import { mealOf, placed } from "../../../src/contracts/meals.ts";
 import type { Eaten } from "../../../src/contracts/nutrition.ts";
+import type { Repeating } from "../../../src/contracts/repeats.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
 import { clockNow } from "../../shared/clock.ts";
 import { day } from "../../shared/dates.ts";
 import { mealName, suggestedMeal } from "../../shared/meals.ts";
-import { partsOf } from "../../shared/repeats.ts";
+import { fallsOn, partsOf } from "../../shared/repeats.ts";
 import { active, children } from "../../shared/records.ts";
 import { Field } from "../../ui/Controls.tsx";
+import { RepeatFields, repeatingOf, ruleOf } from "../../ui/RepeatFields.tsx";
+import { VegPick, vegPart, vegText, type Veg } from "../../ui/VegPick.tsx";
 import { MealPick } from "../../ui/MealPick.tsx";
 import { Long, RecordForm, Text } from "../../ui/RecordForm.tsx";
 import { LogDate, make, type FormProps } from "../../ui/recordForms.tsx";
@@ -19,7 +22,7 @@ import {
   type Typed,
 } from "./ItemFields.tsx";
 import { PhotoField } from "./PhotoField.tsx";
-import { total } from "./intake.ts";
+import { logsOf, total } from "./intake.ts";
 import { amountText, followsPortions, originOf, scale } from "./portions.ts";
 import type { Photo } from "./shrinkPhoto.ts";
 
@@ -113,10 +116,51 @@ export function MealForm({
   const [saved, keep] = useState(
     record?.kind === "food" ? record.body.photo : undefined,
   );
+  const [veg, setVeg] = useState(
+    vegText(planning && b && "veg" in b ? b.veg : undefined),
+  );
+  const [rule, setRule] = useState(() => ruleOf());
+  // One day of a repeat, which is changed as a whole somewhere else.
+  const partOf = record && !!partsOf(record.id);
   const [photo, choose] = useState<Photo>();
   const [sending, send] = useState(false);
   const [problem, setProblem] = useState("");
   const photoOf = photo?.id ?? saved;
+  // The meal, the repeat that takes its place, or both.
+  const planned = (
+    body: Omit<Rec<"food">["body"], "photo" | "dish">,
+    again: Repeating | false | undefined,
+    apart: boolean,
+    left: boolean,
+  ): Rec[] => {
+    const { day, ...rest } = body;
+    const meal = {
+      ...rest,
+      ...vegPart(veg),
+      // A plan is never made from another plan.
+      origin: origin === "recipe" ? ("recipe" as const) : ("typed" as const),
+      steps:
+        record?.kind === "meal"
+          ? record.body.steps
+          : (picked?.body.steps ?? ""),
+    };
+    const old = left ? undefined : (record as Rec<"meal"> | undefined);
+    const one = make(
+      "meal",
+      { ...meal, day },
+      old,
+      picked?.kind === "recipe" ? picked.id : null,
+    );
+    if (!again) return [one];
+    return [
+      ...(apart ? [one] : old ? [{ ...old, archived: true }] : []),
+      make("mealRepeat", {
+        ...meal,
+        ...again,
+        ...(apart && fallsOn(again, day) && { skip: [day] }),
+      }),
+    ];
+  };
   return (
     <RecordForm
       title={
@@ -155,37 +199,30 @@ export function MealForm({
           planning && record && partsOf(record.id)?.[1] === record.body.day
             ? record.body.day !== body.day
             : false;
+        const again = planning && repeatingOf(rule, body.day, []);
+        // Starting to repeat puts the first day of the repeat in its place,
+        // unless it was logged already or no day of it is that one.
+        const apart =
+          !!again &&
+          !!record &&
+          (!fallsOn(again, body.day) ||
+            logsOf(records, record.id, record.body.day).length > 0);
         const changes = [
           ...(left ? [{ ...record!, archived: true }] : []),
-          planning
-            ? make(
-                "meal",
-                {
-                  ...body,
-                  ...(record?.kind === "meal" &&
-                    record.body.veg !== undefined && {
-                      veg: record.body.veg,
-                    }),
-                  // A plan is never made from another plan.
-                  origin: origin === "recipe" ? "recipe" : "typed",
-                  steps:
-                    record?.kind === "meal"
-                      ? record.body.steps
-                      : (picked?.body.steps ?? ""),
-                },
-                left ? undefined : (record as Rec<"meal"> | undefined),
-                picked?.kind === "recipe" ? picked.id : null,
-              )
-            : make(
-                "food",
-                {
-                  ...body,
-                  ...(shared && { dish: shared }),
-                  ...(photoOf && { photo: photoOf }),
-                },
-                record as Rec<"food"> | undefined,
-                picked?.kind === "meal" && !shared ? picked.id : null,
-              ),
+          ...(planning
+            ? planned(body, again, apart, left)
+            : [
+                make(
+                  "food",
+                  {
+                    ...body,
+                    ...(shared && { dish: shared }),
+                    ...(photoOf && { photo: photoOf }),
+                  },
+                  record as Rec<"food"> | undefined,
+                  picked?.kind === "meal" && !shared ? picked.id : null,
+                ),
+              ]),
         ];
         if (!photo) {
           void save(changes, done);
@@ -347,6 +384,18 @@ export function MealForm({
         </p>
       )}
       <p role="status">{totalText(total(items))}</p>
+      {planning && (
+        <VegPick value={veg} onChange={(e) => setVeg(e.target.value as Veg)} />
+      )}
+      {planning &&
+        (partOf ? (
+          <p>
+            This changes one day of a repeat. To change the others, go back and
+            choose “Change from this day on”.
+          </p>
+        ) : (
+          <RepeatFields rule={rule} change={setRule} />
+        ))}
       <Long label="Note" name="note" value={record?.body.note} />
     </RecordForm>
   );

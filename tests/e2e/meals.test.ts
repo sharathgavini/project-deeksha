@@ -20,7 +20,7 @@ test("a meal needs only a name, and each amount returns the next time", async (t
     .getByRole("button", { name: "Meals", exact: true })
     .click();
   await tap("Add a meal on " + weekday(today));
-  await drawer.getByLabel("Title").fill("Khichdi");
+  await mine.dish().fill("Khichdi");
   await mine.snapshot("add-meal-375");
   await mine.more();
   await drawer.getByLabel("Your portions").fill("2");
@@ -43,7 +43,7 @@ test("a meal needs only a name, and each amount returns the next time", async (t
   await theirs.page.getByRole("button", { name: /^Khichdi/ }).waitFor();
   for (const meal of ["Lunch", "Lunch"]) {
     await theirs.tap("Add a meal on " + weekday(on(1)));
-    await theirs.drawer.getByLabel("Dish").selectOption("Khichdi");
+    await theirs.pick("Khichdi");
     await theirs.drawer
       .getByText(`${mine.name} 2 · You 1.5`)
       .or(theirs.drawer.getByText(`You 1.5 · ${mine.name} 2`))
@@ -87,7 +87,7 @@ test("a meal for just me stays away from the partner and the list", async (t) =>
   const { page, drawer, tap, press } = mine;
   await mine.openFood("Week");
   await tap("Add a meal on " + weekday(today));
-  await drawer.getByLabel("Title").fill("Secret mango");
+  await mine.dish().fill("Secret mango");
   await mine.more();
   await drawer.getByLabel("Just me").check();
   assert.equal(
@@ -149,7 +149,7 @@ test("a meal repeats for both, and one day or the rest can change", async (t) =>
     who.page.locator(".weekDays").getByRole("button", { name: /^Nuts/ });
   await mine.openFood("Week");
   await tap("Add a meal on " + weekday(today));
-  await drawer.getByLabel("Title").fill("Nuts");
+  await mine.dish().fill("Nuts");
   await mine.more();
   await drawer.getByLabel("Repeat").selectOption("Every day");
   await drawer.getByLabel("Ends").selectOption("After a number of times");
@@ -173,7 +173,7 @@ test("a meal repeats for both, and one day or the rest can change", async (t) =>
   await theirs.drawer.waitFor({ state: "hidden" });
   await nuts(theirs).nth(1).click();
   await theirs.press("Change this day");
-  await theirs.drawer.getByLabel("Title").fill("Fruit");
+  await theirs.dish().fill("Fruit");
   await theirs.press("Save");
   await theirs.drawer.waitFor({ state: "hidden" });
   await page.getByRole("button", { name: /^Fruit/ }).waitFor();
@@ -197,7 +197,7 @@ test("a meal repeats for both, and one day or the rest can change", async (t) =>
   await mine.openFood("Week");
   await nuts(mine).nth(1).click();
   await press("Change from this day on");
-  await drawer.getByLabel("Title").fill("Seeds");
+  await mine.dish().fill("Seeds");
   await press("Save");
   await closed();
   await page
@@ -222,7 +222,7 @@ test("a repeat for just me can skip a day, move a day and stop", async (t) => {
   const tea = page.getByRole("button", { name: /^Tea/ });
   await mine.openFood("Week");
   await tap("Add a meal on " + weekday(today));
-  await drawer.getByLabel("Title").fill("Tea");
+  await mine.dish().fill("Tea");
   await mine.more();
   await drawer.getByLabel("Just me").check();
   await drawer.getByLabel("Repeat").selectOption("On chosen weekdays");
@@ -267,7 +267,7 @@ test("a vegetarian day offers vegetarian dishes, warns and skips repeats", async
     { veg = "", daily = false } = {},
   ) => {
     await tap("Add a meal on " + weekday(date));
-    await drawer.getByLabel("Title").fill(title);
+    await mine.dish().fill(title);
     await mine.more();
     if (veg) await drawer.getByLabel("Vegetarian").selectOption(veg);
     if (daily) await drawer.getByLabel("Repeat").selectOption("Every day");
@@ -296,18 +296,16 @@ test("a vegetarian day offers vegetarian dishes, warns and skips repeats", async
 
   await tap("Add a meal on Friday");
   await drawer.getByText(/^Vegetarian day for/).waitFor();
-  const offered = drawer.getByLabel("Dish").locator("option");
-  await drawer.getByLabel("Dish").selectOption("Dal");
-  assert.deepEqual(await offered.allTextContents(), ["New dish", "Dal"]);
-  await drawer.getByLabel("Dish").selectOption("New dish");
-  await drawer.getByLabel("Title").fill("Fish");
+  const offered = drawer
+    .getByRole("group", { name: "Pick a dish" })
+    .getByRole("button");
+  assert.deepEqual(await offered.allTextContents(), ["Dal"]);
+  await mine.dish().fill("Fish");
   await drawer.getByText("not marked vegetarian. You can still").waitFor();
   await mine.snapshot("veg-warning-375");
   await press("Save");
   await closed();
-  await friday
-    .getByRole("button", { name: /^Fish.*Not marked as vegetarian/ })
-    .waitFor();
+  await friday.getByRole("button", { name: /^Fish.*Not vegetarian/ }).waitFor();
   await mine.snapshot("veg-week-375");
   // The other person cannot change these days, only see them.
   await tap("Meals and times");

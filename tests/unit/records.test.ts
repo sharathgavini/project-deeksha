@@ -199,6 +199,10 @@ const full: { [K in Kind]: Required<Bodies[K]> } = {
     ...{ until: "2027-01-31", skip: ["2026-12-28"] },
   },
   mealTimes: { times: { breakfast: "07:30", "a-1": "" } },
+  buying: {
+    when: { chicken: "day" },
+    got: { "2026-03-16|g|eggs": { quantity: 6, unknown: 0 } },
+  },
   recipe: {
     title: "Porridge",
     servings: 2,
@@ -282,6 +286,7 @@ const ids: Partial<Record<Kind, string>> = {
   reflection: "reflection-" + day,
   sleep: "sleep-" + day,
   mealTimes: "meal-times",
+  buying: "buying",
   progress: "parent-0",
 };
 

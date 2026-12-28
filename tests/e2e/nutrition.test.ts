@@ -4,6 +4,7 @@ import type { Locator } from "@playwright/test";
 import { openApp, today } from "../helpers/app.ts";
 import type { Rec } from "../../src/contracts/records.ts";
 import { sampleGif } from "../../scripts/sample.ts";
+import { pickDish } from "../helpers/household.ts";
 import { extras, porridge } from "../fixtures/plan.ts";
 
 test("a recipe is scaled, planned and eaten with a substitute", async (t) => {
@@ -103,7 +104,6 @@ test("a recipe is scaled, planned and eaten with a substitute", async (t) => {
       .waitFor();
   }
   await press("Plan this");
-  await drawer.getByText("More options").click();
   await drawer
     .getByRole("combobox", { name: "Meal", exact: true })
     .selectOption("Lunch");
@@ -298,9 +298,7 @@ test("food added by hand keeps its amount when the portions change", async (t) =
   // A plan for this person alone, which is then changed.
   const planPorridge = async () => {
     await page.getByRole("button", { name: "+ Plan meal" }).click();
-    await drawer
-      .getByRole("combobox", { name: "Dish" })
-      .selectOption("Test porridge");
+    await pickDish(drawer, "Test porridge");
     await keep.click();
     await drawer.waitFor({ state: "hidden" });
     await card("Test porridge").first().click();
@@ -317,10 +315,9 @@ test("food added by hand keeps its amount when the portions change", async (t) =
       (await recordsOf(kind)).find((r) => r.body.title === title);
     if (planning) await planPorridge();
     else {
-      await page.getByRole("button", { name: "+ Log other food" }).click();
-      await drawer
-        .getByRole("combobox", { name: "Recipe" })
-        .selectOption("Test porridge");
+      await button("Recipes").click();
+      await press(/^Test porridge/);
+      await press("Log this");
     }
     await drawer.getByLabel("Title").fill(title);
     await addToast();
@@ -423,10 +420,9 @@ test("food added by hand keeps its amount when the portions change", async (t) =
       await planPorridge();
       await addToast();
     } else {
-      await page.getByRole("button", { name: "+ Log other food" }).click();
-      await drawer
-        .getByRole("combobox", { name: "Recipe" })
-        .selectOption("Test porridge");
+      await button("Recipes").click();
+      await press(/^Test porridge/);
+      await press("Log this");
       await addToast();
     }
     await drawer.getByLabel("Title").fill(title);

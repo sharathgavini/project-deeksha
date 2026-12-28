@@ -1,5 +1,5 @@
 // Made-up meals for trying Meals out: every kind of repeat, a meal for one
-// person, vegetarian days and logged food with a placeholder as photo. All of it says
+// person, a dinner of several dishes, something to buy, vegetarian days and logged food with a placeholder as photo. All of it says
 // "Sample". Used by scripts/fill.ts.
 import type { Home, Shared, SharedChange } from "../src/contracts/household.ts";
 import { placed } from "../src/contracts/meals.ts";
@@ -7,7 +7,7 @@ import type { FoodItem } from "../src/contracts/nutrition.ts";
 import type { Rec } from "../src/contracts/records.ts";
 import type { Repeating } from "../src/contracts/repeats.ts";
 import { shift } from "../web/shared/dates.ts";
-import { lastOf } from "../web/shared/repeats.ts";
+import { lastOf, weekdayOf } from "../web/shared/repeats.ts";
 import { chosenFrom, vegDaysOf, vegWeekdays } from "../web/shared/vegDays.ts";
 
 const food = (
@@ -59,6 +59,10 @@ function shared(home: Home, today: string): SharedChange[] {
     body: { ...dish, day: shift(today, days) },
   });
   const veg = { veg: true };
+  // From today on, the first day that is not vegetarian.
+  const meatDay = [0, 1, 2].find(
+    (n) => !vegetarian.includes(weekdayOf(shift(today, n))),
+  )!;
   return [
     every(
       "daily",
@@ -99,6 +103,31 @@ function shared(home: Home, today: string): SharedChange[] {
       { every: "month" },
     ),
     once("name-only", 0, { ...base("curd rice", "lunch"), ...veg }),
+    // One dinner of several dishes.
+    ...(
+      [
+        ["rice", [food("Rice", 75, "g", 270, 5)]],
+        ["lentil soup", [food("Lentils", 50, "g", 175, 12)]],
+        ["tomato chutney", [food("Tomato", 2, "piece", 44, 2)]],
+      ] as const
+    ).map(([title, items]) =>
+      once(title.replace(" ", "-"), 0, {
+        ...base(title, "dinner", [...items]),
+        ...veg,
+      }),
+    ),
+    // Something to buy that morning, and something for the whole week.
+    once("grill", meatDay, {
+      ...base("chicken grill", "lunch", [
+        food("Chicken", 200, "g", 330, 62),
+        food("Lemon", 1, "piece", 17, 1),
+      ]),
+      veg: false,
+    }),
+    once("eggs", meatDay, {
+      ...base("boiled eggs", "breakfast", [food("Eggs", 2, "piece", 156, 13)]),
+      veg: false,
+    }),
     once("cooked", 1, {
       ...base("paneer bhurji", "predinner", [
         food("Paneer", 100, "g", 296, 19),

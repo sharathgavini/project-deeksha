@@ -21,6 +21,7 @@ import {
   yesNo,
   type Check,
 } from "./checks.ts";
+import { buyingId, whenMap, type Whens } from "./buying.ts";
 import { slots, type MealType, type Placed } from "./meals.ts";
 import {
   repeatId,
@@ -63,6 +64,8 @@ export type SharedBodies = {
   // The weekdays on which one person eats vegetarian, each set from a day on.
   // The ID is that of the account, and only that person can change it.
   vegDays: { sets: { from: string; days: number[] }[] };
+  // When to buy each ingredient. One row, called "buying".
+  buy: { when: Whens };
   // What was bought, in the base unit. More needed later opens the line again.
   tick: {
     week: string;
@@ -143,6 +146,7 @@ const bodies: Record<PlannedKind, Check> = {
       ) &&
       v.every((s, i) => !i || v[i - 1].from < s.from),
   }),
+  buy: shape<SharedBodies["buy"]>({ when: whenMap }),
   slot: shape<SharedBodies["slot"]>({
     name: named,
     order: upTo(1000),
@@ -161,6 +165,7 @@ export const validShared = (input: unknown): input is SharedChange[] =>
       typeof c.kind === "string" &&
       Object.hasOwn(bodies, c.kind) &&
       (c.kind === "repeat" ? repeatId : id)(c.id) &&
+      (c.kind !== "buy" || c.id === buyingId) &&
       typeof c.archived === "boolean" &&
       bodies[c.kind as PlannedKind](c.body),
   ) &&

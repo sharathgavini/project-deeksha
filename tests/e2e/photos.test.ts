@@ -65,7 +65,7 @@ test("food is logged with a photo, found again, and private", async (t) => {
   await tap("+ Log other food");
   await file.setInputFiles(taken());
   await drawer.getByRole("img", { name: "Chosen photo" }).waitFor();
-  await drawer.getByLabel("Title (optional)").fill("Masala dosa");
+  await mine.dish().fill("Masala dosa");
   await drawer.getByLabel("Date").fill(on(-20));
   await press("Save");
   await closed();
@@ -172,7 +172,7 @@ test("a photo that does not arrive keeps the form, and a lost one the log", asyn
   await tap("+ Log other food");
   await drawer.getByLabel(/photo/i).setInputFiles(taken());
   await drawer.getByRole("img", { name: "Chosen photo" }).waitFor();
-  await drawer.getByLabel("Title (optional)").fill("Upma");
+  await mine.dish().fill("Upma");
   await page.route("**/photo?*", (route) => route.abort());
   await press("Save");
   await drawer.getByText(/^The photo did not arrive/).waitFor();

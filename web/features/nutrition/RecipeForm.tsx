@@ -1,7 +1,8 @@
 import { useState } from "react";
+import { looksMeaty } from "../../shared/ingredients.ts";
 import { Field } from "../../ui/Controls.tsx";
 import { Long, RecordForm, Text, numberOrNull } from "../../ui/RecordForm.tsx";
-import { VegPick, vegPart, vegText } from "../../ui/VegPick.tsx";
+import { VegPick, vegPart, vegText, type Veg } from "../../ui/VegPick.tsx";
 import { make, type FormProps } from "../../ui/recordForms.tsx";
 import { ItemFields, itemFrom, totalText, typed } from "./ItemFields.tsx";
 import { total } from "./intake.ts";
@@ -27,6 +28,10 @@ export function RecipeForm({
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState("");
   const items = rows.map((r) => itemFrom(r.value));
+  const [veg, setVeg] = useState(vegText(b?.veg));
+  const [vegChosen, sure] = useState(false);
+  const shownVeg =
+    veg || (!vegChosen && items.some((i) => looksMeaty(i.name)) ? "no" : "");
   return (
     <RecordForm
       title={record ? "Edit recipe" : "New recipe"}
@@ -120,7 +125,14 @@ export function RecipeForm({
       </div>
       <p role="status">Whole recipe: {totalText(total(items))}</p>
       <Long label="Instructions" name="steps" value={b?.steps} />
-      <VegPick name="veg" defaultValue={vegText(b?.veg)} />
+      <VegPick
+        name="veg"
+        value={shownVeg}
+        onChange={(e) => {
+          setVeg(e.target.value as Veg);
+          sure(true);
+        }}
+      />
       <Text label="Dietary preferences" name="diet" value={b?.diet} />
       <Long label="Storage" name="storage" value={b?.storage} />
       <Text

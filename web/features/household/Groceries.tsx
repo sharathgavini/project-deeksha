@@ -1,12 +1,21 @@
 import type { Home, Shared } from "../../../src/contracts/household.ts";
 import type { Track } from "../../shared/records.ts";
+import { looksMeaty } from "../../shared/ingredients.ts";
+import { VegDot } from "../../ui/VegDot.tsx";
+import { whenOf } from "./buying.ts";
 import { covered, groceries, needText, tickId } from "./groceryLines.ts";
 import { sharedOf } from "./meals.ts";
 
+const whenNote = {
+  none: "",
+  day: " · Buy that morning",
+  sunday: " · Buy on the Sunday before",
+};
 export function Groceries({
   home,
   week,
   tick,
+  records,
 }: Track & { home: Home; week: string }) {
   const lines = groceries(home, week);
   const ticks = new Map(sharedOf(home, "tick").map((t) => [t.id, t]));
@@ -44,8 +53,10 @@ export function Groceries({
                 />
                 <span>
                   <span className="name">{line.name}</span>
+                  {looksMeaty(line.name) && <VegDot veg={false} />}
                   <small>
                     {line.dishes.join(", ")}
+                    {!done && whenNote[whenOf(line.name, home, records, false)]}
                     {done && by && " · Bought by " + by}
                     {!done &&
                       last?.body.done &&

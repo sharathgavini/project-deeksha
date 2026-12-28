@@ -508,7 +508,7 @@ test("a list of earlier dishes says while it is not complete", async (t) => {
   const slow = await hold(mine, "home", (b) => "dishes" in b);
   await mine.button(/^Add a meal on Friday/).click();
   await slow.held;
-  await mine.drawer.getByRole("combobox", { name: "Dish" }).waitFor();
+  await mine.dish().waitFor();
   await mine.drawer.getByText("Loading…").waitFor();
   await slow.release();
   await mine.drawer.getByRole("option", { name: "Curry" }).waitFor({

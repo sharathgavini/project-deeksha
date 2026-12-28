@@ -23,6 +23,7 @@ import {
   some,
   yesNo,
 } from "./checks.ts";
+import { gotMap, whenMap, type Got, type Whens } from "./buying.ts";
 import { demo } from "./exercises.ts";
 import { photoId } from "./photos.ts";
 import { slots, type Placed } from "./meals.ts";
@@ -159,6 +160,9 @@ export type NutritionBodies = {
   intake: Nutrition & { from: string; water: number | null; note: string };
   // When this person has each meal, by its ID. One record for the account.
   mealTimes: { times: Record<string, string> };
+  // The same for the meals of only this person, which nobody else may learn
+  // about, and what was bought for them. One record for the account.
+  buying: { when: Whens; got: Got };
 };
 export const nutritionChecks: Checks<NutritionBodies> = {
   recipe: withOptional<NutritionBodies["recipe"]>(
@@ -217,6 +221,7 @@ export const nutritionChecks: Checks<NutritionBodies> = {
       water: orNull(above(20000)),
       note: long,
     })(v) && some(...nutrients, "water")(v),
+  buying: shape<NutritionBodies["buying"]>({ when: whenMap, got: gotMap }),
   mealTimes: shape<NutritionBodies["mealTimes"]>({
     times: (v) =>
       plain(v) &&

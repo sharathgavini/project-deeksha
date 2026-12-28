@@ -42,7 +42,7 @@ test("two people plan meals, shop from one list and settle a conflict", async (t
     name: "Add a meal on " + weekday(today),
   });
   await add.click();
-  await mine.drawer.getByLabel("Dish").selectOption("Test porridge");
+  await mine.pick("Test porridge");
   await mine.more();
   await mine.drawer.getByLabel("Portions for " + theirs.name).fill("0.5");
   await mine.drawer.getByText("To cook, 1.5 portions").waitFor();
@@ -50,7 +50,7 @@ test("two people plan meals, shop from one list and settle a conflict", async (t
   await mine.press("Save");
   await mine.drawer.waitFor({ state: "hidden" });
   await add.click();
-  await mine.drawer.getByLabel("Title").fill("Rice bowl");
+  await mine.dish().fill("Rice bowl");
   await mine.drawer
     .getByRole("combobox", { name: "Meal" })
     .selectOption("Lunch");
@@ -95,7 +95,7 @@ test("two people plan meals, shop from one list and settle a conflict", async (t
   await theirs.tap("Week");
   await other.getByRole("button", { name: /^Rice bowl/ }).click();
   await theirs.press("Swap");
-  await theirs.drawer.getByLabel("Swap for").selectOption("Test porridge");
+  await theirs.drawer.getByRole("button", { name: /^Test porridge/ }).click();
   assert.equal(
     await theirs.drawer.getByRole("combobox", { name: "Meal" }).inputValue(),
     "lunch",
@@ -110,7 +110,7 @@ test("two people plan meals, shop from one list and settle a conflict", async (t
   await theirs.press("Save");
   await theirs.drawer.getByText(/^Conflict/).waitFor();
   assert.equal(
-    await theirs.drawer.getByLabel("Title").inputValue(),
+    await theirs.drawer.getByRole("textbox", { name: "Swap for" }).inputValue(),
     "Test porridge",
   );
   await theirs.press("Save");
@@ -146,6 +146,7 @@ test("a copied week leaves this one and the recipe alone", async (t) => {
     .first()
     .click();
   await mine.press("Edit");
+  await mine.more();
   await mine.drawer.getByLabel("Your portions").fill("3");
   await mine.press("Save");
   await mine.drawer.waitFor({ state: "hidden" });
@@ -244,7 +245,7 @@ test("a refresh under an open form does not hide a change elsewhere", async (t) 
   const evening = (p: typeof page) =>
     p
       .getByRole("region", { name: weekday(today) })
-      .getByRole("button", { name: /^Test porridge.*Dinner/ });
+      .getByRole("button", { name: /^Test porridge.*19:45/ });
   // Mine first, as the home lists us.
   const portions = async () => {
     const { members } = await homeOf(mine);
@@ -255,9 +256,11 @@ test("a refresh under an open form does not hide a change elsewhere", async (t) 
   await look.held;
   await evening(page).click();
   await mine.press("Edit");
+  await mine.more();
   await mine.drawer.getByLabel("Your portions").fill("1.5");
   await evening(other).click();
   await theirs.press("Edit");
+  await theirs.more();
   await theirs.drawer.getByLabel("Your portions").fill("2");
   await theirs.press("Save");
   await theirs.drawer.waitFor({ state: "hidden" });
@@ -377,7 +380,11 @@ test("meals are renamed, hidden and added, and each person sets their times", as
   assert.deepEqual(await mine.smallTargets(".drawer button"), []);
   await press("Save");
   await drawer.waitFor({ state: "hidden" });
-  await page.getByText("Supper · 19:45").waitFor();
+  await page
+    .locator(".slot", { hasText: "Supper" })
+    .getByText(/^19:45/)
+    .first()
+    .waitFor();
   await mine.button(/^Add a meal on Friday/).click();
   const pick = drawer.getByRole("combobox", { name: "Meal" });
   assert.deepEqual(await pick.locator("option").allInnerTexts(), [
@@ -390,7 +397,11 @@ test("meals are renamed, hidden and added, and each person sets their times", as
   // The partner has the names, and keeps their own times.
   await theirs.page.reload();
   await theirs.openFood("Week");
-  await theirs.page.getByText("Supper · 19:45").waitFor();
+  await theirs.page
+    .locator(".slot", { hasText: "Supper" })
+    .getByText(/^19:45/)
+    .first()
+    .waitFor();
   await theirs.tap("Meals and times");
   assert.equal(
     await theirs.drawer.getByLabel("Pre-workout").inputValue(),

@@ -239,7 +239,10 @@ export function photoRows(
     meal &&
       `COALESCE(body->>'meal',CASE body->>'slot' ${slots.map((slot) => `WHEN '${slot}' THEN '${mealOf({ slot })}'`).join(" ")} END)=${arg(meal)}`,
     text &&
-      `strpos(lower((body->>'title')||' '||COALESCE((SELECT string_agg(i->>'name',' ') FROM jsonb_array_elements(body->'items') i),'')),lower(${arg(text)}))>0`,
+      // The photo stands for all the dishes of its meal, each a log of its own.
+      `strpos(lower((SELECT string_agg((o.body->>'title')||' '||COALESCE((SELECT string_agg(i->>'name',' ') FROM jsonb_array_elements(o.body->'items') i),''),' ')
+ FROM records o WHERE o.owner=$1::int AND o.kind='food' AND NOT o.archived AND o.body->>'day'=records.body->>'day'
+ AND o.body->>'slot'=records.body->>'slot' AND o.body->>'meal' IS NOT DISTINCT FROM records.body->>'meal')),lower(${arg(text)}))>0`,
     after &&
       `(body->>'day',seq)<(${arg(after.slice(0, 10))},${arg(after.slice(10))}::bigint)`,
   ].filter(Boolean);

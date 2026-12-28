@@ -35,7 +35,7 @@ export const readHome = `SELECT h.id,h.rev,h.ticks,m.owner AS me,(h.code IS NOT 
 (SELECT jsonb_agg(jsonb_build_object('id',u.id,'name',u.name) ORDER BY x.seat) FROM members x JOIN users u ON u.id=x.owner WHERE x.household=h.id) AS members,
 $2::text AS "from",
 COALESCE((SELECT json_agg(${sharedText} ORDER BY seq) FROM (
- SELECT * FROM shared_records s WHERE s.household=h.id AND s.kind IN ('template','slot','repeat','vegDays')
+ SELECT * FROM shared_records s WHERE s.household=h.id AND s.kind IN ('template','slot','repeat','vegDays','buy')
  UNION ALL SELECT * FROM shared_records s WHERE s.household=h.id AND ${dated(">=$2")}
 ) s WHERE $3='rows'),'[]') AS shared
 FROM members m JOIN households h ON h.id=m.household WHERE m.owner=$1::int`;
