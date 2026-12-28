@@ -180,20 +180,25 @@ export default function BlockDetails({
               </button>
               <button onClick={() => edit(item)}>Edit block</button>
               {late && (
-                <>
-                  <button
-                    disabled={busy}
-                    onClick={() => change({ ...item, date: day() })}
-                  >
-                    Move to today
-                  </button>
-                  <button
-                    disabled={busy}
-                    onClick={() => change({ ...item, status: "Skipped" })}
-                  >
-                    Skip
-                  </button>
-                </>
+                <button
+                  disabled={busy}
+                  onClick={() => change({ ...item, date: day() })}
+                >
+                  Move to today
+                </button>
+              )}
+              {item.status !== "Done" && (
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    change({
+                      ...item,
+                      status: item.status === "Skipped" ? "Pending" : "Skipped",
+                    })
+                  }
+                >
+                  {item.status === "Skipped" ? "Undo skip" : "Skip"}
+                </button>
               )}
               <button disabled={busy} onClick={() => remove(item)}>
                 Remove

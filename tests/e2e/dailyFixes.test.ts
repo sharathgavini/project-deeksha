@@ -4,6 +4,7 @@ import { on, openApp, today } from "../helpers/app.ts";
 import type { Rec } from "../../src/contracts/records.ts";
 import { previewJobs } from "../../src/contracts/jobs.ts";
 import { sampleJobs } from "../../scripts/sample.ts";
+import { block } from "../fixtures/plan.ts";
 
 const posting: Rec = {
   kind: "posting",
@@ -105,4 +106,22 @@ test("an archived goal is restored unless its measure has one", async (t) => {
   await restore.first().click();
   await page.locator(".pg-grow").waitFor();
   assert.equal((await read()).filter(([, archived]) => !archived).length, 1);
+});
+
+test("a block is skipped from its drawer, and that can be undone", async (t) => {
+  const app = await openApp(t, {
+    width: 375,
+    items: [block("a", "Gym", today, "18:00")],
+  });
+  const { agenda, drawer, itemsOf, smallTargets } = app;
+  const status = async () => (await itemsOf())[0].status;
+  await agenda.getByRole("button", { name: /^Gym/ }).click();
+  await drawer.getByRole("button", { name: "Skip", exact: true }).click();
+  const undo = drawer.getByRole("button", { name: "Undo skip" });
+  await undo.waitFor();
+  assert.equal(await status(), "Skipped");
+  assert.deepEqual(await smallTargets("dialog .actions button"), []);
+  await undo.click();
+  await drawer.getByRole("button", { name: "Skip", exact: true }).waitFor();
+  assert.equal(await status(), "Pending");
 });
