@@ -186,4 +186,4 @@ Follow-up authorised by owner: push the reviewed branch and deploy FIX-05 to the
 
 Owner request, 28 December 2026. Keep 7 daily, 4 weekly and only the latest 2 deployment rollback backups. Remove obsolete synthetic backups after going live, not before. Warn when all backups together exceed 5 GB. Backups stay NAS-local, so losing the pool loses them too.
 
-`scripts/backup.sh` replaces the paste-in block in docs/PRIVATE_LAUNCH.md. A failed or unreadable new backup deletes nothing. Two rollback copies must be readable before an older one goes. Test on throwaway files. Installing it on the NAS is a separate step after the first scheduled run was checked.
+`scripts/backup.sh` replaces the paste-in block in docs/PRIVATE_LAUNCH.md. A failed or unreadable new backup deletes nothing. Two rollback copies must be readable before an older one goes. Test on throwaway files. OPS-01 was installed separately. Verify its first scheduled run before replacing it with the photo-capable version. Confirm warning delivery after TrueNAS mail setup.

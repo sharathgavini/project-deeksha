@@ -465,6 +465,10 @@ Data, accounts, `.env` and the folder stay. Pages that are open have to be reloa
 2. Do [D5](#d5-photos-of-food), steps 1 to 3: the key, the certificate and the new script. The new script also works with the app from before.
 3. Then update the app with B1 to B4.
 
+### How requests reach a new release
+
+The PC builds a versioned Linux image and transfers the archive to the NAS. Docker loads it and Compose runs the app tagged deeksha:local. Cloudflare routes the public hostname to a tunnel. Its connector forwards to the configured local HTTP endpoint (A6). Docker resolves service names on a shared network. The image tag selects what runs, while the endpoint determines where traffic goes. Keep the route stable across upgrades and verify the deployed image and public asset version separately.
+
 ### B1. Note what runs now
 
 NAS:
@@ -635,6 +639,8 @@ A new backup that fails or cannot be read deletes nothing. If fewer than two rol
 **Every night.** Set up on 28 December 2026 for 03:30. The earlier script worked when run by hand. The new one has only rotated so far. The first scheduled run has not been seen yet. The job hides standard output but not errors, and no mail can leave until the mail setup below is done. In the TrueNAS web page: System, Advanced Settings, Cron Jobs, Add. Command `sh FOLDER/backup.sh`, user `root`, a time outside the photo import. Leave **Hide Standard Output** and **Hide Standard Error** both unticked: TrueNAS [mails only what is not hidden](https://www.truenas.com/docs/scale/25.10/scaletutorials/systemsettings/advanced/managecronjobsscale/), to the account that runs the job. That account needs a mail address and TrueNAS needs a working mail setup, so send a test mail once. All warnings go to standard error. If the nightly mail becomes a nuisance, hide standard output only. Look at `ls -l backups` the next morning, and once a week after that. Nothing in Deeksha warns you when backups stop, and no mail comes when the job does not run at all.
 
 ### D2. NAS-local retention
+
+**Claude handoff for OPS-01.** Version 775ce98 is recorded as installed. Before any manual backup or D5 upgrade, verify the first scheduled archive and its timestamp. Check retention in dry-run mode. Test the threshold on disposable files and verify receipt through configured TrueNAS mail. A warning on stderr alone does not prove delivery. Record the results separately. Preserve synthetic rollback material until cutover.
 
 Keep the database in the persistent records volume and the nightly dumps in FOLDER/backups on the NAS. Check the mounted volume and backup dates before continuing. Store dumps outside both containers and outside the database directory. No off-host copy is planned. These backups help against deletion, a damaged database and a failed update. They do not cover the loss of the pool, which takes the data and all backups with it.
 
