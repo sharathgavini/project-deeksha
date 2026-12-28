@@ -129,6 +129,26 @@ export default function BlockDetails({
         <SymptomForm {...shared} />
       );
     }
+    // By another device, while this was open. A form keeps what is typed, but
+    // nothing else can change the block until it is back.
+    if (item?.removed) {
+      const { removed: _, ...back } = item;
+      return (
+        <>
+          {error && <p role="alert">{error}</p>}
+          <p>This block was removed.</p>
+          <div className="actions">
+            <button
+              className="primary"
+              disabled={busy}
+              onClick={() => change(back)}
+            >
+              Restore
+            </button>
+          </div>
+        </>
+      );
+    }
     if (running && plan && item)
       return (
         <Run
@@ -210,8 +230,6 @@ export default function BlockDetails({
               )}
             </div>
             <p>
-              {/* By another device, while this was open. */}
-              {item.removed && "Removed · "}
               {item.status}
               {plan && " · " + stepProgress(records).get(item.id)}
             </p>

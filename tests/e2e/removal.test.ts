@@ -407,7 +407,7 @@ test("a drawer keeps what is typed when its block was removed elsewhere", async 
   await drawer.getByText(/^Conflict/).waitFor();
   assert.equal(await note.inputValue(), "After the last set");
   await drawer.getByRole("button", { name: "Save" }).click();
-  await drawer.getByText("Removed · Pending").waitFor();
+  await drawer.getByText("This block was removed.").waitFor();
   await page.keyboard.press("Escape");
   await agenda.getByText("0 of 0 complete").waitFor();
 });

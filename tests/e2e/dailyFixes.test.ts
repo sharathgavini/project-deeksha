@@ -125,3 +125,21 @@ test("a block is skipped from its drawer, and that can be undone", async (t) => 
   await drawer.getByRole("button", { name: "Skip", exact: true }).waitFor();
   assert.equal(await status(), "Pending");
 });
+
+test("a block removed elsewhere can only be restored", async (t) => {
+  const app = await openApp(t, {
+    items: [block("a", "Gym", today, "18:00")],
+  });
+  const { agenda, drawer, itemsOf, elsewhere, button } = app;
+  await agenda.getByRole("button", { name: /^Gym/ }).click();
+  await elsewhere((items) => ({ ...items[0], removed: today }));
+  // The first try meets the newer copy, which the screen then takes over.
+  await drawer.getByRole("button", { name: "Mark block done" }).click();
+  await drawer.getByText("This block was removed.").waitFor();
+  for (const name of ["Mark block done", "Edit block", "Skip", "Remove"])
+    assert.equal(await button(name).count(), 0, name);
+  await drawer.getByRole("button", { name: "Restore", exact: true }).click();
+  await drawer.getByRole("button", { name: "Mark block done" }).waitFor();
+  const [saved] = await itemsOf();
+  assert.deepEqual([saved.removed, saved.status], [undefined, "Pending"]);
+});
