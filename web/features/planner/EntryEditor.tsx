@@ -1,9 +1,11 @@
 import { areas, states, type Item } from "../../../src/contracts/plan.ts";
 import { Field } from "../../ui/Controls.tsx";
+import { leave } from "../../ui/unsaved.ts";
+import { useUnsaved } from "../../ui/useUnsaved.tsx";
 
 // Moving a routine block by hand makes it an exception, which creating the
 // workday again leaves alone.
-export const asException = (edited: Item, saved?: Item): Item =>
+const asException = (edited: Item, saved?: Item): Item =>
   edited.kind === "routine" &&
   saved &&
   (saved.time !== edited.time ||
@@ -14,6 +16,7 @@ export const asException = (edited: Item, saved?: Item): Item =>
 
 export function EntryEditor({
   entry: edit,
+  saved,
   change,
   busy,
   save,
@@ -22,27 +25,33 @@ export function EntryEditor({
   suggestArea,
 }: {
   entry: Item;
+  // As it was, unless it is new.
+  saved?: Item;
   change: (entry: Item) => void;
   busy: boolean;
   save: (entry: Item) => void;
   cancel: () => void;
-  // Only for an entry that is saved.
-  remove?: () => void;
+  remove: () => void;
   // Only with a local model.
   suggestArea?: () => void;
 }) {
+  const { form, sent, question } = useUnsaved(busy);
   return (
     <form
+      {...form}
       className="editor"
       onSubmit={(e) => {
         e.preventDefault();
-        if (edit.title.trim()) save(edit);
+        save(asException(edit, saved));
+        sent();
       }}
     >
       <Field label="Title">
         <input
           autoFocus
           required
+          pattern=".*\S.*"
+          title="A title needs more than spaces."
           value={edit.title}
           onChange={(e) =>
             change({
@@ -198,10 +207,10 @@ export function EntryEditor({
       <button className="primary" disabled={busy}>
         Save
       </button>
-      <button type="button" onClick={cancel}>
+      <button type="button" onClick={() => leave(cancel)}>
         Cancel
       </button>
-      {remove && (
+      {saved && (
         <button type="button" disabled={busy} onClick={remove}>
           Remove
         </button>
@@ -211,6 +220,7 @@ export function EntryEditor({
           Suggest area from title locally
         </button>
       )}
+      {question}
     </form>
   );
 }

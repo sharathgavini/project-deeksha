@@ -1,0 +1,157 @@
+// Typed work is only thrown away after a yes.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type { Item } from "../../src/contracts/plan.ts";
+import { on, openApp, today, type App } from "../helpers/app.ts";
+
+const rent: Item = {
+  ...{ id: "a", title: "Pay rent", area: "Life", date: today },
+  ...{ time: "10:00", note: "", status: "Pending" },
+};
+const question = (page: App["page"]) => {
+  const box = page.getByRole("alertdialog", { name: "Discard changes?" });
+  const press = async (name: string) => {
+    await box.getByRole("button", { name }).click();
+    await page.locator(".unsaved").waitFor({ state: "detached" });
+  };
+  return { box, press };
+};
+
+test("closing a changed drawer asks first, an unchanged one just closes", async (t) => {
+  const app = await openApp(t, { width: 375 });
+  const { page, drawer, button, navigate, recordsOf } = app;
+  const { box, press } = question(page);
+  await navigate("Learn");
+  const open = () => button("+ New topic").click();
+  const cancel = drawer.getByRole("button", { name: "Cancel", exact: true });
+  const close = drawer.getByRole("button", { name: "Close details" });
+  const title = drawer.getByLabel("Term or topic");
+  for (const leave of [
+    () => page.keyboard.press("Escape"),
+    () => cancel.click(),
+    () => close.click(),
+  ]) {
+    await open();
+    await leave();
+    await drawer.waitFor({ state: "hidden" });
+    // Typing it and taking it back is no change either.
+    await open();
+    await title.fill("Heaps");
+    await title.fill("");
+    await leave();
+    await drawer.waitFor({ state: "hidden" });
+
+    await open();
+    await title.fill("Heaps");
+    await leave();
+    await box.waitFor();
+    assert.deepEqual(await app.smallTargets("[role=alertdialog] button"), []);
+    await app.snapshot("discard-changes");
+    // The safe answer has the focus, and Escape gives it too.
+    assert.equal(
+      await page.evaluate(() => document.activeElement?.textContent),
+      "Keep editing",
+    );
+    await page.keyboard.press("Escape");
+    await box.waitFor({ state: "hidden" });
+    assert.equal(await title.inputValue(), "Heaps");
+    await leave();
+    await press("Keep editing");
+    assert.equal(await title.inputValue(), "Heaps");
+    await leave();
+    await press("Discard");
+    await drawer.waitFor({ state: "hidden" });
+  }
+  // However often Escape is pressed.
+  await open();
+  await title.fill("Heaps");
+  for (let i = 0; i < 7; i++) await page.keyboard.press("Escape");
+  assert.equal(await title.inputValue(), "Heaps");
+  if (await box.isVisible()) await press("Keep editing");
+  await drawer.getByLabel("Subject").fill("DSA");
+  await drawer.getByRole("button", { name: "Save", exact: true }).click();
+  await drawer.waitFor({ state: "hidden" });
+  assert.equal(await box.count(), 0);
+  assert.equal((await recordsOf("topic")).length, 1);
+});
+
+test("a click beside a changed drawer asks too, also after a failed save", async (t) => {
+  const { page, drawer, button, navigate } = await openApp(t);
+  const { box, press } = question(page);
+  await navigate("Health");
+  await button("Food").click();
+  await button("+ Log drink").click();
+  const volume = drawer.getByLabel("Volume (ml)");
+  await volume.fill("500");
+  await page.route("**/track", (route) => route.fulfill({ status: 503 }));
+  await drawer.getByRole("button", { name: "Save", exact: true }).click();
+  await drawer.getByText(/^Save failed/).waitFor();
+  await page.mouse.click(20, 300);
+  await press("Keep editing");
+  assert.equal(await volume.inputValue(), "500");
+  await page.mouse.click(20, 300);
+  await press("Discard");
+  await drawer.waitFor({ state: "hidden" });
+  assert.equal(await box.count(), 0);
+});
+
+test("a changed entry is kept when another area is tapped", async (t) => {
+  const { page, agenda, drawer, button, navigate, itemsOf } = await openApp(t, {
+    width: 375,
+    items: [rent],
+  });
+  const { box, press } = question(page);
+  const title = page.getByLabel("Title", { exact: true });
+  const area = page
+    .getByRole("navigation", { name: "Shortcuts" })
+    .getByRole("button", { name: "Planner" });
+  const edit = async () => {
+    await agenda.getByText("Pay rent").click();
+    await button("Edit block").click();
+    await title.waitFor();
+  };
+  await edit();
+  await area.click();
+  await title.waitFor({ state: "hidden" });
+  assert.equal(await box.count(), 0);
+  await navigate("Today");
+
+  await edit();
+  await title.fill("Pay rent and water");
+  await area.click();
+  await press("Keep editing");
+  assert.equal(await title.inputValue(), "Pay rent and water");
+  await button("Cancel").click();
+  await press("Keep editing");
+  // Leaving the page altogether has the question of the browser.
+  const asked = page.waitForEvent("dialog");
+  await page.evaluate(() => setTimeout(() => location.reload()));
+  const dialog = await asked;
+  assert.equal(dialog.type(), "beforeunload");
+  await dialog.dismiss();
+  assert.equal(await title.inputValue(), "Pay rent and water");
+
+  // Spaces alone are no title, and the field says so.
+  await title.fill("   ");
+  await button("Save").click();
+  assert.equal(
+    await title.getAttribute("title"),
+    "A title needs more than spaces.",
+  );
+  assert(
+    await title.evaluate((el: HTMLInputElement) => el.validity.patternMismatch),
+  );
+  await title.fill("Pay rent and water");
+  await button("Save").click();
+  await title.waitFor({ state: "hidden" });
+  assert.equal(await box.count(), 0);
+  assert.equal((await itemsOf())[0].title, "Pay rent and water");
+  await agenda.getByText("Pay rent and water").click();
+  await button("Edit block").click();
+  await title.fill("Else");
+  await area.click();
+  await press("Discard");
+  await page.getByRole("heading", { name: "Planner", level: 1 }).waitFor();
+  assert.equal((await itemsOf())[0].title, "Pay rent and water");
+  assert.equal(await drawer.count(), 0);
+});

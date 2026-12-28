@@ -6,6 +6,7 @@ import {
 } from "../../../src/contracts/plan.ts";
 import { Field } from "../../ui/Controls.tsx";
 import { Drawer } from "../../ui/Drawer.tsx";
+import { useUnsaved } from "../../ui/useUnsaved.tsx";
 
 export function TemplateEditor({
   name,
@@ -23,6 +24,7 @@ export function TemplateEditor({
   error: string;
 }) {
   const [rows, set] = useState(slots);
+  const { form, sent, question } = useUnsaved(busy);
   function update(key: string, patch: Partial<Slot>) {
     set(rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   }
@@ -33,10 +35,12 @@ export function TemplateEditor({
       onClose={close}
     >
       <form
+        {...form}
         className="templateForm"
         onSubmit={(e) => {
           e.preventDefault();
           save(rows);
+          sent();
         }}
       >
         {rows.map((row, i) => (
@@ -132,6 +136,7 @@ export function TemplateEditor({
             {busy ? "Saving…" : "Save template"}
           </button>
         </div>
+        {question}
       </form>
     </Drawer>
   );

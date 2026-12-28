@@ -140,6 +140,7 @@ export function RoutineForm({
       {rows.map((row, i) => (
         <fieldset key={row.key}>
           <legend>Step {i + 1}</legend>
+          <input type="hidden" value={"" + row.picked} />
           <Field label="Step">
             <input
               required

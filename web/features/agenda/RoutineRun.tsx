@@ -3,6 +3,7 @@ import type { Item } from "../../../src/contracts/plan.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
 import type { PlanStep } from "../../../src/contracts/routines.ts";
 import type { Track } from "../../shared/records.ts";
+import { leave } from "../../ui/unsaved.ts";
 import { DemoIcon, useReducedMotion } from "../exercises/Demonstration.tsx";
 import { preview } from "../exercises/StepIcon.tsx";
 import { RestTimer } from "../health/RestTimer.tsx";
@@ -83,7 +84,7 @@ export function Run({
         <small>
           Step {at + 1} of {steps.length}
         </small>
-        <button disabled={!at} onClick={() => go(at - 1)}>
+        <button disabled={!at} onClick={() => leave(() => go(at - 1))}>
           Previous step
         </button>
       </div>

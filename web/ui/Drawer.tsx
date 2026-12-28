@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { changedIn, leave } from "./unsaved.ts";
 import "./drawer.css";
 
 export function Drawer({
@@ -16,18 +17,37 @@ export function Drawer({
   useLayoutEffect(() => {
     ref.current?.showModal();
   }, []);
+  const left = useRef(false);
+  const close = () =>
+    leave(() => {
+      left.current = true;
+      ref.current?.close();
+    }, ref.current!);
   return (
     <dialog
       className="drawer"
       ref={ref}
       aria-label={title}
-      onClose={onClose}
+      onCancel={(e) => {
+        // The question and file fields have a cancel of their own.
+        if (e.target !== e.currentTarget) return;
+        e.preventDefault();
+        close();
+      }}
+      onClose={(e) => {
+        // React also tells of the question that opens inside it.
+        if (e.target !== e.currentTarget) return;
+        // Browsers close it anyway when Escape is pressed again and again.
+        if (left.current || !changedIn(ref.current!)) return onClose();
+        ref.current?.showModal();
+        close();
+      }}
       onClick={(e) => {
         if (
           e.target === e.currentTarget &&
           e.clientX < e.currentTarget.getBoundingClientRect().left
         )
-          e.currentTarget.close();
+          close();
       }}
     >
       <div className="drawerhead">
@@ -35,9 +55,9 @@ export function Drawer({
           <small>{subtitle}</small>
           <h2>{title}</h2>
         </div>
-        <form method="dialog">
-          <button aria-label="Close details">×</button>
-        </form>
+        <button aria-label="Close details" onClick={close}>
+          ×
+        </button>
       </div>
       {children}
     </dialog>

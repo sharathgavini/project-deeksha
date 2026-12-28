@@ -220,6 +220,7 @@ test("rides, sleep and goals keep their history in Health", async (t) => {
   await keep.click();
   await dialog.getByText(/already logged/).waitFor();
   await page.keyboard.press("Escape");
+  await button("Discard").click();
   await button("Overview").click();
   await page.getByRole("button", { name: "New goal" }).click();
   await dialog.getByLabel(/^Target/).fill("120");

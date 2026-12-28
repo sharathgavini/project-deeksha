@@ -73,6 +73,7 @@ export function LibraryForm({
         required
         pattern=".*\S.*"
       />
+      <input type="hidden" value={"" + picked} />
       <CategoryPick value={category} change={setCategory} />
       {category && (
         <DemoPick

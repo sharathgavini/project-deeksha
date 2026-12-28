@@ -9,6 +9,7 @@ import {
 import { shift } from "../../shared/dates.ts";
 import type { Status } from "../../shared/history.ts";
 import { Field } from "../../ui/Controls.tsx";
+export { EntryEditor } from "./EntryEditor.tsx";
 import { TemplateEditor } from "./TemplateEditor.tsx";
 import { defaults, endTime, routine } from "./schedule.ts";
 import "./planner.css";

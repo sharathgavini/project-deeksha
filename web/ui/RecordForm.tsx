@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Field } from "./Controls.tsx";
+import { leave } from "./unsaved.ts";
+import { useUnsaved } from "./useUnsaved.tsx";
 import { withIds, type Ids } from "../shared/newId.ts";
 
 export function Text({
@@ -81,11 +83,11 @@ export function RecordForm({
   cancel: () => void;
   children: ReactNode;
 }) {
-  const form = useRef<HTMLFormElement>(null);
+  const { form, sent, question } = useUnsaved(busy);
   const [problem, setProblem] = useState("");
   const [ids] = useState<Ids>({});
   useEffect(() => {
-    form.current
+    form.ref.current
       ?.querySelector<HTMLElement>("input, select, textarea")
       ?.focus();
     // Keep the keyboard inside the drawer when the form gives way to details.
@@ -93,10 +95,10 @@ export function RecordForm({
       document
         .querySelector<HTMLElement>(".drawer[open] .drawerhead button")
         ?.focus();
-  }, []);
+  }, [form.ref]);
   return (
     <form
-      ref={form}
+      {...form}
       className="recordForm"
       aria-label={title}
       onChange={() => setProblem("")}
@@ -111,6 +113,7 @@ export function RecordForm({
           withIds(ids, () =>
             submit((name) => String(fields.get(name) ?? "").trim()),
           );
+          sent();
         } catch (reason: any) {
           setProblem(reason.message);
         }
@@ -124,10 +127,11 @@ export function RecordForm({
           {busy ? "Saving…" : action}
         </button>
         {extra}
-        <button type="button" onClick={cancel}>
+        <button type="button" onClick={() => leave(cancel, form.ref.current!)}>
           Cancel
         </button>
       </div>
+      {question}
     </form>
   );
 }

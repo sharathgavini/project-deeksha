@@ -1,6 +1,7 @@
 import { useRef, type ReactNode } from "react";
 import { areas } from "../../src/contracts/plan.ts";
 import { Icon } from "../ui/Icon.tsx";
+import { leave } from "../ui/unsaved.ts";
 import { ThemeToggle } from "../ui/ThemeToggle.tsx";
 
 export function Shell({
@@ -43,10 +44,12 @@ export function Shell({
     <button
       key={name}
       aria-current={view === name ? "page" : undefined}
-      onClick={closing(() => {
-        navigate(name);
-        document.querySelector("main")?.focus();
-      })}
+      onClick={closing(() =>
+        leave(() => {
+          navigate(name);
+          document.querySelector("main")?.focus();
+        }),
+      )}
     >
       <Icon name={name} />
       {name === "Inbox" ? "Inbox " + inbox : name}
@@ -60,7 +63,7 @@ export function Shell({
       <footer>
         <small>{account}</small>
         <button onClick={closing(download)}>Export JSON</button>
-        <button onClick={closing(logout)}>Sign out</button>
+        <button onClick={closing(() => leave(logout))}>Sign out</button>
       </footer>
     </>
   );

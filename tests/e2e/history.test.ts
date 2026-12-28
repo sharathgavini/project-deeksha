@@ -421,6 +421,7 @@ test("an exercise finds its last time from long ago", async (t) => {
   await button("Fill from last time").click();
   assert.equal(await drawer.getByLabel("Set 1 Load (kg)").inputValue(), "62.5");
   await button("Cancel").click();
+  await button("Discard").click();
   await button("Log step: Curl").click();
   await drawer.getByText("No earlier session of this exercise.").waitFor();
   await page.keyboard.press("Escape");

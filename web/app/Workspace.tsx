@@ -6,7 +6,6 @@ import { entryList, newEntry } from "../features/agenda/entryList.ts";
 import type { Opened } from "../features/agenda/opened.ts";
 import { mealsFor } from "../features/household/meals.ts";
 import { onDay } from "../features/nutrition/intake.ts";
-import { asException, EntryEditor } from "../features/planner/EntryEditor.tsx";
 import { EntryGroup } from "../features/agenda/EntryGroup.tsx";
 import {
   removedFirst,
@@ -48,6 +47,11 @@ const Learn = lazy(() => import("../features/learn/Learn.tsx"));
 const Planner = lazy(() =>
   import("../features/planner/Planner.tsx").then((m) => ({
     default: m.Planner,
+  })),
+);
+const EntryEditor = lazy(() =>
+  import("../features/planner/Planner.tsx").then((m) => ({
+    default: m.EntryEditor,
   })),
 );
 const RemovedEntries = lazy(() =>
@@ -300,38 +304,30 @@ function Screens({
   };
 
   const editor = edited && (
-    <EntryEditor
-      entry={edited}
-      change={edit}
-      busy={busy}
-      save={(entry) =>
-        put(
-          asException(
-            entry,
-            items.find((i) => i.id === entry.id),
-          ),
-        )
-      }
-      cancel={closeEditor}
-      remove={
-        items.some((i) => i.id === edited.id)
-          ? () => takeOut([edited])
-          : undefined
-      }
-      suggestArea={
-        account.model
-          ? () =>
-              run(async () => {
-                const { category } = await request("classify", {
-                  text: edited.title,
-                });
-                if (areas.includes(category))
-                  edit({ ...edited, area: category });
-                else fail("No category suggested.");
-              })
-          : undefined
-      }
-    />
+    <Suspense fallback={loading}>
+      <EntryEditor
+        entry={edited}
+        saved={items.find((i) => i.id === edited.id)}
+        change={edit}
+        busy={busy}
+        save={put}
+        cancel={closeEditor}
+        remove={() => takeOut([edited])}
+        suggestArea={
+          account.model
+            ? () =>
+                run(async () => {
+                  const { category } = await request("classify", {
+                    text: edited.title,
+                  });
+                  if (areas.includes(category))
+                    edit({ ...edited, area: category });
+                  else fail("No category suggested.");
+                })
+            : undefined
+        }
+      />
+    </Suspense>
   );
   const weekPlan = (
     <Suspense fallback={loading}>
