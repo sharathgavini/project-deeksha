@@ -1,30 +1,11 @@
-# Deeksha handoff - 05A content calendar done, approved by the owner
+# Deeksha handoff - private launch review HOLD
 
-Branch claude/peaceful-ride-mzj0vh. Phone use (UX-1 to UX-7) is done and on GitHub main. So is 05A, approved on 28 December 2026. Synthetic data only.
+Branch claude/peaceful-ride-mzj0vh. Synthetic only. UX-1 to UX-7 and 05A approved on main. On 28 December 2026 Codex reviewed launch risks through 7545856, including ENG-07, FIX-02, later fixes, phone use and Create. This was a targeted review, not exhaustive certification. NAS application files and dependencies matched local 5901af2.
 
-All steps of 05A (SCOPE.md §6) are done: records, Create, rows in Today and Planner, sample content. 5901af2 runs on the NAS and the owner checked it there.
+Next: fix account switching on paged reads and export, delayed saves losing drafts and the repeated Escape failure. Add regressions first. See docs/AUDIT_STATUS.md launch review for evidence and secondary findings. Resolve docs/PRIVATE_LAUNCH.md update instructions before any update. No deployment or account changes authorised by this review.
 
-**Choices the scope leaves open, simplest reading taken:**
+Docs changed: CHECKPOINT.md, CLAUDE.md and docs/AUDIT_STATUS.md. No app changes. npm run checkpoint and npm run verify on Windows. Checks, build, bundle passed. 265 passed, 2 skipped. Edge 134/135 twice, unsaved.test.ts:70 fails, file alone 5/5. Disposable PostgreSQL 17 integration 100 passed, 2 skipped. Linux shutdown test passed. Temporary synthetic probes reproduced mixed pages, lost drafts, missing undated rows and unnamed back button.
 
-- One caption for each item. Each platform has its own post, link and planned day.
-- Stage only changes by hand, also when all posts are published.
-- A moved session or post keeps only its new day. Publishing keeps the planned day.
-- Removing archives, with Restore. Create searches its own items, the header search stays for entries.
-- Open sessions and posts show in Today and Planner like interviews, not in Plan week or Progress.
-- No new table: these are records, so the database stays at version 1 and an older image still starts.
+NAS read-only checks passed for storage, limits, certificate gate and archive readability. First scheduled 03:30 run unconfirmed. Complete A6, A8 and A9 including both phones and Immich import, then A10 with owner approval to retire the three test accounts. Keep the certificate gate on. Never overwrite NAS Compose.
 
-**Standing rule:** AGENTS.md step 3. Update this file with every finished item.
-
-**Lessons:** scripts/fill.ts puts the 40 agreed ones into Study blocks. No invented topics.
-
-**Not reviewed by Codex:** 5d5613b..404dacd, ENG-07, FIX-02, a78be3e..5a5dc1b (docs/AUDIT_STATUS.md), phone use 1bd3e4a..5a91b20 and later.
-
-**Checks for 05A on Windows:** check, build, check:bundle, 265 unit and integration passed, 2 skipped. All 135 Edge tests passed, one after its outdated step was corrected. Not tested in Safari. Image tried on PostgreSQL 17.
-
-**Questions for the owner:** a calendar view for Learn, learning topics that are missing, one caption for each platform, when to remove the test accounts.
-
-**Open:** R4, R5, R8 to R10, R13 to R19, AQ-22, dated goals, template switch, "Still blocking" in docs/PRIVATE_LAUNCH.md. Hold 04C and the rest of 05.
-
-**Access:** the certificate rule is still on and must be on before real data. HTTP/3 off. No addresses, keys or credentials in Git. Never overwrite the NAS compose.yaml blindly.
-
-Preserve Ember, NAS limits and zero hosted UI allowance.
+Keep R4, R5, R8 to R10, R13 to R19, AQ-22, dated goals and template switch open. Defer collaboration, 04C and remaining 05. Owner questions remain about Learn calendar, missing topics, captions per platform and timing of account reset. scripts/fill.ts uses 40 agreed lessons. Preserve Ember, NAS limits and zero hosted UI allowance. Update both handoffs each iteration.

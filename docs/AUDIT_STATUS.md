@@ -155,3 +155,28 @@ A second round by five reviewers and testers, each with an area of their own, on
 Existing defects noticed during the engineering milestones. Recorded, not fixed.
 
 None. Two test weaknesses from before the split were noted and fixed in ENG-05: the width check could not see inside an open drawer, and the server kept running when no browser could start.
+
+## Private launch review through 7545856, 28 December 2026
+
+Hold real data. Launch-focused review of ENG-07, FIX-02, subsequent fixes, phone use, certificate handoff and 05A. No application changes. Temporary probes used synthetic records. Add permanent regressions before fixing.
+
+### Standards
+
+- L1 High, owner isolation (ENGINEERING.md line 54). web/app/historyState.ts:368 compares only revisions. A synthetic readPages call with two account IDs at revision 4 returned both records under the first ID. During startup web/app/useAccount.ts:83 sets the account header only after all pages arrive. Reject changed owners before combining pages. The probe tested the merge, not an actual session change.
+- L2 High, same rule, code inspection. web/app/useAccount.ts:323 checks history before web/shared/download.ts:16 starts a separate download. src/app.ts:138 and src/export.ts:109 use the current cookie alone. A different sign-in in the same browser between requests can download the wrong account. Verify the expected account on the download itself and still authorize from the session.
+- L3 Growth (ENGINEERING.md line 43). src/selections.ts loads all Create history including scripts. Add one- and three-year estimates and include these records in tests/fixtures/years.ts. Earlier measurements exclude them.
+- Historical contract split between 634d402 and its consumers was corrected. Possible cleanup only: duplicate household date window in src/household.ts and web/app/useAccount.ts, partial validRefs guard in src/contracts/history.ts followed by separate validation in src/rows.ts.
+
+### Spec
+
+- L4 High, 05A. Delay /track, save idea A and type B. When A succeeds, web/features/create/Create.tsx:109-136 clears B. Reproduced in Edge. Also test a lost response followed by a changed title and retry since the same ID may update A.
+- L5 High, UX-6 and F9. Delay /save for Add to today from Planner. Open a scripting session, Show everything, Edit content and change the title. Release the response. web/app/Workspace.tsx:244 closes the new drawer without confirmation. Reproduced in Edge.
+- L6 F9. Full Edge runs twice failed tests/e2e/unsaved.test.ts:70 after seven Escape presses. The New topic form intercepted Keep editing. All five cases passed isolated. Determine timing cause before changing the test.
+- L7 F2. Only Pending appeared with three undated Planner rows (Pending, Done, Skipped) on initial load. See src/planner.ts:6 and web/app/useEntryPages.ts:46. L8 05A. Create entries has an unnamed return button (web/app/WorkspaceHeader.tsx:6). Both reproduced in Edge.
+- L9 Before updating, reconcile PRIVATE_LAUNCH.md B2-B4 with A and D2. B3 overwrites host Compose, B2 asks for a PC copy despite NAS-only retention. Require a separate dated pre-update backup because D1 replaces the same day's dump. Preserve the host bind and verify it before startup.
+
+### Launch evidence
+
+Live code and dependency checksum matched local 5901af2. Pool online, zero reported disk or scan errors, database host bind confirmed, loopback app, 0 restarts or OOM kills, correct limits. App 69-71 MiB, database 43 MiB idle. Anonymous 403, Windows certificate 200. Three accounts. Daily dump readable via pg_restore to null, not a fresh restore. Enabled 03:30 job, script timestamp 11:04 and latest dump 14:09. Confirm a scheduled run before the next manual backup. A6 other devices, A8 PC and phone scenarios, A9 Immich import and A10 cutover remain. A pool loss can take both data and backups.
+
+Windows checks, build and bundle passed. Standard 265 passed, PostgreSQL and Linux shutdown skipped. Edge 134/135 twice. Disposable local PostgreSQL 17 integration 100 passed, PGlite-only and Windows shutdown skipped. Shutdown passed separately in Linux Docker.
