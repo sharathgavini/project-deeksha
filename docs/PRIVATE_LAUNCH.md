@@ -2,7 +2,7 @@
 
 A runbook for putting Deeksha on the TrueNAS host for two people. It needs no earlier experience with servers. Do the steps in order. Each ends with a check. **Go** means continue. **Stop** means do not continue before it is solved.
 
-**State on 28 December 2026: synthetic rehearsal only.** The NAS files matched 5901af2 at the launch review. FIX-05 is local only. The synthetic NAS stack listens on loopback only. A tunnel address leads to it behind [the certificate gate](#the-certificate-gate). Until every item under [Still blocking](#still-blocking) is done, use only made-up records. [NAS.md](NAS.md) explains the limits and how to compare with Immich.
+**State on 28 December 2026: synthetic rehearsal only.** The NAS runs FIX-05 (91574f2). The synthetic NAS stack listens on loopback only. A tunnel address leads to it behind [the certificate gate](#the-certificate-gate). Until every item under [Still blocking](#still-blocking) is done, use only made-up records. [NAS.md](NAS.md) explains the limits and how to compare with Immich.
 
 | I want to | Go to |
 | --- | --- |
@@ -23,9 +23,15 @@ A runbook for putting Deeksha on the TrueNAS host for two people. It needs no ea
 
 Windows Docker Desktop rehearsal passed on f59b72c with two synthetic accounts, restart, container replacement, rollback, backup and restored sign-in. The synthetic NAS deployment passed restart, invitation and local restore checks. The certificate gate was checked from the PC, and the owner reports that one iPhone works. The full iPhone list (A8) is open. In the cloud a small test proxy with a test certificate stood in for the real one. Sign-in, saving, a 5 MB upload and an export worked through it in Chromium.
 
+### FIX-05 deployment evidence
+
+On 28 December 2026 the versioned image matched the PC checksum. Only the app was recreated after checking the host mount and unchanged Compose. The previous image is tagged deeksha:before-91574f2, with compose.before-91574f2.yaml and backups/before-91574f2-7BVJYG. Use these specific names for rollback. The dump restored into a separate database with matching totals of 3 accounts, 104 entries and 95 records. On that copy the deployed code passed two-account Create privacy, session mismatch rejection and JSON export checks. The temporary database was removed. Live counts stayed unchanged.
+
+The hostname served the new bundle and returned 200 with the Windows certificate and 403 without one. No restart or OOM observed. App and database used about 47 and 48 MiB after checks. Immich containers healthy. Confirm the enabled nightly job actually writes a new archive after 03:30 IST on 29 December.
+
 ## Still blocking
 
-1. After approval, install FIX-05 using Part B and reload every tab. Earlier tabs cannot export, and earlier clients may omit older ideas. Verify account switching, export and Create with synthetic data before cutover.
+1. FIX-05 deployed. Reload all earlier tabs to use the new export and Create contracts.
 2. Keep real records out until the three synthetic accounts are retired. The NAS rehearsal verified a third invitation, private entries, restart and a separate restore.
 3. The certificate gate on the other devices (A6). It is on again since 28 December 2026: a request without a certificate got `403`. Windows certificate access returned 200. It must be on before real records.
 4. The first scheduled nightly backup (D1). The job is set up and a restore passed (D3), but no scheduled run has been seen yet.

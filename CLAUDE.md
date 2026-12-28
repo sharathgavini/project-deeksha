@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: FIX-05 91574f2 pushed. Synthetic NAS deployment authorised and pending TrueNAS access. Next follow CHECKPOINT.md and Part B of docs/PRIVATE_LAUNCH.md. Preserve accounts and host Compose. No real-data cutover.
+Handoff: FIX-05 91574f2 deployed on synthetic NAS. Next verify first scheduled backup, devices and Immich import per CHECKPOINT.md and docs/PRIVATE_LAUNCH.md. Keep certificates on. Stop before real-data cutover.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including
