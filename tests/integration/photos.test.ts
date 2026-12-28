@@ -9,8 +9,8 @@ import { startServer } from "../helpers/server.ts";
 
 const idOf = (n: number) =>
   "00000000-0000-4000-8000-" + String(n).padStart(12, "0");
-const small = samplePhoto(320, 1);
-const large = samplePhoto(1600, 1);
+const small = samplePhoto(320);
+const large = samplePhoto(1600);
 const food = (
   id: string,
   body: Partial<Bodies["food"]> = {},
@@ -100,8 +100,8 @@ test("a photo that is no small picture is refused", async (t) => {
   const { server, stored, a } = await open(t);
   const send = async (one: Buffer, two: Buffer, id = idOf(1), headers = {}) =>
     (await server.photo(id, one, two, a.cookie, headers)).status;
-  assert.equal(await send(small, samplePhoto(1608, 1)), 400);
-  assert.equal(await send(samplePhoto(328, 1), large), 400);
+  assert.equal(await send(small, samplePhoto(1608)), 400);
+  assert.equal(await send(samplePhoto(328), large), 400);
   assert.equal(await send(small, Buffer.from("<script>")), 400);
   assert.equal(await send(Buffer.alloc(0), large), 400);
   assert.equal(await send(small, Buffer.alloc(1024 * 1024 + 1)), 413);

@@ -1,5 +1,5 @@
 // Made-up meals for trying Meals out: every kind of repeat, a meal for one
-// person, vegetarian days and logged food with drawn pictures. All of it says
+// person, vegetarian days and logged food with a placeholder as photo. All of it says
 // "Sample". Used by scripts/fill.ts.
 import type { Home, Shared, SharedChange } from "../src/contracts/household.ts";
 import { placed } from "../src/contracts/meals.ts";

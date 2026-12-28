@@ -181,10 +181,35 @@
     width: 56px;
     height: 56px;
     margin: 0;
-    object-fit: cover;
   }
-  .noPhoto {
+  .photo[hidden] {
+    display: none;
+  }
+  .photo.blank {
+    display: grid;
+    position: relative;
+    place-items: center;
+    overflow: hidden;
+    background: var(--surface);
     color: var(--muted);
+  }
+  .photo.blank:not(.small) {
+    width: 100%;
+    aspect-ratio: 4/3;
+  }
+  .photo.blank svg {
+    width: 40%;
+    max-width: 64px;
+    stroke-width: 1.1;
+    height: auto;
+  }
+  .photo.blank img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    color: transparent;
   }
   .photoField {
     grid-column: 1/-1;

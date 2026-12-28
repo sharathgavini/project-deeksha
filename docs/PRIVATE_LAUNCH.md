@@ -715,7 +715,7 @@ cmd /c "copy /b photos-BACKUPDAY.*.open photos.dump"
 
 - **Stop** on any error. A part that was changed or is not complete does not open. All parts that the name counts have to be there.
 
-**5. Restore them.** First the normal backup, as in D3, D4 or E2. It works alone: logs then say "Photo not available". Copy `photos.dump` to FOLDER on the NAS and add the photos. `restored` is the database from D3. Write `deeksha` after D4 or E2:
+**5. Restore them.** First the normal backup, as in D3, D4 or E2. It works alone: logs then show an image icon instead of the photo. Copy `photos.dump` to FOLDER on the NAS and add the photos. `restored` is the database from D3. Write `deeksha` after D4 or E2:
 
 ```sh
 docker compose cp photos.dump db:/tmp/photos.dump

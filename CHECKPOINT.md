@@ -2,11 +2,11 @@
 
 **Meals.** Approved 28 December 2026, 13:15 UTC. Scope in SCOPE.md, choices in docs/DECISIONS.md. One commit per step, no push:
 
-- DONE, with unit, server and affected browser tests: a) meals and times, b) Meals screen (`web/features/food/Meals.tsx`), c) repeats (`web/shared/repeats.ts`), d) vegetarian days (`web/shared/vegDays.ts`), e) partner link (`web/shared/joinLink.ts`), f) private food photos (`src/photos.ts`, table `photos`, no new schema version).
+- DONE, with unit, server and affected browser tests: a) meals and times, b) Meals screen (`web/features/food/Meals.tsx`), c) repeats, d) vegetarian days, e) partner link, f) private food photos (`src/photos.ts`, table `photos`, no new schema version).
 - g) Encrypted photo backup in `scripts/backup.sh`, restore drill passed on the PC. Install it after the 29 December run was checked and before the new image (PRIVATE_LAUNCH.md B, D5).
-- Sample data: `scripts/fill.ts meals` (`scripts/sampleMeals.ts`), tests passed.
+- Sample data: `scripts/fill.ts meals` (`scripts/sampleMeals.ts`). Its photos show a plain image icon.
 - 28 December: unit and integration 307 passed, 3 skipped. PostgreSQL 112 passed, 2 skipped. Browser suites 151 passed. Review done.
-- Image 3921d0b built. Update from 91574f2, rollback and backup rehearsed on the PC.
+- Image 3921d0b: update, rollback and backup rehearsed on the PC. Newer image: plain photo icon, affected tests only.
 - NEXT: owner review, then deploy on their word. Not tested: a real iPhone (HEIC, camera, share sheet) and the NAS.
 
 Do not install a new scripts/backup.sh on the NAS before the 03:30 IST run of 29 December is checked. Never make or print a real key.

@@ -11,7 +11,7 @@
 // stay as they are.
 // `content` adds a dozen invented items to Create, in every state.
 // `meals` adds made-up meals to the household of the account, and starts one if
-// there is none. It adds a few private meals, logs with drawn pictures, and
+// there is none. It adds a few private meals, logs with a placeholder as photo, and
 // Monday and Saturday as vegetarian days if none are chosen. With --remove,
 // shared days that are over stay as they were.
 // The accounts file lists the synthetic accounts, each with `name` (or
@@ -222,12 +222,12 @@ export async function connect(url: string, origin: string, login: Login) {
     }
     return { rev, state, home: page.home };
   };
-  const sendPhoto = async (id: string, seed: number) => {
-    const small = samplePhoto(320, seed);
+  const sendPhoto = async (id: string) => {
+    const small = samplePhoto(320);
     const answer = await fetch(`${url}/photo?id=${id}&small=${small.length}`, {
       method: "POST",
       headers: { origin, "Content-Type": "application/octet-stream", cookie },
-      body: new Uint8Array(Buffer.concat([small, samplePhoto(1200, seed)])),
+      body: new Uint8Array(Buffer.concat([small, samplePhoto(1200)])),
     });
     if (!answer.ok) throw Error("photo failed with " + answer.status);
   };
@@ -260,7 +260,7 @@ export async function fillMeals(
   const photos = changes.flatMap((c) =>
     c.kind === "food" && c.body.photo ? [c.body.photo] : [],
   );
-  for (const [n, id] of photos.entries()) await sendPhoto(id, n);
+  for (const id of photos) await sendPhoto(id);
   if (changes.length) await call("track", { rev, changes });
   return { shared: shared.length, own: changes.length, photos: photos.length };
 }

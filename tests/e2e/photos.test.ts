@@ -5,8 +5,8 @@ import { on } from "../helpers/app.ts";
 import { openTwo, sharePorridge } from "../helpers/household.ts";
 
 // As a phone takes it: larger than needed, and with the place in it.
-const taken = (seed: number) => {
-  const picture = samplePhoto(2400, seed);
+const taken = () => {
+  const picture = samplePhoto(2400);
   const place = Buffer.from("Exif\0\0GPSLatitude 12.9716", "latin1");
   const head = Buffer.from([255, 0xe1, 0, place.length + 2]);
   return {
@@ -33,7 +33,7 @@ test("food is logged with a photo, found again, and private", async (t) => {
     buffer: Buffer.from("no picture"),
   });
   await drawer.getByText(/^This photo cannot be opened here/).waitFor();
-  await file.setInputFiles(taken(1));
+  await file.setInputFiles(taken());
   await drawer.getByRole("img", { name: "Chosen photo" }).waitFor();
   // The photo alone is enough.
   await drawer
@@ -63,7 +63,7 @@ test("food is logged with a photo, found again, and private", async (t) => {
 
   // One of an earlier day, with a name.
   await tap("+ Log food");
-  await file.setInputFiles(taken(2));
+  await file.setInputFiles(taken());
   await drawer.getByRole("img", { name: "Chosen photo" }).waitFor();
   await drawer.getByLabel("Title (optional)").fill("Masala dosa");
   await drawer.getByLabel("Date").fill(on(-20));
@@ -79,7 +79,7 @@ test("food is logged with a photo, found again, and private", async (t) => {
     .nth(1)
     .getByRole("img")
     .evaluate((img: HTMLImageElement) => img.decode());
-  assert.deepEqual(await list.locator("span").allTextContents(), [
+  assert.deepEqual(await list.locator("span:not(.photo)").allTextContents(), [
     "Pre-workout",
     "Masala dosa",
   ]);
@@ -159,7 +159,9 @@ test("undoing a one-tap log says that its photo goes too", async (t) => {
   await plan.click();
   await press("Undo Ate it and delete its photo for good");
   await drawer.getByRole("button", { name: "Ate it", exact: true }).waitFor();
-  const { rows } = await server.db.query("SELECT 1 FROM photos");
+  const { rows } = await server.db.query("SELECT 1 FROM photos WHERE id=$1", [
+    id,
+  ]);
   assert.equal(rows.length, 0);
 });
 test("a photo that does not arrive keeps the form, and a lost one the log", async (t) => {
@@ -168,7 +170,7 @@ test("a photo that does not arrive keeps the form, and a lost one the log", asyn
   await navigate("Health");
   await tap("Food");
   await tap("+ Log food");
-  await drawer.getByLabel(/photo/i).setInputFiles(taken(3));
+  await drawer.getByLabel(/photo/i).setInputFiles(taken());
   await drawer.getByRole("img", { name: "Chosen photo" }).waitFor();
   await drawer.getByLabel("Title (optional)").fill("Upma");
   await page.route("**/photo?*", (route) => route.abort());
@@ -186,7 +188,8 @@ test("a photo that does not arrive keeps the form, and a lost one the log", asyn
   await page.reload();
   await navigate("Meals");
   await tap("Photos");
-  await page.getByText("Photo not available").waitFor();
+  await page.getByRole("img", { name: "Photo not available" }).waitFor();
+  await mine.snapshot("photo-missing-375");
   await page.locator(".photos button").click();
   await press("Edit");
   await drawer.getByLabel("Note").fill("Still here");

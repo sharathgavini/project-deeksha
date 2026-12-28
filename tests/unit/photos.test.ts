@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { cleanJpeg } from "../../src/jpeg.ts";
 import { samplePhoto } from "../../scripts/samplePhoto.ts";
 
-const plate = samplePhoto(320, 1);
+const plate = samplePhoto(320);
 const segment = (marker: number, text: string) => {
   const body = Buffer.from(text, "latin1");
   const head = Buffer.from([255, marker, 0, 0]);

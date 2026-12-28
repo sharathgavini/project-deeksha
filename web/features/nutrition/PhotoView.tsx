@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { photoPath } from "../../../src/contracts/photos.ts";
+import { Icon } from "../../ui/Icon.tsx";
 
-// A saved photo. One that a restored backup does not have leaves a word.
+// A saved photo. An image icon stands there while it loads, and stays for one
+// that a restored backup does not have.
 export function PhotoView({
   id,
   title,
@@ -12,16 +14,32 @@ export function PhotoView({
   small?: boolean;
 }) {
   const [missing, miss] = useState("");
-  return missing === id ? (
-    <small className="noPhoto">Photo not available</small>
-  ) : (
+  const [ready, show] = useState("");
+  const lost = missing === id;
+  const picture = !lost && (
     <img
-      className={small ? "photo small" : "photo"}
+      className={small ? undefined : "photo"}
       src={photoPath(id, small)}
       alt={"Photo of " + title}
       loading={small ? "lazy" : undefined}
+      hidden={!small && ready !== id}
+      onLoad={() => show(id)}
       onError={() => miss(id)}
     />
+  );
+  return (
+    <>
+      {(small || ready !== id) && (
+        <span
+          className={small ? "photo blank small" : "photo blank"}
+          {...(lost && { role: "img", "aria-label": "Photo not available" })}
+        >
+          <Icon name="Photo" />
+          {small && picture}
+        </span>
+      )}
+      {!small && picture}
+    </>
   );
 }
 

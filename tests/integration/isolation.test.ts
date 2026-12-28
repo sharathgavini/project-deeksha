@@ -214,7 +214,7 @@ async function open(t: TestContext) {
     return ((await answer.json()) as { id: string }).id;
   };
   const media = await upload(ann);
-  const picture = [samplePhoto(320, 1), samplePhoto(800, 1)] as const;
+  const picture = [samplePhoto(320), samplePhoto(800)] as const;
   assert.equal(
     (await server.photo(annPhoto, ...picture, ann.cookie)).status,
     200,
