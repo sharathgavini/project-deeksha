@@ -10,8 +10,16 @@ export class RequestError extends Error {
     this.status = status;
   }
 }
+export const isSignedOut = (problem: unknown) =>
+  problem instanceof RequestError && problem.status === 401;
 export const isConflict = (problem: unknown) =>
   problem instanceof RequestError && problem.status === 409;
+
+// The account on screen, which the server compares with the session, and what to
+// do when there is no session for it any more.
+export const current = { account: 0, expired: () => {} };
+const shown = (): Record<string, string> =>
+  current.account ? { "X-Account": String(current.account) } : {};
 
 const reason = (status: number, path: string) =>
   status === 409
@@ -32,9 +40,11 @@ export async function request<Path extends keyof Api>(
     // Also bounds reading the response body. Aborting cannot undo a commit.
     signal: AbortSignal.timeout(30_000),
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...shown() },
     body: JSON.stringify(body),
   });
+  // Signing in with a wrong password is not the end of a session.
+  if (answer.status === 401 && path !== "login") current.expired();
   if (!answer.ok)
     throw new RequestError(answer.status, reason(answer.status, path));
   return answer.json();
@@ -45,10 +55,11 @@ export async function uploadMedia(file: File): Promise<Media> {
   const answer = await fetch("/media?name=" + encodeURIComponent(file.name), {
     signal: AbortSignal.timeout(90_000),
     method: "POST",
-    headers: { "Content-Type": "application/octet-stream" },
+    headers: { "Content-Type": "application/octet-stream", ...shown() },
     body: file,
   }).catch(() => null);
   const saved = await answer?.json().catch(() => null);
+  if (answer?.status === 401) current.expired();
   if (!answer?.ok || !saved)
     throw Error(saved?.error ?? "Upload unconfirmed. Check before retrying.");
   return saved;

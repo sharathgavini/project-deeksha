@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { Account } from "../../src/contracts/api.ts";
 import type { Ref } from "../../src/contracts/history.ts";
 import type { Home } from "../../src/contracts/household.ts";
@@ -24,7 +25,14 @@ import {
   withMedia,
 } from "./accountState.ts";
 import { savedOf } from "../features/household/meals.ts";
-import { isConflict, request, RequestError, uploadMedia } from "./api.ts";
+import {
+  current,
+  isConflict,
+  isSignedOut,
+  request,
+  RequestError,
+  uploadMedia,
+} from "./api.ts";
 import { historyLoader } from "./historyLoader.ts";
 import {
   afterFullRead,
@@ -67,11 +75,12 @@ function closing(after?: () => void) {
 
 // What is held now, beside the state of React, as each answer has to build on
 // the one before it at once.
-function storeOf(show: (next: Held | null) => void) {
+function storeOf(show: (next: Held | null | undefined) => void) {
   const store = {
     held: undefined as Held | null | undefined,
-    set(next: Held | null) {
+    set(next: Held | null | undefined) {
       store.held = next;
+      current.account = next?.account.id ?? 0;
       show(next);
     },
   };
@@ -106,11 +115,26 @@ export function useAccount() {
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
 
+  // Whether the first read failed for another reason than being signed out.
+  const [failed, setFailed] = useState(false);
+  const load = useCallback(
+    () =>
+      readAccount().then(
+        (account) => set(opened(account)),
+        (problem) => {
+          const signedOut = isSignedOut(problem);
+          setFailed(!signedOut);
+          set(signedOut ? null : undefined);
+        },
+      ),
+    [set],
+  );
+  // Whether the session ended while the page was in use.
+  const [expired, setExpired] = useState(false);
   useEffect(() => {
-    readAccount()
-      .then((account) => set(opened(account)))
-      .catch(() => set(null));
-  }, [set]);
+    current.expired = () => store.held && setExpired(true);
+    void load();
+  }, [load, store]);
 
   const [loader] = useState(() =>
     historyLoader({
@@ -160,7 +184,11 @@ export function useAccount() {
   // when it was, below.
   const look = () =>
     request("revision")
-      .then(({ rev }) => notice(rev))
+      .then(({ rev }) => {
+        // Also when another tab signed in again.
+        setExpired(false);
+        notice(rev);
+      })
       .catch(() => {});
 
   // An answer about older rows can be the first to show that something was
@@ -262,13 +290,31 @@ export function useAccount() {
       setStatus("");
       setError("");
     },
+    failed,
+    retry: () => {
+      setFailed(false);
+      void load();
+    },
+    expired,
+    later: () => setExpired(false),
     enter: (kind: "login" | "join", fields: Record<string, string>) =>
       run(async () => {
         await request(
           kind,
           fields as { name: string; password: string; invite: string },
         );
-        set(opened(await readAccount()));
+        if (!store.held) return load();
+        try {
+          notice((await request("revision")).rev);
+        } catch (problem) {
+          if (!isSignedOut(problem)) throw problem;
+          // Someone else. Nothing of the first person stays, not even to ask
+          // whether to leave the page.
+          flushSync(() => set(undefined));
+          location.reload();
+          return new Promise<void>(() => {});
+        }
+        setExpired(false);
       }),
     // A browser does not tell the page how a download went. A small question
     // first shows whether the server is there and still knows this person.

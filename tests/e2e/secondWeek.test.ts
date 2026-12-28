@@ -156,8 +156,12 @@ test("without a connection nothing typed is lost, and saving works when it is ba
 });
 
 test("a session that ended is refused, and a sign-in beside it saves the form", async (t) => {
-  const { page, agenda, button, server, name, navigate, drawer } =
-    await openApp(t, history);
+  const { page, agenda, button, server, name, navigate } = await openApp(
+    t,
+    history,
+  );
+  // The sign-in form is a dialog over this one.
+  const drawer = page.locator("dialog.drawer");
   await navigate("Health");
   await button("Rides").click();
   await button("+ Log ride").click();
@@ -177,6 +181,11 @@ test("a session that ended is refused, and a sign-in beside it saves the form", 
   await tab.getByRole("button", { name: "Sign in", exact: true }).click();
   await tab.getByRole("region", { name: "Agenda" }).waitFor();
   await tab.close();
+  // Coming back finds the session, and the form to sign in goes by itself.
+  const overlay = page.getByRole("dialog", { name: "Sign in again" });
+  await overlay.waitFor();
+  await page.evaluate(() => dispatchEvent(new Event("focus")));
+  await overlay.waitFor({ state: "detached" });
   assert.equal(await drawer.getByLabel("Distance (km)").inputValue(), "33");
   await save.click();
   await drawer.waitFor({ state: "hidden" });

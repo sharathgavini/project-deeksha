@@ -140,8 +140,15 @@ export function createApp(
     if (req.method !== "POST" || req.headers.origin !== origin)
       return reply(res, [403]);
     const session = sessionOf(req);
-    if (path.startsWith("/media?"))
+    // A page names the account it shows. Another one may have signed in since in
+    // the same browser, and nothing of the first may be saved there.
+    const shown = req.headers["x-account"];
+    const isOther = (owner?: string) => !!shown && shown !== owner;
+    if (path.startsWith("/media?")) {
+      if (shown && isOther(await signedIn(query, session)))
+        return reply(res, [401]);
       return reply(res, await upload(req, session));
+    }
     if (req.headers["content-type"] !== "application/json")
       return reply(res, [403]);
     const input = await readBody(req);
@@ -157,7 +164,7 @@ export function createApp(
       return reply(res, answer);
     }
     const owner = await signedIn(query, session);
-    if (!owner) return reply(res, [401]);
+    if (!owner || isOther(owner)) return reply(res, [401]);
     return reply(
       res,
       has(routes, name) ? await routes[name](owner, input) : [400],

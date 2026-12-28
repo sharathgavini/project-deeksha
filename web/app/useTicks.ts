@@ -1,11 +1,27 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { Account } from "../../src/contracts/api.ts";
+import type { Ref } from "../../src/contracts/history.ts";
 import type { Item } from "../../src/contracts/plan.ts";
 import { same } from "../shared/same.ts";
 import { isConflict, request, RequestError } from "./api.ts";
-import { afterSave, claimOf, merged } from "./historyState.ts";
+import { afterSave, claimOf, merged, type Held } from "./historyState.ts";
 import { isAt, isEditing, placeNow, type Place } from "./place.ts";
-import type { Session } from "./useAccount.ts";
 
+// What is needed of useAccount, which uses this file itself.
+type Saver = {
+  busy: boolean;
+  store: { held: Held | null | undefined };
+  change: (next: (now: Held) => Held) => void;
+  takeRead: (latest: Account) => void;
+  readLatest: (keep: Ref[]) => Promise<Account | null>;
+  run: (
+    work: () => Promise<void>,
+    saving: boolean,
+    touched: undefined,
+    rows: Ref[],
+    tick: TickSave,
+  ) => Promise<boolean | undefined>;
+};
 // How a tick differs from another save: where it was made, and whether it begins
 // a row of ticks, in which a failure stays on screen while the rest is saved.
 export type TickSave = { place: Place; first: boolean };
@@ -17,7 +33,7 @@ type Tick = TickSave & {
 
 // Ticks of entries show at once and are saved one after the other, in the order
 // they were made. One that fails goes back.
-export function useTicks(session: Session, items: Item[]) {
+export function useTicks(session: Saver, items: Item[]) {
   const { busy, run, store, change, takeRead, readLatest } = session;
   const [ticks, setTicks] = useState<Tick[]>([]);
   const sending = useRef<Tick>(undefined);
