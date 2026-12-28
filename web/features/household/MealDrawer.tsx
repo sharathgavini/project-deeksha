@@ -5,6 +5,7 @@ import { plural } from "../../shared/plural.ts";
 import { period, useHistory } from "../../shared/history.ts";
 import { repeatText } from "../../shared/repeats.ts";
 import type { Track } from "../../shared/records.ts";
+import { useTapped } from "../../shared/saving.ts";
 import { VegDot } from "../../ui/VegDot.tsx";
 import { Drawer } from "../../ui/Drawer.tsx";
 import { Loaded } from "../../ui/Loaded.tsx";
@@ -31,6 +32,8 @@ export function MealDrawer({
   const [mode, go] = useState<"view" | "edit" | "swap" | "log" | "repeat">(
     "view",
   );
+  // Which button of this dialog is saving, to say so on it.
+  const [saving, ask] = useTapped(busy);
   const dish = home && dishOf(home, id);
   // A private one, which only this person has.
   const own = dish ? undefined : ownMeal(home, records, id);
@@ -98,9 +101,13 @@ export function MealDrawer({
                     <button
                       className="primary"
                       disabled={busy}
-                      onClick={() => save([ateIt(meal, records)], close)}
+                      aria-busy={saving === "log"}
+                      onClick={() => {
+                        ask("log");
+                        void save([ateIt(meal, records)], close);
+                      }}
                     >
-                      Log food
+                      {saving === "log" ? "Logging…" : "Log food"}
                     </button>
                   )}
                   <button onClick={() => go("log")}>
@@ -151,10 +158,17 @@ export function MealDrawer({
               {oneTap && (
                 <button
                   disabled={busy}
-                  onClick={() => save([{ ...oneTap, archived: true }])}
+                  aria-busy={saving === "undo"}
+                  onClick={() => {
+                    ask("undo");
+                    void save([{ ...oneTap, archived: true }]);
+                  }}
                 >
-                  Undo
-                  {oneTap.body.photo && " and delete its photo for good"}
+                  {saving === "undo"
+                    ? "Undoing…"
+                    : oneTap.body.photo
+                      ? "Undo and delete its photo for good"
+                      : "Undo"}
                 </button>
               )}
             </section>

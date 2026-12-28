@@ -20,7 +20,11 @@
       .heading,
       .utilities
     )
-    > button:not([class], [aria-pressed], :disabled) {
+    > button:not(
+      [class],
+      [aria-pressed],
+      :disabled:where(body:not([data-saving]) *, [data-off])
+    ) {
     min-width: 44px;
     padding-inline: 0;
     text-align: start;

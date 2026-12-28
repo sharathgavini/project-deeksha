@@ -41,6 +41,7 @@ export function MealLog({
           aria-label={
             (left.length < meals.length ? "Log rest: " : "Log food: ") + name
           }
+          aria-busy={asked === "log"}
           aria-disabled={!!asked}
           onClick={() =>
             quick(
@@ -57,7 +58,7 @@ export function MealLog({
         </button>
       )}
       {logs.length > 0 && !photo && asked !== "log" && (
-        <label className="addPhoto" aria-disabled={working}>
+        <label className="addPhoto" aria-busy={working || asked === "photo"}>
           {working || asked === "photo" ? "Adding photo…" : "Add photo"}
           <input
             type="file"
@@ -88,6 +89,7 @@ export function MealLog({
       {mine.length > 0 && !photo && asked !== "log" && !working && (
         <button
           aria-label={"Undo log: " + name}
+          aria-busy={asked === "undo"}
           aria-disabled={!!asked}
           onClick={() =>
             quick(

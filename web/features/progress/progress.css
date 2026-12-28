@@ -76,7 +76,7 @@
   font-size: 22px;
   padding: 0;
 }
-.pg-date button:disabled {
+.pg-date button:disabled:where(body:not([data-saving]) *, [data-off]) {
   background: none;
   opacity: 0.52;
 }
@@ -148,10 +148,14 @@
   flex: none;
   color: var(--muted);
 }
-.pg-row[aria-pressed="true"] :is(.pg-name, .pg-spark, .pg-name svg),
-.pg-row:hover .pg-name,
-.pg-heat:hover .pg-name {
+.pg-row[aria-pressed="true"] :is(.pg-name, .pg-spark, .pg-name svg) {
   color: var(--accent);
+}
+@media (hover: hover) {
+  .pg-row:hover .pg-name,
+  .pg-heat:hover .pg-name {
+    color: var(--accent);
+  }
 }
 button.pg-row > :last-child,
 .pg-grow > :last-child {

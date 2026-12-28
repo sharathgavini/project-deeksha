@@ -133,8 +133,10 @@
     display: table-row;
     cursor: default;
   }
-  .figures tbody tr:hover {
-    background: none;
+  @media (hover: hover) {
+    .figures tbody tr:hover {
+      background: none;
+    }
   }
   .figures :is(th, td):nth-child(n) {
     display: table-cell;

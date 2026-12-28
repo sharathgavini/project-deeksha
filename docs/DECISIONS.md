@@ -366,6 +366,10 @@ Evidence for the final `docs/SYSTEM_DESIGN.md`. Each entry says what was recorde
 - **Starting to repeat.** Editing a single meal can turn on a repeat from its day on. The repeat then takes its place. A meal that was logged already stays, and the repeat leaves that day out, so the log keeps its meal.
 - **Rejected.** A list of dishes inside one row. The app from before would refuse to save it, and each dish would need its own portions, marker and memory in there again.
 
+## 04D · Only the tapped button changes while something saves
+
+`web/shared/saving.ts` marks the page while a save runs, and the disabled look counts only without that mark. A button that was off before the save (`data-off`) stays grey, and the one that started it (`aria-busy`) shows its progress. Hover styles stand in `@media (hover: hover)`, which `tests/unit/hover.test.ts` checks. `watchLooks` in `tests/helpers/app.ts` compares all other buttons at each save of every browser test. Rejected: changing some seventy `disabled={busy}` one by one, which the next button would forget.
+
 ## 04D · What to buy is worked out from the plan
 
 - **When.** `usualWhen` tells it from the name: meat and fish on the morning, eggs on the Sunday before. What a person chooses instead is kept per ingredient name, in one shared row (`buy`) and in one private record (`buying`) for "Just me" meals, so a private ingredient is never told to the partner.

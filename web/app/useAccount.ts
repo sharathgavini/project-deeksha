@@ -5,6 +5,7 @@ import type { Ref } from "../../src/contracts/history.ts";
 import type { Home } from "../../src/contracts/household.ts";
 import type { Data, Item } from "../../src/contracts/plan.ts";
 import type { Rec } from "../../src/contracts/records.ts";
+import { markOff, useKeptLooks } from "../shared/saving.ts";
 import {
   confirmTick,
   dropTick,
@@ -117,10 +118,7 @@ export function useAccount() {
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
 
-  // While something saves, the buttons that wait for it keep their look.
-  useEffect(() => {
-    document.body.toggleAttribute("data-saving", busy);
-  }, [busy]);
+  useKeptLooks(busy);
 
   // Whether the first read failed for another reason than being signed out.
   const [failed, setFailed] = useState(false);
@@ -237,6 +235,7 @@ export function useAccount() {
     if (busy || running.current) return;
     running.current = true;
     const place = tick?.place ?? placeNow();
+    markOff();
     setBusy(true);
     setStatus(saving ? "Saving…" : "");
     if (!tick || tick.first) setError("");

@@ -15,7 +15,7 @@
   padding-inline: 0;
   white-space: nowrap;
 }
-.mealLog > [aria-disabled="true"] {
+.mealLog > [aria-busy="true"] {
   color: var(--muted);
   cursor: default;
 }

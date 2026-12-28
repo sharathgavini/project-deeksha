@@ -56,9 +56,13 @@ const taps = (app: App) => {
 export type Person = ReturnType<typeof taps>;
 
 // Two phones. Only the first person has the recipe.
-export const openTwo = async (t: TestContext, records: Rec[] = []) => {
+export const openTwo = async (
+  t: TestContext,
+  records: Rec[] = [],
+  touch = false,
+) => {
   const [mine, theirs] = await Promise.all([
-    openApp(t, { width: 375, records: [porridge, ...records] }),
+    openApp(t, { width: 375, touch, records: [porridge, ...records] }),
     openApp(t, { width: 375 }),
   ]);
   return [taps(mine), taps(theirs)] as const;

@@ -106,11 +106,24 @@ dialog [aria-current="page"] {
   button:where(:hover) {
     background: var(--wash);
   }
+  .primary:hover:not(:disabled) {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .nextTitle:hover {
+    background: none;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 5px;
+  }
 }
 /* Not while something saves, or every button would flash at each tap. The one
    that saves says so in words. */
-:where(body:not([data-saving])) button:disabled,
-.recordSave .primary:disabled {
+button:disabled:where(
+    body:not([data-saving]) *,
+    [data-off],
+    [aria-busy="true"]
+  ) {
   color: var(--muted);
   background: var(--wash);
   cursor: default;
@@ -119,16 +132,12 @@ dialog [aria-current="page"] {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
-[data-touched] dialog :is(button, a, summary):focus-visible {
+[data-touched] :is(button, a, summary):focus-visible {
   outline: none;
 }
 .primary {
   background: var(--action);
   color: var(--on-action);
-}
-.primary:hover:not(:disabled) {
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 .buttons {
   display: flex;
@@ -366,12 +375,6 @@ h1 span {
   max-width: 100%;
   color: var(--ink);
   letter-spacing: -0.045em;
-}
-.nextTitle:hover {
-  background: none;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 5px;
 }
 .area {
   color: var(--muted);
