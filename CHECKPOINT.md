@@ -2,13 +2,10 @@
 
 **Meals.** Approved 28 December 2026, 13:15 UTC. Scope in SCOPE.md, choices in docs/DECISIONS.md. One commit per step, no push:
 
-- DONE: a) configurable meals and times, 2372da8. b) Meals screen under More (`web/features/food/Meals.tsx`), dishes without ingredients, last portions, Just me, Ate it, past meals locked by the server. Unit, isolation, household and affected browser tests passed.
-- c) Repeats: one row each (`src/contracts/repeats.ts`, `web/shared/repeats.ts`), past days locked. Unit, server and affected browser tests passed.
-- d) Vegetarian days per person, markers on recipes, dishes and repeats (`web/shared/vegDays.ts`). Same tests passed.
-- e) Partner link `/#join=` with the existing one-day code (`web/shared/joinLink.ts`), browser tests passed.
-- f) Food photos (`src/photos.ts`, `src/jpeg.ts`, `web/features/food/Photos.tsx`), private, table `photos` without a new schema version. Unit, server and browser tests passed.
-- NEXT: g) Encrypted photo backup, `scripts/fill.ts meals`.
-- Last: full unit, PostgreSQL and browser suites, one review with privacy first, NAS image, picture sheet, report.
+- DONE, with unit, server and affected browser tests: a) meals and times, b) Meals screen (`web/features/food/Meals.tsx`), c) repeats (`web/shared/repeats.ts`), d) vegetarian days (`web/shared/vegDays.ts`), e) partner link (`web/shared/joinLink.ts`), f) private food photos (`src/photos.ts`, table `photos`, no new schema version).
+- g) Encrypted photo backup in `scripts/backup.sh`, restore drill passed on the PC. Install it after the 29 December run was checked and before the new image (PRIVATE_LAUNCH.md B, D5).
+- Sample data: `scripts/fill.ts meals` (`scripts/sampleMeals.ts`), tests passed.
+- NEXT: full unit, PostgreSQL and browser suites, one review with privacy first, NAS image, picture sheet, report.
 
 Do not install a new scripts/backup.sh on the NAS before the 03:30 IST run of 29 December is checked. Never make or print a real key.
 

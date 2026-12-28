@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import {
   chmodSync,
   copyFileSync,
@@ -31,10 +32,13 @@ const sh = windows
 // Stands in for docker: a readable archive is a file that starts with "good".
 const docker = `#!/bin/sh
 case "$*" in
-  *pg_dump*) printf '%s' "$DUMP"; exit "$DUMP_EXIT" ;;
+  *to_regclass*) echo "$PHOTO_TABLE"; exit "$SQL_EXIT" ;;
+  *"count(*) FROM photos"*) echo "$PHOTO_COUNT" ;;
+  *--data-only*--table=public.photos*) cat "$HERE/photos.dump"; exit "$PHOTO_EXIT" ;;
+  *pg_dump*--exclude-table-data=public.photos*) printf '%s' "$DUMP"; exit "$DUMP_EXIT" ;;
   *pg_restore*) read -r first; case "$first" in good*) exit 0 ;; *) exit 1 ;; esac ;;
+  *) exit 99 ;;
 esac
-exit 99
 `;
 const date = `#!/bin/sh
 case "$1" in +%F) echo "$DAY" ;; +%u) echo "$WEEKDAY" ;; esac
@@ -82,6 +86,8 @@ function nas(t: TestContext) {
             DUMP_EXIT: "0",
             DAY: "2026-12-28",
             WEEKDAY: "1",
+            ...{ PHOTO_TABLE: "f", PHOTO_COUNT: "0" },
+            ...{ PHOTO_EXIT: "0", SQL_EXIT: "0" },
             ...env,
           },
         },
@@ -278,4 +284,131 @@ test("the folder can be named, and a wrong folder or option stops", (t) => {
     assert.notEqual(result.err, "");
   }
   assert.deepEqual(box.names(), []);
+});
+
+// Made for one test and gone with its folder. The real key is made by the owner
+// and never leaves their hands.
+const openssl = (cwd: string, line: string) =>
+  spawnSync(sh, ["-c", `PATH="/usr/bin:$PATH" && openssl ${line}`], {
+    cwd,
+    encoding: "buffer",
+    maxBuffer: 1 << 26,
+    env: { ...process.env, MSYS2_ARG_CONV_EXCL: "*" },
+  });
+function withPhotos(t: TestContext) {
+  const box = nas(t);
+  const away = mkdtempSync(join(tmpdir(), "deeksha key "));
+  t.after(() => rmSync(away, { recursive: true, force: true }));
+  const made = openssl(
+    away,
+    "req -x509 -newkey rsa:2048 -nodes -days 30 -subj /CN=throwaway -keyout key.pem -out photo-backup.crt",
+  );
+  assert.equal(made.status, 0, String(made.stderr));
+  // Random, as photos are, and with every kind of byte.
+  const dump = randomBytes(700_000);
+  writeFileSync(join(box.root, "photos.dump"), dump);
+  const env = { PHOTO_TABLE: "t", PHOTO_COUNT: "3", PART_BYTES: "300000" };
+  return {
+    ...box,
+    away,
+    dump,
+    certificate: join(box.root, "photo-backup.crt"),
+    run: (args: string[] = [], more = {}) => box.run(args, { ...env, ...more }),
+    photos: () => box.names().filter((n) => n.startsWith("photos-")),
+  };
+}
+const parts = (day: string, count = 3) =>
+  Array.from(
+    { length: count },
+    (_, i) =>
+      `photos-2026-12-${day}.${String(i).padStart(3, "0")}-of-${String(count).padStart(3, "0")}.cms`,
+  );
+
+test("photos go into encrypted parts that only the owner's key opens", (t) => {
+  const box = withPhotos(t);
+  copyFileSync(join(box.away, "photo-backup.crt"), box.certificate);
+  const result = box.run();
+  assert.equal(result.status, 0, result.err);
+  assert.equal(result.err, "");
+  assert.match(
+    result.out,
+    /Photos written: 3 photos, .* 3 part\(s\), encrypted/,
+  );
+  assert.deepEqual(box.names(), ["deeksha-2026-12-28.dump", ...parts("28")]);
+  const opened = parts("28").map((name) => {
+    const bytes = readFileSync(box.path(name));
+    for (let at = 0; at < box.dump.length; at += 50_000)
+      assert(!bytes.includes(box.dump.subarray(at, at + 32)), "plain text");
+    copyFileSync(box.path(name), join(box.away, "part"));
+    const plain = openssl(
+      box.away,
+      "cms -decrypt -binary -inform DER -in part -inkey key.pem",
+    );
+    assert.equal(plain.status, 0, String(plain.stderr));
+    return plain.stdout;
+  });
+  assert.deepEqual(Buffer.concat(opened), box.dump);
+  // Neither another key nor a changed file opens.
+  openssl(
+    box.away,
+    "req -x509 -newkey rsa:2048 -nodes -subj /CN=other -keyout other.pem -out other.crt",
+  );
+  const other = "cms -decrypt -binary -inform DER -in part -inkey other.pem";
+  assert.notEqual(openssl(box.away, other).status, 0);
+  const changed = readFileSync(join(box.away, "part"));
+  changed[changed.length - 1000] ^= 1;
+  writeFileSync(join(box.away, "part"), changed);
+  const own = "cms -decrypt -binary -inform DER -in part -inkey key.pem";
+  assert.notEqual(openssl(box.away, own).status, 0);
+});
+
+test("two sets of photos are kept, whole", (t) => {
+  const box = withPhotos(t);
+  copyFileSync(join(box.away, "photo-backup.crt"), box.certificate);
+  for (const name of [...parts("25", 4), ...parts("26"), ...parts("27", 2)])
+    box.add(name, 1);
+  // From a run earlier today, when there were more.
+  for (const name of parts("28", 5)) box.add(name, 1);
+  box.add("photos-unfinished.part-000", 1);
+  box.add("photos-2026-12-01 copy.cms", 900);
+  const plan = box.run(["--dry-run"]);
+  assert.equal(plan.out.match(/Would delete/g)?.length, 7);
+  const result = box.run();
+  assert.equal(result.status, 0, result.err);
+  assert.deepEqual(box.photos(), [
+    "photos-2026-12-01 copy.cms",
+    ...parts("27", 2),
+    ...parts("28"),
+  ]);
+});
+
+test("without a usable certificate everything but the photos is backed up", (t) => {
+  const box = withPhotos(t);
+  for (const name of parts("26")) box.add(name, 1);
+  const expect = (reason: RegExp, more = {}) => {
+    const result = box.run([], more);
+    assert.equal(result.status, 75, result.err);
+    assert.match(result.out, /Backup written/);
+    assert.doesNotMatch(result.out, /Photos written/);
+    assert.match(result.err, /WARNING: PHOTOS ARE NOT BACKED UP/);
+    assert.match(result.err, reason);
+    assert.deepEqual(box.photos(), parts("26"));
+  };
+  expect(/photo-backup\.crt is missing/);
+  writeFileSync(box.certificate, "something else");
+  expect(/is no certificate/);
+  copyFileSync(join(box.away, "key.pem"), box.certificate);
+  expect(/holds a private key/);
+  copyFileSync(join(box.away, "photo-backup.crt"), box.certificate);
+  expect(/Writing them failed/, { PHOTO_EXIT: "1" });
+  expect(/did not answer/, { SQL_EXIT: "2" });
+});
+
+test("an app without photos needs no certificate", (t) => {
+  const box = withPhotos(t);
+  for (const none of [{ PHOTO_TABLE: "f" }, { PHOTO_COUNT: "0" }]) {
+    const result = box.run([], none);
+    assert.deepEqual([result.status, result.err], [0, ""]);
+  }
+  assert.deepEqual(box.names(), ["deeksha-2026-12-28.dump"]);
 });

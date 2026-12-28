@@ -345,3 +345,14 @@ Evidence for the final `docs/SYSTEM_DESIGN.md`. Each entry says what was recorde
 - **Limits.** 1 MB for a photo, 2 GB for a person, two uploads at a time, 30 photos on a page. At 6 photos a day a person adds about 0.7 GB a year.
 - **Not tested.** An iPhone, its HEIC files and its camera. Safari has to open the picture itself. When it cannot, the form says so.
 - **Evidence.** `tests/unit/photos.test.ts`, `tests/integration/photos.test.ts`, `tests/integration/isolation.test.ts`, `tests/e2e/photos.test.ts`.
+
+## 04D · Photo backups are encrypted for a key that the NAS does not have
+
+- **Chosen.** The nightly dump leaves out the rows of `photos`. The same script streams them through `pg_dump`, `split` and `openssl cms` into parts of 256 MB, locked with AES-256-GCM for the certificate of the owner. Nothing is written before it is encrypted. TrueNAS has all three programs, so nothing is installed.
+- **Why parts.** Opening a part needs as much memory as the part is large. The name counts them, so a missing one shows.
+- **Without a certificate** the photos are skipped with a loud warning and code 75. The normal backup comes first and never depends on it. A file with a private key in it is refused.
+- **Two sets**, since photos do not shrink. After about 21 months the folder passes its 5 GB limit and warns.
+- **Order.** The new script has to be on the NAS before the app that stores photos. The script from before would put them into the normal dump.
+- **Measured.** 1,000 pictures of 300 KB took 57 s with the limits of `compose.yaml`, 14% more than the pictures. No restart and no memory kill. Restored next to the normal dump, all rows were equal.
+- **Rejected.** A password on the NAS, which would lie beside the backups. Files on a share, which can drift apart from their logs.
+- **Evidence.** `tests/unit/backup.test.ts`, with a key made for the test, and the drill in docs/PRIVATE_LAUNCH.md, D5.

@@ -459,6 +459,12 @@ docker inspect -f '{{.Name}} restarts={{.RestartCount}} out-of-memory={{.State.O
 
 Data, accounts, `.env` and the folder stay. Pages that are open have to be reloaded afterwards.
 
+**The update to 04D (Meals with photos) has an order.** The nightly script from before would write the photos into the normal dump, where anyone who opens the file can see them.
+
+1. Check the scheduled run of 29 December, 03:30 IST, first (D1). Do not change the script before that.
+2. Do [D5](#d5-photos-of-food), steps 1 to 3: the key, the certificate and the new script. The new script also works with the app from before.
+3. Then update the app with B1 to B4.
+
 ### B1. Note what runs now
 
 NAS:
@@ -592,7 +598,7 @@ If the data is damaged but the version is fine, leave out the two lines with `PR
 
 ## Part D: Backup
 
-A backup holds both accounts, the household and uploaded files. It is not encrypted. It does not hold `.env`, which is not needed for a restore. TrueNAS snapshots of a running database are an extra, not a replacement.
+A backup holds both accounts, the household and uploaded exercise files. It is not encrypted. Photos of food are not in it. They have encrypted files of their own, see [D5](#d5-photos-of-food). It does not hold `.env`, which is not needed for a restore. TrueNAS snapshots of a running database are an extra, not a replacement.
 
 ### D1. Every night, on the NAS
 
@@ -618,9 +624,10 @@ ls -l backups
 | `deeksha-DATE.dump`                                          | The newest 7 by date in the name                                                |
 | `weekly-DATE.dump`                                           | The newest 4 by date in the name                                                |
 | `before-COMMIT`, with or without a suffix and `.dump`        | The newest 2 readable ones by modification time, and everything newer than them |
+| `photos-DATE.NUMBER-of-TOTAL.cms`                            | The newest 2 dates, each with all its parts                                     |
 | Anything else: `synthetic-*`, restored files, folders, links | Never touched. They count towards the size                                      |
 
-A new backup that fails or cannot be read deletes nothing. If fewer than two rollback copies are readable, none of them is deleted. Above 5 GB (5,000,000,000 bytes) for all files together, the script prints a warning with the largest files and ends with code 75. The backup itself is kept then.
+A new backup that fails or cannot be read deletes nothing. If fewer than two rollback copies are readable, none of them is deleted. Above 5 GB (5,000,000,000 bytes) for all files together, the script prints a warning with the largest files and ends with code 75. The backup itself is kept then. The same code and `PHOTOS ARE NOT BACKED UP` mean that only the photos are missing.
 
 - You see: `Backup written: deeksha-BACKUPDAY.dump` and a file that is not empty. A second run on the same day replaces the first.
 - **Stop**: `Backup written` is missing. There is no new backup then. With that line, read the warnings.
@@ -671,6 +678,57 @@ docker compose exec -T db rm /tmp/restore.dump
 - **Go**: the page shows the state of that day. Passwords are those of that day too.
 - **Stop**: `is being accessed by other users`: a backup is running. Wait and repeat.
 - Keep `damaged` until all is checked, a week at least. Then `docker compose exec -T db dropdb -U deeksha damaged`.
+
+### D5. Photos of food
+
+Every night the photos are written to `backups/photos-DATE.NUMBER-of-TOTAL.cms`, encrypted. The NAS has a certificate that can only lock them. Your key opens them, and only you have it. **If you lose the key or its passphrase, nobody can open these backups.** The photos in the app itself do not need it.
+
+Tried on 28 December 2026 on the PC with a throwaway key and 1,000 random pictures of 300 KB in the real PostgreSQL image: written in 57 seconds as two files of 342 MB together, opened, and restored without a difference. The NAS itself **[never ran]**.
+
+**1. Make the key.** PC, in a private folder outside this repository. It asks twice for a passphrase. Make up a new one:
+
+```powershell
+& "C:\Program Files\Git\usr\bin\openssl.exe" req -x509 -newkey rsa:4096 -days 36500 -subj "/CN=Deeksha photos" -keyout photo-key.pem -out photo-backup.crt
+```
+
+- You see two files. `photo-key.pem` starts with `BEGIN ENCRYPTED PRIVATE KEY`. It stays with you: a copy on a USB stick at home and the passphrase in your password manager. Never on the NAS, in Git, in a chat or in a mail.
+- `photo-backup.crt` starts with `BEGIN CERTIFICATE`. It is no secret.
+
+**2. Copy only the certificate** to the NAS, beside `compose.yaml`:
+
+```powershell
+scp photo-backup.crt NASUSER@NASNAME:FOLDER/
+```
+
+**3. Install the new script** as in D1, after the scheduled run of 29 December was checked. On the NAS `openssl version` must answer with 3 or higher. Nothing has to be installed.
+
+- After the first photo was logged, `sh backup.sh` says `Photos written`.
+- **Without the certificate** the normal backup still works. The script then warns `PHOTOS ARE NOT BACKED UP` and ends with code 75, every night.
+
+**4. Open them, once now and then every three months.** Copy the parts of one day to the private folder on the PC. It asks for the passphrase for each part:
+
+```powershell
+$openssl = "C:\Program Files\Git\usr\bin\openssl.exe"
+Get-ChildItem photos-BACKUPDAY.*.cms | Sort-Object Name | ForEach-Object { & $openssl cms -decrypt -binary -inform DER -in $_.Name -inkey photo-key.pem -out ($_.Name + ".open"); if ($LASTEXITCODE) { Write-Error $_.Name } }
+cmd /c "copy /b photos-BACKUPDAY.*.open photos.dump"
+```
+
+- **Stop** on any error. A part that was changed or is not complete does not open. All parts that the name counts have to be there.
+
+**5. Restore them.** First the normal backup, as in D3, D4 or E2. It works alone: logs then say "Photo not available". Copy `photos.dump` to FOLDER on the NAS and add the photos. `restored` is the database from D3. Write `deeksha` after D4 or E2:
+
+```sh
+docker compose cp photos.dump db:/tmp/photos.dump
+docker compose exec -T db pg_restore -U deeksha -d restored --data-only --exit-on-error /tmp/photos.dump
+docker compose exec -T db psql -U deeksha -d restored -c "SELECT count(*) FROM photos"
+docker compose exec -T db rm /tmp/photos.dump
+rm photos.dump
+```
+
+- `duplicate key`: the photos are there already, and nothing was changed.
+- Then delete `photos.dump` and the files that end in `.open` on the PC too. They are not encrypted.
+
+A photo that you delete stays in these files until two newer sets were written.
 
 ## Part E: Disaster recovery
 
@@ -827,4 +885,5 @@ A power cut or a killed container needs nothing special. Start with `docker comp
 - All topics are loaded at the start and grow with use.
 - An export that breaks off while it downloads shows only in the browser. It cannot be restored (F19).
 - No notifications, no offline use, no monthly recurrence. No warning when a backup fails, except the mail of TrueNAS.
+- Photos of food cannot be exported from the app. A photo opens one at a time (04D).
 - Uploads for exercises are still there, although the plan is to replace them (02A).
