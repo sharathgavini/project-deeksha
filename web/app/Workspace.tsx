@@ -61,6 +61,11 @@ const RemovedEntries = lazy(() =>
 );
 const BlockDetails = lazy(() => import("../features/agenda/BlockDetails.tsx"));
 const Routines = lazy(() => import("../features/agenda/Routines.tsx"));
+const FollowUps = lazy(() =>
+  import("../features/career/Career.tsx").then((m) => ({
+    default: m.FollowUps,
+  })),
+);
 const TodayMeals = lazy(() => import("../features/household/TodayMeals.tsx"));
 const WeekPlan = lazy(() =>
   import("../features/week/WeekPlan.tsx").then((m) => ({
@@ -440,6 +445,11 @@ function Screens({
           }
           {...actions}
         />
+        {today && date === now && (
+          <Suspense fallback={null}>
+            <FollowUps {...track} open={() => navigate("Career")} />
+          </Suspense>
+        )}
         {today && meals.length > 0 && (
           <Suspense fallback={null}>
             <TodayMeals {...track} meals={meals} />

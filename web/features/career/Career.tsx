@@ -14,6 +14,7 @@ import { PostingForm } from "./PostingForm.tsx";
 import { stageOf, starts } from "./applications.ts";
 import { clock, indiaDay, upcoming } from "./interviews.ts";
 import "../../ui/records.css";
+export { default as FollowUps } from "./FollowUps.tsx";
 
 // Every job, as only those with an interview ahead come with the account.
 export default function Career(track: Track) {

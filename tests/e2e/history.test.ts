@@ -83,10 +83,12 @@ test("an account of two years starts with its last weeks only", async (t) => {
   await page.reload();
   await agenda.getByText("New gym").waitFor();
   await page.waitForLoadState("networkidle");
+  // Today also asks for the career, to name the follow-ups that are due.
   assert.deepEqual(
     calls.map((c) => c.path),
-    ["/read"],
+    ["/read", "/history"],
   );
+  assert.deepEqual(JSON.parse(calls[1].body), { view: "career" });
   const start = JSON.parse(await calls[0].answer);
   assert.deepEqual(
     start.data.items.map((i: { id: string }) => i.id),
