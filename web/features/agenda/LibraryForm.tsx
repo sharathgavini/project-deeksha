@@ -7,6 +7,7 @@ import {
   CategoryPick,
   DemoPick,
   candidate,
+  usePendingUpload,
 } from "../exercises/Demonstration.tsx";
 import { categoryFor } from "../exercises/suggestCategory.ts";
 import { newId } from "../../shared/newId.ts";
@@ -27,7 +28,8 @@ export function LibraryForm({
   const category = chosen ?? categoryFor(title);
   const demo = category ? candidate(title, b ?? {}, picked) : "";
   const unsaved = !!demo && demo !== b?.demo;
-  return (
+  const files = usePendingUpload(upload);
+  const form = (
     <RecordForm
       title={item ? "Edit library item" : "New library item"}
       busy={busy}
@@ -42,6 +44,7 @@ export function LibraryForm({
         )
       }
       submit={(v) => {
+        files.check();
         save(
           [
             {
@@ -86,7 +89,7 @@ export function LibraryForm({
             setCategory(category);
           }}
           media={media}
-          upload={upload}
+          upload={files.upload}
         />
       )}
       <Text label="Equipment" name="equipment" value={b?.equipment} />
@@ -115,5 +118,23 @@ export function LibraryForm({
         value={b?.instructions}
       />
     </RecordForm>
+  );
+  return (
+    // Enter in a field would press "Use animation & save", which only the
+    // person does for a demonstration that they have not picked.
+    <div
+      style={{ display: "contents" }}
+      onKeyDown={(e) => {
+        if (
+          e.key === "Enter" &&
+          unsaved &&
+          picked === undefined &&
+          e.target instanceof HTMLInputElement
+        )
+          e.preventDefault();
+      }}
+    >
+      {form}
+    </div>
   );
 }

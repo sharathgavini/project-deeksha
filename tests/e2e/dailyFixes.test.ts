@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { on, openApp, today } from "../helpers/app.ts";
 import type { Rec } from "../../src/contracts/records.ts";
 import { previewJobs } from "../../src/contracts/jobs.ts";
-import { sampleJobs } from "../../scripts/sample.ts";
+import { sampleGif, sampleJobs } from "../../scripts/sample.ts";
 import { block } from "../fixtures/plan.ts";
 
 const posting: Rec = {
@@ -174,4 +174,67 @@ test("Earlier entries reaches an interview older than every entry", async (t) =>
   await navigate("Planner");
   await button("Earlier entries").click();
   await agenda.getByText(/^Old screen/).waitFor();
+});
+
+test("Enter in a library form never assigns a suggested animation", async (t) => {
+  const { page, button, navigate, recordsOf } = await openApp(t);
+  await navigate("Planner");
+  await button("Routines").click();
+  await button("+ New item").click();
+  const form = page.getByRole("form", { name: "New library item" });
+  const name = form.getByLabel("Name", { exact: true });
+  await name.fill("RDL");
+  await form.getByText("Suggested match").waitFor();
+  await name.press("Enter");
+  await form.getByLabel("Equipment").press("Enter");
+  await button("Use animation & save").waitFor();
+  assert.deepEqual(await recordsOf("library"), []);
+  await button("Use animation & save").press("Enter");
+  await button("Edit item: RDL").waitFor();
+  assert.match((await recordsOf("library"))[0].body.demo!, /^move:/);
+});
+
+test("saving waits for an upload, and a late one changes nothing", async (t) => {
+  const { page, button, navigate, recordsOf } = await openApp(t);
+  let release = () => {};
+  await page.route("**/media?*", async (route) => {
+    await new Promise<void>((done) => (release = done));
+    await route.continue();
+  });
+  const upload = async () => {
+    await form.getByLabel("Demonstration file").setInputFiles({
+      name: "drill.gif",
+      mimeType: "image/gif",
+      buffer: sampleGif(),
+    });
+    await form.getByRole("button", { name: "Uploading…" }).waitFor();
+  };
+  const finish = async () => {
+    const answered = page.waitForResponse("**/media?*");
+    release();
+    await answered;
+    await button("Upload your own").waitFor();
+  };
+  await navigate("Planner");
+  await button("Routines").click();
+  await button("+ New routine").click();
+  const form = page.getByRole("form", { name: "New routine" });
+  await form.getByLabel("Routine name").fill("Drills");
+  const step = form.getByLabel("Step", { exact: true });
+  await step.fill("Sled shove");
+  await form.getByLabel("Category").selectOption("Gym exercise");
+  await upload();
+  await button("Save").click();
+  await form.getByText("Wait for the upload to finish.").waitFor();
+  assert.deepEqual(await recordsOf("routine"), []);
+  // Meanwhile the person types on and picks another one. Both stay.
+  await step.fill("Sled push");
+  const demo = form.getByRole("group", { name: "Demonstration" });
+  await demo.getByRole("button", { name: /^(Change|Choose)$/ }).click();
+  await demo.getByLabel("Search demonstrations").fill("squat");
+  await demo.getByRole("listitem").getByRole("button").first().click();
+  const chosen = await demo.locator(".demoNow b").textContent();
+  await finish();
+  assert.equal(await step.inputValue(), "Sled push");
+  assert.equal(await demo.locator(".demoNow b").textContent(), chosen);
 });

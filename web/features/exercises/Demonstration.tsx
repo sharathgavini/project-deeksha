@@ -135,7 +135,8 @@ export function DemoIcon({
   );
 }
 
-// The loop beside an exercise title. Tapping it looks the exercise up.
+// The loop beside an exercise title, which plays here. Looking the exercise up
+// is a control of its own.
 export function DemoLink({
   title,
   demo,
@@ -149,21 +150,42 @@ export function DemoLink({
 }) {
   if (!demo) return null;
   return (
-    <a
-      className="demoLink"
-      href={youtube(title)}
-      target="_blank"
-      rel="noreferrer"
-      aria-label={"Search YouTube: " + title}
-      title="Search YouTube"
-    >
-      <DemoIcon
-        demo={demo}
-        media={media}
-        state={paused ? "paused" : "playing"}
-      />
-    </a>
+    <div className="demoLink">
+      <span>
+        <DemoIcon
+          demo={demo}
+          media={media}
+          state={paused ? "paused" : "playing"}
+        />
+      </span>
+      <a
+        href={youtube(title)}
+        target="_blank"
+        rel="noreferrer"
+        aria-label={"Search YouTube: " + title}
+      >
+        Search YouTube
+      </a>
+    </div>
   );
+}
+
+// Holds back a save while a file is on its way.
+export function usePendingUpload(upload: Track["upload"]) {
+  const pending = useRef(0);
+  return {
+    upload: async (file: File) => {
+      pending.current++;
+      try {
+        return await upload(file);
+      } finally {
+        pending.current--;
+      }
+    },
+    check() {
+      if (pending.current) throw Error("Wait for the upload to finish.");
+    },
+  };
 }
 
 export type Answer = { category?: Category | ""; demo?: Demo };
@@ -250,7 +272,14 @@ export function DemoPick({
       matches.includes(m) ? "Suggested match" : movements[m].group,
     ]),
   ];
+  // An answer can be late. It counts only if nothing was chosen meanwhile and
+  // this is still on screen, and it goes to the form as it is by then.
+  const turn = useRef(0);
+  const latest = useRef(choose);
+  latest.current = choose;
+  useEffect(() => () => void turn.current++, []);
   function choose(next: Demo) {
+    turn.current++;
     pick(next);
     pause(false);
     setProblem("");
@@ -259,8 +288,10 @@ export function DemoPick({
     if (!file) return;
     setProblem("");
     setSending(true);
+    const asked = turn.current;
     try {
-      choose(`file:${(await upload(file)).id}`);
+      const { id } = await upload(file);
+      if (turn.current === asked) latest.current(`file:${id}`);
     } catch (e: any) {
       setProblem(e.message);
     } finally {

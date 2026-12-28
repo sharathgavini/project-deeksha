@@ -164,14 +164,23 @@ test("a rehab plan shows its demonstrations and keeps them later", async (t) => 
   assert.equal(planned1.length, 3);
   await rehab.locator("li img").waitFor();
   await snapshot("rehab");
-  // The animation sits beside the title and opens a search when tapped.
+  // The animation sits beside the title and plays here. Only the labelled
+  // control below it opens a search.
   const lookUp = rehab.getByRole("link", {
     name: "Search YouTube: Flamingo drill",
   });
-  const beside = await lookUp.boundingBox();
+  const thumbnail = rehab
+    .getByRole("listitem")
+    .filter({ hasText: "Flamingo drill" })
+    .locator("[data-demo]");
+  assert.equal(await rehab.locator("a [data-demo]").count(), 0);
+  assert.equal(await lookUp.textContent(), "Search YouTube");
+  const beside = await thumbnail.boundingBox();
   const titled = await rehab.getByText("Flamingo drill").boundingBox();
-  assert(Math.abs(beside!.y - titled!.y) < 24);
-  assert(beside!.x > titled!.x && beside!.width >= 44);
+  assert(Math.abs(beside!.y - titled!.y) < 40);
+  assert(beside!.x > titled!.x);
+  const target = await lookUp.boundingBox();
+  assert(target!.width >= 44 && target!.height >= 44);
   const asked: string[] = [];
   await page.context().route("https://www.youtube.com/**", (route) => {
     asked.push(route.request().url());
@@ -185,7 +194,7 @@ test("a rehab plan shows its demonstrations and keeps them later", async (t) => 
   await tab.close();
   // One control pauses all of them. Off screen they stop by themselves.
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  const figure = lookUp.locator("svg");
+  const figure = thumbnail.locator("svg");
   const settles = async (state: string) =>
     page.waitForFunction(
       ([el, state]) =>
@@ -193,7 +202,7 @@ test("a rehab plan shows its demonstrations and keeps them later", async (t) => 
           .animationPlayState === state,
       [await figure.elementHandle(), state] as const,
     );
-  await lookUp.scrollIntoViewIfNeeded();
+  await thumbnail.scrollIntoViewIfNeeded();
   await settles("running");
   await button("Pause animations").click();
   await settles("paused");
@@ -205,7 +214,7 @@ test("a rehab plan shows its demonstrations and keeps them later", async (t) => 
   await rehab.getByText("Change plan or links").scrollIntoViewIfNeeded();
   await settles("paused");
   await page.setViewportSize(view);
-  await lookUp.scrollIntoViewIfNeeded();
+  await thumbnail.scrollIntoViewIfNeeded();
   await settles("running");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await button("Pause animations").waitFor({ state: "detached" });

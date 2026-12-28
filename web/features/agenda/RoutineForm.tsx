@@ -8,6 +8,7 @@ import { Long, RecordForm, Text, numberOrNull } from "../../ui/RecordForm.tsx";
 import {
   CategoryPick,
   DemoPick,
+  usePendingUpload,
   type Answer,
 } from "../exercises/Demonstration.tsx";
 import { categoryFor } from "../exercises/suggestCategory.ts";
@@ -40,6 +41,7 @@ export function RoutineForm({
   save,
   back,
 }: Track & { routine?: Rec<"routine">; back: () => void }) {
+  const files = usePendingUpload(upload);
   const library = children(records, "library");
   const [rows, set] = useState<Row[]>(
     () =>
@@ -80,6 +82,7 @@ export function RoutineForm({
       error={error}
       cancel={back}
       submit={(v) => {
+        files.check();
         const { steps, items } = stepsFrom(
           rows.map((r) => ({
             title: r.title,
@@ -167,7 +170,7 @@ export function RoutineForm({
               }
               confirm
               media={media}
-              upload={upload}
+              upload={files.upload}
             />
           )}
           <Field label="Quantity">

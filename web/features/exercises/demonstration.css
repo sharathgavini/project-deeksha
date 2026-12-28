@@ -42,13 +42,22 @@
   height: 82px;
 }
 .demoLink {
-  display: grid;
-  place-items: center;
   flex: none;
   width: 96px;
+  text-align: center;
+}
+.demoLink span {
+  display: grid;
+  place-items: center;
   height: 72px;
   background: var(--surface);
   border-radius: 10px;
+}
+.demoLink a {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  font-size: 0.8rem;
 }
 .demoIcon {
   display: block;
