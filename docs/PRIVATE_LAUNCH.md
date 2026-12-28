@@ -451,7 +451,8 @@ docker inspect -f '{{.Name}} restarts={{.RestartCount}} out-of-memory={{.State.O
    ```
 
 6. Run the backup once more and restore it once more.
-7. Keep the previous way of planning for a week beside Deeksha. Import older history only after that.
+7. Only now remove the backups with made-up data: the first synthetic dump, and every daily, weekly and `before-` file from before step 2. List them with `ls -l backups`, compare the dates, and delete them by name. This cannot be undone. The script never deletes the synthetic dump by itself. From here on, a rollback needs a copy made after step 2.
+8. Keep the previous way of planning for a week beside Deeksha. Import older history only after that.
 
 ## Part B: Update
 
@@ -481,7 +482,8 @@ Pause edits until B4 passes. In FOLDER on the NAS, outside the nightly backup wi
 (
   set -eu
   umask 077
-  sh backup.sh
+  # 75 means a good backup in a folder that is over its size limit.
+  sh backup.sh || [ $? -eq 75 ]
   daily="backups/deeksha-$(date +%F).dump"
   test -s "$daily"
   rollback=$(mktemp "backups/before-COMMIT-$(date +%Y%m%d-%H%M%S)-XXXXXX")
@@ -491,7 +493,7 @@ Pause edits until B4 passes. In FOLDER on the NAS, outside the nightly backup wi
 )
 ```
 
-**Stop** on any error or missing confirmation. Record the printed path for Part C. These files are outside daily rotation. Review them after successful restore checks and retain the copy for the previous release.
+**Stop** on any error or missing confirmation. Record the printed path for Part C. Keep the name as it is: `COMMIT` is the short commit in small letters, 7 characters or more. The nightly run keeps the newest two readable copies, so this one and the one before.
 
 ### B3. Build and copy
 
@@ -537,6 +539,13 @@ docker compose exec -T db psql -U deeksha -c "SELECT (SELECT count(*) FROM users
 - The page is away for some seconds. In the cloud it took 13 seconds from ENG-07 with five years of data, ten of them for the old version to stop. Versions from this one on stop in under a second.
 - **Go**: reload the page. You are still signed in and see yesterday's entries.
 - **Stop**: anything else. Go to [Part C](#part-c-rollback).
+
+After **Go**, remove the rollback copies of older versions. The first line only lists them:
+
+```sh
+sh backup.sh --dry-run
+sh backup.sh --rotate-only
+```
 
 The app extends its tables at each start. There is no separate command. If it is interrupted, by a power cut for instance, start it again. It continues without loss or duplicates.
 
@@ -586,40 +595,40 @@ A backup holds both accounts, the household and uploaded files. It is not encryp
 
 ### D1. Every night, on the NAS
 
-This writes the script. It keeps seven daily and four weekly backups. Paste it as one block:
+The script is [scripts/backup.sh](../scripts/backup.sh). It keeps seven daily backups, four Sunday backups and the newest two rollback copies from B2. The version that the NAS ran on 28 December 2026 was an earlier one without the rollback rule and the size warning. Replace it only after its first scheduled run was checked.
+
+Put the file into FOLDER on the NAS as `backup.new.sh`, with Unix line endings. Compare `sha256sum backup.new.sh` with the value from the PC. Then, in FOLDER:
 
 ```sh
-cat > backup.sh <<'END'
-#!/bin/sh
-# Writes one backup and removes the oldest. An error leaves the older ones alone.
-set -eu
-umask 077
-cd "$(dirname "$0")"
-mkdir -p backups
-new=backups/unfinished
-docker compose exec -T db pg_dump -U deeksha -Fc deeksha < /dev/null > "$new"
-# Reads the whole file, so a damaged one is noticed today.
-docker compose exec -T db pg_restore -f /dev/null < "$new"
-day=$(date +%F)
-if [ "$(date +%u)" = 7 ]; then cp "$new" "backups/weekly-$day.dump"; fi
-mv "$new" "backups/deeksha-$day.dump"
-ls backups/deeksha-*.dump | sort -r | tail -n +8 | xargs -r rm --
-ls backups/weekly-*.dump 2> /dev/null | sort -r | tail -n +5 | xargs -r rm --
-chown -R --reference=. backups
-echo "Backup written: deeksha-$day.dump"
-END
+sh backup.new.sh --dry-run
+```
+
+- You see: every file that a rotation would delete now, or nothing. **Stop** if a name on the list should stay.
+
+```sh
+if [ -f backup.sh ]; then cp -p backup.sh backup.previous.sh; fi
+mv backup.new.sh backup.sh
 sh backup.sh
 ls -l backups
 ```
 
-- You see: `Backup written: deeksha-BACKUPDAY.dump` and a file that is not empty. A second run on the same day replaces the first.
-- **Stop**: any other message. There is no new backup then.
+| Files in `backups` | Kept |
+| --- | --- |
+| `deeksha-DATE.dump` | The newest 7 by date in the name |
+| `weekly-DATE.dump` | The newest 4 by date in the name |
+| `before-COMMIT`, with or without a suffix and `.dump` | The newest 2 readable ones by modification time, and everything newer than them |
+| Anything else: `synthetic-*`, restored files, folders, links | Never touched. They count towards the size |
 
-**Every night.** Set up on 28 December 2026 for 03:30. The script worked when run by hand. The first scheduled run has not been seen yet. In the TrueNAS web page: System, Advanced Settings, Cron Jobs, Add. Command `sh FOLDER/backup.sh`, user `root`, a time outside the photo import. Leave standard output visible for the first days, so that you get a mail. Look at `ls -l backups` the next morning, and once a week after that. Nothing in Deeksha warns you when backups stop.
+A new backup that fails or cannot be read deletes nothing. If fewer than two rollback copies are readable, none of them is deleted. Above 5 GB (5,000,000,000 bytes) for all files together, the script prints a warning with the largest files and ends with code 75. The backup itself is kept then.
+
+- You see: `Backup written: deeksha-BACKUPDAY.dump` and a file that is not empty. A second run on the same day replaces the first.
+- **Stop**: `Backup written` is missing. There is no new backup then. With that line, read the warnings.
+
+**Every night.** Set up on 28 December 2026 for 03:30. The script worked when run by hand. The first scheduled run has not been seen yet. In the TrueNAS web page: System, Advanced Settings, Cron Jobs, Add. Command `sh FOLDER/backup.sh`, user `root`, a time outside the photo import. Leave **Hide Standard Output** and **Hide Standard Error** both unticked: TrueNAS [mails only what is not hidden](https://www.truenas.com/docs/scale/25.10/scaletutorials/systemsettings/advanced/managecronjobsscale/), to the account that runs the job. That account needs a mail address and TrueNAS needs a working mail setup, so send a test mail once. All warnings go to standard error. If the nightly mail becomes a nuisance, hide standard output only. Look at `ls -l backups` the next morning, and once a week after that. Nothing in Deeksha warns you when backups stop, and no mail comes when the job does not run at all.
 
 ### D2. NAS-local retention
 
-Keep the database in the persistent records volume and the nightly dumps in FOLDER/backups on the NAS. Check the mounted volume and backup dates before continuing. Store dumps outside both containers and outside the database directory. No off-host copy is planned. A pool loss can destroy both data and backups.
+Keep the database in the persistent records volume and the nightly dumps in FOLDER/backups on the NAS. Check the mounted volume and backup dates before continuing. Store dumps outside both containers and outside the database directory. No off-host copy is planned. These backups help against deletion, a damaged database and a failed update. They do not cover the loss of the pool, which takes the data and all backups with it.
 
 ### D3. Restore drill
 

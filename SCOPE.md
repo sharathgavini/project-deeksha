@@ -69,3 +69,9 @@ Preserve the existing Next up acceptance check when returning to Today after tim
 
 Resolve L1 through L9 in docs/AUDIT_STATUS.md. Keep paged reads and exports tied to the displayed account. Bound and measure Create history. Protect drafts against delayed responses and repeated Escape. Keep completed and skipped undated Planner entries visible after reload. Name Create navigation. Preserve NAS-specific Compose settings and NAS-only rollback copies in update instructions. Test locally and stop before deployment.
 Follow-up authorised by owner: push the reviewed branch and deploy FIX-05 to the synthetic NAS stack. Verify launch readiness. Preserve synthetic accounts and stop before real-data cutover.
+
+## OPS-01 backup rotation and size warning
+
+Owner request, 28 December 2026. Keep 7 daily, 4 weekly and only the latest 2 deployment rollback backups. Remove obsolete synthetic backups after going live, not before. Warn when all backups together exceed 5 GB. Backups stay NAS-local, so losing the pool loses them too.
+
+`scripts/backup.sh` replaces the paste-in block in docs/PRIVATE_LAUNCH.md. A failed or unreadable new backup deletes nothing. Two rollback copies must be readable before an older one goes. Test on throwaway files. Installing it on the NAS is a separate step after the first scheduled run was checked.
