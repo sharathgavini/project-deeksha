@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: FIX-05 L1-L9 complete locally. npm run verify passed. Stop for owner review before NAS deployment. Synthetic only. See CHECKPOINT.md and docs/PRIVATE_LAUNCH.md before any update. Keep certificate gate on and preserve live Compose.
+Handoff: FIX-05 91574f2 pushed. Synthetic NAS deployment authorised and pending TrueNAS access. Next follow CHECKPOINT.md and Part B of docs/PRIVATE_LAUNCH.md. Preserve accounts and host Compose. No real-data cutover.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

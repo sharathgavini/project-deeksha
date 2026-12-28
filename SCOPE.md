@@ -68,3 +68,4 @@ Finance parked except inventory costs and offer comparison. No intelligent resch
 Preserve the existing Next up acceptance check when returning to Today after time passes.
 
 Resolve L1 through L9 in docs/AUDIT_STATUS.md. Keep paged reads and exports tied to the displayed account. Bound and measure Create history. Protect drafts against delayed responses and repeated Escape. Keep completed and skipped undated Planner entries visible after reload. Name Create navigation. Preserve NAS-specific Compose settings and NAS-only rollback copies in update instructions. Test locally and stop before deployment.
+Follow-up authorised by owner: push the reviewed branch and deploy FIX-05 to the synthetic NAS stack. Verify launch readiness. Preserve synthetic accounts and stop before real-data cutover.
