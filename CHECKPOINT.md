@@ -2,10 +2,10 @@
 
 Branch claude/peaceful-ride-mzj0vh. Phone use (UX-1 to UX-7) is done: 5a91b20 runs on the NAS, passed the owner's iPhone check on 28 December 2026 and is on GitHub main. Later commits are local. Synthetic data only.
 
-| Item                                                   | State                               |
-| ------------------------------------------------------ | ----------------------------------- |
-| Sample learning data for a synthetic account, scripts/ | Next                                |
-| 05A Independent content calendar, SCOPE.md §6          | After it. The plan comes here first |
+| Item                                            | State                                                                                                                                            |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Agreed lessons in Study blocks, scripts/fill.ts | Built. The owner wants no invented topics, so it uses the 40 lessons of web/features/learn/interview.ts and logs nothing. Not run on the NAS yet |
+| 05A Independent content calendar, SCOPE.md §6   | Next. The plan comes here first                                                                                                                  |
 
 **Standing rule:** AGENTS.md step 3. Update this file with every finished item.
 

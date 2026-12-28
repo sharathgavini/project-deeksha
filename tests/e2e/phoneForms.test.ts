@@ -42,12 +42,14 @@ const faults = (page: App["page"]) =>
       if (getComputedStyle(el).appearance !== "none")
         el.style.cssText = "min-width:240px;height:48px";
     // It also ignores min-height on a select.
-    for (const el of document.querySelectorAll("select"))
+    const bare = [...document.querySelectorAll("select")].filter((el) => {
       el.style.cssText = "min-height:0;line-height:1";
+      return getComputedStyle(el).backgroundImage === "none";
+    });
     const front =
       [...document.querySelectorAll("dialog[open]")].at(-1) ??
       document.querySelector("main")!;
-    const found: string[] = [];
+    const found = bare.map(() => "a select has no arrow");
     const name = (el: Element) =>
       (
         el.getAttribute("aria-label") ||
@@ -171,6 +173,9 @@ for (const width of [390, 375])
       await look(view + "-form");
       await shut();
     }
+    await navigate("Learn");
+    await page.getByLabel("Subject").waitFor();
+    await look("learn");
     await navigate("Progress");
     for (const tab of ["Goals", "Patterns", "Review"]) {
       await button(tab).click();
