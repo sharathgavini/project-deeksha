@@ -9,8 +9,8 @@ Branch claude/peaceful-ride-mzj0vh. main and GitHub are at 1bd3e4a, everything a
 | UX-1 Phone layout without overlaps | Built in 0cf5db7. Needs the owner's iPhone check. |
 | UX-2 Put an entry into today easily | Built. "Add to today" in the Planner list, the details and the form. tests/e2e/phoneUse.test.ts, tests/unit/entryDay.test.ts |
 | UX-3 Header stays at the top | Built, also on a computer. Same browser test file |
-| UX-4 Review heading, "1 normal day", Save width | Next |
-| UX-5 Day type looks like a dropdown | After UX-4 |
+| UX-4 Review heading, "1 normal day", Save width | Built. phoneForms also checks headings with an action |
+| UX-5 Day type looks like a dropdown | Next |
 
 **Standing rule:** AGENTS.md step 3. Update this file with every finished item, in the same commit.
 

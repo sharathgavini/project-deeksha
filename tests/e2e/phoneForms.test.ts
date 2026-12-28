@@ -94,6 +94,34 @@ const faults = (page: App["page"]) =>
           found.push(both + " do not line up");
       }
     }
+    // An action beside a heading stands on its line and ends at the edge.
+    const line = (el: Element) => {
+      const mark = document.createElement("i");
+      mark.style.cssText = "display:inline-block;width:0;height:0";
+      el.append(mark);
+      const { bottom } = mark.getBoundingClientRect();
+      mark.remove();
+      return bottom;
+    };
+    for (const title of front.querySelectorAll("h1, h2, h3")) {
+      const row = title.closest(".heading") ?? title.parentElement!;
+      const action = [...row.children].at(-1)!;
+      if (
+        !action.matches("button:not([aria-label])") ||
+        !action.checkVisibility()
+      )
+        continue;
+      const at = action.getBoundingClientRect();
+      const { top, bottom } = title.getBoundingClientRect();
+      if (at.top >= bottom || at.bottom <= top) continue;
+      if (Math.abs(line(action) - line(title)) > 1)
+        found.push(name(action) + " is not on the line of its heading");
+      const text = document.createRange();
+      text.selectNodeContents(action);
+      const end = text.getBoundingClientRect().right;
+      if (Math.abs(row.getBoundingClientRect().right - end) > 2)
+        found.push(name(action) + " does not reach the edge");
+    }
     return found;
   });
 
@@ -144,6 +172,10 @@ for (const width of [390, 375])
       await shut();
     }
     await navigate("Progress");
+    for (const tab of ["Goals", "Patterns", "Review"]) {
+      await button(tab).click();
+      await look(tab);
+    }
     await button("+ Daily check-in").click();
     await drawer.getByLabel("Weight (kg)").waitFor();
     await look("check-in");
@@ -169,9 +201,14 @@ test("the buttons of a form and of its question match on a phone", async (t) => 
   await title.waitFor();
   // Also a time that is empty.
   assert.deepEqual(await faults(page), []);
-  const [save, cancel] = await boxes(".editor .buttons button");
+  const [save, cancel, remove] = await boxes(".editor .buttons button");
   assert.equal(save.height, cancel.height);
   assert(cancel.left - save.right >= 12);
+  // Save takes the room that is left, as in the other forms.
+  assert(save.width > cancel.width + 40);
+  const [field] = await boxes(".editor input");
+  assert(Math.abs(field.left - save.left) < 1);
+  assert(Math.abs(field.right - remove.right) < 1);
   for (const it of ["dark", "light"]) {
     await theme(it);
     await snapshot("phone-form-" + it);

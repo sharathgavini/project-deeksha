@@ -1,5 +1,6 @@
 import { measures, type Measure } from "../../../src/contracts/progress.ts";
 import { shift, shortDate } from "../../shared/dates.ts";
+import { plural } from "../../shared/plural.ts";
 import { downloadFile } from "../../shared/download.ts";
 import { format } from "./progressMetrics.ts";
 import { delta, title } from "./progressText.ts";
@@ -45,9 +46,9 @@ export function ReviewView({
         </button>
       </div>
       <p>
-        {days - r.minimum - r.recovery} normal days · {r.minimum} minimum ·{" "}
-        {r.recovery} recovery. Comparing with {shortDate(shift(week, -7))} –{" "}
-        {shortDate(shift(end, -7))}.
+        {plural(days - r.minimum - r.recovery, "normal day")} · {r.minimum}{" "}
+        minimum · {r.recovery} recovery. Comparing with{" "}
+        {shortDate(shift(week, -7))} – {shortDate(shift(end, -7))}.
       </p>
       <div className="pg-review">
         {[

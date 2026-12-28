@@ -38,6 +38,14 @@
 .pg-strip {
   justify-content: space-between;
 }
+/* An action beside a heading. */
+.pg-flex:has(> h2) {
+  align-items: baseline;
+}
+.pg-flex > h2 + button {
+  flex-shrink: 0;
+  padding-right: 0;
+}
 .pg-tabs {
   border-bottom: 1px solid var(--line);
   gap: 24px;

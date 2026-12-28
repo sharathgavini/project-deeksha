@@ -17,9 +17,10 @@
   }
   .bar {
     justify-content: space-between;
-  }
-  .bar {
     margin-bottom: 18px;
+  }
+  .bar:has(> :is(h2, h3)) {
+    align-items: baseline;
   }
   .bar h2 span {
     font-size: 16px;
