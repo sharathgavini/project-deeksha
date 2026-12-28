@@ -34,7 +34,8 @@ The hostname served the new bundle and returned 200 with the Windows certificate
 1. FIX-05 deployed. Reload all earlier tabs to use the new export and Create contracts.
 2. Keep real records out until the three synthetic accounts are retired. The NAS rehearsal verified a third invitation, private entries, restart and a separate restore.
 3. The certificate gate on the other devices (A6). It is on again since 28 December 2026: a request without a certificate got `403`. Windows certificate access returned 200. It must be on before real records.
-4. The first scheduled nightly backup (D1). The job is set up and a restore passed (D3), but no scheduled run has been seen yet.
+4. The first scheduled nightly backup (D1). The job is set up and a restore passed (D3), but no scheduled run has been seen yet. The run at 03:30 IST on 29 December is also the first full backup with the new script. No manual one was taken with it.
+   - Warnings reach nobody yet: TrueNAS has no mail server and no mail address for root. The owner sets both and sends a test mail.
 5. Immich during a photo import (A9). The other checks there passed.
 6. The iPhone list (A8). The owner confirmed that the sign-in page no longer scrolls.
 
@@ -595,7 +596,7 @@ A backup holds both accounts, the household and uploaded files. It is not encryp
 
 ### D1. Every night, on the NAS
 
-The script is [scripts/backup.sh](../scripts/backup.sh). It keeps seven daily backups, four Sunday backups and the newest two rollback copies from B2. The version that the NAS ran on 28 December 2026 was an earlier one without the rollback rule and the size warning. Replace it only after its first scheduled run was checked.
+The script is [scripts/backup.sh](../scripts/backup.sh). It keeps seven daily backups, four Sunday backups and the newest two rollback copies from B2. With the owner's approval, the version from 775ce98 was installed on the NAS on 28 December 2026 at 16:22 IST. `--rotate-only` ran there and deleted the six older rollback copies. The newest two, the daily backup of that day and the synthetic copy remain. The script from before is beside it as `backup.old.sh`. The steps below are for the next version.
 
 Put the file into FOLDER on the NAS as `backup.new.sh`, with Unix line endings. Compare `sha256sum backup.new.sh` with the value from the PC. Then, in FOLDER:
 
@@ -624,7 +625,7 @@ A new backup that fails or cannot be read deletes nothing. If fewer than two rol
 - You see: `Backup written: deeksha-BACKUPDAY.dump` and a file that is not empty. A second run on the same day replaces the first.
 - **Stop**: `Backup written` is missing. There is no new backup then. With that line, read the warnings.
 
-**Every night.** Set up on 28 December 2026 for 03:30. The script worked when run by hand. The first scheduled run has not been seen yet. In the TrueNAS web page: System, Advanced Settings, Cron Jobs, Add. Command `sh FOLDER/backup.sh`, user `root`, a time outside the photo import. Leave **Hide Standard Output** and **Hide Standard Error** both unticked: TrueNAS [mails only what is not hidden](https://www.truenas.com/docs/scale/25.10/scaletutorials/systemsettings/advanced/managecronjobsscale/), to the account that runs the job. That account needs a mail address and TrueNAS needs a working mail setup, so send a test mail once. All warnings go to standard error. If the nightly mail becomes a nuisance, hide standard output only. Look at `ls -l backups` the next morning, and once a week after that. Nothing in Deeksha warns you when backups stop, and no mail comes when the job does not run at all.
+**Every night.** Set up on 28 December 2026 for 03:30. The earlier script worked when run by hand. The new one has only rotated so far. The first scheduled run has not been seen yet. The job hides standard output but not errors, and no mail can leave until the mail setup below is done. In the TrueNAS web page: System, Advanced Settings, Cron Jobs, Add. Command `sh FOLDER/backup.sh`, user `root`, a time outside the photo import. Leave **Hide Standard Output** and **Hide Standard Error** both unticked: TrueNAS [mails only what is not hidden](https://www.truenas.com/docs/scale/25.10/scaletutorials/systemsettings/advanced/managecronjobsscale/), to the account that runs the job. That account needs a mail address and TrueNAS needs a working mail setup, so send a test mail once. All warnings go to standard error. If the nightly mail becomes a nuisance, hide standard output only. Look at `ls -l backups` the next morning, and once a week after that. Nothing in Deeksha warns you when backups stop, and no mail comes when the job does not run at all.
 
 ### D2. NAS-local retention
 
