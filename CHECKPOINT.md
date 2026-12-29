@@ -2,18 +2,17 @@
 
 New here? Read docs/HANDOFF.md first.
 
-**Instant splash screen & fluid UI (committed locally, not pushed/deployed):**
-- Upgraded the zero-JS instant splash screen in `web/index.html` and `web/app/App.tsx` with a warm amber radial glow, sunrise emblem, breathing halo, refined `DEEKSHA` / `Personal planner` typography, and sweeping progress line (still zero JS, instant on byte 1, inside bundle budgets).
+**Latest pushed release:** `53a0d26` on `origin/claude/peaceful-ride-mzj0vh` (`D:\deeksha-release\53a0d26` built).
 
-**Lightweight fluid UI pass (pushed as `42036da`):**
-- Added GPU-only 2px top saving bar (`body[data-saving]::before`), shimmer `<Skeleton />` component (`web/ui/Skeleton.tsx`) replacing plain `Loading…` text in `Workspace.tsx`, `Recovery.tsx`, and `Access.tsx`.
-- Added smooth GPU-composited (`transform`/`opacity`) fade-lift transitions for screen switches and slide/fade transitions for drawers (`web/ui/drawer.css`), plus drawer `overscroll-behavior: contain` and `-webkit-overflow-scrolling: touch`.
-- Added immediate `:active` `transform: scale(0.97)` tap feedback on the tapped control only.
-- Added `content-visibility: auto; contain-intrinsic-size: auto 72px;` on `.proposal-block` and `.recoveryDay dl > div` so scrolling stays smooth as data grows. All animations honor `prefers-reduced-motion`.
-- Updated `scripts/bundle.ts` and documented measured sizes in `docs/DECISIONS.md` (zero new client dependencies): 720,067 / 725,000 bytes (257,824 / 260,000 gzip), first load 305,709 / 308,000 (100,745 / 102,000 gzip).
+**What shipped today:**
+- Built-in OAuth 2.1 for `/mcp` (no external provider): discovery, dynamic client registration, PKCE `S256`, 15-minute access tokens, rotating refresh tokens with reuse detection, revocation, global + socket rate limits (no spoofable headers), official ChatGPT/Claude callbacks only, cross-site `SameSite=Strict` **Continue** flow, `Referrer-Policy: same-origin` on consent page, `GET /mcp` returning `405`, and styled dark Ember consent screen.
+- Mobile **More > Access** polish: stacked vertical plan review cards, plain-word gym/meal/ride formatting, single-day titles (`Wed 30 Dec`) with **Approve plan** / **Reject** (or **Undo plan**), aligned `PLANS` / `Refresh` header, two-column **Connected apps** / **Active access** rows, collapsible **Create manual access key** card with clean 2-column checkboxes, and full-width **Sign out on all devices** button.
+- Shared household activities (`kind = 'event'` in `shared_records`): **Share with partner** toggle on entries, partner events merged into **Today** and **Planner** (logs stay private), and MCP draft auto-share for `shared: true`, `meal`, and `"gym with wife"`.
+- `ScreenBoundary` showing **Reload needed** instead of blank screen on stale chunks after deploys.
+- Lightweight fluid UI pass: 2 px top saving bar, `<Skeleton />` shimmer placeholders, GPU-only tab/drawer transitions, `:active` tap feedback, drawer overscroll containment, `content-visibility: auto`, and `prefers-reduced-motion`.
+- Instant zero-JS Ember-matched splash screen in `web/index.html` and `web/app/App.tsx`.
+- Garmin Recovery view trimmed to 6 metrics: Sleep, Sleep score, Overnight HRV, Resting HR, Average stress, Training readiness. Verified `garmin-mcp` now reports `training_readiness` (`number`) and `fill` pulls it into Deeksha.
 
-**Verified locally:** `npm run check`, `npm run build`, `npm run check:bundle`, and 16 targeted browser tests (`access`, `weekReviews`, `garmin`, `screenBoundary`, `phoneUse`, `unsaved`) passed.
+**Parked for tomorrow:** NAS warning emails and Google Calendar integration.
 
-**Previous pushed commit:** `4107590` on `origin/claude/peaceful-ride-mzj0vh` (`D:\deeksha-release\4107590` built).
-
-**Next:** Owner approves push and new NAS release bundle.
+**Still open:** confirm Garmin cron schedule and remaining historical `training_readiness` fills, two-account browser test for shared activities, real encrypted photo restore with owner-held key, independent review of recent commits (`c2204fe` to `53a0d26`), and deferred `docs/AUDIT_STATUS.md` items.
