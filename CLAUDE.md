@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: Health layouts approved and pushed, NAS install and review pending. Garmin history imported with known gaps. See CHECKPOINT.md.
+Handoff: Health layouts 8455245 installed on the NAS, iPhone check and Codex review pending. Garmin history imported with known gaps. See CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

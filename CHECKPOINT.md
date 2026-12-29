@@ -1,4 +1,4 @@
-# Health layouts built, not installed · Garmin fix pushed
+# Health layouts 8455245 installed · iPhone check pending
 
 No browser. Owner runs commands on NAS. Last confirmed synthetic NAS b7f1f44. Verify Food date on iPhone. Built d33b586 and matched bundle checksum to receiver and sender.
 
@@ -6,9 +6,9 @@ Local Deeksha-deploy/d33b586 outside Git holds 1-DEPLOY.txt, send-to-nas.cmd, 2-
 
 Garmin: f26e67c reads archive and recent data. Owner installed both garmin-job scripts, account is bound, never bind again. History from Oct 2025 imported, 44 of 59 weeks. Gaps are on the Garmin server and need its own backfill, see Known gaps in docs/GARMIN.md. Then fill those dates. Daily sync cron is offered, not confirmed.
 
-Health tabs share one layout (SCOPE.md, web/features/health, food/FoodToday.tsx). No em dashes, tests/unit/wording.test.ts. 360 standard, 182 browser passed. phoneUse.test.ts and unsaved.test.ts have one failure each on cloud Linux, also at f26e67c. Owner approved layout and push. Next: app bundle, NAS install, iPhone check, Codex review.
+Health tabs share one layout (SCOPE.md, web/features/health, food/FoodToday.tsx). No em dashes, tests/unit/wording.test.ts. 360 standard, 182 browser passed. phoneUse.test.ts and unsaved.test.ts have one failure each on cloud Linux, also at f26e67c. Pushed as 8455245. Owner reports it installed on the NAS. Next: iPhone check, Codex review.
 
-PC folder is at 44a202d with uncommitted copies of f26e67c. Before working there compare them, then bring the branch to GitHub's commit.
+PC folder was brought to 8455245, clean. Pull before working there.
 
 29 Dec 2026. Owner deployed Today routine fix. Verified live assets match, certificate 200 and anonymous 403. Backup readback and rollback image before-b7f1f44 confirmed. App 44.48/256 MiB, db 46.38/384 MiB, no OOM or restarts.
 
