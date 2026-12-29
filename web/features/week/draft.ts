@@ -1,3 +1,4 @@
+import { blockArea, fits, ridden } from "../agenda/purpose.ts";
 import type { Data, Item, Mode, Slot } from "../../../src/contracts/plan.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
 import { daysBetween, monday, shift } from "../../shared/dates.ts";
@@ -238,6 +239,9 @@ export function leaveOut(draft: Draft, id: string): Draft {
 // now, like any new plan. Logs stay with the week they were made in.
 export function attachments(data: Data, records: Rec[], draft: Draft): Rec[] {
   const items = new Map(resolve(data, draft).items.map((i) => [i.id, i]));
+  const categories = new Map(
+    children(records, "library").map((r) => [r.id, r.body.category]),
+  );
   const plans = children(records, "plan").filter(active);
   const links = children(records, "study");
   const targets = children(records, "rideTarget").filter(active);
@@ -252,18 +256,32 @@ export function attachments(data: Data, records: Rec[], draft: Draft): Rec[] {
       const from = children(records, "routine").find(
         (r) => r.id === plan.parent && active(r),
       );
-      made.push(
-        from
-          ? planFrom(from, records, entry)
-          : {
-              ...plan,
-              id: crypto.randomUUID(),
-              body: { ...plan.body, entry: id, day: entry.date },
-            },
-      );
+      const original = items.get(source);
+      const compatible = from
+        ? fits(
+            entry,
+            from.body.area,
+            from.body.steps.map((step) => categories.get(step.item)),
+          )
+        : original &&
+          fits(
+            entry,
+            blockArea(original),
+            plan.body.steps.map((step) => step.category),
+          );
+      if (compatible)
+        made.push(
+          from
+            ? planFrom(from, records, entry)
+            : {
+                ...plan,
+                id: crypto.randomUUID(),
+                body: { ...plan.body, entry: id, day: entry.date },
+              },
+        );
     }
     const target = targets.find((t) => t.body.entry === source);
-    if (target && !targets.some((t) => t.body.entry === id))
+    if (target && ridden(entry) && !targets.some((t) => t.body.entry === id))
       made.push({
         ...target,
         id: crypto.randomUUID(),
@@ -271,6 +289,7 @@ export function attachments(data: Data, records: Rec[], draft: Draft): Rec[] {
       });
     for (const link of links)
       if (
+        blockArea(entry) === "Learn" &&
         active(link) &&
         link.body.entry === source &&
         children(records, "topic").some(

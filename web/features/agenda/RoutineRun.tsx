@@ -1,3 +1,4 @@
+import { blockArea, ridden } from "./purpose.ts";
 import { useEffect, useState } from "react";
 import type { Item } from "../../../src/contracts/plan.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
@@ -69,7 +70,9 @@ export function Run({
               Mark block done
             </button>
           )}
-          <button onClick={symptom}>Log symptom</button>
+          {blockArea(item) === "Health" && !ridden(item) && (
+            <button onClick={symptom}>Log symptom</button>
+          )}
           <button onClick={() => go(steps.length - 1)}>Previous step</button>
           <button onClick={back}>Back to details</button>
         </div>

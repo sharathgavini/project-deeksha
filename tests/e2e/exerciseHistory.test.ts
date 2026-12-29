@@ -153,7 +153,7 @@ test("replacing a plan keeps its work in Health, Progress and the export", async
       ],
     });
   await agenda.getByRole("button", { name: /^Session gym/ }).click();
-  await drawer.getByText("Change plan or links").click();
+  await drawer.getByText("Change routine").click();
   await drawer.getByText(/stay on record/).waitFor();
   await drawer.getByLabel("Routine").selectOption("Routine of Seated row");
   await snapshot("replace-plan");

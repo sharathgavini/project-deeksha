@@ -62,7 +62,7 @@ export function entryList(
   );
   // Completed in Career or Create, so the list only shows them.
   const fixed = new Set(interviews.map((i) => i.id));
-  const progress = new Map(agenda ? stepProgress(records) : []);
+  const progress = new Map(agenda ? stepProgress(records, true) : []);
   const planned = new Set(progress.keys());
   if (agenda)
     for (const [entry, text] of rideProgress(records))

@@ -102,7 +102,7 @@ export function stepsFrom(rows: StepRow[], records: Rec[]) {
 }
 
 // Short progress text for each block that has a plan.
-export function stepProgress(records: Rec[]) {
+export function stepProgress(records: Rec[], showTitle = false) {
   const logs = new Map(
     children(records, "progress")
       .filter(active)
@@ -119,7 +119,8 @@ export function stepProgress(records: Rec[]) {
           skipped = count("Skipped");
         return [
           entry,
-          `${count("Done")} of ${steps.length} step${steps.length === 1 ? "" : "s"}` +
+          (showTitle ? plan.body.title + " · " : "") +
+            `${count("Done")} of ${steps.length} step${steps.length === 1 ? "" : "s"}` +
             (partial ? `, ${partial} partly done` : "") +
             (skipped ? `, ${skipped} skipped` : ""),
         ];

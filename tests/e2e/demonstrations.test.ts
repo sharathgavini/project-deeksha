@@ -211,7 +211,7 @@ test("a rehab plan shows its demonstrations and keeps them later", async (t) => 
   await settles("running");
   const view = page.viewportSize()!;
   await page.setViewportSize({ width: view.width, height: 320 });
-  await rehab.getByText("Change plan or links").scrollIntoViewIfNeeded();
+  await rehab.getByText("Change routine").scrollIntoViewIfNeeded();
   await settles("paused");
   await page.setViewportSize(view);
   await thumbnail.scrollIntoViewIfNeeded();
@@ -244,7 +244,7 @@ test("a rehab plan shows its demonstrations and keeps them later", async (t) => 
     .click();
   await rehab.getByText("Glute bridge").waitFor();
   assert.deepEqual(await loops(rehab), planned1);
-  await rehab.getByText("Change plan or links").click();
+  await rehab.getByText("Change routine").click();
   await rehab.getByLabel("Routine").selectOption("Knee rehab");
   await button("Replace plan").click();
   await rehab

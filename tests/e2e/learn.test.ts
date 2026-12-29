@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { openApp, today } from "../helpers/app.ts";
-import { sampleChanges } from "../../scripts/sample.ts";
+import { block } from "../fixtures/plan.ts";
+import {
+  sampleChanges,
+  sampleRoutine,
+  sampleRehab,
+} from "../../scripts/sample.ts";
 import { routine } from "../../web/features/planner/schedule.ts";
 
 test("a missed recall comes back tomorrow, and an attempt adds its minutes", async (t) => {
@@ -64,7 +69,7 @@ test("a study block opens its topic, and recall works in place", async (t) => {
   const recall = page.getByRole("dialog", { name: "Recall" });
   await agenda.getByRole("button", { name: /^Study/ }).click();
   const study = page.getByRole("dialog", { name: /^Study/ });
-  await study.getByLabel("Topic or interview").selectOption("Two pointers");
+  await study.getByLabel("Topic").selectOption("Two pointers");
   await button("Link").click();
   await study.getByRole("region", { name: "Topic: Two pointers" }).waitFor();
   await study.getByRole("region", { name: "Recalls due" }).waitFor();
@@ -79,4 +84,85 @@ test("a study block opens its topic, and recall works in place", async (t) => {
     .getByRole("region", { name: "Topic: Two pointers" })
     .waitFor({ state: "hidden" });
   await page.keyboard.press("Escape");
+});
+
+test("block actions follow their purpose on a phone", async (t) => {
+  const { agenda, page, drawer } = await openApp(t, {
+    width: 375,
+    records: [...sampleChanges(today), ...sampleRoutine, ...sampleRehab],
+    items: [
+      block("c", "Cycling", today, "05:30"),
+      block("s", "Study", today, "09:00", { area: "Learn" }),
+      block("g", "Gym", today, "11:00"),
+      block("r", "Rehab", today, "12:00"),
+      block("ps", "Study algorithms", today, "14:00", { area: "Planner" }),
+      block("pc", "Cycling intervals", today, "15:00", { area: "Planner" }),
+    ],
+  });
+  for (const name of [
+    "Cycling",
+    "Study",
+    "Gym",
+    "Rehab",
+    "Study algorithms",
+    "Cycling intervals",
+  ]) {
+    await agenda
+      .getByRole("button", { name: new RegExp("^" + name) })
+      .first()
+      .click();
+    await drawer.waitFor();
+    const cycling = name.startsWith("Cycling"),
+      study = name.startsWith("Study");
+    assert.equal(
+      await drawer.getByText("Log ride", { exact: true }).count(),
+      Number(cycling),
+    );
+    assert.equal(
+      await drawer.getByText("Set target", { exact: true }).count(),
+      Number(cycling),
+    );
+    assert.equal(await drawer.getByText("Add ride target").count(), 0);
+    assert.equal(await drawer.locator(".attach").count(), Number(!cycling));
+    assert.equal(await drawer.locator('option[value^="prep/"]').count(), 0);
+    assert.equal(
+      (await drawer.locator('option[value^="study/"]').count()) > 0,
+      study,
+    );
+    assert.equal(
+      await drawer.getByLabel("Routine").count(),
+      Number(!cycling && !study),
+    );
+    if (cycling || study)
+      assert.equal(await drawer.getByText("Log symptom").count(), 0);
+    if (name === "Rehab")
+      assert.equal(
+        await drawer.getByText("Upper body", { exact: true }).count(),
+        0,
+      );
+    await page.keyboard.press("Escape");
+    await drawer.waitFor({ state: "hidden" });
+  }
+});
+
+test("ordinary tasks never prompt for unrelated attachments", async (t) => {
+  const { agenda, drawer, page } = await openApp(t, {
+    width: 375,
+    records: [...sampleChanges(today), ...sampleRoutine],
+    items: ["Planner", "Life", "Create"].map((area, i) =>
+      block("ordinary" + i, "Draft " + area, today, "1" + i + ":00", {
+        area,
+        kind: undefined,
+      }),
+    ),
+  });
+  for (const area of ["Planner", "Life", "Create"]) {
+    await agenda
+      .getByRole("button", { name: new RegExp("^Draft " + area) })
+      .click();
+    await drawer.getByText("Edit block", { exact: true }).waitFor();
+    assert.equal(await drawer.locator(".attach").count(), 0);
+    await page.keyboard.press("Escape");
+    await drawer.waitFor({ state: "hidden" });
+  }
 });

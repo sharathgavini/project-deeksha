@@ -18,7 +18,8 @@ import { AddToday } from "../planner/AddToday.tsx";
 import { endTime } from "../planner/schedule.ts";
 import { Attach } from "./Attach.tsx";
 import { Plan } from "./BlockPlan.tsx";
-import { Ride, ridden } from "./BlockRide.tsx";
+import { blockArea, ridden } from "./purpose.ts";
+import { Ride } from "./BlockRide.tsx";
 import { DueCards, StudyTopic } from "./BlockTopics.tsx";
 import { RoundPrep } from "./RoundPrep.tsx";
 import { Run } from "./RoutineRun.tsx";
@@ -248,16 +249,11 @@ export default function BlockDetails({
             ))}
           </section>
         )}
-        {item?.area === "Health" && (
+        {item && blockArea(item) === "Health" && !ridden(item) && (
           <div className="actions">
             <button onClick={() => openForm({ name: "symptom" })}>
               Log symptom
             </button>
-            {!ride && (
-              <button onClick={() => openForm({ name: "target" })}>
-                Add ride target
-              </button>
-            )}
           </div>
         )}
         {linksOf("prep").map((r) => {
@@ -292,7 +288,8 @@ export default function BlockDetails({
             <button onClick={() => go("Career")}>Open Career</button>
           </>
         )}
-        {(opened.kind === "recalls" || item?.area === "Learn") && (
+        {(opened.kind === "recalls" ||
+          (item && blockArea(item) === "Learn")) && (
           <DueCards records={records} open={setRecall} />
         )}
         {item && <Attach {...track} item={item} />}

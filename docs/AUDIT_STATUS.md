@@ -193,3 +193,9 @@ The L1-L9 findings above describe the reviewed build. These corrections await ow
 - L9. Part B stages Compose separately, requires a bind comparison and makes a unique NAS-only rollback file. Two same-second copies survived a daily file replacement in a disposable Linux shell simulation with a stubbed archive check. No live update or rollback was attempted.
 - Test reliability. The first Edge run counted a previous page's late history request in the startup measurement. Wait for the original page to settle before observing the reload. The exact expected request list remains unchanged.
 - Final verification. Next up relied on a timer or incidental render after focus. Explicitly refreshing on focus passed the existing afternoon test. npm run verify passed with 269 standard and 140 Edge passes. The two Windows skips were covered separately by PostgreSQL 17 integration (102 passed, PGlite-specific and shutdown cases skipped) and Linux shutdown (passed).
+
+## BLOCK-01 calendar and attachment review
+
+Create has a week and month selector, undated idea list and per-platform posts. Its scheduled open work appears in Today and Planner as a reference that opens Create details. It must not inherit generic task attachments. Learn shows topics and due recalls. Study blocks live in Today and Planner. Recall intervals follow days 1, 3, 7, 14 and 30 with a next-day retry after a miss. There is no dedicated Learn calendar. That remains an owner decision.
+
+New options use the saved area and clear activity names on default Planner entries. Legacy links remain visible for removal. Weekly copying checks the destination again, including routine exercise categories. An older test required copying a topic to Gym, now explicitly excluded. Attached routine titles identify the chosen gym day without inventing a rotation. Custom names with no recognizable purpose need the appropriate area. No stored data migration.

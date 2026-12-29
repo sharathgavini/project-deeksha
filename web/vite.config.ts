@@ -5,8 +5,8 @@ export default defineConfig({
     // The page has nothing to preload before its script runs, and browsers
     // without `modulepreload` load each screen when it is opened anyway.
     modulePreload: { polyfill: false },
-    // Joins pieces of a few hundred bytes. Each is a request, and compresses
+    // Keep the shared block rules lazy for Agenda and Week. Smaller pieces compress
     // badly on its own.
-    rollupOptions: { output: { experimentalMinChunkSize: 3000 } },
+    rollupOptions: { output: { experimentalMinChunkSize: 500 } },
   },
 });

@@ -1,20 +1,7 @@
-# Meals (04D) built. 9a6cf70 runs on the synthetic NAS. Real data on hold.
+# BLOCK-01 passed locally. Synthetic NAS only.
 
-**NEXT, for Codex, in SCOPE.md, none started:** MEAL-17, the rejected look of the dish suggestions and "Log food" form. MEAL-18, the same meal several times a day with its own amounts. GYM-1, a defect: gym blocks offer topics, interviews and ride targets, and show no gym day.
+The working branch contains the imported GYM-1 field patch and follow-up. Reviewed Create week/month views, agenda integration, Learn due dates and linked study blocks. Learn has no standalone calendar. See docs/AUDIT_STATUS.md. OPS-02 paused in stash. MEAL-17 and MEAL-18 remain open.
 
-**Meals.** Approved. Main is unchanged. Push only when asked.
+Changes in web/features/agenda, week/draft.ts, web/vite.config.ts and tests. Targeted tests passed (25). Build, limits and standard tests passed (314 passed, 3 skipped). The household fixture now injects its own date because production locks yesterday's dishes. Edge 161/161 with five workers after Today worker exited in default run. Three skips passed separately (PG17 schema/household 7, Linux shutdown and backup symlink). Linux image matches built frontend. Next check NAS session and scheduled backup before synthetic deployment. No merge or real-data cutover.
 
-- DONE: a) meals and times, b) Meals screen (`web/features/food/Meals.tsx`), c) repeats, d) vegetarian days, e) partner link, f) private food photos (`src/photos.ts`, table `photos`, no new schema version).
-- g) Encrypted photo backup in `scripts/backup.sh`, restore drill passed on the PC. Install it after the 29 December run was checked (PRIVATE_LAUNCH.md D5). No real food photos before that.
-- Sample data: `scripts/fill.ts meals`. `--remove` first renews it.
-- After the owner's first iPhone test: MEAL-13 to MEAL-16 in SCOPE.md. Each dish stays a row.
-- BUILT: MEAL-13 (`DishRows.tsx`, `LogFood.tsx`, `MealLog.tsx`), MEAL-14 (`VegDot.tsx`), MEAL-15 (`buying.ts`, `ToBuy.tsx`), MEAL-16 (`web/shared/saving.ts`).
-- Full suites passed. The owner's iPhone check of 9a6cf70 is still open, with HEIC, camera and share sheet.
-
-Do not install a new scripts/backup.sh on the NAS before the 03:30 IST run of 29 December is checked. Never print a real key.
-
-**NAS.** App 9a6cf70, with the new sample meals, and scripts/backup.sh still 775ce98 (OPS-01), both installed 28 December 2026. Evidence in docs/PRIVATE_LAUNCH.md and docs/AUDIT_STATUS.md. No merge or account cutover.
-
-OPS-01 installed. Verify 03:30 IST on 29 December before manual runs. Check 7/4/2 rotation and test 5 GB alert delivery after TrueNAS mail setup (D2). Then docs/PRIVATE_LAUNCH.md A6, A8, A9 and owner-approved A10. Keep the certificate gate on and preserve NAS Compose. Three synthetic accounts must be retired before real data.
-
-Preserve Ember, NAS limits, zero hosted UI allowance. Defer collaboration, 04C, remaining 05, R4, R5, R8-R10, R13-R19, AQ-22, dated goals and template switch. Owner questions remain about Learn calendar, missing topics and per-platform captions.
+Meals 04D through MEAL-16 built. Last recorded NAS 9a6cf70, synthetic. iPhone HEIC, camera and sharing open. Before a manual backup verify the scheduled 03:30 IST run on 29 December. NAS script 775ce98, OPS-01 7/4/2, TrueNAS mail delivery unconfirmed. Photo backup upgrade needs owner-held key and public certificate per PRIVATE_LAUNCH.md D5. No real photos. Keep certificates, Compose and NAS limits. A6, A8, A9 and owner-approved A10 open. Preserve Ember and zero hosted UI allowance. Defer collaboration, 04C, remaining 05, R4, R5, R8-R10, R13-R19, AQ-22, dated goals and template switch.

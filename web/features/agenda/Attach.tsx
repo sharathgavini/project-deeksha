@@ -5,6 +5,7 @@ import { shortDate } from "../../shared/dates.ts";
 import { active, children, type Track } from "../../shared/records.ts";
 import { Field } from "../../ui/Controls.tsx";
 import { appointments } from "../career/applications.ts";
+import { blockArea, ridden, fits, trainingDay } from "./purpose.ts";
 import { planFrom } from "./routines.ts";
 
 export function Attach({ item, records, busy, save }: Track & { item: Item }) {
@@ -21,23 +22,53 @@ export function Attach({ item, records, busy, save }: Track & { item: Item }) {
         (r) => !r.archived && r.body.entry === item.id,
       ),
   );
-  const routines = children(records, "routine")
-    .filter(active)
-    .sort(
-      (a, b) =>
-        Number(b.body.area === item.area) - Number(a.body.area === item.area),
-    );
+  // Only new attachments are filtered. Existing links render in BlockDetails.
+  const area = blockArea(item);
+  const study = area === "Learn";
+  const prep = area === "Career";
+  const training = area === "Health";
+  const library = new Map(
+    children(records, "library").map((r) => [r.id, r.body.category]),
+  );
+  const category = trainingDay(item);
+  const routines = children(records, "routine").filter(
+    (r) =>
+      active(r) &&
+      fits(
+        item,
+        r.body.area,
+        r.body.steps.map((step) => library.get(step.item)),
+      ),
+  );
   const linked = (kind: "study" | "prep", parent: string) =>
     children(records, kind, parent).find((r) => r.body.entry === item.id);
   const free = (kind: "study" | "prep") => (r: Rec) =>
     active(r) && !(linked(kind, r.id)?.archived === false);
-  const topics = children(records, "topic").filter(free("study"));
-  const rounds = appointments(records)
-    .map((a) => a.round)
-    .filter(free("prep"));
+  const topics = study ? children(records, "topic").filter(free("study")) : [];
+  const rounds = prep
+    ? appointments(records)
+        .map((a) => a.round)
+        .filter(free("prep"))
+    : [];
+  if (
+    ridden(item) ||
+    (!routines.length && !topics.length && !rounds.length && !training)
+  )
+    return null;
+  const summary = training
+    ? plan
+      ? "Change routine"
+      : category === "Gym"
+        ? "Choose gym day"
+        : "Choose routine"
+    : study
+      ? "Study options"
+      : prep
+        ? "Preparation options"
+        : "Choose routine";
   return (
     <details open={fresh}>
-      <summary>{plan ? "Change plan or links" : "Add a plan or link"}</summary>
+      <summary>{summary}</summary>
       <div className="attach">
         {routines.length ? (
           <>
@@ -77,11 +108,19 @@ export function Attach({ item, records, busy, save }: Track & { item: Item }) {
             )}
           </>
         ) : (
-          <p>Build a routine under Planner, then attach it here.</p>
+          training && (
+            <p>
+              {category === "Gym"
+                ? "Create a gym routine in Planner to choose your gym day."
+                : category === "Rehab"
+                  ? "Create a rehab routine in Planner."
+                  : "Create a Health routine in Planner."}
+            </p>
+          )
         )}
         {(topics.length > 0 || rounds.length > 0) && (
           <>
-            <Field label="Topic or interview">
+            <Field label={study ? "Topic" : "Interview"}>
               <select value={link} onChange={(e) => pickLink(e.target.value)}>
                 <option value="">Choose</option>
                 {topics.length > 0 && (

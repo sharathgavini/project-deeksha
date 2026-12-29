@@ -183,7 +183,7 @@ Conflicts with current behaviour or data:
 
 ## Gym blocks (04)
 
-- **GYM-1 A gym block shows its gym day and nothing that belongs elsewhere. Open defect, for Codex.** Reported by the owner on 28 December 2026, 15:44 UTC, from the iPhone. Nothing is changed yet.
+- **GYM-1 A gym block shows its gym day and nothing that belongs elsewhere. Controls and attached day name addressed by BLOCK-01.** Original iPhone report, 28 December 2026. The following describes the original behavior and options. No automatic rotation.
   - _Confirmed by the owner._ A gym block shows which gym day it is, such as push, pull, upper or lower. Learning does not belong on it. The owner called the screen "utterly wrong", so this is a defect, not an optional improvement. The owner will set up the routine later. The split and its order are open. Do not invent either, nor any exercises.
   - _To fix, whether or not a routine is attached._ A gym block offers no topics and no interviews. It offers no ride target either: that part is our reading of the owner's words.
   - _Seen._ A pending gym block of the area Health with "Log symptom", "Add ride target", "Build a routine under Planner, then attach it here." and a "Topic or interview" picker. No gym day and no exercises.
@@ -220,3 +220,7 @@ Follow-up authorised by owner: push the reviewed branch and deploy FIX-05 to the
 Owner request, 28 December 2026. Keep 7 daily, 4 weekly and only the latest 2 deployment rollback backups. Remove obsolete synthetic backups after going live, not before. Warn when all backups together exceed 5 GB. Backups stay NAS-local, so losing the pool loses them too.
 
 `scripts/backup.sh` replaces the paste-in block in docs/PRIVATE_LAUNCH.md. A failed or unreadable new backup deletes nothing. Two rollback copies must be readable before an older one goes. Test on throwaway files. OPS-01 was installed separately. Verify its first scheduled run before replacing it with the photo-capable version. Confirm warning delivery after TrueNAS mail setup.
+
+## BLOCK-01 context-specific controls (GYM-1 follow-up)
+
+Show only applicable fields and actions for tasks, blocks and plans in Today and Planner, including newly added entries. Keep earlier links removable. Distinguish cycling, gym, rehab, learning, career and content. Review Create calendar and Learn scheduling. Keep existing personal data intact. Push the reviewed fixes and deploy to the synthetic NAS. Filter new attachments and weekly copies by purpose. Preserve compatible routines and existing history. Keep household test time deterministic.

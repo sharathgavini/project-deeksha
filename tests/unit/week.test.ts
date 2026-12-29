@@ -394,17 +394,15 @@ test("copied routines and topics only go to blocks of the target week", () => {
       r.kind,
       (r.body as { entry: string }).entry,
     ]);
-  const both = [
-    ["plan", usual.id],
-    ["study", usual.id],
-  ];
+  // A legacy study link on Gym stays on the original only.
+  const gymOnly = [["plan", usual.id]];
   const data = (...items: Item[]): Data => ({
     items: [gym, ...items],
     modes: {},
   });
   // Moved within the week, a block still takes them.
   const within = data({ ...usual, date: shift(to, 6), kind: "custom" });
-  assert.deepEqual(targets(within, records, copy(within)), both);
+  assert.deepEqual(targets(within, records, copy(within)), gymOnly);
   // Moved to an earlier or later week, it does not, and is not added again.
   for (const date of [shift(to, 7), shift(to, -8), ""]) {
     const now = data({ ...usual, date, kind: "custom" });
@@ -421,14 +419,14 @@ test("copied routines and topics only go to blocks of the target week", () => {
     [],
   );
   const archived = [...records, { ...prep, archived: true }];
-  assert.deepEqual(targets(now, archived, copy(now, archived)), both);
+  assert.deepEqual(targets(now, archived, copy(now, archived)), gymOnly);
 
   // The same holds when it only becomes true after the copy was made.
   for (const start of [data(), now]) {
     const draft = copy(start);
-    assert.deepEqual(targets(start, records, draft), both);
+    assert.deepEqual(targets(start, records, draft), gymOnly);
     const saved = (change: Partial<Item>) => data({ ...usual, ...change });
-    assert.deepEqual(targets(saved({}), records, draft), both);
+    assert.deepEqual(targets(saved({}), records, draft), gymOnly);
     assert.deepEqual(targets(saved({}), [...records, prep], draft), []);
     for (const change of [
       { date: shift(to, 7) },
@@ -439,7 +437,7 @@ test("copied routines and topics only go to blocks of the target week", () => {
     // Back in the week, they return.
     assert.deepEqual(
       targets(saved({ date: shift(to, 2) }), records, draft),
-      both,
+      gymOnly,
     );
   }
 });

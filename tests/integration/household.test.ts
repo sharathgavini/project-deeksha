@@ -12,7 +12,7 @@ import {
 
 test("two accounts share a household and a third sees nothing", async () => {
   const db = await createDatabase(["a", "b", "c"]);
-  const routes = householdRoutes(queryOf(db));
+  const routes = householdRoutes(queryOf(db), () => week);
   const call = async (
     owner: number,
     path: "home" | "share" | "tick",

@@ -4,9 +4,6 @@ import { active, children } from "../../shared/records.ts";
 import { againstTarget, rideText } from "../health/rideFigures.ts";
 import type { Form } from "./opened.ts";
 
-export const ridden = (item: Item) =>
-  item.area === "Health" &&
-  /\b(rid(e|es|ing)|cycl\w*|bike)\b/i.test(item.title);
 export function Ride({
   item,
   records,

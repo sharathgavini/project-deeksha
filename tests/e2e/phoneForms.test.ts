@@ -151,7 +151,7 @@ for (const width of [390, 375])
     };
     await look("today");
     await agenda.getByRole("button", { name: /^Gym/ }).click();
-    await drawer.getByText("Change plan or links").click();
+    await drawer.getByText("Change routine").click();
     await look("block");
     await shut();
     await navigate("Planner");
