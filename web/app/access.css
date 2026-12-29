@@ -38,6 +38,28 @@
 .connections [role="status"]:empty {
   display: none;
 }
+.access-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.access-bar span {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.access-bar .refresh {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--text);
+  font-size: 14px;
+  white-space: nowrap;
+}
 .proposal {
   display: flex;
   flex-direction: column;

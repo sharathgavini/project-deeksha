@@ -2,7 +2,8 @@
 
 New here? Read docs/HANDOFF.md first.
 
-**Plan review & consent screen mobile fix (committed locally, not pushed/deployed):**
+**Access header & plan review (committed locally, not pushed/deployed):**
+- Aligned `Refresh` on a clean `.access-bar` row in `web/app/Access.tsx` and `web/app/access.css` (`PLANS` label on the left, compact bordered `Refresh` button on the right).
 - Scoped global `article` flex rule in `web/style.css` to `article:not(.proposal)` so existing agenda/list rows stay unchanged.
 - Stacked `.proposal` cards vertically in `web/app/access.css` with time/title/meta rows and side-by-side full-width buttons (44 to 60 px height, no wrapping/overflow).
 - Rewrote `web/app/WeekReviews.tsx` to format gym (`3 x 10 at 40 kg`), meal (`Lunch · 1 portion`), ride, rehab, study, create, life and interview blocks in plain words, hiding blank values while never hiding saved ones. Single-day drafts show the day title (`Wed 30 Dec`) and **Approve plan** / **Reject** (or **Undo plan**).

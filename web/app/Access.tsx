@@ -82,9 +82,16 @@ export default function Access({
     >
       <div className="connections">
         {error && <p role="alert">{error}</p>}
-        <button disabled={busy} onClick={() => send({ action: "list" })}>
-          Refresh
-        </button>
+        <div className="access-bar">
+          <span>{result?.weeks?.length ? "Plans" : "Status"}</span>
+          <button
+            className="refresh"
+            disabled={busy}
+            onClick={() => send({ action: "list" })}
+          >
+            Refresh
+          </button>
+        </div>
         <p role="status">{notice}</p>
         {result?.secret && (
           <label>

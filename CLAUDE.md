@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: plan review and consent screen 375 px fixes committed locally (not pushed/deployed); awaiting owner visual approval. Previous pushed commit b06d310. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
+Handoff: Access Refresh header aligned and committed locally (not pushed/deployed); NAS has 027d389 release built. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including
