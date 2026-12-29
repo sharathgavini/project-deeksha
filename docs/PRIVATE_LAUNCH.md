@@ -36,7 +36,7 @@ The hostname served the new bundle and returned 200 with the Windows certificate
 3. The certificate gate on the other devices (A6). It is on again since 28 December 2026: a request without a certificate got `403`. Windows certificate access returned 200. It must be on before real records.
 4. The first scheduled nightly backup (D1). The job is set up and a restore passed (D3), but no scheduled run has been seen yet. The run at 03:30 IST on 29 December is also the first full backup with the new script. No manual one was taken with it.
    - Warnings reach nobody yet: TrueNAS has no mail server and no mail address for root. The owner sets both and sends a test mail.
-5. Immich during a photo import (A9). The other checks there passed.
+5. Optional per owner. Immich during a photo import (A9) is outside the expected workload. The other checks there passed.
 6. The iPhone list (A8). The owner confirmed that the sign-in page no longer scrolls.
 
 ## Before you start

@@ -269,3 +269,6 @@ Run an opt-in scheduled NAS job against the existing Garmin MCP archive. Bind on
 
 ## FIX-06 Health navigation and Removed entries
 Make Recovery visible on the first row on phones and give previous and next week in Recovery and Planner a balanced, accessible date control. Allow permanent deletion of one removed planner entry after explicit confirmation, explain linked data impact, retain Restore, reject stale, active and cross-account requests. Leave backups intact.
+
+## Today routine layout
+Keep Start routine visually separate from the Health label. Align it with the time or Anytime in Next up, keeping a clear touch target on small phones and the title independently actionable.

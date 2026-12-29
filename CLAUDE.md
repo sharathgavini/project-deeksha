@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: FIX-06 34667af deployed on synthetic NAS. Live assets and certificate gate checked. Next private launch checks, imports off. See CHECKPOINT.md.
+Handoff: Today routine layout verified locally. Next owner review. Synthetic NAS still 34667af. See CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

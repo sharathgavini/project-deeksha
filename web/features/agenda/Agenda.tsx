@@ -113,19 +113,10 @@ export function NextAction({
         </small>
         {next ? (
           <>
-            <button
-              id="next-title"
-              className="nextTitle"
-              onClick={() => actions.edit(next)}
-            >
+            <button className="nextTitle" onClick={() => actions.edit(next)}>
               {next.title}
             </button>
             <div className="area">{next.area}</div>
-            {planned(next) && (
-              <button className="primary" onClick={() => start(next)}>
-                Start routine
-              </button>
-            )}
           </>
         ) : (
           <h2>
@@ -137,16 +128,24 @@ export function NextAction({
           </h2>
         )}
       </div>
-      {next &&
-        (next.time ? (
-          <time dateTime={next.time}>
-            {next.time.split(":")[0]}
-            <span>:</span>
-            {next.time.split(":")[1]}
-          </time>
-        ) : (
-          <small>Anytime</small>
-        ))}
+      {next && (
+        <div>
+          {next.time ? (
+            <time dateTime={next.time}>
+              {next.time.split(":")[0]}
+              <span>:</span>
+              {next.time.split(":")[1]}
+            </time>
+          ) : (
+            <small>Anytime</small>
+          )}
+          {planned(next) && (
+            <button className="primary" onClick={() => start(next)}>
+              Start routine
+            </button>
+          )}
+        </div>
+      )}
     </section>
   );
 }
