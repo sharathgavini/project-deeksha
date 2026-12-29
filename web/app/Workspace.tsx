@@ -657,6 +657,7 @@ function Screens({
       account={account.name + " · " + (account.demo ? "Temporary demo" : "IST")}
       navigate={navigate}
       logout={session.leave}
+      refreshAccount={session.look}
       download={session.exportAll}
     >
       {captureOpen && (

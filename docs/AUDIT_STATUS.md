@@ -215,3 +215,7 @@ Owner request, built and awaiting review. Verify direct Rehab setup from Today a
 Owner confirmed Gym and Rehab animations. The remote branch and live frontend previously matched 6a08ca0. Targeted review covered exercise selection, dated study sessions, household meal choices and the existing one-command NAS receiver. Its archive checksum verifies contents. The transfer is unencrypted and remains suitable only for a trusted LAN. No live deployment performed here.
 
 During 04C–07 integration the initial test pass found a failing calendar fixture, missing account isolation cases, a stale count of startup SQL statements and household disclosure text that broke three browser flows. The suite now checks each expected idempotent statement, the new routes, Life data ownership and missing MCP authorization. The household disclosure names both shared lists. Focused reruns passed. See BODY.md, LIFE.md, REPORTING.md and INTEGRATIONS.md for scope and limitations.
+
+## 07A weekly planning
+
+A stale approval button must not authorize removal if a plan has since been applied and an assistant has proposed undo. Separate decision names and state checks reject the stale action. The weekly MCP integration test covers this transition, owner isolation, conflict refusal, revision changes, request replacement, retries and revocation. The native plan test verifies one approval and undo across domains. Edge covers the mobile review and conflict controls. No hosted client or live access tested.

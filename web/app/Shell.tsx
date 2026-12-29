@@ -17,6 +17,7 @@ export function Shell({
   account,
   navigate,
   logout,
+  refreshAccount,
   download,
 }: {
   demo: boolean;
@@ -30,6 +31,7 @@ export function Shell({
   account: string;
   navigate: (name: string) => void;
   logout: () => void;
+  refreshAccount: () => void;
   download: () => void;
 }) {
   const [access, showAccess] = useState(() =>
@@ -87,7 +89,11 @@ export function Shell({
     <div className="layout">
       {access && (
         <Suspense fallback={null}>
-          <Access close={() => showAccess(false)} logout={logout} />
+          <Access
+            close={() => showAccess(false)}
+            logout={logout}
+            refreshAccount={refreshAccount}
+          />
         </Suspense>
       )}
       <div className="topbar">

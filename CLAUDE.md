@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: 04C–07 integrated locally, check, build, standard and platform tests passed, Edge 178/178 and local Docker rollback passed. Next local owner review. No deployment or push. See CHECKPOINT.md.
+Handoff: 07A weekly planning verified locally. Next review one-week flow per CHECKPOINT.md and docs/WEEKLY_MCP.md. No deployment, hosted connection or push.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

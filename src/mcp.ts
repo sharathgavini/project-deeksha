@@ -2,6 +2,7 @@
 // authoritative here. Only an unexpired grant can select the account.
 import { randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { weeklyTools, weeklyCall } from "./weekly/tools.ts";
 import { keyDigest } from "./access.ts";
 import { clock, day, plain } from "./contracts/checks.ts";
 import type { Permission } from "./contracts/access.ts";
@@ -27,19 +28,21 @@ const move = {
   key: text,
 };
 const tools = (scopes: Permission[]) =>
-  scopes.map((name) => {
-    const properties = name === "schedule" ? move : {};
-    return {
-      name,
-      description: descriptions[name],
-      inputSchema: {
-        type: "object",
-        properties,
-        required: Object.keys(properties),
-        additionalProperties: false,
-      },
-    };
-  });
+  scopes
+    .filter((name) => name !== "planning")
+    .map((name) => {
+      const properties = name === "schedule" ? move : {};
+      return {
+        name,
+        description: descriptions[name],
+        inputSchema: {
+          type: "object",
+          properties,
+          required: Object.keys(properties),
+          additionalProperties: false,
+        },
+      };
+    });
 
 export async function mcp(
   query: Query,
@@ -86,7 +89,13 @@ export async function mcp(
       serverInfo: { name: "Deeksha", version: "1.0" },
     });
   if (method === "ping") return ok({});
-  if (method === "tools/list") return ok({ tools: tools(grant.scopes) });
+  if (method === "tools/list")
+    return ok({
+      tools: [
+        ...tools(grant.scopes),
+        ...(grant.scopes.includes("planning") ? weeklyTools : []),
+      ],
+    });
   if (method !== "tools/call" || !plain(params))
     return reply(res, [
       200,
@@ -97,7 +106,23 @@ export async function mcp(
       },
     ]);
   const name = params.name;
-  if (!grant.scopes.includes(name as Permission)) return reply(res, [403]);
+  if (
+    grant.scopes.includes("planning") &&
+    weeklyTools.some((t) => t.name === name)
+  ) {
+    const [status, value] = await weeklyCall(
+      query,
+      String(grant.owner),
+      grant.id,
+      String(name),
+      params.arguments,
+    );
+    return status === 200
+      ? ok({ content: [{ type: "text", text: JSON.stringify(value) }] })
+      : reply(res, [status]);
+  }
+  if (name === "planning" || !grant.scopes.includes(name as Permission))
+    return reply(res, [403]);
   const args = params.arguments ?? {};
   if (!plain(args) || (name !== "schedule" && Object.keys(args).length))
     return reply(res, [400]);

@@ -1,4 +1,5 @@
 export const permissions = [
+  "planning",
   "summaries",
   "pending",
   "schedule",
@@ -10,6 +11,10 @@ export type Permission = (typeof permissions)[number];
 export type AccessRequest =
   | { action: "invite" | "list" | "signOutAll" }
   | { action: "grant"; scopes: Permission[] }
+  | {
+      action: "approveUndo" | "approveWeek" | "rejectWeek" | "undoWeek";
+      id: string;
+    }
   | { action: "approve" | "reject" | "revoke"; id: string };
 export type AccessKey = { id: string; scopes: Permission[]; expires: string };
 export type MoveRequest = {
@@ -18,7 +23,26 @@ export type MoveRequest = {
   before: string;
   after: string;
 };
+export type WeekReview = {
+  id: string;
+  start: string;
+  summary: string;
+  blocks: {
+    day: string;
+    time?: string;
+    minutes?: number;
+    title: string;
+    area: string;
+    note?: string;
+    [k: string]: unknown;
+  }[];
+  groceries: string[];
+  conflicts: string[];
+  status: "pending" | "approved" | "undo";
+  stale: boolean;
+};
 export type AccessResult = {
+  weeks?: WeekReview[];
   admin: boolean;
   keys: AccessKey[];
   requests: MoveRequest[];

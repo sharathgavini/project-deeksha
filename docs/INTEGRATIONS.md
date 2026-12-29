@@ -25,6 +25,7 @@ An account can select permissions independently and create a 30-day key. It is s
 
 | Permission | Data disclosed or proposed |
 | --- | --- |
+| planning | [07A weekly planning](WEEKLY_MCP.md) with bounded private context and a single in-app owner decision |
 | summaries | Entry counts by status and current revision |
 | pending | First 50 pending titles, IDs, dates, times and revision, excluding notes |
 | jobs | Latest 25 unarchived postings including their saved bodies |

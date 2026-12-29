@@ -5,12 +5,14 @@ import {
   type MoveRequest,
 } from "./contracts/access.ts";
 import type { Routes } from "./http.ts";
+import { reviewWeeks, decideWeek } from "./weekly/store.ts";
 import type { Query } from "./database.ts";
 
 export const accessSchema = [
   "CREATE TABLE IF NOT EXISTS access_keys(id uuid PRIMARY KEY, owner int NOT NULL REFERENCES users(id), digest text UNIQUE NOT NULL, scopes jsonb NOT NULL, expires timestamptz NOT NULL)",
   "CREATE INDEX IF NOT EXISTS keys_owner ON access_keys(owner,expires)",
   "CREATE TABLE IF NOT EXISTS move_requests(id uuid PRIMARY KEY, grant_id uuid NOT NULL REFERENCES access_keys(id) ON DELETE CASCADE, nonce text NOT NULL, change jsonb NOT NULL, state text NOT NULL DEFAULT 'pending', UNIQUE(grant_id,nonce))",
+  "CREATE TABLE IF NOT EXISTS week_requests(id uuid PRIMARY KEY,grant_id uuid NOT NULL REFERENCES access_keys(id) ON DELETE CASCADE, nonce text NOT NULL, fingerprint text NOT NULL, rev int NOT NULL, state text NOT NULL DEFAULT 'pending', created timestamptz DEFAULT now(), plan jsonb NOT NULL, UNIQUE(grant_id,nonce))",
 ];
 export const keyDigest = (secret: string) =>
   createHash("sha256").update(secret).digest("hex");
@@ -72,7 +74,14 @@ export function accessRoute(
         !/^[a-f0-9-]+$/.test(id)
       )
         return [400];
-      if (action === "revoke") {
+      if (
+        action === "approveUndo" ||
+        action === "approveWeek" ||
+        action === "rejectWeek" ||
+        action === "undoWeek"
+      ) {
+        if (!(await decideWeek(query, owner, id, action))) return [409];
+      } else if (action === "revoke") {
         const removed = await query(
           "DELETE FROM access_keys WHERE owner=$1 AND id=$2 RETURNING id",
           [owner, id],
@@ -98,6 +107,9 @@ export function accessRoute(
  WHERE k.owner=$1 AND k.expires>now() AND p.state='pending' ORDER BY p.id LIMIT 50`,
       [owner],
     );
-    return [200, { admin, keys, requests, secret }];
+    return [
+      200,
+      { admin, keys, requests, secret, weeks: await reviewWeeks(query, owner) },
+    ];
   };
 }

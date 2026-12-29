@@ -35,3 +35,55 @@
   margin: 0;
   color: var(--muted);
 }
+.connections [role="status"]:empty {
+  display: none;
+}
+.proposal {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 16px;
+}
+.proposal p,
+.proposal h4,
+.proposal details {
+  margin: 12px 0;
+}
+.proposal h4,
+.proposal summary,
+.proposal [role="alert"] {
+  color: var(--accent);
+}
+.proposal summary {
+  cursor: pointer;
+  padding: 12px 0;
+}
+.proposal-block {
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+.proposal-block small {
+  color: var(--muted);
+  display: block;
+  margin-bottom: 4px;
+}
+.proposal-block p {
+  white-space: pre-wrap;
+}
+.proposal dl,
+.proposal ol,
+.proposal ul {
+  margin: 6px 0;
+  padding-inline-start: 16px;
+}
+.proposal dl > div {
+  margin: 4px 0;
+}
+.proposal dt,
+.proposal dd {
+  display: inline;
+  margin: 0;
+}
+.proposal dt {
+  color: var(--muted);
+  text-transform: capitalize;
+  margin-right: 8px;
+}

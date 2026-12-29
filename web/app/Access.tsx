@@ -6,30 +6,65 @@ import {
   type AccessResult,
 } from "../../src/contracts/access.ts";
 import { Drawer } from "../ui/Drawer.tsx";
-import { request } from "./api.ts";
+import { isConflict, request } from "./api.ts";
+import { WeekReviews } from "./WeekReviews.tsx";
 import { CalendarAccess } from "./CalendarAccess.tsx";
 import "../ui/records.css";
 import "./access.css";
 export default function Access({
   close,
   logout,
+  refreshAccount,
 }: {
   close: () => void;
   logout: () => void;
+  refreshAccount: () => void;
 }) {
   const [result, show] = useState<AccessResult>();
   const [error, fail] = useState("");
   const [busy, setBusy] = useState(true);
+  const [notice, tell] = useState("");
   const [scopes, pick] = useState<Permission[]>([]);
   async function send(body: AccessRequest) {
     setBusy(true);
+    tell("");
     fail("");
     try {
       const response = await request("access", body);
       show(response);
+      if (
+        body.action === "approveWeek" ||
+        body.action === "approveUndo" ||
+        body.action === "undoWeek" ||
+        body.action === "approve"
+      )
+        refreshAccount();
+      if (
+        body.action === "approveWeek" ||
+        body.action === "approveUndo" ||
+        body.action === "rejectWeek" ||
+        body.action === "undoWeek"
+      ) {
+        const undo =
+          body.action === "undoWeek" || body.action === "approveUndo";
+        tell(
+          body.action === "rejectWeek"
+            ? "Proposal dismissed."
+            : undo
+              ? "Week undone."
+              : "Week applied.",
+        );
+      }
       if (body.action === "signOutAll") logout();
     } catch (e) {
-      fail(e instanceof Error ? e.message : "Access unavailable. Try again.");
+      fail(
+        isConflict(e) &&
+          (body.action.endsWith("Week") || body.action === "approveUndo")
+          ? "This week has changed. Refresh and review the latest plan."
+          : e instanceof Error
+            ? e.message
+            : "Access unavailable. Try again.",
+      );
     } finally {
       setBusy(false);
     }
@@ -50,6 +85,7 @@ export default function Access({
         <button disabled={busy} onClick={() => send({ action: "list" })}>
           Refresh
         </button>
+        <p role="status">{notice}</p>
         {result?.secret && (
           <label>
             Copy now. This code appears only once.
@@ -60,6 +96,9 @@ export default function Access({
             />
           </label>
         )}
+        {result?.weeks?.length ? (
+          <WeekReviews weeks={result.weeks} busy={busy} send={send} />
+        ) : null}
         {result?.admin && (
           <>
             <h3>Invitations</h3>
@@ -76,10 +115,18 @@ export default function Access({
         </p>
         <fieldset disabled={busy}>
           <legend>MCP permissions</legend>
+          <p id="planning-scope">
+            Planning lets an assistant read your schedule, goals, recovery,
+            sleep, learning and nutrition summaries. It can propose a week. Only
+            you can apply it here.
+          </p>
           {permissions.map((s) => (
             <label key={s}>
               <input
                 type="checkbox"
+                aria-describedby={
+                  s === "planning" ? "planning-scope" : undefined
+                }
                 checked={scopes.includes(s)}
                 onChange={(e) =>
                   pick(

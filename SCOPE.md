@@ -258,3 +258,7 @@ Implemented together on one shared form. Routine details decided during implemen
 ## Local continuation, 29 December 2026
 
 Owner validated workout animations. Review releases after c2204fe, rehearse OPS-02 rollback locally and continue the remaining board starting with 04C. Work concurrently on 05 Life and Create, 06 targets and import, and 07 access, Google Calendar and MCP with synthetic fixtures. Preserve existing privacy boundaries, photo key custody and NAS limits. Do not deploy, publish, change NAS settings or switch to real data.
+
+## 07A Weekly planning through MCP
+
+A separate opt-in planning grant lets a personal assistant read bounded planning context and propose a complete Monday–Sunday plan. Include dated tasks, commitments, learning and revision, structured workouts, existing prescribed Rehab, rides, private meals and groceries, content, career, Life and recovery days. Show one owner-only preview with conflicts before one explicit approval in Deeksha. Planning cannot grant access to another account or change completed work. Support revision checks, retry-safe submission, replacing a pending draft and safe rollback. Keep Garmin collection separate. Do not deploy or contact live accounts during implementation.
