@@ -120,39 +120,50 @@ export default function Access({
           Grant only the access you want for 30 days. Schedule edits require
           approval here. Logs include your learning notes.
         </p>
-        <fieldset disabled={busy}>
-          <legend>MCP permissions</legend>
-          <p id="planning-scope">
-            Planning lets an assistant read your schedule, goals, recovery,
-            sleep, learning and nutrition summaries. It can propose a week. Only
-            you can apply it here.
-          </p>
-          {permissions.map((s) => (
-            <label key={s}>
-              <input
-                type="checkbox"
-                aria-describedby={
-                  s === "planning" ? "planning-scope" : undefined
-                }
-                checked={scopes.includes(s)}
-                onChange={(e) =>
-                  pick(
-                    e.target.checked
-                      ? [...scopes, s]
-                      : scopes.filter((x) => x !== s),
-                  )
-                }
-              />
-              {s}
-            </label>
-          ))}
-          <button
-            disabled={!scopes.length}
-            onClick={() => send({ action: "grant", scopes })}
-          >
-            Create access key
-          </button>
-        </fieldset>
+        <details className="manual-key">
+          <summary>Create manual access key</summary>
+          <fieldset disabled={busy}>
+            <legend className="sr-only">MCP permissions</legend>
+            <p id="planning-scope">
+              Planning lets an assistant read your schedule, goals, recovery,
+              sleep, learning and nutrition summaries. It can propose a week.
+              Only you can apply it here.
+            </p>
+            <div className="scope-grid">
+              {permissions.map((s) => (
+                <label
+                  key={s}
+                  className={
+                    scopes.includes(s) ? "scope-pill active" : "scope-pill"
+                  }
+                >
+                  <input
+                    type="checkbox"
+                    aria-describedby={
+                      s === "planning" ? "planning-scope" : undefined
+                    }
+                    checked={scopes.includes(s)}
+                    onChange={(e) =>
+                      pick(
+                        e.target.checked
+                          ? [...scopes, s]
+                          : scopes.filter((x) => x !== s),
+                      )
+                    }
+                  />
+                  <span>{s}</span>
+                </label>
+              ))}
+            </div>
+            <button
+              className={scopes.length ? "primary" : undefined}
+              disabled={!scopes.length}
+              onClick={() => send({ action: "grant", scopes })}
+            >
+              Create access key
+            </button>
+          </fieldset>
+        </details>
         <h3>Connected apps</h3>
         {!result?.apps?.length && <p>No connected apps.</p>}
         {result?.apps?.map((a) => (

@@ -6,6 +6,7 @@ for (const width of [390, 1280])
     const { button, page, navigate } = await openApp(t, { width });
     await navigate("Access");
     await page.getByText("Google Calendar is not configured.").waitFor();
+    await page.getByText("Create manual access key").click();
     const create = button("Create access key");
     assert.ok(await create.isDisabled());
     await page.getByRole("checkbox", { name: "pending" }).check();

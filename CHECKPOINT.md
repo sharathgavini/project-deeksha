@@ -4,7 +4,7 @@ New here? Read docs/HANDOFF.md first.
 
 **Access header, plan review & footer (committed locally, not pushed/deployed):**
 - Aligned `Refresh` on a clean `.access-bar` row in `web/app/Access.tsx` and `web/app/access.css` (`PLANS` label on the left, compact bordered `Refresh` button on the right).
-- Polished the Access footer: subtle rounded border on permissions fieldset, two-column `.access-row` layout for Connected apps and Active access with right-aligned **Disconnect** / **Revoke** buttons, empty state text (`No active keys.`), full-width `<hr />`, and full-width **Sign out on all devices** button.
+- Polished the Access footer: collapsible **Create manual access key** section with 2-per-row tappable permission pills, two-column `.access-row` layout for Connected apps and Active access with right-aligned **Disconnect** / **Revoke** buttons, empty state text (`No active keys.`), full-width `<hr />`, and full-width **Sign out on all devices** button.
 - Scoped global `article` flex rule in `web/style.css` to `article:not(.proposal)` so existing agenda/list rows stay unchanged.
 - Stacked `.proposal` cards vertically in `web/app/access.css` with time/title/meta rows and side-by-side full-width buttons (44 to 60 px height, no wrapping/overflow).
 - Rewrote `web/app/WeekReviews.tsx` to format gym (`3 x 10 at 40 kg`), meal (`Lunch · 1 portion`), ride, rehab, study, create, life and interview blocks in plain words, hiding blank values while never hiding saved ones. Single-day drafts show the day title (`Wed 30 Dec`) and **Approve plan** / **Reject** (or **Undo plan**).
