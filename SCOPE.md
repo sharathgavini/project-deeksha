@@ -262,3 +262,7 @@ Owner validated workout animations. Review releases after c2204fe, rehearse OPS-
 ## 07A Weekly planning through MCP
 
 A separate opt-in planning grant lets a personal assistant read bounded planning context and propose a complete Monday–Sunday plan. Include dated tasks, commitments, learning and revision, structured workouts, existing prescribed Rehab, rides, private meals and groceries, content, career, Life and recovery days. Show one owner-only preview with conflicts before one explicit approval in Deeksha. Planning cannot grant access to another account or change completed work. Support revision checks, retry-safe submission, replacing a pending draft and safe rollback. Keep Garmin collection separate. Do not deploy or contact live accounts during implementation.
+
+## 07B Garmin synchronization and recovery
+
+Run an opt-in scheduled NAS job against the existing Garmin MCP archive. Bind one source to one explicitly confirmed Deeksha account. Read daily recovery and dated activities with no model calls, Garmin sign-in in Deeksha or changes to the Garmin server. Idempotent imports, private owner-only Health → Recovery history and planning grant recovery context. Distinguish missing coverage from zero. Preserve manual logs, prescribed plans and day modes. Test locally with synthetic records. Provide deployment commands only, no NAS deployment.

@@ -9,6 +9,7 @@ WORKDIR /app
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/web/dist ./web/dist
 COPY src ./src
+COPY scripts/nas/garmin.sh scripts/nas/garmin.mjs ./scripts/nas/
 COPY package.json ./
 # Fills a synthetic account, see scripts/fill.ts.
 COPY scripts/fill.ts scripts/sampleContent.ts scripts/sampleMeals.ts scripts/samplePhoto.ts ./scripts/

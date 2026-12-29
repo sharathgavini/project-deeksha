@@ -27,6 +27,7 @@ import { listMedia, sendMedia, uploads } from "./media.ts";
 import { photoUploads, sendPhoto } from "./photos.ts";
 import { recordRoutes } from "./records.ts";
 import { calendarRoute } from "./calendar.ts";
+import { garminRoute } from "./garmin.ts";
 import { accessRoute } from "./access.ts";
 import { mcp } from "./mcp.ts";
 import { suggestArea } from "./suggest.ts";
@@ -126,6 +127,7 @@ export function createApp(
     | "home"
     | "share"
     | "tick"
+    | "garmin"
     | "access"
     | "calendar"
     | "classify"
@@ -142,6 +144,7 @@ export function createApp(
     restore: restoreRoute(query),
     ...householdRoutes(query, today),
     calendar: calendarRoute(query, origin, google),
+    garmin: garminRoute(query),
     access: accessRoute(query, adminId ?? (demo ? "1" : undefined)),
     classify: async (_, { text }) => (model ? suggestArea(model, text) : [400]),
   };

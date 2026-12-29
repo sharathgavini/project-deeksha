@@ -18,12 +18,27 @@ import "./training.css";
 import "../../ui/records.css";
 import "./health.css";
 
-const tabs = ["Overview", "Rides", "Gym", "Rehab", "Sleep", "Food"] as const;
+import Recovery from "./Recovery.tsx";
+import type { GarminHistory } from "../../../src/contracts/garmin.ts";
+const tabs = [
+  "Overview",
+  "Rides",
+  "Gym",
+  "Rehab",
+  "Sleep",
+  "Food",
+  "Recovery",
+] as const;
 export default function Health({
   items,
   meals,
+  garmin,
   ...track
-}: Track & { items: Item[]; meals: () => void }) {
+}: Track & {
+  items: Item[];
+  meals: () => void;
+  garmin: (end: string) => Promise<GarminHistory>;
+}) {
   const { records, busy, save } = track;
   const [tab, go] = useState<(typeof tabs)[number]>("Overview");
   const [opened, open] = useState<Open>();
@@ -49,6 +64,7 @@ export default function Health({
         <Overview {...props} food={() => go("Food")} />
       ) : (
         <div className="career">
+          {tab === "Recovery" && <Recovery load={garmin} />}
           {tab === "Rides" && <Rides {...props} />}
           {tab === "Gym" && <Exercises {...props} category="Gym" />}
           {tab === "Rehab" && <Rehab {...props} />}

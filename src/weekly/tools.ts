@@ -41,7 +41,7 @@ export const weeklyTools = [
   ),
   tool(
     "get_recovery_summary",
-    "Read recorded sleep, symptoms and rides. No direct Garmin connection.",
+    "Read recorded sleep, symptoms and rides. Includes synced Garmin summaries where available. Never add device and manual logs together.",
     { start },
   ),
   tool(

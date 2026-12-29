@@ -43,6 +43,7 @@ import { WorkspaceHeader } from "./WorkspaceHeader.tsx";
 
 // Each area loads when it is first opened.
 const Progress = lazy(() => import("../features/progress/Progress.tsx"));
+const readGarmin = (end: string) => request("garmin", { end });
 const Health = lazy(() => import("../features/health/Health.tsx"));
 const Meals = lazy(() => import("../features/food/Meals.tsx"));
 const Career = lazy(() => import("../features/career/Career.tsx"));
@@ -618,7 +619,12 @@ function Screens({
       ) : view === "Meals" ? (
         <Meals {...track} />
       ) : (
-        <Health {...track} items={items} meals={() => navigate("Meals")} />
+        <Health
+          garmin={readGarmin}
+          {...track}
+          items={items}
+          meals={() => navigate("Meals")}
+        />
       )}
     </Suspense>
   );

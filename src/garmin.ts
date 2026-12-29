@@ -1,0 +1,119 @@
+import { plain, day } from "./contracts/checks.ts";
+import type { RecoveryDay } from "./contracts/garmin.ts";
+import { shift } from "./dates.ts";
+import type { Query } from "./database.ts";
+import type { Routes } from "./http.ts";
+
+export const garminSchema = [
+  "CREATE TABLE IF NOT EXISTS garmin_days(owner int REFERENCES users(id),day text NOT NULL,metrics jsonb NOT NULL,checked timestamptz NOT NULL DEFAULT now(),PRIMARY KEY(owner,day))",
+  "CREATE TABLE IF NOT EXISTS garmin_activities(owner int REFERENCES users(id),external_id text NOT NULL,day text NOT NULL,summary jsonb NOT NULL,PRIMARY KEY(owner,external_id))",
+  "CREATE INDEX IF NOT EXISTS garmin_activity_days ON garmin_activities(owner,day)",
+];
+const value = (v: unknown, max: number, unit = 1) =>
+  typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= max
+    ? Math.round((v / unit) * 100) / 100
+    : null;
+function normalize(r: unknown) {
+  if (!plain(r) || !day(r.date) || r.error) throw Error("Invalid recovery day");
+  const sleep = plain(r.sleep) ? r.sleep : {},
+    hrv = plain(r.hrv) ? r.hrv : {},
+    bb = plain(r.body_battery) ? r.body_battery : {};
+  return {
+    day: r.date,
+    metrics: {
+      sleepMinutes: value(sleep?.sleep_duration_seconds, 86400, 60),
+      sleepScore: value(sleep?.sleep_score, 100),
+      hrv: value(hrv?.avg_overnight_hrv ?? hrv?.last_night_avg, 1000),
+      battery: value(
+        bb?.body_battery_high ?? bb?.max_body_battery ?? bb?.body_battery,
+        100,
+      ),
+      restingHr: value(r.resting_hr, 300),
+      stress: value(r.avg_stress, 100),
+      readiness: value(r.training_readiness, 100),
+      recoveryHours: value(r.recovery_hours, 1000),
+      acuteLoad: value(r.acute_load, 100000),
+    },
+  };
+}
+// A single statement binds the destination and merges both streams. Empty
+// archive days must not erase previous readings. Activity IDs survive date corrections.
+export async function saveGarmin(
+  q: Query,
+  owner: string,
+  name: string,
+  input: unknown,
+) {
+  if (
+    !plain(input) ||
+    !Array.isArray(input.days) ||
+    !input.days.length ||
+    input.days.length > 14 ||
+    !Array.isArray(input.activities) ||
+    input.activities.length > 500
+  )
+    throw Error("Invalid archive window");
+  const days = input.days.map(normalize);
+  const dates = new Set(days.map((d) => d.day));
+  if (dates.size !== days.length) throw Error("Duplicate day");
+  const acts = new Map();
+  for (const a of input.activities) {
+    if (
+      !plain(a) ||
+      !["string", "number"].includes(typeof a.id) ||
+      !String(a.id).trim() ||
+      String(a.id).length > 128 ||
+      typeof a.date !== "string" ||
+      !dates.has(a.date.slice(0, 10))
+    )
+      throw Error("Invalid activity");
+    const type = typeof a.type === "string" ? a.type.slice(0, 60) : "Activity";
+    acts.set(String(a.id), {
+      id: String(a.id),
+      day: a.date.slice(0, 10),
+      summary: {
+        type,
+        minutes: value(a.duration_seconds, 604800, 60),
+        km: value(a.distance_meters, 10000000, 1000),
+        avgHr: value(a.avg_hr, 300),
+      },
+    });
+  }
+  const saved = await q(
+    `WITH target AS (SELECT id FROM users WHERE id=$1 AND name=$2),
+activities AS (
+INSERT INTO garmin_activities(owner,external_id,day,summary)
+SELECT t.id,a.id,a.day,a.summary FROM target t CROSS JOIN jsonb_to_recordset($4::jsonb) AS a(id text,day text,summary jsonb)
+ON CONFLICT(owner,external_id) DO UPDATE SET day=excluded.day,summary=excluded.summary)
+INSERT INTO garmin_days(owner,day,metrics)
+SELECT t.id,d.day,d.metrics FROM target t CROSS JOIN jsonb_to_recordset($3::jsonb) AS d(day text,metrics jsonb)
+ON CONFLICT(owner,day) DO UPDATE SET metrics=garmin_days.metrics || jsonb_strip_nulls(excluded.metrics),checked=now()
+RETURNING day`,
+    [owner, name, JSON.stringify(days), JSON.stringify([...acts.values()])],
+  );
+  if (!saved.length) throw Error("Account mismatch");
+  return { days: saved.length, activities: acts.size };
+}
+
+export const garminRange = `SELECT g.day,g.checked,g.metrics,ARRAY(SELECT a.summary FROM garmin_activities a WHERE a.owner=g.owner AND a.day=g.day ORDER BY external_id LIMIT 50) AS activities FROM garmin_days g WHERE g.owner=$1 AND g.day BETWEEN $2 AND $3 ORDER BY g.day DESC`;
+export function garminRoute(q: Query): Routes<"garmin">["garmin"] {
+  return async (owner, b) => {
+    if (
+      Object.keys(b).length !== 1 ||
+      typeof b.end !== "string" ||
+      !day(b.end) ||
+      b.end < "2000-01-01"
+    )
+      return [400];
+    const days = await q<{
+      day: string;
+      checked: string;
+      metrics: Omit<RecoveryDay, "day" | "checked" | "activities">;
+      activities: RecoveryDay["activities"];
+    }>(garminRange, [owner, shift(b.end, -6), b.end]);
+    return [
+      200,
+      { days: days.map(({ metrics, ...rest }) => ({ ...rest, ...metrics })) },
+    ];
+  };
+}

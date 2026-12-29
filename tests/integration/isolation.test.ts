@@ -309,6 +309,7 @@ async function casesOf(world: World): Promise<Record<string, Case>> {
     "history topic": own({ view: "topic", id: "ann-topic" }),
     "history studyPlan": own({ view: "studyPlan", id: "ann-plan" }),
     "history career": own({ view: "career" }),
+    garmin: { body: { end: "2026-03-18" }, hides: "" },
     access: { body: { action: "list" }, hides: "" },
     calendar: { body: { action: "status" }, hides: "" },
     "history life": own({ view: "life" }),

@@ -1,3 +1,4 @@
+import { garminRange } from "../garmin.ts";
 import type { Query } from "../database.ts";
 
 // Each tool reads one consistent snapshot, including the revision that must
@@ -49,6 +50,7 @@ const progress = {
 };
 
 const recovery = {
+  garminDays: garminRange,
   modes,
   recovery: `SELECT kind,body->>'day' AS day,body->'minutes' AS minutes,
     body->'km' AS km,body->'quality' AS quality,body->'severity' AS severity
@@ -105,6 +107,6 @@ export async function context(
     end,
     ...data,
     truncated,
-    ...(sections === recovery ? { garmin: false } : {}),
+    ...(sections === recovery ? { garmin: data.garminDays.length > 0 } : {}),
   };
 }

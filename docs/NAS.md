@@ -45,3 +45,7 @@ The owner then follows `DEPLOY.txt`. One pasted line lets the NAS take one conne
 Run `./scripts/rehearse-release.ps1 -Previous deeksha:OLDHASH -Candidate deeksha:NEWHASH` on Windows with both images and postgres:17-alpine already in Docker Desktop. The drill refuses remote engines. It creates a private internal network and disposable PostgreSQL storage, registers a synthetic account, tests sign-in after upgrade, forces a crash, starts the previous image and verifies the same login. This exercises compatibility under the NAS memory and CPU ceilings. It does not exercise TrueNAS, reconfigure the host, or run the actual installer.
 
 For a future pull-based release, build and test on the PC or CI, publish a versioned image to a private registry, and let a NAS-side job pull a pinned digest with read-only credentials. Validate the digest, disk space and backups before activation. Keep the previous image for rollback and use expand-first database changes. This removes the inbound transfer listener but requires registry access, credential rotation and a trusted deploy job. No registry, agent or automatic updates have been configured.
+
+## Garmin recovery (07B)
+
+See [GARMIN.md](GARMIN.md) for release commands, account binding, the optional NAS schedule and privacy limits. Keep the import disabled on synthetic data.

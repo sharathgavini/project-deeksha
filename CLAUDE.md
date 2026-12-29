@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: 07A weekly planning verified locally. Next review one-week flow per CHECKPOINT.md and docs/WEEKLY_MCP.md. No deployment, hosted connection or push.
+Handoff: 07B verified locally with 181 Edge tests. Release target D:/deeksha-release/07B. 04C–07A pushed. No NAS deployment or real imports. See CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

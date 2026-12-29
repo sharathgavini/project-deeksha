@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import { accessSchema } from "../../src/access.ts";
+import { garminSchema } from "../../src/garmin.ts";
 import { calendarSchema } from "../../src/calendar.ts";
 import { photoSchema } from "../../src/photos.ts";
 import { databaseSchema, updateSchema } from "../../src/schema.ts";
@@ -65,6 +66,7 @@ test("a fresh database gets its tables and version, and a second start changes n
     ...photoSchema,
     ...accessSchema,
     ...calendarSchema,
+    ...garminSchema,
   ]);
 });
 

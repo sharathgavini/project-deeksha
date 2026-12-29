@@ -32,8 +32,14 @@ const countRows = "ANALYZE entries,day_modes,records,shared_records";
 // version would keep the app from before from starting, and that one has to
 // start again when this one is taken back. It never looks at these.
 import { accessSchema } from "./access.ts";
+import { garminSchema } from "./garmin.ts";
 import { calendarSchema } from "./calendar.ts";
-const additions = [...photoSchema, ...accessSchema, ...calendarSchema];
+const additions = [
+  ...photoSchema,
+  ...accessSchema,
+  ...calendarSchema,
+  ...garminSchema,
+];
 export const databaseSchema = [...schemaSteps.flat(), ...additions, countRows];
 
 // Any number that nothing else locks.
