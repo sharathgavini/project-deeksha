@@ -38,11 +38,23 @@ export function App() {
         <button onClick={session.retry}>Retry</button>
       </main>
     ) : (
-      <main>Opening…</main>
+      <main className="splash" role="status" aria-label="Opening Deeksha">
+        <b>DEEKSHA</b>
+        <i aria-hidden="true" />
+        <small>Opening…</small>
+      </main>
     );
   if (!held)
     return (
-      <Suspense fallback={<main>Opening…</main>}>
+      <Suspense
+        fallback={
+          <main className="splash" role="status" aria-label="Opening Deeksha">
+            <b>DEEKSHA</b>
+            <i aria-hidden="true" />
+            <small>Opening…</small>
+          </main>
+        }
+      >
         <SignIn busy={busy} error={error} enter={enter} />
       </Suspense>
     );

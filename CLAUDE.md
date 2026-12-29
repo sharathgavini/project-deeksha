@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: lightweight fluid UI pass committed locally (not pushed/deployed). Previous pushed commit 4107590. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
+Handoff: instant splash screen committed locally (not pushed/deployed). Previous pushed commit 42036da. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

@@ -2,7 +2,10 @@
 
 New here? Read docs/HANDOFF.md first.
 
-**Lightweight fluid UI pass (committed locally, not pushed/deployed):**
+**Instant splash screen & fluid UI (committed locally, not pushed/deployed):**
+- Added zero-JS instant splash screen in `web/index.html` (`DEEKSHA` wordmark, amber spinner, `Opening…`, `theme-color: #0f0f10`) with matching `style-src 'self' 'unsafe-inline'` on `GET /` only in `src/app.ts`, and reused `.splash` inside `web/app/App.tsx`.
+
+**Lightweight fluid UI pass (pushed as `42036da`):**
 - Added GPU-only 2px top saving bar (`body[data-saving]::before`), shimmer `<Skeleton />` component (`web/ui/Skeleton.tsx`) replacing plain `Loading…` text in `Workspace.tsx`, `Recovery.tsx`, and `Access.tsx`.
 - Added smooth GPU-composited (`transform`/`opacity`) fade-lift transitions for screen switches and slide/fade transitions for drawers (`web/ui/drawer.css`), plus drawer `overscroll-behavior: contain` and `-webkit-overflow-scrolling: touch`.
 - Added immediate `:active` `transform: scale(0.97)` tap feedback on the tapped control only.

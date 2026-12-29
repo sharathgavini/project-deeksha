@@ -50,8 +50,12 @@ async function sendAsset(res: ServerResponse, path: string) {
     return reply(res, [404]);
   }
   // The name of an asset changes with its content.
-  if (!page)
-    res.setHeader("Cache-Control", "private, max-age=31536000, immutable");
+  if (page)
+    res.setHeader(
+      "Content-Security-Policy",
+      "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+    );
+  else res.setHeader("Cache-Control", "private, max-age=31536000, immutable");
   res.setHeader(
     "Content-Type",
     page ? "text/html" : contentTypes[path.split(".").at(-1)!],

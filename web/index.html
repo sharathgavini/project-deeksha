@@ -1,9 +1,65 @@
 <!doctype html>
 <html lang="en">
-  <meta charset="utf-8" /><meta
-    name="viewport"
-    content="width=device-width, initial-scale=1"
-  /><title>Deeksha</title>
-  <div id="root"></div>
-  <script type="module" src="/main.tsx"></script>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0f0f10" />
+    <title>Deeksha</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #0f0f10;
+        color: #f3f1ec;
+        font-family:
+          system-ui,
+          -apple-system,
+          sans-serif;
+      }
+      .splash {
+        min-height: 100dvh;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 14px;
+      }
+      .splash b {
+        font-size: 14px;
+        letter-spacing: 0.24em;
+        color: #f3f1ec;
+      }
+      .splash i {
+        width: 24px;
+        height: 24px;
+        border: 2px solid #2d2d31;
+        border-top-color: #f09a4e;
+        border-radius: 50%;
+        animation: splash-spin 0.75s linear infinite;
+      }
+      .splash small {
+        color: #a5a097;
+        font-size: 13px;
+      }
+      @keyframes splash-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .splash i {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <main class="splash" role="status" aria-label="Opening Deeksha">
+        <b>DEEKSHA</b>
+        <i aria-hidden="true"></i>
+        <small>Opening…</small>
+      </main>
+    </div>
+    <script type="module" src="/main.tsx"></script>
+  </body>
 </html>
