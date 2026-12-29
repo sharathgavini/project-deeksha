@@ -47,9 +47,7 @@ function allowAttempt(key: string, limit: number) {
   return true;
 }
 const clientKey = (req: IncomingMessage) =>
-  String(
-    req.headers["cf-connecting-ip"] ?? req.socket.remoteAddress ?? "unknown",
-  );
+  String(req.socket.remoteAddress ?? "unknown");
 
 const EXACT_REDIRECTS = new Set([
   "https://claude.ai/api/mcp/auth_callback",
@@ -259,7 +257,10 @@ export async function handleOAuth(
 ) {
   const pathname = path.split("?")[0];
   if (req.method === "POST" && pathname === "/oauth/register") {
-    if (!allowAttempt(`reg:${clientKey(req)}`, 20))
+    if (
+      !allowAttempt("reg:all", 20) ||
+      !allowAttempt(`reg:${clientKey(req)}`, 20)
+    )
       return oauthError(res, 429, "temporarily_unavailable");
     if (
       req.headers["content-type"]?.split(";")[0]?.trim() !== "application/json"
@@ -476,7 +477,10 @@ export async function handleOAuth(
   }
 
   if (pathname === "/oauth/token" && req.method === "POST") {
-    if (!allowAttempt(`tok:${clientKey(req)}`, 60))
+    if (
+      !allowAttempt("tok:all", 60) ||
+      !allowAttempt(`tok:${clientKey(req)}`, 60)
+    )
       return oauthError(res, 429, "temporarily_unavailable");
     const form = await readForm(req);
     if (form === 415) return oauthError(res, 400, "invalid_request");

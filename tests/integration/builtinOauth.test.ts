@@ -585,12 +585,15 @@ test("OAuth rejects lookalike callbacks, code replay, expiry, CSRF, framing, oth
   });
   assert.equal(expiredAccess.status, 401);
 
-  // Repeated registration attempts are limited (429)
+  // Repeated registration attempts are limited (429), even with spoofed headers
   let saw429 = false;
   for (let i = 0; i < 20; i++) {
     const r = await fetch(s.origin + "/oauth/register", {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: {
+        "content-type": "application/json",
+        "cf-connecting-ip": `203.0.113.${i + 1}`,
+      },
       body: JSON.stringify({
         client_name: "Flood " + i,
         redirect_uris: [claudeUri],

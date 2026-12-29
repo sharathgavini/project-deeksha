@@ -2,7 +2,7 @@
 
 New here? Read docs/HANDOFF.md first.
 
-**Built-in OAuth for `/mcp`:** Committed locally on `claude/peaceful-ride-mzj0vh` (not pushed, not deployed). No outside provider. Added per-IP sliding-window rate limits on `/oauth/register` (20/min) and `/oauth/token` (60/min) in `src/oauth.ts`, plus expanded negative/isolation tests in `tests/integration/builtinOauth.test.ts`.
+**Built-in OAuth for `/mcp`:** Committed locally on `claude/peaceful-ride-mzj0vh` (not deployed). No outside provider. Sliding-window rate limits in `src/oauth.ts` ignore spoofable headers (`cf-connecting-ip` removed) and enforce global + socket caps on `/oauth/register` (20/min) and `/oauth/token` (60/min), plus expanded negative/isolation tests in `tests/integration/builtinOauth.test.ts`.
 
 - **Audit of `8ddd34e` test changes:** Nothing weakened. `schema.test.ts` added `oauthSchema` to additive `IF NOT EXISTS` tables (`schema_version` stays `1`). `isolation.test.ts` added the 6 OAuth paths, updated `/.well-known/oauth-protected-resource/mcp` from `403` to `200` (now built-in), checked `/.well-known/oauth-authorization-server` (`200`), and checked unauthenticated `/oauth/authorize` without client (`400`).
 - **Rollback compatibility:** Version `8455245` can still start after this database change. `oauthSchema` is additive (`IF NOT EXISTS`) in `additions`, not `schemaSteps`, so `8455245` ignores the new tables and `schema_version` stays `1`.
