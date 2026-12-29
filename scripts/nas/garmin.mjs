@@ -2,7 +2,7 @@
 // Only the normalized allowlist below crosses to the Deeksha importer.
 const endpoint =
   "http://127.0.0.1:" + Number(process.env.PORT ?? 3000) + "/mcp";
-async function call(name, args) {
+async function request(method, params) {
   const token = process.env.MCP_BEARER_TOKEN;
   if (!token) throw Error();
   const response = await fetch(endpoint, {
@@ -17,8 +17,8 @@ async function call(name, args) {
     body: JSON.stringify({
       jsonrpc: "2.0",
       id: 1,
-      method: "tools/call",
-      params: { name, arguments: args },
+      method,
+      params,
     }),
   });
   if (!response.ok) throw Error();
@@ -39,23 +39,59 @@ async function call(name, args) {
         .find((r) => r.id === 1)
     : JSON.parse(raw);
   if (reply?.id !== 1 || !reply.result || reply.result.isError) throw Error();
-  const data =
-    reply.result.structuredContent ?? JSON.parse(reply.result.content[0].text);
+  return reply.result;
+}
+
+async function checkTools() {
+  const required = new Set([
+    "get_recovery_for_date",
+    "get_activities_by_date_range",
+  ]);
+  let cursor;
+  for (let page = 0; page < 10; page++) {
+    const result = await request("tools/list", { cursor });
+    for (const tool of result.tools) required.delete(tool.name);
+    if (!required.size) return;
+    cursor = result.nextCursor;
+    if (!cursor) break;
+  }
+  throw Error();
+}
+
+async function call(name, args) {
+  const result = await request("tools/call", { name, arguments: args });
+  const data = result.structuredContent ?? JSON.parse(result.content[0].text);
   if (!data || data.error) throw Error();
   return data;
 }
-try {
-  const dates = Array.from({ length: 7 }, (_, i) =>
-    new Date(Date.now() + 19800000 - (6 - i) * 86400000)
-      .toISOString()
-      .slice(0, 10),
+async function readWindow() {
+  const ms = 86400000;
+  const iso = (stamp) => new Date(stamp).toISOString().slice(0, 10);
+  const today = iso(Date.now() + 19800000);
+  const from = process.env.GARMIN_FROM || "",
+    to = process.env.GARMIN_TO || "";
+  if (Boolean(from) !== Boolean(to)) throw Error();
+  const last = Date.parse(to || today);
+  const first = from ? Date.parse(from) : last - 6 * ms;
+  if (
+    (from &&
+      (iso(first) !== from ||
+        iso(last) !== to ||
+        from < "2000-01-01" ||
+        to > today)) ||
+    first > last ||
+    last - first > 6 * ms
+  )
+    throw Error();
+  const dates = Array.from({ length: 1 + (last - first) / ms }, (_, i) =>
+    iso(first + i * ms),
   );
   const days = [];
   for (const date of dates) {
     const r = await call("get_recovery_for_date", {
       date,
       include_readings: false,
-      source: "auto",
+      source: "archive",
     });
     if (r.date !== date || !r.sleep || !r.hrv) throw Error();
     const b = r.body_battery;
@@ -82,19 +118,10 @@ try {
   }
   const a = await call("get_activities_by_date_range", {
     start_date: dates[0],
-    end_date: dates[6],
+    end_date: dates.at(-1),
     limit: 500,
     include_details: false,
     include_stream_availability: false,
-    fields: [
-      "id",
-      "date",
-      "type",
-      "sport_category",
-      "duration_seconds",
-      "distance_meters",
-      "avg_hr",
-    ],
   });
   if (!Array.isArray(a.activities) || a.total_matches !== a.activities.length)
     throw Error();
@@ -134,6 +161,10 @@ try {
   )
     throw Error();
   process.stdout.write(JSON.stringify({ days, activities }));
+}
+try {
+  if (process.argv[2] === "check") await checkTools();
+  else await readWindow();
 } catch {
   console.error(
     "Garmin archive read failed. Check MCP_BEARER_TOKEN, archive coverage and Garmin service status.",

@@ -9,19 +9,22 @@ if(url!=="http://127.0.0.1:3000/mcp"||init.headers.Authorization!=="Bearer priva
 const {name,arguments:args}=JSON.parse(init.body).params;
 const recovery=name==="get_recovery_for_date";
 if(!recovery&&name!=="get_activities_by_date_range")throw Error();
+if("fields" in args || (recovery && args.source!=="archive"))throw Error();
 const data=recovery?{date:args.date,sleep:{sleep_score:85},hrv:{last_night_avg:52},note:"private-fixture"}:{total_matches:1,activities:[{id:123,date:args.start_date,type:"cycling",gps:"private-fixture"}]};
 const response=JSON.stringify({id:1,result:{structuredContent:data}});
 return recovery?new Response("event: message\\ndata: "+response+"\\n\\n",{headers:{"content-type":"text/event-stream"}}):new Response(response);
 };
 `;
 test("local Garmin bridge reads SSE and JSON, strips private fields and aborts on incomplete responses", () => {
-  const run = (mock: string) =>
+  const run = (mock: string, start = "", end = "") =>
     spawnSync(process.execPath, ["--input-type=module"], {
       input: mock + reader,
       encoding: "utf8",
       env: {
         ...process.env,
         PORT: "3000",
+        GARMIN_FROM: start,
+        GARMIN_TO: end,
         MCP_BEARER_TOKEN: "private-fixture",
       },
     });
@@ -29,7 +32,41 @@ test("local Garmin bridge reads SSE and JSON, strips private fields and aborts o
   assert.equal(good.status, 0);
   assert.equal(JSON.parse(good.stdout).days.length, 7);
   assert.doesNotMatch(good.stdout + good.stderr, /private-fixture/);
+  const leap = run(fixture, "2024-02-28", "2024-03-01");
+  assert.equal(leap.status, 0);
+  assert.deepEqual(
+    JSON.parse(leap.stdout).days.map((d: { date: string }) => d.date),
+    ["2024-02-28", "2024-02-29", "2024-03-01"],
+  );
+  for (const [from, to] of [
+    ["2024-02-30", "2024-03-01"],
+    ["2024-01-01", "2024-01-08"],
+    ["2024-03-02", "2024-03-01"],
+    ["2024-03-02", ""],
+    ["2099-03-02", "2099-03-03"],
+  ]) {
+    const invalid = run(fixture, from, to);
+    assert.equal(invalid.status, 1);
+    assert.equal(invalid.stdout, "");
+  }
   const failed = run(fixture.replace("total_matches:1", "total_matches:2"));
   assert.equal(failed.status, 1);
   assert.equal(failed.stdout, "");
+});
+test("setup checks tool availability without requesting any health records", () => {
+  const probe = (last: string) =>
+    spawnSync(process.execPath, ["--input-type=module", "-", "check"], {
+      encoding: "utf8",
+      env: { ...process.env, MCP_BEARER_TOKEN: "private-fixture" },
+      input:
+        `globalThis.fetch=async(url,init)=>{
+ const {method,params}=JSON.parse(init.body);
+ if(method!=="tools/list")throw Error();
+ return Response.json({id:1,result:params.cursor?{tools:[{name:"${last}"}]}:{tools:[{name:"get_recovery_for_date"}],nextCursor:"next"}});
+ };\n` + reader,
+    });
+  const ok = probe("get_activities_by_date_range");
+  assert.equal(ok.status, 0);
+  assert.equal(ok.stdout, "");
+  assert.equal(probe("unrelated").status, 1);
 });

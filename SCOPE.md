@@ -272,3 +272,6 @@ Make Recovery visible on the first row on phones and give previous and next week
 
 ## Today routine layout
 Keep Start routine visually separate from the Health label. Align it with the time or Anytime in Next up, keeping a clear touch target on small phones and the title independently actionable.
+
+## 07B follow-up · Garmin fill and release readiness
+Provide a terminal-only NAS setup check, explicit one-account binding, recurring seven-day sync and optional date-range history fill in bounded sequential batches. Validate locally with synthetic records. No browser, live import, automatic schedule activation or mail setup. Give the owner operating instructions. Continue local release checks under 08.

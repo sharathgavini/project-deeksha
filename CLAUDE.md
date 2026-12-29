@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: b7f1f44 live on synthetic NAS. OPS-01 job and restore checks passed. Next Gmail setup and alert delivery, then private launch review. See CHECKPOINT.md.
+Handoff: 07B fill verified locally. Owner runs setup check per docs/GARMIN.md. Keep synthetic NAS b7f1f44 free of imports. No browser. Email parked. See CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including
