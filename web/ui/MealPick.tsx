@@ -6,12 +6,14 @@ import { Field } from "./Controls.tsx";
 export const MealPick = ({
   home,
   value,
+  name = "meal",
 }: {
   home: Home | null;
   value: string;
+  name?: string;
 }) => (
   <Field label="Meal">
-    <select name="meal" defaultValue={value}>
+    <select name={name} defaultValue={value}>
       {offeredMeals(home, value).map((m) => (
         <option key={m.id} value={m.id}>
           {m.name}

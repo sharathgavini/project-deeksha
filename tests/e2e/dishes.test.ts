@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { samplePhoto } from "../../scripts/samplePhoto.ts";
 import { weekday } from "../../web/shared/dates.ts";
+import { porridge } from "../fixtures/plan.ts";
 import { on, today } from "../helpers/app.ts";
 import {
   dishesOf,
@@ -381,4 +382,181 @@ test("both meal forms offer light, even suggestions on every phone", async (t) =
     if (await leave.isVisible()) await leave.click();
     await drawer.waitFor({ state: "hidden" });
   }
+});
+
+const friedRice: typeof porridge = {
+  ...porridge,
+  id: "recipe-rice",
+  body: {
+    ...porridge.body,
+    title: "Chicken fried rice",
+    items: [{ ...porridge.body.items[0], name: "Chicken", quantity: 150 }],
+  },
+};
+// MEAL-18, with the owner's own example.
+test("one dish covers several meals of a day, each with its own amounts", async (t) => {
+  const [mine, theirs] = await openTwo(t, [friedRice], true);
+  await sharePorridge(mine, theirs);
+  const { page, drawer, tap, press } = mine;
+  const closed = () => drawer.waitFor({ state: "hidden" });
+  const second = drawer.getByRole("region", { name: "Another meal" });
+  const week = page.locator(".weekDays");
+  const slot = (name: string) => week.locator(".slot", { hasText: name });
+  const rice = async () =>
+    (await dishesOf(mine))
+      .filter((d) => d.body.title === "Chicken fried rice")
+      .map((d) => [d.body.slot, d.body.items[0].quantity]);
+  const plan = async () => {
+    await mine.pick("Chicken fried rice");
+    await drawer.locator(".mealWhen select").first().selectOption("Lunch");
+    await press("+ Another meal with this");
+    // The next meal of the day comes by itself, and never one twice.
+    const meal = second.getByLabel("Meal");
+    assert.notEqual(await meal.inputValue(), "lunch");
+    await meal.selectOption("Lunch");
+    await press("Save");
+    await drawer.getByText("Choose a different meal for each.").waitFor();
+    await meal.selectOption("Dinner");
+    await second.getByText("Portions and ingredients").click();
+    await second.getByRole("button", { name: "Edit ingredients" }).click();
+    await second.getByLabel("Quantity").fill("100");
+  };
+  await mine.openFood("Week");
+  await tap("Add a meal on " + weekday(today));
+  await plan();
+  await drawer.getByText("Portions and ingredients").first().click();
+  await drawer.getByLabel("Portions for person").first().fill("0");
+  await second.getByLabel("Portions for person").fill("0");
+  await second.scrollIntoViewIfNeeded();
+  await mine.snapshot("meal18-plan-375");
+  assert.deepEqual(
+    await mine.smallTargets(".drawer :is(button, input:not([type]), select)"),
+    [],
+  );
+  await press("Save");
+  await closed();
+  assert.deepEqual(await rice(), [
+    ["Lunch", 150],
+    ["Dinner", 100],
+  ]);
+
+  // The list and what to buy today have both amounts.
+  await tap("Groceries");
+  await mine.line("Chicken").getByText("250 g").waitFor();
+  await mine.navigate("Today");
+  await page
+    .getByRole("region", { name: "To buy" })
+    .locator("li", { hasText: "Chicken" })
+    .getByText("250 g")
+    .waitFor();
+
+  // Each log and its nutrition has the amounts of its own meal.
+  await mine.openFood("Week");
+  for (const name of ["Lunch", "Dinner"]) {
+    await slot(name)
+      .getByRole("button", { name: /^Chicken fried rice/ })
+      .first()
+      .click();
+    await press("Log food");
+    await closed();
+  }
+  const logs = await mine.recordsOf("food");
+  assert.deepEqual(
+    logs.map((f) => f.body.items[0].quantity),
+    [150, 100],
+  );
+  await mine.navigate("Health");
+  await tap("Food");
+  await mine.snapshot("meal18-food-375");
+
+  // Changing one leaves the other one and the recipe alone.
+  await mine.openFood("Week");
+  await slot("Dinner")
+    .getByRole("button", { name: /^Chicken fried rice/ })
+    .click();
+  await press("Edit");
+  await mine.more();
+  await press("Edit ingredients");
+  await drawer.getByLabel("Quantity").fill("120");
+  await press("Save");
+  await closed();
+  assert.deepEqual(await rice(), [
+    ["Lunch", 150],
+    ["Dinner", 120],
+  ]);
+  const recipe = (await mine.recordsOf("recipe")).find(
+    (r) => r.id === friedRice.id,
+  );
+  assert.equal(recipe?.body.items[0].quantity, 150);
+
+  // Both repeat by themselves, and a changed day of one is only that.
+  await tap("Add a meal on " + weekday(on(1)));
+  await plan();
+  await drawer.getByLabel("Repeat").selectOption("Every day");
+  await press("Save");
+  await closed();
+  const repeats = await sharedOf(mine, "repeat");
+  assert.deepEqual(
+    repeats.map((r) => [r.body.slot, r.body.items[0].quantity]),
+    [
+      ["Lunch", 150],
+      ["Dinner", 100],
+    ],
+  );
+  await page
+    .getByRole("region", { name: weekday(on(2)) })
+    .locator(".slot", { hasText: "Dinner" })
+    .getByRole("button", { name: /^Chicken fried rice/ })
+    .click();
+  await press("Change this day");
+  await mine.more();
+  await press("Edit ingredients");
+  await drawer.getByLabel("Quantity").fill("80");
+  await press("Save");
+  await closed();
+  assert.deepEqual((await rice()).at(-1), ["Dinner", 80]);
+  assert.deepEqual(
+    (await sharedOf(mine, "repeat")).map((r) => r.body),
+    repeats.map((r) => r.body),
+  );
+});
+
+test("a planned meal for just me is used for another meal and stays private", async (t) => {
+  const [mine, theirs] = await openTwo(t);
+  await sharePorridge(mine, theirs);
+  const { page, drawer, tap, press } = mine;
+  const closed = () => drawer.waitFor({ state: "hidden" });
+  await mine.openFood("Week");
+  await tap("Add a meal on " + weekday(on(1)));
+  await mine.dish().fill("Secret salad");
+  await drawer.locator(".mealWhen select").selectOption("Lunch");
+  await drawer.getByLabel("Just me").check();
+  await mine.more();
+  await press("+ Add ingredient");
+  await drawer.getByLabel("Name", { exact: true }).fill("Lettuce");
+  await drawer.getByLabel("Quantity").fill("90");
+  await press("Save");
+  await closed();
+  await page.getByRole("button", { name: /^Secret salad/ }).click();
+  await press("Use for another meal");
+  assert(await drawer.getByLabel("Just me").isChecked());
+  await drawer.locator(".mealWhen select").selectOption("Dinner");
+  await mine.more();
+  await press("Edit ingredients");
+  await drawer.getByLabel("Quantity").fill("60");
+  await mine.snapshot("meal18-copy-375");
+  await press("Save");
+  await closed();
+  assert.deepEqual(
+    (await mine.recordsOf("meal")).map((m) => [
+      m.body.day,
+      m.body.slot,
+      m.body.items[0].quantity,
+    ]),
+    [
+      [on(1), "Lunch", 90],
+      [on(1), "Dinner", 60],
+    ],
+  );
+  assert(!JSON.stringify(await theirs.read()).includes("Secret"));
 });

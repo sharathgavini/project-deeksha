@@ -128,6 +128,25 @@
     padding-inline: 0;
     text-align: start;
   }
+  .addMeal {
+    grid-column: 1/-1;
+  }
+  .otherMeal {
+    grid-column: 1/-1;
+    display: grid;
+    gap: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--edge);
+  }
+  .otherMeal .bar {
+    margin: 0;
+  }
+  .otherMeal h3 {
+    font-size: 17px;
+  }
+  .otherMeal .mealWhen > label:first-child {
+    grid-column: auto;
+  }
   /* Which meal, over its day and time. */
   .mealWhen {
     display: grid;

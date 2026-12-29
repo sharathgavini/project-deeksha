@@ -12,7 +12,7 @@ import type {
 import { mealOf, placed } from "../../../src/contracts/meals.ts";
 import type { Bodies, Rec } from "../../../src/contracts/records.ts";
 import { day, shortDate } from "../../shared/dates.ts";
-import { mealName, suggestedMeal } from "../../shared/meals.ts";
+import { mealAfter, mealName, suggestedMeal } from "../../shared/meals.ts";
 import { nameKey } from "../../shared/ingredients.ts";
 import { newId } from "../../shared/newId.ts";
 import { fallsOn, partsOf, repeatText } from "../../shared/repeats.ts";
@@ -51,6 +51,8 @@ import { nameOf, whoText } from "./people.ts";
 import { savedOf } from "./shared.ts";
 import "./household.css";
 
+type Other = { key: string; meal: string; drafts: Draft[] };
+
 // The one form that plans a meal, for both or only for this person. A name and
 // Save are enough. Each dish of the meal is saved by itself, on the same day and
 // for the same meal. Swapping puts another one in its place, so what was logged
@@ -62,6 +64,7 @@ export function DishForm({
   swap = false,
   repeat,
   source,
+  copy,
   chosen,
   date,
   busy,
@@ -78,6 +81,9 @@ export function DishForm({
   // Starts with this recipe, and with the portions picked there.
   source?: Rec<"recipe">;
   chosen?: number;
+  // Starts a further meal with the dish and the amounts of this one, which
+  // stays as it is.
+  copy?: Shared<"dish"> | Rec<"meal">;
   date: string;
   done: () => void;
   cancel: () => void;
@@ -99,6 +105,7 @@ export function DishForm({
   const me = home?.me ?? 0;
   const b: (Omit<Dish, "day"> & { day?: string }) | undefined =
     dish?.body ??
+    (copy?.kind === "meal" ? forMe(copy.body, me) : copy?.body) ??
     (repeat?.kind === "mealRepeat" ? forMe(repeat.body, me) : repeat?.body);
   const members = home?.members ?? [{ id: me, name: "" }];
 
@@ -112,6 +119,13 @@ export function DishForm({
         ...(source && {
           picked: "r" + source.id,
           pickedName: source.body.title,
+        }),
+        ...(copy && {
+          picked:
+            copy.kind === "meal" && copy.parent
+              ? "r" + copy.parent
+              : "d" + nameKey(copy.body.title),
+          pickedName: copy.body.title,
         }),
         ...(b && {
           note: swap ? "" : b.note,
@@ -128,7 +142,19 @@ export function DishForm({
     ];
   });
   const [when, setWhen] = useState(b?.day ?? date);
-  const [alone, justMe] = useState(!home || repeat?.kind === "mealRepeat");
+  const [alone, justMe] = useState(
+    !home || repeat?.kind === "mealRepeat" || copy?.kind === "meal",
+  );
+  const [meal] = useState(() =>
+    copy && b
+      ? (mealAfter(home, mealOf(b), [mealOf(b)]) ?? mealOf(b))
+      : b
+        ? mealOf(b)
+        : suggested,
+  );
+  // Further meals of the day that are planned in the same step. Each has dishes
+  // and amounts of its own from the start.
+  const [others, setOthers] = useState<Other[]>([]);
   const [rule, setRule] = useState(() => ruleOf(repeat?.body));
   // The repeat that this is one day of.
   const partOf = dish && home ? repeatOf(home, dish.id) : undefined;
@@ -145,7 +171,9 @@ export function DishForm({
       ? swap
         ? "Swap meal"
         : "Edit shared meal"
-      : "Plan a meal";
+      : copy
+        ? "Use for another meal"
+        : "Plan a meal";
   // The days from here on that already have a dish of their own.
   const singles = (from: string) =>
     repeat
@@ -157,6 +185,30 @@ export function DishForm({
             .flatMap((p) => (p?.[0] === repeat.id ? p[1] : [])),
         ].filter((d) => d >= from)
       : [];
+  const all = [...drafts, ...others.flatMap((o) => o.drafts)];
+  const rows = {
+    strict: strict.length > 0,
+    ...{ eaters, tools },
+    whenOf: (name: string): When => whenOf(name, home, records, alone),
+  };
+  const totals = (of: Draft[]) =>
+    of.some((d) => d.rows.length) && (
+      <p role="status">
+        {alone ? "" : "One portion: "}
+        {totalText(
+          totalOf(
+            of
+              .filter((d) => d.title.trim() || d.rows.length)
+              .map((d) => ({
+                items: scale(
+                  itemsOf(d),
+                  (alone ? eatingOf(d, eaters) : 1) / makesOf(d),
+                ),
+              })),
+          ),
+        )}
+      </p>
+    );
   return (
     <RecordForm
       title={name}
@@ -165,28 +217,42 @@ export function DishForm({
       error={error}
       cancel={cancel}
       submit={(v) => {
-        const named = namedOf(drafts);
         const day = v("day");
+        const planned = [
+          { meal: v("meal"), time: v("time"), drafts },
+          ...others.map((o) => ({
+            meal: v("meal-" + o.key),
+            time: v("time-" + o.key),
+            drafts: o.drafts,
+          })),
+        ].map((m) => ({ ...m, named: namedOf(m.drafts) }));
+        if (new Set(planned.map((m) => m.meal)).size < planned.length)
+          throw Error("Choose a different meal for each.");
+        if (others.length && planned.some((m) => !m.named.length))
+          throw Error("Give each meal a dish.");
+        const named = planned.flatMap((m) => m.named);
         const again = repeatingOf(rule, day, singles(day));
         // Without earlier days the repeat itself changes.
         const kept = repeat && date <= repeat.body.from ? repeat.id : undefined;
-        const bodies = named.map((d) => {
-          const eating = eatingOf(d, eaters);
-          if (!eating)
-            throw Error("Give at least one person a portion of each dish.");
-          return {
-            d,
-            eating,
-            body: {
-              time: v("time"),
-              ...placed(v("meal")),
-              ...vegPart(vegOfDraft(d)),
-              title: d.title.trim(),
-              steps: d.steps.trim(),
-              note: d.note.trim(),
-            },
-          };
-        });
+        const bodies = planned.flatMap(({ meal, time, named }) =>
+          named.map((d) => {
+            const eating = eatingOf(d, eaters);
+            if (!eating)
+              throw Error("Give at least one person a portion of each dish.");
+            return {
+              d,
+              eating,
+              body: {
+                time,
+                ...placed(meal),
+                ...vegPart(vegOfDraft(d)),
+                title: d.title.trim(),
+                steps: d.steps.trim(),
+                note: d.note.trim(),
+              },
+            };
+          }),
+        );
         // What was chosen here, where it is not what would be told anyway.
         const bought: Whens = {};
         for (const d of named)
@@ -343,13 +409,11 @@ export function DishForm({
         label={swap ? "Swap for" : "Dish"}
         single={swap}
         offerFirst={offers}
-        strict={strict.length > 0}
-        eaters={eaters}
-        tools={tools}
-        whenOf={(name): When => whenOf(name, home, records, alone)}
+        {...rows}
       />
+      {others.length > 0 && totals(drafts)}
       <div className="mealWhen">
-        <MealPick home={home} value={b ? mealOf(b) : suggested} />
+        <MealPick home={home} value={meal} />
         <Text
           label={rule.often ? "Starts" : "Date"}
           name="day"
@@ -360,18 +424,85 @@ export function DishForm({
           onChange={(e) => setWhen(e.target.value)}
           required
         />
-        <Text label="Time (optional)" name="time" type="time" value={b?.time} />
+        <Text
+          label="Time (optional)"
+          name="time"
+          type="time"
+          value={copy ? "" : b?.time}
+        />
       </div>
+      {others.map((o) => (
+        <section className="otherMeal" key={o.key} aria-label="Another meal">
+          <div className="bar">
+            <h3>Another meal, same day</h3>
+            <button
+              type="button"
+              onClick={() =>
+                setOthers((now) => now.filter((x) => x.key !== o.key))
+              }
+            >
+              Remove meal
+            </button>
+          </div>
+          <div className="mealWhen">
+            <MealPick home={home} name={"meal-" + o.key} value={o.meal} />
+            <Text label="Time (optional)" name={"time-" + o.key} type="time" />
+          </div>
+          <DishRows
+            {...rows}
+            drafts={o.drafts}
+            set={(next) =>
+              setOthers((now) =>
+                now.map((x) =>
+                  x.key === o.key ? { ...x, drafts: next(x.drafts) } : x,
+                ),
+              )
+            }
+          />
+          {totals(o.drafts)}
+        </section>
+      ))}
+      {!dish && !repeat && (
+        <button
+          type="button"
+          className="addDish addMeal"
+          disabled={others.length >= 7}
+          onClick={(e) => {
+            const fields = new FormData(e.currentTarget.form!);
+            const taken = ["meal", ...others.map((o) => "meal-" + o.key)].map(
+              (field) => String(fields.get(field)),
+            );
+            const next = mealAfter(home, taken.at(-1)!, taken);
+            if (!next) return;
+            // The amounts as they are now. Later changes stay apart.
+            const from = drafts.filter((d) => d.title.trim());
+            setOthers((now) => [
+              ...now,
+              {
+                key: crypto.randomUUID(),
+                meal: next,
+                drafts: (from.length ? from : [draftOf(tools)]).map((d) => ({
+                  ...d,
+                  key: crypto.randomUUID(),
+                  focus: false,
+                })),
+              },
+            ]);
+          }}
+        >
+          + Another meal with this
+        </button>
+      )}
       {strict.length > 0 && (
         <p role="status">
           Vegetarian day for{" "}
           {strict.map((m) => (m.id === me ? "you" : m.name)).join(" and ")}.{" "}
           {offers && "Only dishes marked vegetarian are offered. "}
-          {drafts.every((d) => vegOfDraft(d) === "yes")
+          {all.every((d) => vegOfDraft(d) === "yes")
             ? ""
             : rule.often
               ? "A repeat that is not marked vegetarian skips such days."
-              : drafts.length > 1
+              : all.length > 1
                 ? "Not every dish is marked vegetarian. You can still save it."
                 : "This meal is not marked vegetarian. You can still save it."}
         </p>
@@ -394,23 +525,7 @@ export function DishForm({
           Just me
         </label>
       )}
-      {drafts.some((d) => d.rows.length) && (
-        <p role="status">
-          {alone ? "" : "One portion: "}
-          {totalText(
-            totalOf(
-              drafts
-                .filter((d) => d.title.trim() || d.rows.length)
-                .map((d) => ({
-                  items: scale(
-                    itemsOf(d),
-                    (alone ? eatingOf(d, eaters) : 1) / makesOf(d),
-                  ),
-                })),
-            ),
-          )}
-        </p>
-      )}
+      {!others.length && totals(drafts)}
       <p className="note">
         {alone
           ? home

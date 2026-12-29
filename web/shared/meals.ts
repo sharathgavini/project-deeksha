@@ -49,6 +49,13 @@ export const mealOrder = (home: Home | null) => {
   return (body: Placed) => places.get(mealOf(body)) ?? places.size;
 };
 
+// The first one after `from` that is not taken yet, or else any other.
+export function mealAfter(home: Home | null, from: string, taken: string[]) {
+  const all = offeredMeals(home);
+  const at = all.findIndex((m) => m.id === from);
+  return [...all.slice(at + 1), ...all].find((m) => !taken.includes(m.id))?.id;
+}
+
 export const mealTimesId = "meal-times";
 // By meal ID. One without a time is never suggested by itself.
 export const mealTimes = (records: Rec[]): Record<string, string> => ({

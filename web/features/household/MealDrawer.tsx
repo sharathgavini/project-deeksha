@@ -29,9 +29,9 @@ export function MealDrawer({
   ...track
 }: Track & { id: string; close: () => void }) {
   const { home, records, busy, error, save, share } = track;
-  const [mode, go] = useState<"view" | "edit" | "swap" | "log" | "repeat">(
-    "view",
-  );
+  const [mode, go] = useState<
+    "view" | "edit" | "swap" | "log" | "repeat" | "copy"
+  >("view");
   // Which button of this dialog is saving, to say so on it.
   const [saving, ask] = useTapped(busy);
   const dish = home && dishOf(home, id);
@@ -72,6 +72,8 @@ export function MealDrawer({
           dish={isSaved(meal, records) ? undefined : id}
           date={b.day}
         />
+      ) : mode === "copy" && (dish || own) ? (
+        <DishForm {...form} copy={dish ?? own} date={b.day} />
       ) : mode === "edit" && own ? (
         <MealForm {...form} kind="meal" record={own} date={b.day} />
       ) : mode !== "view" && home && dish ? (
@@ -121,6 +123,11 @@ export function MealDrawer({
                   <button onClick={() => go("edit")}>
                     {repeats ? "Change this day" : "Edit"}
                   </button>
+                  {b.day >= day() && (
+                    <button onClick={() => go("copy")}>
+                      Use for another meal
+                    </button>
+                  )}
                 </>
               )}
             </div>
