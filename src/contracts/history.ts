@@ -100,6 +100,8 @@ export type HistoryViews = {
   };
   // Every log of one topic, and the interview that it came from.
   topic: { request: { id: string } & Paged; response: Page };
+  // Every session of one study plan, with the topics it is linked to.
+  studyPlan: { request: { id: string } & Paged; response: Page };
   // Every job, application, stage and round.
   career: { request: Paged; response: Page };
   create: { request: Paged; response: Page };

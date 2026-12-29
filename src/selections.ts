@@ -194,6 +194,29 @@ export const topicRows = (owner: string, id: string): Selection => ({
   args: [owner, id],
 });
 
+// The sessions of one study plan, which can lie on any day or on none, with all
+// that is linked to them. A plan holds at most `maxSessions`.
+export const studyPlanRows = (owner: string, id: string): Selection => ({
+  parts: [
+    part("sessions", [
+      "SELECT jsonb_array_elements_text(body->'sessions') AS id FROM records WHERE owner=$1::int AND kind='studyPlan' AND id=$2",
+    ]),
+    part("blocks", [
+      `SELECT id FROM entries WHERE owner=$1::int AND ${among("id", "sessions")}`,
+    ]),
+    part("linked", [
+      linkedTo("blocks", "kind,id,parent,seq,pg_column_size(body) AS size"),
+    ]),
+    part("plans", ["SELECT id FROM linked WHERE kind='plan'"]),
+    `wanted AS (${[
+      `SELECT ${entryRow("e")} FROM entries e WHERE owner=$1::int AND ${among("id", "blocks")}`,
+      `SELECT ${placeOf("r")},kind,id,size FROM linked r`,
+      childrenOf("progress", "plans"),
+    ].join("\n UNION ")})`,
+  ],
+  args: [owner, id],
+});
+
 export const libraryRows = (
   owner: string,
   view: "career" | "create",

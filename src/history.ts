@@ -35,6 +35,7 @@ import {
   entryRows,
   listRows,
   photoRows,
+  studyPlanRows,
   topicRows,
 } from "./selections.ts";
 
@@ -158,6 +159,12 @@ export function historyRoutes(query: Query): Routes<"history"> {
       only(b, "view", "id", "after") && id(b.id)
         ? page(["topic", b.id], b.after, anyRow, () =>
             topicRows(owner, b.id as string),
+          )
+        : [400],
+    studyPlan: async (owner, b) =>
+      only(b, "view", "id", "after") && id(b.id)
+        ? page(["studyPlan", b.id], b.after, anyRow, () =>
+            studyPlanRows(owner, b.id as string),
           )
         : [400],
     career: async (owner, b) =>

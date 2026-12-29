@@ -1,22 +1,49 @@
 import { useState } from "react";
-import { day } from "../../shared/dates.ts";
+import type { Item } from "../../../src/contracts/plan.ts";
+import type { Rec } from "../../../src/contracts/records.ts";
+import { day, shortDate } from "../../shared/dates.ts";
 import { useAccountFacts } from "../../shared/history.ts";
 import { active, children, type Track } from "../../shared/records.ts";
 import { Drawer } from "../../ui/Drawer.tsx";
 import { Icon } from "../../ui/Icon.tsx";
+import { PlanDetails } from "./PlanDetails.tsx";
+import { PlanForm } from "./PlanForm.tsx";
+import { SessionForm, type PutStudy } from "./SessionForm.tsx";
+import { shows, StudyCalendar, type Shown } from "./StudyCalendar.tsx";
 import { TopicDetails, dueText, type Mode } from "./TopicDetails.tsx";
 import { TopicForm } from "./TopicForm.tsx";
 import { missingLessons } from "./interview.ts";
 import { dueFrom } from "./schedule.ts";
+import { sessionsOf } from "./sessions.ts";
 import "../../ui/records.css";
+import "./learn.css";
 
-export default function Learn(track: Track) {
-  const { records } = track;
+export default function Learn({
+  items,
+  put,
+  openSession,
+  ...track
+}: Track & {
+  // Also the removed ones, for the plans that list them.
+  items: Item[];
+  put: PutStudy;
+  // The details of a block, as in Today and Planner.
+  openSession: (item: Item) => void;
+}) {
+  const { records, busy, error } = track;
   const counts = useAccountFacts().topics;
   const [query, setQuery] = useState("");
   const [subject, setSubject] = useState("");
   const [open, setOpen] = useState<{ id: string; mode: Mode }>();
-  const [adding, add] = useState(false);
+  const [adding, add] = useState<
+    "topic" | "session" | "plan" | { topic: Rec<"topic"> }
+  >();
+  const [show, setShow] = useState<Shown>(shows[0]);
+  const [openPlan, showPlan] = useState<string>();
+  const plans = children(records, "studyPlan");
+  const plan = plans.find((p) => p.id === openPlan);
+  const done = () => add(undefined);
+  const form = { records, busy, error, put, cancel: done };
   const topics = children(records, "topic");
   const missing = missingLessons(topics);
   const inUse = topics
@@ -45,6 +72,34 @@ export default function Learn(track: Track) {
   );
   const selected = topics.find((t) => t.id === open?.id);
   const first = due[0]?.topic;
+  const planRow = (p: Rec<"studyPlan">) => {
+    const left = sessionsOf(p.body, items).filter(
+      (i) => i.status === "Pending" && !i.removed,
+    );
+    const next = left
+      .map((i) => i.date)
+      .filter((d) => d >= day())
+      .sort()[0];
+    return (
+      <button
+        key={p.id}
+        className="planRow item"
+        aria-haspopup="dialog"
+        onClick={() => showPlan(p.id)}
+      >
+        <span>
+          {p.body.title}
+          <small>
+            {p.archived
+              ? "Archived"
+              : (left.length ? left.length + " to do" : "Nothing left to do") +
+                (next ? " · Next " + shortDate(next) : "")}
+          </small>
+        </span>
+      </button>
+    );
+  };
+  const shelved = plans.filter((p) => p.archived);
   return (
     <div className="career learn">
       <section className="next" aria-label="Next recall">
@@ -74,10 +129,7 @@ export default function Learn(track: Track) {
           </div>
         )}
       </section>
-      <div className="bar">
-        <h2>
-          Topics <span aria-live="polite">{matches.length}</span>
-        </h2>
+      <div className="studyFilters">
         <div className="filters">
           <label>
             Topic or cue
@@ -101,10 +153,63 @@ export default function Learn(track: Track) {
               <option>Archived topics</option>
             </select>
           </label>
+          <label>
+            Show
+            <select
+              value={show}
+              onChange={(e) => setShow(shows[e.target.selectedIndex])}
+            >
+              {shows.map((s) => (
+                <option key={s}>{s}</option>
+              ))}
+            </select>
+          </label>
         </div>
       </div>
+      {!archive && (
+        <>
+          <div className="actions">
+            <button aria-haspopup="dialog" onClick={() => add("session")}>
+              + New session
+            </button>
+            <button aria-haspopup="dialog" onClick={() => add("plan")}>
+              + New study plan
+            </button>
+          </div>
+          <StudyCalendar
+            items={items}
+            records={records}
+            topics={matches}
+            show={show}
+            narrowed={!!(term || subject)}
+            openSession={openSession}
+            openTopic={(topic, recall) =>
+              setOpen({ id: topic.id, mode: recall ? "recall" : "details" })
+            }
+          />
+          {plans.length > 0 && (
+            <section aria-label="Study plans">
+              <h2>
+                Study plans <span>{plans.length - shelved.length}</span>
+              </h2>
+              {plans.filter((p) => !p.archived).map(planRow)}
+              {shelved.length > 0 && (
+                <details>
+                  <summary>Archived plans ({shelved.length})</summary>
+                  {shelved.map(planRow)}
+                </details>
+              )}
+            </section>
+          )}
+        </>
+      )}
+      <div className="bar">
+        <h2>
+          Topics <span aria-live="polite">{matches.length}</span>
+        </h2>
+      </div>
       <div className="actions">
-        <button aria-haspopup="dialog" onClick={() => add(true)}>
+        <button aria-haspopup="dialog" onClick={() => add("topic")}>
           + New topic
         </button>
       </div>
@@ -209,16 +314,51 @@ export default function Learn(track: Track) {
             topic={selected}
             mode={open.mode}
             go={(mode) => setOpen({ id: selected.id, mode })}
+            plan={() => {
+              setOpen(undefined);
+              add({ topic: selected });
+            }}
           />
         </Drawer>
       )}
+      {plan && (
+        <PlanDetails
+          {...form}
+          plan={plan}
+          items={items}
+          open={(item) => {
+            showPlan(undefined);
+            openSession(item);
+          }}
+          close={() => showPlan(undefined)}
+        />
+      )}
       {adding && (
-        <Drawer title="New topic" subtitle="Learn" onClose={() => add(false)}>
-          <TopicForm
-            {...track}
-            done={() => add(false)}
-            cancel={() => add(false)}
-          />
+        <Drawer
+          title={
+            adding === "topic"
+              ? "New topic"
+              : adding === "plan"
+                ? "New study plan"
+                : "New session"
+          }
+          subtitle="Learn"
+          onClose={done}
+        >
+          {adding !== "topic" && !topics.some(active) ? (
+            <p>Add a topic first. A session is always about one.</p>
+          ) : adding === "topic" ? (
+            <TopicForm {...track} done={done} cancel={done} />
+          ) : adding === "plan" ? (
+            <PlanForm {...form} items={items} done={done} />
+          ) : (
+            <SessionForm
+              {...form}
+              topic={adding === "session" ? undefined : adding.topic}
+              date={day()}
+              done={done}
+            />
+          )}
         </Drawer>
       )}
     </div>

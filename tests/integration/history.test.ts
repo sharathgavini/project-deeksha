@@ -717,6 +717,27 @@ test("a topic, all jobs and the weeks to copy come on their own", async (t) => {
     ...logs.map(keyOf),
     ...[keyOf(round), "application/app-a", "posting/job-a"],
   ]);
+  // All sessions of a plan, removed and undated ones too, and no other block.
+  await ann.fill({
+    items: [
+      item("s-old", before(400), { area: "Learn", removed: before(1) }),
+      item("s-open", "", { area: "Learn", kind: undefined, time: "" }),
+    ],
+    records: [
+      {
+        ...{ kind: "study", id: "link", parent: "other", archived: false },
+        body: { entry: "s-old", material: "" },
+      },
+      {
+        ...{ kind: "studyPlan", id: "plan", parent: null, archived: true },
+        body: { title: "Plan", sessions: ["s-open", "s-old"], away: ["s-old"] },
+      },
+    ],
+  });
+  same(names(await ann.view("studyPlan", { id: "plan" })), [
+    ...["entry/s-old", "entry/s-open", "study/link"],
+  ]);
+  assert.deepEqual(names(await ben.view("studyPlan", { id: "plan" })), []);
   assert.deepEqual((await ann.view("career", {})).records, jobs);
   assert.deepEqual(
     (await ann.view("weeks", { before: from })).weeks,

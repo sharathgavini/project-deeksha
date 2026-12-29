@@ -390,3 +390,13 @@ A green circle, a red triangle and a hollow grey circle, each with a spoken labe
 - **Cost.** Everything compressed grew to 226 KB, so its limit went from 223 to 227 KB. What loads first stays within its limit.
 - **Going back.** The app from before shows these plans. It refuses to save a plan that has a target, a type, no parent or no steps, so changing one there fails without losing it. A page left open over the update keeps working, but shows no targets until it is reloaded.
 - **Evidence.** `tests/unit/workout.test.ts`, `tests/e2e/workout.test.ts`.
+
+## LEARN-01 · A study session is an agenda entry
+
+- **Requirement.** One session in Learn, Today and Planner, without a second block, reminder or credit. Plans that can be archived and restored without losing history.
+- **Chosen.** The entry and the `study` link that existed already. The link got an optional `material`. A new record kind `studyPlan` lists entry IDs in order, and `away` names what archiving took out. No table and no migration. Entries, links and plan are saved in one write.
+- **Rejected.** A session record of its own as in Create, which would need a mirror row in Today and its own completion. A plan ID on each session, which cannot hold an order.
+- **Reads.** The calendar asks for its 7 to 42 days. One plan asks for its own sessions, at most 200, through the `studyPlan` view. The account itself carries only the plan rows.
+- **Cost.** Everything grew to 655 KB, 233 KB compressed, and what loads first by 0.3 KB compressed. The limits in `scripts/bundle.ts` went up with it.
+- **Going back.** The app from before ignores study plans and shows their sessions as usual blocks. It refuses to change a link that has `material`.
+- **Evidence.** `tests/unit/sessions.test.ts`, `tests/e2e/studyPlans.test.ts`, the `studyPlan` view in `tests/integration/history.test.ts` and `isolation.test.ts`.

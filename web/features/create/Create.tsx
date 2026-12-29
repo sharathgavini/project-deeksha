@@ -6,7 +6,7 @@ import { active, children, type Track } from "../../shared/records.ts";
 import { Icon } from "../../ui/Icon.tsx";
 import { useHistory } from "../../shared/history.ts";
 import { Loaded } from "../../ui/Loaded.tsx";
-import { Calendar, PlanRow } from "./Calendar.tsx";
+import { ContentCalendar, PlanRow } from "./Calendar.tsx";
 import { ContentDetails, platformsOf } from "./ContentDetails.tsx";
 import {
   emptyContent,
@@ -210,7 +210,10 @@ function Library(track: Track) {
               ))}
             </section>
           )}
-          <Calendar plans={plans} open={(r) => show(r.content, r.plan)} />
+          <ContentCalendar
+            plans={plans}
+            open={(r) => show(r.content, r.plan)}
+          />
           {list(
             "Without a day",
             undated,

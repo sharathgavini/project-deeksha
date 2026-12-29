@@ -1,8 +1,10 @@
-# MEAL-17 and MEAL-18 built 29 Dec 2026. LEARN-01 in progress. Local only.
+# MEAL-17, MEAL-18 and LEARN-01 built 29 Dec 2026. Local only.
 
-Next action: build LEARN-01, then the NAS bundle script, each a commit on claude/peaceful-ride-mzj0vh. Then the owner validates. Codex still reviews everything after c2204fe. Synthetic NAS still runs BLOCK-01 86205b3 (rollback image deeksha:before-86205b3). Nothing pushed, merged or deployed.
+Next action: finish the NAS bundle script, a commit on claude/peaceful-ride-mzj0vh. Then the owner validates. Codex still reviews everything after c2204fe. Synthetic NAS still runs BLOCK-01 86205b3 (rollback image deeksha:before-86205b3). Nothing pushed, merged or deployed.
 
 MEAL-17 and MEAL-18: MealDrawer, MealPick, web/shared/meals.ts, DishRows, DishForm, LogFood, household.css, mealLog.css, records.css. Tests: tests/e2e/dishes.test.ts.
+
+LEARN-01: web/features/learn (sessions, StudyCalendar, SessionForm, PlanForm, PlanDetails), web/ui/Calendar, BlockDetails, Workspace, planner/area, src contracts, history and selections. Tests: sessions, studyPlans, history, isolation.
 
 Workouts are set up in + New entry, Edit block and block details, for Gym or Rehab, without a routine. Decisions in SCOPE.md (last section) and docs/DECISIONS.md. Changes: src/contracts (exercises, records, routines), web/features/agenda (workout.ts, WorkoutFields, WorkoutForm, BlockEditor, TargetFields, Attach, BlockDetails), health/SetFields, planner/EntryEditor, week/draft, web/app, scripts/bundle.ts.
 

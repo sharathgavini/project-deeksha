@@ -108,7 +108,8 @@ const full: { [K in Kind]: Required<Bodies[K]> } = {
     minutes: null,
     note: "",
   },
-  study: { entry: "block" },
+  study: { entry: "block", material: "" },
+  studyPlan: { title: "Node.js", sessions: ["block", "b2"], away: ["b2"] },
   prep: { entry: "block" },
   library: {
     title: "Squat",

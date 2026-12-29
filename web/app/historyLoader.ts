@@ -12,6 +12,7 @@ const mostWeeks = 8;
 const isPaged = ({ view }: HistoryRequest) =>
   view === "period" ||
   view === "topic" ||
+  view === "studyPlan" ||
   view === "career" ||
   view === "create";
 

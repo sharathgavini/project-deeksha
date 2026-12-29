@@ -30,8 +30,15 @@ export function TopicDetails({
   topic,
   mode,
   go,
+  plan,
   ...track
-}: Track & { topic: Rec<"topic">; mode: Mode; go: (mode: Mode) => void }) {
+}: Track & {
+  topic: Rec<"topic">;
+  mode: Mode;
+  go: (mode: Mode) => void;
+  // Plans a session for it.
+  plan: () => void;
+}) {
   const { records, busy, error, save } = track;
   const b = topic.body;
   // Every log of it, which can go back years.
@@ -95,6 +102,7 @@ export function TopicDetails({
           Start recall
         </button>
         <button onClick={() => go("attempt")}>Log attempt</button>
+        {!topic.archived && <button onClick={plan}>Plan a session</button>}
         <button onClick={() => go("edit")}>Edit topic</button>
       </div>
       {b.answer !== undefined && (

@@ -14,6 +14,8 @@ import { logText, stateText } from "../health/sessions.ts";
 import { symptomText } from "../health/symptoms.ts";
 import { Recall } from "../learn/Recall.tsx";
 import { practiceChanges } from "../learn/schedule.ts";
+import { SessionForm } from "../learn/SessionForm.tsx";
+import { planOf, plannedLink, unscheduled } from "../learn/sessions.ts";
 import { AddToday } from "../planner/AddToday.tsx";
 import { endTime } from "../planner/schedule.ts";
 import { Attach } from "./Attach.tsx";
@@ -47,9 +49,10 @@ export default function BlockDetails({
   opened: Opened;
   // Also the removed ones, so that a form in here outlives a removal elsewhere.
   items: Item[];
-  edit: (item: Item) => void;
+  // Without it, as in Learn, only study sessions are edited here.
+  edit?: (item: Item) => void;
   toggle: (item: Item) => void;
-  change: (item: Item) => void;
+  change: (item: Item, changes?: Rec[], after?: () => void) => void;
   addToday: (item: Item) => void;
   remove: (item: Item) => void;
   // Removes this block and every later one of its routine.
@@ -124,6 +127,15 @@ export default function BlockDetails({
       );
     if (form && item) {
       const back = () => openForm(undefined);
+      if (form.name === "session")
+        return (
+          <SessionForm
+            {...{ records, item, busy, error }}
+            put={([next], changes, after) => change(next, changes, after)}
+            done={back}
+            cancel={back}
+          />
+        );
       const shared = { ...track, entry: item, done: back, cancel: back };
       return form.name === "ride" ? (
         <RideForm {...shared} record={form.record} />
@@ -185,6 +197,8 @@ export default function BlockDetails({
             (r.kind === "ride" || r.kind === "rideTarget") &&
             r.body.entry === item.id,
         ));
+    const session = item && plannedLink(records, item.id);
+    const studyPlan = item && planOf(records, item.id);
     const symptoms = children(records, "symptom").filter(
       (r) => item && active(r) && r.body.entry === item.id,
     );
@@ -210,7 +224,21 @@ export default function BlockDetails({
                   ? "Mark block pending"
                   : "Mark block done"}
               </button>
-              <button onClick={() => edit(item)}>Edit block</button>
+              {session || !edit ? (
+                <button onClick={() => openForm({ name: "session" })}>
+                  Edit session
+                </button>
+              ) : (
+                <button onClick={() => edit(item)}>Edit block</button>
+              )}
+              {session && item.date && item.status === "Pending" && (
+                <button
+                  disabled={busy}
+                  onClick={() => change(unscheduled(item))}
+                >
+                  Unschedule
+                </button>
+              )}
               <AddToday item={item} busy={busy} add={addToday} />
               {item.status !== "Done" && (
                 <button
@@ -238,7 +266,16 @@ export default function BlockDetails({
               {item.status}
               {plan && " · " + stepProgress(records).get(item.id)}
             </p>
-            <Notes items={[["Notes", item.note]]} />
+            <Notes
+              items={[
+                ["Study plan", studyPlan?.body.title ?? ""],
+                [session ? "Objective" : "Notes", item.note],
+                [
+                  "Questions, exercises or resources",
+                  session?.body.material ?? "",
+                ],
+              ]}
+            />
           </>
         )}
         {ride && <Ride item={item} records={records} open={openForm} />}

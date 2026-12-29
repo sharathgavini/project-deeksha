@@ -146,6 +146,10 @@ async function open(t: TestContext) {
     ],
     [
       {
+        ...{ kind: "studyPlan", id: "ann-plan", parent: null, archived: false },
+        body: { title: "ann-private plan", sessions: ["ann-only"], away: [] },
+      },
+      {
         ...{ kind: "topic", id: "ann-topic", parent: null, archived: false },
         body: {
           ...{ subject: "SQL", title: "Joins", cue: "", learned: "" },
@@ -289,6 +293,7 @@ async function casesOf(world: World): Promise<Record<string, Case>> {
     }),
     "history entries removed": own({ view: "entries", removed: true }),
     "history topic": own({ view: "topic", id: "ann-topic" }),
+    "history studyPlan": own({ view: "studyPlan", id: "ann-plan" }),
     "history career": own({ view: "career" }),
     "history create": own({ view: "create" }),
     "history weeks": {

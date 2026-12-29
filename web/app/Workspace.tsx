@@ -178,16 +178,25 @@ function Screens({
   // An answer can arrive after another form was opened, which has to stay.
   const closeEditorOf = (ids: Set<string>) =>
     edit((now) => (now && ids.has(now.id) ? undefined : now));
-  const put = (item: Item, changes?: Rec[]) =>
+  const putAll = (list: Item[], changes?: Rec[], after?: () => void) => {
+    const ids = new Map(list.map((i) => [i.id, i]));
+    const known = new Set(items.map((i) => i.id));
     saveEntries(
-      items.some((x) => x.id === item.id)
-        ? items.map((x) => (x.id === item.id ? item : x))
-        : [...items, item],
-      () => closeEditorOf(new Set([item.id])),
+      [
+        ...items.map((x) => ids.get(x.id) ?? x),
+        ...list.filter((i) => !known.has(i.id)),
+      ],
+      () => {
+        closeEditorOf(new Set(ids.keys()));
+        after?.();
+      },
       undefined,
       undefined,
       changes,
     );
+  };
+  const put = (item: Item, changes?: Rec[], after?: () => void) =>
+    putAll([item], changes, after);
 
   // Removed entries stay in `items`, because they keep their IDs and what was
   // logged in them. Lists only see the others.
@@ -585,7 +594,12 @@ function Screens({
       ) : view === "Create" ? (
         <Create {...track} />
       ) : view === "Learn" ? (
-        <Learn {...track} />
+        <Learn
+          {...track}
+          items={items}
+          put={putAll}
+          openSession={(item) => openDetails({ kind: "block", id: item.id })}
+        />
       ) : view === "Meals" ? (
         <Meals {...track} />
       ) : (
@@ -744,11 +758,15 @@ function Screens({
                 if (stopped) takeOut(stopped.items, stopped);
               }}
               close={() => openDetails(undefined)}
-              edit={(item) => {
-                openDetails(undefined);
-                openEditor(item);
-                opener.current = "entry-" + item.id;
-              }}
+              edit={
+                screenVisible
+                  ? undefined
+                  : (item) => {
+                      openDetails(undefined);
+                      openEditor(item);
+                      opener.current = "entry-" + item.id;
+                    }
+              }
               go={(area) => {
                 openDetails(undefined);
                 setView(area);

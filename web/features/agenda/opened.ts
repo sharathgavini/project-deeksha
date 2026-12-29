@@ -4,6 +4,7 @@ export type Form =
   | { name: "ride"; record?: Rec<"ride"> }
   | { name: "target"; record?: Rec<"rideTarget"> }
   | { name: "symptom" }
+  | { name: "session" }
   | { name: "workout" };
 
 // Opened from Today or Planner for a block, an interview or today's recalls.

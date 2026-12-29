@@ -55,6 +55,7 @@ export const parents: Record<Kind, Kind | null> = {
   plan: "routine",
   progress: "plan",
   study: "topic",
+  studyPlan: null,
   prep: "round",
   ride: null,
   rideTarget: null,
@@ -123,9 +124,11 @@ export function refsOf(changes: Change[]) {
                     ...upload(s.demo),
                   ]),
                 ]
-              : "entry" in c.body && c.body.entry
-                ? [{ kind: "entry", id: c.body.entry }]
-                : [],
+              : c.kind === "studyPlan"
+                ? c.body.sessions.map((id) => ({ kind: "entry", id }))
+                : "entry" in c.body && c.body.entry
+                  ? [{ kind: "entry", id: c.body.entry }]
+                  : [],
     )
     .filter((r) => !own.has(r.kind + "/" + r.id));
 }
