@@ -5,21 +5,31 @@
     gap: 6px;
     margin-bottom: 20px;
   }
-  .dayBar input {
-    width: 170px;
-    margin: 0;
-  }
   .dayBar > button {
     min-width: 44px;
   }
   .dayBar [aria-label] {
     font-size: 20px;
   }
-  .dayBar input[aria-label] {
-    font-size: 16px;
-  }
-  .dayBar .recipes {
-    margin-left: auto;
+  .foodBar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 20px;
+    .weekNav {
+      margin: 0;
+      flex: 1;
+    }
+    input {
+      font-size: 16px;
+      white-space: nowrap;
+      margin: 0;
+    }
+    input::-webkit-date-and-time-value {
+      text-align: center;
+      white-space: nowrap;
+    }
   }
   .foodDay {
     display: grid;
@@ -56,8 +66,7 @@
   .foodCard .card {
     border: 0;
   }
-  .foodCard > :last-child:not(.card),
-  .dayBar .recipes {
+  .foodCard > :last-child:not(.card) {
     flex-shrink: 0;
     white-space: nowrap;
   }
@@ -244,8 +253,13 @@
       grid-template-columns: minmax(0, 1fr);
       gap: 28px;
     }
-    .dayBar input {
-      width: 150px;
+    .foodBar {
+      flex-direction: column;
+      gap: 4px;
+      .buttons {
+        justify-content: center;
+        gap: 6px;
+      }
     }
   }
 }

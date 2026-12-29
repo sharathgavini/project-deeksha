@@ -1,3 +1,4 @@
+import "../../ui/weekNav.css";
 import { useState } from "react";
 import type { Rec } from "../../../src/contracts/records.ts";
 import { day, shift } from "../../shared/dates.ts";
@@ -52,31 +53,34 @@ export default function Food({
   );
   return (
     <>
-      <div className="dayBar">
-        <button aria-label="Day before" onClick={() => go(shift(date, -1))}>
-          ‹
-        </button>
-        <input
-          type="date"
-          aria-label="Food day"
-          max="9999-12-25"
-          value={date}
-          onChange={(e) =>
-            e.target.value && e.target.validity.valid && go(e.target.value)
-          }
-        />
-        <button aria-label="Day after" onClick={() => go(shift(date, 1))}>
-          ›
-        </button>
-        {!today && <button onClick={() => go(day())}>Today</button>}
-        <button
-          className="recipes"
-          aria-haspopup="dialog"
-          onClick={() => open({ name: "recipes" })}
-        >
-          Recipes
-        </button>
-        <button onClick={meals}>Meals</button>
+      <div className="foodBar">
+        <div className="weekNav">
+          <button aria-label="Day before" onClick={() => go(shift(date, -1))}>
+            ‹
+          </button>
+          <input
+            type="date"
+            aria-label="Food day"
+            max="9999-12-25"
+            value={date}
+            onChange={(e) =>
+              e.target.value && e.target.validity.valid && go(e.target.value)
+            }
+          />
+          <button aria-label="Day after" onClick={() => go(shift(date, 1))}>
+            ›
+          </button>
+        </div>
+        <div className="buttons">
+          {!today && <button onClick={() => go(day())}>Today</button>}
+          <button
+            aria-haspopup="dialog"
+            onClick={() => open({ name: "recipes" })}
+          >
+            Recipes
+          </button>
+          <button onClick={meals}>Meals</button>
+        </div>
       </div>
       <Loaded {...shown}>
         <div className="foodDay">

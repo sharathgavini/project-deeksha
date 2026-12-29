@@ -7,6 +7,42 @@ import { sampleGif } from "../../scripts/sample.ts";
 import { pickDish } from "../helpers/household.ts";
 import { extras, porridge } from "../fixtures/plan.ts";
 
+test("Food date has a full phone row even with Today visible", async (t) => {
+  const { page, navigate, button } = await openApp(t, {
+    width: 320,
+    touch: true,
+  });
+  await navigate("Health");
+  await button("Food").click();
+  const date = page.getByLabel("Food day");
+  const before = button("Day before"),
+    after = button("Day after");
+  await before.click();
+  await date.fill("2026-12-29");
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 820 });
+    const field = await date.boundingBox(),
+      left = await before.boundingBox(),
+      right = await after.boundingBox(),
+      recipes = await button("Recipes").boundingBox();
+    assert.ok(field && left && right && recipes);
+    assert.ok(
+      field.width >= 160 &&
+        field.height >= 44 &&
+        left.width >= 44 &&
+        right.width >= 44,
+    );
+    assert.ok(
+      left.x + left.width <= field.x &&
+        field.x + field.width <= right.x &&
+        right.x + right.width <= width,
+    );
+    assert.ok(recipes.y >= field.y + field.height);
+  }
+  await after.click();
+  assert.equal(await date.inputValue(), "2026-12-30");
+});
+
 test("a recipe is scaled, planned and eaten with a substitute", async (t) => {
   const {
     server,

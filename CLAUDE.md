@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: 07B fill verified locally. Owner runs setup check per docs/GARMIN.md. Keep synthetic NAS b7f1f44 free of imports. No browser. Email parked. See CHECKPOINT.md.
+Handoff: Food date layout fixed locally. Next iPhone review after deployment. No browser. Garmin setup pending, email parked. See CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including
