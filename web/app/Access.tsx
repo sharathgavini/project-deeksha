@@ -156,28 +156,41 @@ export default function Access({
         <h3>Connected apps</h3>
         {!result?.apps?.length && <p>No connected apps.</p>}
         {result?.apps?.map((a) => (
-          <p key={a.id}>
-            {a.name} · planning · expires {new Date(a.expires).toLocaleString()}{" "}
+          <div className="access-row" key={a.id}>
+            <div>
+              <strong>{a.name}</strong>
+              <small>
+                Planning · expires {new Date(a.expires).toLocaleDateString()}
+              </small>
+            </div>
             <button
+              className="row-action"
               disabled={busy}
               onClick={() => send({ action: "revoke", id: a.id })}
             >
               Disconnect
             </button>
-          </p>
+          </div>
         ))}
         <h3>Active access</h3>
+        {result?.keys.length === 0 && <p>No active keys.</p>}
         {result?.keys.map((k) => (
-          <p key={k.id}>
-            {k.scopes.join(", ") || "Invitation"} · {k.id.slice(0, 8)} · expires{" "}
-            {new Date(k.expires).toLocaleString()}{" "}
+          <div className="access-row" key={k.id}>
+            <div>
+              <strong>{k.scopes.join(", ") || "Invitation"}</strong>
+              <small>
+                {k.id.slice(0, 8)} · expires{" "}
+                {new Date(k.expires).toLocaleDateString()}
+              </small>
+            </div>
             <button
+              className="row-action"
               disabled={busy}
               onClick={() => send({ action: "revoke", id: k.id })}
             >
               Revoke
             </button>
-          </p>
+          </div>
         ))}
         <h3>Schedule proposals</h3>
         {result?.requests.length === 0 && <p>No pending proposals.</p>}
@@ -203,6 +216,7 @@ export default function Access({
         ))}
         <hr />
         <button
+          className="signout-all"
           disabled={busy}
           onClick={() => {
             if (
