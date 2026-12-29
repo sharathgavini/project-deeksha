@@ -296,3 +296,9 @@ Support optional personal Google Calendar credentials and managed invitations th
 An optional OAuth resource server can map a verified external identity to an existing planning-only Deeksha grant. Preserve owner approval and revocation. Supply provider credentials on the NAS. Verify locally using synthetic responses.
 
 For an already bound Garmin account, provide an opt-in TrueNAS schedule installer. Preview the change by default, preserve existing jobs and refuse ambiguous Garmin commands. Use synthetic job listings in tests.
+
+## Built-in OAuth sign-in for MCP planning
+
+Provide a built-in OAuth 2.1 authorization server in Deeksha for `/mcp` with no outside provider, usable by both ChatGPT and Claude. Include protected resource and authorization server discovery, dynamic client registration, authorization code with PKCE (`S256`), short-lived access tokens, rotating refresh tokens, and token revocation. Reuse existing planning tools, `access_keys` planning-only grants, draft review, single approval, and undo.
+
+Show a server-rendered consent screen behind the Cloudflare client certificate gate that grants `planning` access only. List connected apps with Disconnect under More > Access, revoking the underlying planning grant and all its tokens immediately. Accept only the official ChatGPT and Claude callback addresses. Keep the consent screen and the rest of the app behind the certificate gate; only `/mcp`, discovery, registration, token, and revocation paths may bypass it. Document the Cloudflare rule without changing Cloudflare. Support single-day plans inside a Monday week without touching other days.

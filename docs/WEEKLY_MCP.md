@@ -9,7 +9,45 @@ An assistant can propose additions to one person's week. Deeksha remains respons
 3. Ask the assistant to draft a week. Review the preview in **More → Access**. If Access was already open, reopen it. Check dates, day modes, exercises, recipes, portions, study topics, scheduled sessions and grocery totals. Ask for a revision or reject it if needed. **Approve week** applies all changes together. There is no separate approval per activity. Calendar publishing and invitations are separate actions.
 4. Undo the approved week in Access only if the account has not changed since approval. This removes the new agenda entries, archives the new records and restores previous day modes. A later edit or log blocks wholesale undo. Review and adjust individual entries instead. Revoking or expiring the grant also ends access to that proposal and its undo control. It does not remove approved activities.
 
-## Hosted planning sign-in
+## Built-in OAuth sign-in for ChatGPT and Claude
+
+Deeksha includes a built-in OAuth 2.1 authorization server for `/mcp` with no outside provider. It exposes discovery, dynamic client registration, authorization code with PKCE (`S256`), 15-minute access tokens, rotating refresh tokens and token revocation. It reuses the existing `planning` grant, draft review, single approval and undo in **More → Access**.
+
+Only official ChatGPT and Claude callback addresses are accepted:
+
+- `https://claude.ai/api/mcp/auth_callback`
+- `https://claude.com/api/mcp/auth_callback`
+- `https://chatgpt.com/connector_platform_oauth_redirect`
+- `https://chatgpt.com/connector/oauth/<id>`
+
+### Cloudflare rule
+
+Keep the Cloudflare client certificate gate (mTLS) on the login page, the consent screen (`/oauth/authorize`) and the rest of the app. Add one narrow bypass rule for only the server-to-server MCP and OAuth paths (replace `deeksha.example` with your host):
+
+```text
+http.host eq "deeksha.example" and http.request.uri.path in {
+  "/mcp"
+  "/.well-known/oauth-protected-resource"
+  "/.well-known/oauth-protected-resource/mcp"
+  "/.well-known/oauth-authorization-server"
+  "/oauth/register"
+  "/oauth/token"
+  "/oauth/revoke"
+}
+```
+
+Set the rule action to skip only the mTLS check for those exact paths. Do not add `/oauth/authorize` or any wildcard path.
+
+### Connecting and disconnecting
+
+1. Add `ORIGIN/mcp` in ChatGPT or Claude using OAuth.
+2. When your browser opens `ORIGIN/oauth/authorize`, the certificate gate and your Deeksha session protect the consent screen. Confirm **Allow planning access**.
+3. The app receives **planning access only** for 30 days. Drafts still wait for your approval in **More → Access**.
+4. To revoke access immediately, open **More → Access**, find the app under **Connected apps** and press **Disconnect**. This deletes the grant and invalidates all its tokens and pending drafts.
+
+A single-day draft inside any Monday-starting week leaves the other six days untouched.
+
+## Hosted planning sign-in (optional external provider)
 
 The optional provider maps one external identity to one existing planning-only grant. Create that grant in Access and get its UUID from the signed-in Access list response (the `keys` entry with the matching scopes and expiry). The UUID identifies the grant. Keep the separate bearer secret private.
 

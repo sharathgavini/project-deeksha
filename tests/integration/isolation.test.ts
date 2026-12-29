@@ -458,8 +458,14 @@ test("no request reaches the rows of another person, and none is without a case"
       "/google-return?",
       "/#google=",
       "/#google=cancel",
+      "/.well-known/oauth-authorization-server",
+      "/.well-known/oauth-protected-resource",
       "/.well-known/oauth-protected-resource/mcp",
       "/mcp",
+      "/oauth/authorize",
+      "/oauth/register",
+      "/oauth/revoke",
+      "/oauth/token",
       "/photo?",
       String.raw`/^\/photo\/([a-f0-9-]{36})(\/small)?$/`,
       String.raw`/^\/assets\/[\w.-]+\.(js|css)$/`,
@@ -501,7 +507,21 @@ test("no request reaches the rows of another person, and none is without a case"
   assert.equal(
     (await fetch(server.origin + "/.well-known/oauth-protected-resource/mcp"))
       .status,
-    403,
+    200,
+  );
+  assert.equal(
+    (await fetch(server.origin + "/.well-known/oauth-authorization-server"))
+      .status,
+    200,
+  );
+  assert.equal(
+    (
+      await fetch(
+        server.origin +
+          "/oauth/authorize?redirect_uri=https://claude.ai/api/mcp/auth_callback",
+      )
+    ).status,
+    400,
   );
   const untrusted = await fetch(server.origin + "/mcp", {
     method: "POST",

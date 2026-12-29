@@ -146,6 +146,19 @@ export default function Access({
             Create access key
           </button>
         </fieldset>
+        <h3>Connected apps</h3>
+        {!result?.apps?.length && <p>No connected apps.</p>}
+        {result?.apps?.map((a) => (
+          <p key={a.id}>
+            {a.name} · planning · expires {new Date(a.expires).toLocaleString()}{" "}
+            <button
+              disabled={busy}
+              onClick={() => send({ action: "revoke", id: a.id })}
+            >
+              Disconnect
+            </button>
+          </p>
+        ))}
         <h3>Active access</h3>
         {result?.keys.map((k) => (
           <p key={k.id}>

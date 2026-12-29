@@ -2,25 +2,19 @@
 
 New here? Read docs/HANDOFF.md first.
 
-**On hold by the owner:** release review and deployment. Do not build a bundle, review the release or install.
+**Built-in OAuth for `/mcp`:** Implemented locally on branch `claude/peaceful-ride-mzj0vh` (not pushed, not deployed). No outside provider needed. Paths: `src/{oauth,app,access,schema}.ts`, `src/contracts/access.ts`, `web/app/Access.tsx`, `docs/WEEKLY_MCP.md`, `SCOPE.md`, `tests/integration/{builtinOauth,isolation,schema}.test.ts`.
 
-**Code:** GitHub branch claude/peaceful-ride-mzj0vh has everything up to 02a5d68. The commit with this note follows it. No independent review after c2204fe is recorded here. Assume it is still owed.
+- Discovery (`/.well-known/oauth-protected-resource`, `/mcp`, `/.well-known/oauth-authorization-server`), dynamic client registration (`/oauth/register`), PKCE `S256` auth code (`/oauth/authorize` consent screen), 15-minute access tokens, rotating refresh tokens with reuse detection (`/oauth/token`), and revocation (`/oauth/revoke`).
+- Official ChatGPT and Claude callback allowlist only. Consent screen grants `planning` access only behind the mTLS gate.
+- Reuses existing `access_keys` planning grants, draft review, approval, and undo. Connected apps with **Disconnect** added under **More > Access**.
+- Cloudflare bypass rule documented in `docs/WEEKLY_MCP.md` (Cloudflare untouched).
 
-**NAS app:** 8455245 (Health layouts), as the owner reported. Newer and not installed: f122511 (optional Calendar and invitation settings, garmin-status.sh) and 02a5d68 (hosted planning sign-in, off unless configured, and garmin-schedule.py).
+**Verified locally:** `npm run check` (format, lint, types, 287 files / 0 structure problems), `npm run build`, `npm run check:bundle`. Unit/integration suite: 360 passed, 3 skipped, then `isolation.test.ts` and `schema.test.ts` updated and passed (6 passed, 1 skipped). `builtinOauth.test.ts` verified discovery, callbacks, PKCE, refresh rotation/reuse, revocation, Disconnect, and one-day draft preview/reject/approve/undo leaving other days untouched. `tests/e2e/access.test.ts` passed at 390 and 1280. Full `npm run test:e2e`, live ChatGPT/Claude clients, and NAS deployment not run.
 
-**Tests at 02a5d68, by its author:** checks, build, bundle budgets, 361 standard passed, 3 skipped. Browser tests last ran at 8455245: 182 passed, two known failures (docs/HANDOFF.md). No live hosted client and no NAS middleware tried.
+**On hold by the owner:** release review and deployment. No push without owner approval.
 
-**Garmin:** reader f26e67c installed and account bound. Never bind again. 44 of 59 past weeks imported.
+**NAS app:** 8455245 (Health layouts), per owner. Newer and not installed: f122511, 02a5d68, and this commit.
 
-- Schedule: the owner has direct TrueNAS commands for 06:15, 13:15 and 21:15, not confirmed as run. garmin-schedule.py makes the same job. Look at Cron Jobs first and use one way only.
-- The Garmin service was last seen refreshing at 06:00 IST only, so later syncs may add nothing new.
-- Its backfill for June to August and 17 to 29 November 2026 was handed to the owner, not confirmed. Afterwards run the fills in docs/GARMIN.md, Known gaps.
+**Garmin:** reader f26e67c installed and bound; 44 of 59 weeks imported. Schedule and backfill unconfirmed.
 
-**Next, by the owner**
-
-1. Check the Health tabs, Recovery and the Food date on the iPhone.
-2. Confirm the Garmin schedule and backfill, then the fills.
-3. Lift the hold. Then review c2204fe to the current commit, build and install.
-4. Optional: HTTPS sign-in provider for hosted planning, Google Calendar credentials, legacy source file (docs/INTEGRATIONS.md).
-
-**Also open:** restore of real encrypted photos with the owner's key, mail for NAS warnings, the OPS-02 stash, deferred findings in docs/AUDIT_STATUS.md. Never rerun the initial cutover or account switch scripts.
+**Next:** Owner reviews locally; after approval, push, deploy, apply the documented Cloudflare rule, and test ChatGPT and Claude connections.

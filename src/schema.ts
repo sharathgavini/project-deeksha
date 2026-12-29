@@ -34,9 +34,11 @@ const countRows = "ANALYZE entries,day_modes,records,shared_records";
 import { accessSchema } from "./access.ts";
 import { garminSchema } from "./garmin.ts";
 import { calendarSchema } from "./calendar.ts";
+import { oauthSchema } from "./oauth.ts";
 const additions = [
   ...photoSchema,
   ...accessSchema,
+  ...oauthSchema,
   ...calendarSchema,
   ...garminSchema,
 ];

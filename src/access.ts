@@ -2,6 +2,7 @@ import { randomBytes, randomUUID, createHash } from "node:crypto";
 import {
   permissions,
   type AccessKey,
+  type ConnectedApp,
   type MoveRequest,
 } from "./contracts/access.ts";
 import type { Routes } from "./http.ts";
@@ -98,7 +99,16 @@ export function accessRoute(
       } else return [400];
     }
     const keys = await query<AccessKey>(
-      "SELECT id,scopes,expires FROM access_keys WHERE owner=$1 AND expires>now() ORDER BY expires",
+      `SELECT id,scopes,expires FROM access_keys k WHERE owner=$1 AND expires>now()
+ AND NOT EXISTS (SELECT 1 FROM oauth_tokens t WHERE t.grant_id=k.id)
+ AND NOT EXISTS (SELECT 1 FROM oauth_codes c WHERE c.grant_id=k.id)
+ ORDER BY expires`,
+      [owner],
+    );
+    const apps = await query<ConnectedApp>(
+      `SELECT DISTINCT ON (t.grant_id) t.grant_id AS id,c.name,k.expires
+ FROM oauth_tokens t JOIN oauth_clients c ON c.id=t.client_id JOIN access_keys k ON k.id=t.grant_id
+ WHERE k.owner=$1 AND k.expires>now() AND t.revoked IS NULL ORDER BY t.grant_id,t.expires DESC`,
       [owner],
     );
     const requests = await query<MoveRequest>(
@@ -109,7 +119,14 @@ export function accessRoute(
     );
     return [
       200,
-      { admin, keys, requests, secret, weeks: await reviewWeeks(query, owner) },
+      {
+        admin,
+        keys,
+        apps,
+        requests,
+        secret,
+        weeks: await reviewWeeks(query, owner),
+      },
     ];
   };
 }

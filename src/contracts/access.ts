@@ -17,6 +17,7 @@ export type AccessRequest =
     }
   | { action: "approve" | "reject" | "revoke"; id: string };
 export type AccessKey = { id: string; scopes: Permission[]; expires: string };
+export type ConnectedApp = { id: string; name: string; expires: string };
 export type MoveRequest = {
   id: string;
   title: string;
@@ -45,6 +46,7 @@ export type AccessResult = {
   weeks?: WeekReview[];
   admin: boolean;
   keys: AccessKey[];
+  apps?: ConnectedApp[];
   requests: MoveRequest[];
   // Only the response that issued a capability ever includes its secret.
   secret?: string;

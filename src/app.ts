@@ -31,6 +31,7 @@ import { purgeRoute } from "./purge.ts";
 import { garminRoute } from "./garmin.ts";
 import { accessRoute } from "./access.ts";
 import { mcp } from "./mcp.ts";
+import { handleOAuth, oauthMetadata, verifyOAuthToken } from "./oauth.ts";
 import { planningAuth } from "./planningAuth.ts";
 import { suggestArea } from "./suggest.ts";
 
@@ -91,7 +92,11 @@ export function createApp(
   },
 ): RequestListener {
   const accounts = accountRoutes(query, invitation, !!adminId && !demo);
-  const verifyPlanning = provider && planningAuth(provider, origin);
+  const externalVerify = provider && planningAuth(provider, origin);
+  const verifyPlanning = async (token: string) =>
+    token.startsWith("dko_at_")
+      ? verifyOAuthToken(query, token)
+      : externalVerify?.(token);
   const upload = uploads(query);
   const uploadPhoto = photoUploads(query);
   const has = <T extends object>(
@@ -186,19 +191,26 @@ export function createApp(
       return res.end();
     }
     if (
-      provider &&
       req.method === "GET" &&
-      path === "/.well-known/oauth-protected-resource/mcp"
+      (path === "/.well-known/oauth-protected-resource/mcp" ||
+        path === "/.well-known/oauth-protected-resource")
     )
       return reply(res, [
         200,
-        {
-          resource: origin + "/mcp",
-          authorization_servers: [provider.issuer],
-          scopes_supported: ["planning"],
-          bearer_methods_supported: ["header"],
-        },
+        oauthMetadata(origin, provider?.issuer ?? origin).resource,
       ]);
+    if (
+      req.method === "GET" &&
+      path === "/.well-known/oauth-authorization-server"
+    )
+      return reply(res, [200, oauthMetadata(origin).server]);
+    if (
+      path === "/oauth/register" ||
+      path === "/oauth/token" ||
+      path === "/oauth/revoke" ||
+      path.split("?")[0] === "/oauth/authorize"
+    )
+      return handleOAuth(query, req, res, origin, path);
     if (path === "/mcp") return mcp(query, req, res, origin, verifyPlanning);
     // Only the app itself can send anything, whatever cookie comes along.
     if (req.method !== "POST" || req.headers.origin !== origin)
