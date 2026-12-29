@@ -31,6 +31,7 @@ import { purgeRoute } from "./purge.ts";
 import { garminRoute } from "./garmin.ts";
 import { accessRoute } from "./access.ts";
 import { mcp } from "./mcp.ts";
+import { planningAuth } from "./planningAuth.ts";
 import { suggestArea } from "./suggest.ts";
 
 const contentTypes: Record<string, string> = {
@@ -80,14 +81,17 @@ export function createApp(
     today,
     adminId,
     google,
+    provider,
   }: Pick<Config, "origin" | "invitation" | "demo" | "model"> & {
     // Another day than the one of the clock, for tests.
     adminId?: string;
+    provider?: Config["provider"];
     google?: { id: string; secret: string };
     today?: () => string;
   },
 ): RequestListener {
   const accounts = accountRoutes(query, invitation, !!adminId && !demo);
+  const verifyPlanning = provider && planningAuth(provider, origin);
   const upload = uploads(query);
   const uploadPhoto = photoUploads(query);
   const has = <T extends object>(
@@ -181,7 +185,21 @@ export function createApp(
       });
       return res.end();
     }
-    if (path === "/mcp") return mcp(query, req, res, origin);
+    if (
+      provider &&
+      req.method === "GET" &&
+      path === "/.well-known/oauth-protected-resource/mcp"
+    )
+      return reply(res, [
+        200,
+        {
+          resource: origin + "/mcp",
+          authorization_servers: [provider.issuer],
+          scopes_supported: ["planning"],
+          bearer_methods_supported: ["header"],
+        },
+      ]);
+    if (path === "/mcp") return mcp(query, req, res, origin, verifyPlanning);
     // Only the app itself can send anything, whatever cookie comes along.
     if (req.method !== "POST" || req.headers.origin !== origin)
       return reply(res, [403]);

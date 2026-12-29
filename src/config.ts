@@ -1,3 +1,4 @@
+import { readProvider } from "./planningAuth.ts";
 // Settings from the environment. Anything unsafe stops the server at the start.
 export function readConfig(env: NodeJS.ProcessEnv) {
   const { DATABASE_URL, INVITE, ORIGIN, DEMO } = env;
@@ -20,6 +21,7 @@ export function readConfig(env: NodeJS.ProcessEnv) {
       "ORIGIN must be the address alone, in small letters, such as https://deeksha.example, without a slash at the end or :443",
     );
   return {
+    provider: readProvider(env.MCP_PLANNING_PROVIDER),
     ...(env.ACCESS_ADMIN_ID ? { adminId: env.ACCESS_ADMIN_ID } : {}),
     ...(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
       ? {

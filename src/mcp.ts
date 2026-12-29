@@ -49,6 +49,7 @@ export async function mcp(
   req: IncomingMessage,
   res: ServerResponse,
   origin: string,
+  verifyPlanning?: (token: string) => Promise<string | undefined>,
 ) {
   if (
     req.method !== "POST" ||
@@ -56,21 +57,38 @@ export async function mcp(
     req.headers["content-type"]?.split(";")[0] !== "application/json"
   )
     return reply(res, [403]);
-  const bearer = req.headers.authorization?.match(
-    /^Bearer ([a-f0-9]{64})$/,
-  )?.[1];
-  if (!bearer) return reply(res, [401]);
+  const bearer = req.headers.authorization?.match(/^Bearer ([^\s]+)$/i)?.[1];
+  const denied = () => {
+    if (verifyPlanning)
+      res.setHeader(
+        "WWW-Authenticate",
+        `Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource/mcp"`,
+      );
+    return reply(res, [401]);
+  };
+  if (!bearer) return denied();
   const b = await readBody(req);
   if (typeof b === "number") return reply(res, [b]);
-  const [grant] = await query<{
+  type Grant = {
     id: string;
     owner: number;
     scopes: Permission[];
-  }>(
-    "SELECT id,owner,scopes FROM access_keys WHERE digest=$1 AND expires>now() AND scopes<>'[]'::jsonb",
-    [keyDigest(bearer)],
-  );
-  if (!grant) return reply(res, [401]);
+  };
+  let grant: Grant | undefined;
+  if (/^[a-f0-9]{64}$/.test(bearer))
+    [grant] = await query<Grant>(
+      "SELECT id,owner,scopes FROM access_keys WHERE digest=$1 AND expires>now() AND scopes<>'[]'::jsonb",
+      [keyDigest(bearer)],
+    );
+  else if (verifyPlanning) {
+    const id = await verifyPlanning(bearer);
+    if (id)
+      [grant] = await query<Grant>(
+        "SELECT id,owner,scopes FROM access_keys WHERE id=$1 AND expires>now() AND scopes='[\"planning\"]'::jsonb",
+        [id],
+      );
+  }
+  if (!grant) return denied();
   const { id, method, params } = b;
   if (b.jsonrpc !== "2.0") return reply(res, [400]);
   if (method === "notifications/initialized") {

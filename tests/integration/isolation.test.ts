@@ -458,6 +458,7 @@ test("no request reaches the rows of another person, and none is without a case"
       "/google-return?",
       "/#google=",
       "/#google=cancel",
+      "/.well-known/oauth-protected-resource/mcp",
       "/mcp",
       "/photo?",
       String.raw`/^\/photo\/([a-f0-9-]{36})(\/small)?$/`,
@@ -497,6 +498,11 @@ test("no request reaches the rows of another person, and none is without a case"
     redirect: "manual",
   });
   assert.equal(callback.headers.get("location"), "/#google=cancel");
+  assert.equal(
+    (await fetch(server.origin + "/.well-known/oauth-protected-resource/mcp"))
+      .status,
+    403,
+  );
   const untrusted = await fetch(server.origin + "/mcp", {
     method: "POST",
     headers: { "content-type": "application/json" },

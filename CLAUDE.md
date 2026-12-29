@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: Slice 07 deployment configuration verified locally. Next owner NAS schedule check, device review and live integration setup. See CHECKPOINT.md.
+Handoff: Slice 07 hosted planning and Garmin scheduler tested locally. Next operator provider setup and NAS schedule check. Release review deferred. See CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

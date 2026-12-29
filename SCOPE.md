@@ -290,3 +290,9 @@ On phones keep the full selected date on one line between touch-friendly day con
 ## Slice 07 deployment configuration
 
 Support optional personal Google Calendar credentials and managed invitations through Compose. Catch incomplete Calendar configuration before startup. Use synthetic values for verification.
+
+## Hosted MCP weekly planning
+
+An optional OAuth resource server can map a verified external identity to an existing planning-only Deeksha grant. Preserve owner approval and revocation. Supply provider credentials on the NAS. Verify locally using synthetic responses.
+
+For an already bound Garmin account, provide an opt-in TrueNAS schedule installer. Preview the change by default, preserve existing jobs and refuse ambiguous Garmin commands. Use synthetic job listings in tests.

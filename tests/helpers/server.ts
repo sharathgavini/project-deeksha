@@ -56,7 +56,9 @@ async function readAll(
 
 // The app with an empty database, in memory unless TEST_DATABASE_URL is set, on any free port. Whoever starts
 // it stops it.
-export async function startServer() {
+export async function startServer(
+  provider?: import("../../src/planningAuth.ts").PlanningProvider,
+) {
   const { db, query } = await openStore();
   const server = createServer().listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -66,7 +68,14 @@ export async function startServer() {
   const invitation = "demo-test-invitation";
   // The pages that browser tests open have a day of their own.
   const today = () => process.env.TEST_DAY || "2026-03-18";
-  const settings = { origin, invitation, demo: true, model: null, today };
+  const settings = {
+    origin,
+    invitation,
+    demo: true,
+    model: null,
+    today,
+    provider,
+  };
   server.on("request", createApp(query, settings));
 
   const call = (path: string, body = {}, cookie = "") =>

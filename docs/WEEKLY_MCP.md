@@ -5,9 +5,19 @@ An assistant can propose additions to one person's week. Deeksha remains respons
 ## Setup and use
 
 1. On a build containing 07A, open **More → Access**. Select only **planning** for weekly planning. Existing keys do not gain this permission. Protect the 30-day bearer key in the client's credential store and revoke it in Access if needed. Never paste it into a chat or a Git file.
-2. Use a compatible authenticated MCP client at `ORIGIN/mcp`. See [integrations](INTEGRATIONS.md) for transport and network prerequisites. This is the existing JSON POST transport. No OAuth discovery, hosted ChatGPT connection, certificate exception or unattended schedule was configured. A hosted client needs network access and supported bearer authentication. Do not disable the site's access controls to test this.
+2. Use a compatible authenticated MCP client at `ORIGIN/mcp`. See [integrations](INTEGRATIONS.md) for transport and network prerequisites. This is the existing JSON POST transport. For hosted OAuth clients, configure the optional provider below. Live ChatGPT interoperability still needs a connection test. Do not disable the site's access controls to test this.
 3. Ask the assistant to draft a week. Review the preview in **More → Access**. If Access was already open, reopen it. Check dates, day modes, exercises, recipes, portions, study topics, scheduled sessions and grocery totals. Ask for a revision or reject it if needed. **Approve week** applies all changes together. There is no separate approval per activity. Calendar publishing and invitations are separate actions.
 4. Undo the approved week in Access only if the account has not changed since approval. This removes the new agenda entries, archives the new records and restores previous day modes. A later edit or log blocks wholesale undo. Review and adjust individual entries instead. Revoking or expiring the grant also ends access to that proposal and its undo control. It does not remove approved activities.
+
+## Hosted planning sign-in
+
+The optional provider maps one external identity to one existing planning-only grant. Create that grant in Access and get its UUID from the signed-in Access list response (the `keys` entry with the matching scopes and expiry). The UUID identifies the grant. Keep the separate bearer secret private.
+
+Configure an HTTPS authorization server with discovery, authorization code and PKCE, a registered planning client, and an authenticated introspection endpoint. Register the callback provided by the hosted client. Configure the provider to issue access tokens for audience `ORIGIN/mcp` and scope `planning`. Deeksha reserves lowercase 64-character hexadecimal tokens for its native grants.
+
+Set `MCP_PLANNING_PROVIDER` in the private deployment environment to one JSON object. Its string fields are `issuer` (exact issuer URL), `endpoint` (HTTPS introspection URL), `client` and `secret` (resource server credentials for HTTP Basic), `chatClient` (hosted client's registered ID), `subject` (the owner's provider subject) and `grant` (the UUID above). The introspection result must include active status, issuer, audience, client ID, subject, planning scope and expiry. The app also honors a returned not-before time. An inactive, expired, revoked or broadened Deeksha grant denies access. Update the UUID when renewing the grant.
+
+Apply the Compose settings when deploying. Verify the hosted client can reach `/mcp`, `/.well-known/oauth-protected-resource/mcp` and provider discovery under the existing network policy. Then connect the hosted client to `ORIGIN/mcp` with OAuth and request a preview. The signed-in owner reviews it in Access before any plan is written. Leaving the environment setting empty keeps native-key authentication available.
 
 ## Example prompt
 

@@ -67,6 +67,13 @@ In TrueNAS Cron Jobs choose a trusted Docker-capable account. Suggested local sc
 bash /mnt/scg_pool_1/apps/deeksha/garmin-job/garmin.sh sync
 ```
 
+Alternatively, copy `scripts/nas/garmin-schedule.py` to the NAS and run the following from the directory containing the copy. Preview checks the installed importer, its owner file and existing cron commands. The installer preserves an existing enabled job's schedule. Check Cron Jobs manually for wrapper scripts with unrelated names before applying. The new job runs as root to access Docker, at 06:15, 13:15 and 21:15 NAS local time. Apply checks connectivity before scheduling. Verify a completed import separately.
+
+```sh
+python3 garmin-schedule.py
+python3 garmin-schedule.py --apply
+```
+
 Disable the job before rollback. Keep one Garmin source mapped to one person. Do not publish any ports or move credentials. Recheck after any Garmin container or schema change.
 
 To inspect the schedule and latest recorded run, run `sh garmin-status.sh` on TrueNAS using a copy of `scripts/nas/garmin-status.sh`. It matches the command above and prints job metadata only.

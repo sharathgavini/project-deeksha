@@ -21,7 +21,7 @@ One event represents one dated occurrence, so editing an occurrence does not rew
 
 ## MCP tools
 
-An account can select permissions independently and create a 30-day key. It is shown once. The server stores a digest and permits up to 20 active keys and invitations per owner. The client must support authenticated JSON-RPC POST to `ORIGIN/mcp` with an Authorization Bearer header, JSON content type and the server's existing network controls. A browser cookie alone is never enough. No external connector is registered. This implements a stateless JSON-response subset of [Streamable HTTP](https://modelcontextprotocol.io/specification/2025-06-18/basic/transports), without OAuth discovery, SSE or automatic compatibility with hosted assistants.
+An account can select permissions independently and create a 30-day key. It is shown once. The server stores a digest and permits up to 20 active keys and invitations per owner. The client must support authenticated JSON-RPC POST to `ORIGIN/mcp` with an Authorization Bearer header, JSON content type and the server's existing network controls. A browser cookie alone is never enough. No external connector is registered. This implements a stateless JSON-response subset of [Streamable HTTP](https://modelcontextprotocol.io/specification/2025-06-18/basic/transports), with optional OAuth resource discovery for weekly planning. See [hosted planning sign-in](WEEKLY_MCP.md#hosted-planning-sign-in) for provider and connectivity requirements. Hosted interoperability remains unverified.
 
 | Permission | Data disclosed or proposed |
 | --- | --- |
