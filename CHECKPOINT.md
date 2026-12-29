@@ -1,16 +1,14 @@
-# MEAL-17, MEAL-18, LEARN-01 and the NAS script built 29 Dec 2026. Local only.
+# Workout animations fixed 29 Dec 2026. Local only.
 
-Next action: the owner installs with DEPLOY.txt from the release folder outside Git and validates. Stop until then. Codex still reviews everything after c2204fe. Synthetic NAS still runs BLOCK-01 86205b3. Nothing pushed, merged or deployed.
+Next action: the owner installs with DEPLOY.txt from the release folder outside Git and validates animations in a Gym and a Rehab block. Stop until then. Codex still reviews everything after c2204fe.
 
-MEAL-17 and MEAL-18: MealDrawer, MealPick, web/shared/meals.ts, DishRows, DishForm, LogFood, household.css, mealLog.css, records.css. Tests: dishes.
+The owner installed 9095987 on the NAS with the script on 29 Dec and validated it on their phone. One finding: adding a workout showed no animation. MEAL-17, MEAL-18, LEARN-01 and the NAS script are in that version. This session pushed and deployed nothing.
 
-LEARN-01: web/features/learn (sessions, StudyCalendar, SessionForm, PlanForm, PlanDetails), web/ui/Calendar, BlockDetails, Workspace, planner/area, src contracts, history and selections. Tests: sessions, studyPlans, history, isolation.
+Fix (GYM-2, REHAB-1): moves.ts (exactNames), Demonstration, workout.ts, WorkoutFields, WorkoutForm, BlockEditor, BlockPlan, RoutineRun, workout.css. Plain names get their animation, variations need one tap, other names have the selector and YouTube. Workouts saved before show plain names without being rewritten. Tests: workoutDemos (unit and browser).
 
-NAS script: scripts/nas (bundle.ts, deploy.sh, send.ps1), docs/NAS.md. Test: nasBundle. Rehearsed in local Docker from 86205b3: install, same version again, rollback, wrong checksum, no space, wrong folder, version that does not start, closed shell, database down.
+Run on Windows, the parts of verify side by side: check, build and bundle passed. Standard tests 333 passed, 3 skipped (PG17 schema/household, Linux shutdown, backup symlink), not run separately. Edge browser 172/172.
 
-Run on Windows: check, build and bundle passed. Standard tests 328 passed, 3 skipped (PG17 schema/household, Linux shutdown, backup symlink), not run separately. Edge browser 170/170.
-
-Risks: the pasted line never ran in zsh or on TrueNAS. An older app ignores study plans and refuses to change a study link that has a material. Compressed bundle limit raised to 235 KB. No real iPhone run. New screens not looked at in the light theme.
+Risks: compressed bundle is 136 bytes under its 235 KB limit, so the next feature needs a decision. Fix not seen on a real iPhone or in the light theme. An older app ignores study plans and refuses to change a study link that has a material.
 
 OPS-02 paused in stash.  No real-data cutover.
 

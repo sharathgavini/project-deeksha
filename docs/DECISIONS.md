@@ -389,7 +389,8 @@ A green circle, a red triangle and a hollow grey circle, each with a spoken labe
 - **Rejected.** A hidden routine for each session, which would fill the list of routines. A new plan for each edit, which would lose the progress shown.
 - **Cost.** Everything compressed grew to 226 KB, so its limit went from 223 to 227 KB. What loads first stays within its limit.
 - **Going back.** The app from before shows these plans. It refuses to save a plan that has a target, a type, no parent or no steps, so changing one there fails without losing it. A page left open over the update keeps working, but shows no targets until it is reloaded.
-- **Evidence.** `tests/unit/workout.test.ts`, `tests/e2e/workout.test.ts`.
+- **Demonstrations.** A step without the `demo` field was left without one on purpose, a blank one had no match when saved. So workouts from before can show an exact match without a rewrite. A choice in the form fills in the library only where it has no answer.
+- **Evidence.** `tests/unit/workout.test.ts`, `tests/e2e/workout.test.ts`, and `workoutDemos.test.ts` in both folders.
 
 ## LEARN-01 · A study session is an agenda entry
 

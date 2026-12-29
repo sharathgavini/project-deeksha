@@ -142,33 +142,41 @@ export function DemoLink({
   demo,
   media,
   paused,
+  search = false,
 }: {
   title: string;
   demo?: Demo;
   media: Media[];
   paused: boolean;
+  // Offers the search also where there is nothing to show.
+  search?: boolean;
 }) {
-  if (!demo) return null;
+  if (!demo && !search) return null;
   return (
     <div className="demoLink">
-      <span>
-        <DemoIcon
-          demo={demo}
-          media={media}
-          state={paused ? "paused" : "playing"}
-        />
-      </span>
-      <a
-        href={youtube(title)}
-        target="_blank"
-        rel="noreferrer"
-        aria-label={"Search YouTube: " + title}
-      >
-        Search YouTube
-      </a>
+      {demo && (
+        <span>
+          <DemoIcon
+            demo={demo}
+            media={media}
+            state={paused ? "paused" : "playing"}
+          />
+        </span>
+      )}
+      <LookUp title={title} />
     </div>
   );
 }
+export const LookUp = ({ title }: { title: string }) => (
+  <a
+    href={youtube(title)}
+    target="_blank"
+    rel="noreferrer"
+    aria-label={"Search YouTube: " + title}
+  >
+    Search YouTube
+  </a>
+);
 
 // Holds back a save while a file is on its way.
 export function usePendingUpload(upload: Track["upload"]) {

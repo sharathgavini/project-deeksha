@@ -1,11 +1,16 @@
 // The workout of one block, made or changed in place. Gym and Rehab follow the
 // same rules. Nothing here touches a routine, another day or what was logged.
 import type { Item } from "../../../src/contracts/plan.ts";
-import type { Category, Target } from "../../../src/contracts/exercises.ts";
+import type {
+  Category,
+  Demo,
+  Target,
+} from "../../../src/contracts/exercises.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
 import type { PlanStep } from "../../../src/contracts/routines.ts";
 import { newId } from "../../shared/newId.ts";
 import { active, children } from "../../shared/records.ts";
+import { exactDemo } from "../exercises/moves.ts";
 import { blockArea, fits, ridden, trainingDay } from "./purpose.ts";
 import { planFrom, sameName } from "./routines.ts";
 import { logOf } from "./steps.ts";
@@ -21,6 +26,8 @@ export type WorkoutRow = {
   amount: string;
   minutes: string;
   instructions: string;
+  // Chosen here. Blank is none, and undefined leaves it to the name.
+  demo?: Demo;
 };
 export type WorkoutDraft = {
   // Blank for a routine that is neither.
@@ -172,6 +179,40 @@ export function withUsual(row: WorkoutRow, library: Rec<"library">[]) {
   };
 }
 
+// A blank one in a step means that none was known when it was saved. A step
+// without the field was left without a demonstration on purpose.
+function stepDemo(step: PlanStep, library: Rec<"library">[]): Demo {
+  if (step.demo !== "") return step.demo ?? "";
+  const answer = library.find((l) => l.id === step.item)?.body.demo;
+  const exact = exactDemo(step.title);
+  // Another answer in the library speaks against the match.
+  return answer === undefined || answer === exact ? exact : "";
+}
+// What a row of the form shows and saves.
+export function demoOf(
+  row: WorkoutRow,
+  library: Rec<"library">[],
+  kind: Category | "",
+): Demo {
+  const { step, title, demo } = row;
+  if (demo !== undefined) return demo;
+  if (step && sameName(step.title, title))
+    return kind ? stepDemo(step, library) : (step.demo ?? "");
+  const known = library.find((l) => sameName(l.body.title, title))?.body;
+  if (!(known?.category ?? kind)) return "";
+  return (known?.category ? known.demo : undefined) ?? exactDemo(title);
+}
+// What a saved step shows. The plan of an attached routine keeps to what was
+// confirmed in the library when it was attached.
+export const shownDemo = (
+  plan: Rec<"plan">,
+  step: PlanStep,
+  records: Rec[],
+): Demo =>
+  plan.body.category && step.category
+    ? stepDemo(step, children(records, "library"))
+    : (step.demo ?? "");
+
 // Whether something was recorded for a step. Such a step keeps what it asked
 // for, so that the log still says what it was measured against.
 export function isLogged(records: Rec[], plan: Rec<"plan">, key: string) {
@@ -237,35 +278,48 @@ export function workoutChanges(
     changed.set(made.id, made);
     return made;
   }
+  // Only where the library has no answer yet, so that one day changes no other.
+  function remember(id: string, demo: Demo) {
+    const at = library.findIndex((l) => l.id === id);
+    const body = library[at]?.body;
+    const category = body?.category ?? kind;
+    if (!demo || !body || !category || body.demo !== undefined) return;
+    library[at] = { ...library[at], body: { ...body, category, demo } };
+    changed.set(id, library[at]);
+  }
   const steps = rows.map((row): PlanStep => {
     const old = row.step;
     const done = row.saved && logged.find((s) => s.key === old?.key);
     if (done) return done;
+    const demo = demoOf(row, library, kind);
+    const same = !!old && sameName(old.title, row.title);
+    // Left out here on purpose, now or when it was saved before.
+    const none =
+      row.demo === "" ||
+      (row.demo === undefined && same && old.demo === undefined);
     const given = {
       key: row.saved && kept && old ? old.key : freeKey(),
       amount: row.amount.trim(),
       minutes: row.minutes === "" ? null : Number(row.minutes),
       instructions: row.instructions.trim(),
       ...(isSet(row.target) && { target: row.target }),
+      ...(!none && { demo }),
     };
-    if (
-      old &&
-      sameName(old.title, row.title) &&
-      (!kind || !old.category || old.category === kind)
-    ) {
-      const { target: _, ...rest } = old;
+    if (same && (!kind || !old.category || old.category === kind)) {
+      const { target: _, demo: __, ...rest } = old;
+      if (row.demo) remember(old.item, row.demo);
       return { ...rest, ...given };
     }
     const source = exercise(row.title);
     if (changed.has(source.id) && !source.body.instructions)
       source.body.instructions = given.instructions;
+    if (row.demo || changed.has(source.id)) remember(source.id, demo);
     const { body } = source;
     return {
       ...given,
       item: source.id,
       title: body.title,
       link: body.link,
-      demo: (body.category && body.demo) || "",
       category: body.category ?? kind,
       ...(body.equipment && { equipment: body.equipment }),
     };
@@ -276,6 +330,8 @@ export function workoutChanges(
 
   const made: Rec[] = [];
   if (routineId) {
+    for (const step of steps)
+      remember(step.item, kind ? stepDemo(step, library) : "");
     const all = new Map(
       [...children(records, "library"), ...changed.values()].map((r) => [
         r.id,

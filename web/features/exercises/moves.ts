@@ -1,4 +1,4 @@
-import type { Move } from "../../../src/contracts/exercises.ts";
+import type { Demo, Move } from "../../../src/contracts/exercises.ts";
 
 // Demonstrations are poses, not pictures. Each movement gives the start and end
 // of one repetition for a small jointed figure, and StepIcon moves the joints.
@@ -1140,6 +1140,80 @@ export const suggest = (title: string) =>
       movements[m].names.test(lower(title)) &&
       (oneSided.includes(m) || !/\b(single|one)[ -]leg/.test(lower(title))),
   );
+// The plain names of a movement, which need no confirmation in a workout. A
+// variation, or a name that could mean something else, stays a suggestion.
+export const exactNames: Partial<Record<Move, string>> = {
+  squat: "squat|bodyweight squat",
+  deadlift: "deadlift|romanian deadlift|rdl|hip hinge",
+  lunge: "lunge|forward lunge|split squat",
+  stepUp: "step up",
+  legPress: "leg press",
+  legExtension: "leg extension|knee extension",
+  legCurl: "leg curl|hamstring curl",
+  hipThrust: "hip thrust|barbell hip thrust",
+  benchPress:
+    "bench press|barbell bench press|dumbbell bench press|floor press",
+  pushUp: "push up|pushup",
+  overheadPress: "overhead press|shoulder press|military press",
+  pulldown: "pulldown|lat pulldown|lat pull down",
+  pullUp: "pull up|pullup|chin up|chinup",
+  dip: "dip",
+  row: "row|seated row|cable row|seated cable row",
+  bentRow: "bent over row|barbell row|bent over barbell row",
+  facePull: "face pull|band pull apart",
+  lateralRaise: "lateral raise|dumbbell lateral raise",
+  bicepsCurl: "biceps curl|bicep curl|dumbbell curl|barbell curl",
+  tricepsExtension:
+    "triceps pushdown|tricep pushdown|triceps extension|tricep extension",
+  calfRaise: "calf raise|heel raise|standing calf raise",
+  carry: "loaded carry|farmer carry|farmers carry|farmer walk|farmers walk",
+  cycle: "cycling|stationary bike|exercise bike",
+  march: "march",
+  plank: "plank|plank hold|front plank|forearm plank",
+  sidePlank: "side plank|side plank hold",
+  curlUp: "crunch|curl up",
+  deadBug: "dead bug|deadbug",
+  birdDog: "bird dog|birddog",
+  bridge: "bridge|glute bridge",
+  clamshell: "clamshell|clam shell|clam",
+  sideLegRaise: "standing side leg raise|standing hip abduction",
+  straightLegRaise: "straight leg raise",
+  heelSlide: "heel slide",
+  anklePump: "ankle pump",
+  balance: "single leg balance|single leg balance hold|single leg stand",
+  wallSit: "wall sit|wall sit hold",
+  externalRotation: "shoulder external rotation",
+  shoulderFlexion: "shoulder flexion|front raise",
+  hamstringStretch: "hamstring stretch",
+  calfStretch: "calf stretch",
+  hipFlexorStretch: "hip flexor stretch",
+  sitToStand: "sit to stand",
+  kettlebellSwing: "kettlebell swing",
+  mountainClimber: "mountain climber",
+  jumpingJack: "jumping jack",
+  run: "run|running|jog|jogging",
+  hangingLegRaise: "hanging leg raise",
+  wallPushUp: "wall push up|wall pushup",
+  hipExtension: "standing hip extension",
+  donkeyKick: "donkey kick",
+  kneeToChest: "knee to chest",
+  superman: "superman|prone back extension",
+  pendulum: "pendulum|shoulder pendulum",
+  quadStretch: "quad stretch|standing quad stretch",
+  sideLyingLegRaise: "side lying leg raise",
+  sideStep: "side step|band walk",
+};
+// The demonstration of a plain name, or blank.
+export function exactDemo(title: string): Demo {
+  const name = lower(title)
+    .replace(/[’']/g, "")
+    .replace(/[\s-]+/g, " ")
+    .replace(/(?<!s)s$/, "");
+  const move = suggest(title).find((m) =>
+    exactNames[m]?.split("|").includes(name),
+  );
+  return move ? `move:${move}` : "";
+}
 // Every movement that a search could mean, by label, group or alias.
 export function search(query: string) {
   const words = lower(query).split(/\s+/).filter(Boolean);

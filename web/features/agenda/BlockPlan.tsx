@@ -5,6 +5,7 @@ import { shortDate } from "../../shared/dates.ts";
 import type { Track } from "../../shared/records.ts";
 import { DemoLink, useReducedMotion } from "../exercises/Demonstration.tsx";
 import { logText, stateText } from "../health/sessions.ts";
+import { shownDemo } from "./workout.ts";
 import { logDay, logOf, progress, size } from "./steps.ts";
 
 export function Plan({
@@ -23,7 +24,8 @@ export function Plan({
 }) {
   const { title, objective, steps, day: saved } = plan.body;
   const [paused, pause] = useState(false);
-  const moving = !useReducedMotion() && steps.some((s) => s.demo);
+  const moving =
+    !useReducedMotion() && steps.some((s) => shownDemo(plan, s, records));
   return (
     <section aria-label="Plan">
       <h3>{title}</h3>
@@ -90,7 +92,8 @@ export function Plan({
               </div>
               <DemoLink
                 title={step.title}
-                demo={step.demo}
+                demo={shownDemo(plan, step, records)}
+                search={!!plan.body.category && !!step.category}
                 media={media}
                 paused={paused}
               />

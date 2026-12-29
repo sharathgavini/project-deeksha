@@ -61,3 +61,8 @@
   height: 20px;
   margin: 0;
 }
+.workout .lookUp a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}

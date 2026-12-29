@@ -2,10 +2,13 @@ import { useState } from "react";
 import type { Item } from "../../../src/contracts/plan.ts";
 import { categories, type Category } from "../../../src/contracts/exercises.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
+import type { Track } from "../../shared/records.ts";
 import { Field } from "../../ui/Controls.tsx";
+import { DemoPick, LookUp } from "../exercises/Demonstration.tsx";
 import { TargetFields } from "./TargetFields.tsx";
 import { size } from "./steps.ts";
 import {
+  demoOf,
   exercisesFor,
   isLogged,
   newRow,
@@ -28,7 +31,9 @@ export function WorkoutFields({
   draft,
   change,
   required = false,
-}: {
+  media,
+  upload,
+}: Pick<Track, "media" | "upload"> & {
   item: Item;
   plan?: Rec<"plan">;
   records: Rec[];
@@ -149,7 +154,11 @@ export function WorkoutFields({
                         list="exercises"
                         value={row.title}
                         onChange={(e) =>
-                          update(row.key, { title: e.target.value })
+                          update(row.key, {
+                            title: e.target.value,
+                            // It was chosen for the name before.
+                            demo: undefined,
+                          })
                         }
                         onBlur={() => {
                           const usual = withUsual(row, library);
@@ -157,6 +166,26 @@ export function WorkoutFields({
                         }}
                       />
                     </Field>
+                    {kind && row.title.trim() && (
+                      <div>
+                        {/* A new choice counts as a change. */}
+                        <input type="hidden" value={"" + row.demo} />
+                        <DemoPick
+                          title={row.title}
+                          saved={{
+                            demo: demoOf(row, library, kind) || undefined,
+                          }}
+                          picked={row.demo}
+                          pick={(demo) => update(row.key, { demo })}
+                          confirm
+                          media={media}
+                          upload={upload}
+                        />
+                        <span className="lookUp">
+                          <LookUp title={row.title} />
+                        </span>
+                      </div>
+                    )}
                     <TargetFields
                       target={row.target}
                       change={(target) => update(row.key, { target })}

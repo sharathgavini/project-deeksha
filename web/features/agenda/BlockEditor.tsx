@@ -7,6 +7,7 @@ import { active, children, type Track } from "../../shared/records.ts";
 import { Loaded } from "../../ui/Loaded.tsx";
 import { onToday } from "../planner/schedule.ts";
 import { EntryEditor } from "../planner/EntryEditor.tsx";
+import { usePendingUpload } from "../exercises/Demonstration.tsx";
 import { WorkoutFields } from "./WorkoutFields.tsx";
 import {
   takesWorkout,
@@ -22,13 +23,15 @@ export default function BlockEditor({
   saved,
   change,
   records,
+  media,
+  upload,
   busy,
   put,
   addToday,
   cancel,
   remove,
   suggestArea,
-}: Pick<Track, "records" | "busy"> & {
+}: Pick<Track, "records" | "media" | "upload" | "busy"> & {
   entry: Item;
   saved?: Item;
   change: (entry: Item) => void;
@@ -47,6 +50,8 @@ export default function BlockEditor({
   );
   // Undefined until something is changed, and null to have no workout.
   const [draft, setDraft] = useState<WorkoutDraft | null>();
+  const files = usePendingUpload(upload);
+  const [problem, setProblem] = useState("");
   const [ids] = useState<Ids>({});
   const shown =
     draft === undefined ? (plan ? workoutOf(entry, plan) : null) : draft;
@@ -59,10 +64,17 @@ export default function BlockEditor({
     return plan ? [{ ...plan, archived: true }] : [];
   };
   const saveWith =
-    (save: (entry: Item, changes: Rec[]) => void) => (item: Item) =>
+    (save: (entry: Item, changes: Rec[]) => void) => (item: Item) => {
+      try {
+        files.check();
+      } catch (e: any) {
+        return setProblem(e.message);
+      }
+      setProblem("");
       withIds(ids, () =>
         save(item, changesFor(save === addToday ? onToday(item) : item)),
       );
+    };
   return (
     <EntryEditor
       {...{ entry, saved, change, busy, cancel, remove, suggestArea }}
@@ -76,6 +88,8 @@ export default function BlockEditor({
             plan={plan}
             records={records}
             draft={shown}
+            media={media}
+            upload={files.upload}
             change={(next) => {
               setDraft(next);
               // Where its details, Health and Progress look for a workout.
@@ -83,6 +97,7 @@ export default function BlockEditor({
                 change({ ...entry, area: "Health" });
             }}
           />
+          {problem && <p role="alert">{problem}</p>}
         </Loaded>
       )}
     </EntryEditor>

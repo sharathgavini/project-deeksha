@@ -8,6 +8,7 @@ import { leave } from "../../ui/unsaved.ts";
 import { DemoIcon, useReducedMotion } from "../exercises/Demonstration.tsx";
 import { preview } from "../exercises/StepIcon.tsx";
 import { RestTimer } from "../health/RestTimer.tsx";
+import { shownDemo } from "./workout.ts";
 import { isExercise } from "../health/sessions.ts";
 import { StepForm } from "./StepForm.tsx";
 import { logOf, size } from "./steps.ts";
@@ -78,9 +79,9 @@ export function Run({
         </div>
       </section>
     );
-  const demo = step.demo;
+  const demo = shownDemo(plan, step, records);
   const shown =
-    demo?.startsWith("move:") || media.some((m) => "file:" + m.id === demo);
+    demo.startsWith("move:") || media.some((m) => "file:" + m.id === demo);
   return (
     <section aria-label="Routine">
       <div className="runHead">
