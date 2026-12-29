@@ -1,17 +1,9 @@
-# Health layouts 8455245 installed · iPhone check pending
+# Slice 07 deployment configuration complete locally
 
-No browser. Owner runs commands on NAS. Last confirmed synthetic NAS b7f1f44. Verify Food date on iPhone. Built d33b586 and matched bundle checksum to receiver and sender.
+Health layout 8455245 installed on NAS per owner. Check Food date and Recovery on physical iPhone. Owner performs all NAS and browser actions. Health review and two pre-existing cloud Linux browser failures in phoneUse and unsaved remain open.
 
-Local Deeksha-deploy/d33b586 outside Git holds 1-DEPLOY.txt, send-to-nas.cmd, 2-ACCOUNTS.txt and 3-VERIFY.txt. Next deploy, verify, pause edits, preserve synthetic DB as tryout, create two private accounts, link household, rotate invitation and restore fresh backup. Local isolated Compose rehearsal passed on d33b586 with fake accounts, simulated Garmin check, real PostgreSQL 17 and backup.sh. NAS cutover and sync not confirmed. Never rerun account switch after launch.
+compose.yaml passes optional personal Google Calendar OAuth and managed invitation settings. src/config.ts rejects half-configured Calendar credentials. Updated SCOPE.md, docs/INTEGRATIONS.md, docs/GARMIN.md and scripts/nas/garmin-status.sh. New tests/unit/integrationConfig.test.ts failed before implementation and passed afterward. Local checks, build, bundle and Compose fixture passed. Standard suite passed 359 with 3 skips using SHELL=/bin/sh after first run failed on backup tests. Garmin status script syntax checked. Live deployment and browser checks pending.
 
-Garmin: f26e67c reads archive and recent data. Owner installed both garmin-job scripts, account is bound, never bind again. History from Oct 2025 imported, 44 of 59 weeks. Gaps are on the Garmin server and need its own backfill, see Known gaps in docs/GARMIN.md. Then fill those dates. Daily sync cron is offered, not confirmed.
+04C, 05, 06, 07 and 07A have local implementations. Remaining operations include hosted MCP authentication and connectivity, real Google OAuth consent, and legacy import with an owner-provided file. Preserve existing household and bound account. Historical cutover scripts in the local release folder are for initial setup only.
 
-Health tabs share one layout (SCOPE.md, web/features/health, food/FoodToday.tsx). No em dashes, tests/unit/wording.test.ts. 360 standard, 182 browser passed. phoneUse.test.ts and unsaved.test.ts have one failure each on cloud Linux, also at f26e67c. Pushed as 8455245. Owner reports it installed on the NAS. Next: iPhone check, Codex review.
-
-PC folder was brought to 8455245, clean. Pull before working there.
-
-29 Dec 2026. Owner deployed Today routine fix. Verified live assets match, certificate 200 and anonymous 403. Backup readback and rollback image before-b7f1f44 confirmed. App 44.48/256 MiB, db 46.38/384 MiB, no OOM or restarts.
-
-OPS-01 job succeeded at 03:30 IST. Restored that daily and pre-b7f1f44 separately. Both matched live counts 3/106/125, temporary databases removed. Encrypted photo archive present, owner key recovery unverified. Local backup tests 13 passed, 1 skipped. Updated docs/PRIVATE_LAUNCH.md.
-
-Pending device checks, hosted ChatGPT authentication, legacy migration and personal Google OAuth. Mail parked. Do not request secrets or account lists. Preserve OPS-02 stash, deferred work and NAS limits. No hosted UI budget.
+Garmin reader f26e67c installed, bound and working. 44 of 59 weeks imported. See docs/GARMIN.md for gaps requiring upstream coverage. Verify cron on NAS. Nightly backup and isolated restore previously passed. Encrypted photo recovery with owner-held key still open. Email parked. Preserve OPS-02 stash, deferred findings and NAS limits.

@@ -7,6 +7,8 @@ export function readConfig(env: NodeJS.ProcessEnv) {
   if (env.ACCESS_ADMIN_ID && !/^[1-9][0-9]{0,9}$/.test(env.ACCESS_ADMIN_ID))
     throw Error("ACCESS_ADMIN_ID must be an existing account number");
   const demo = DEMO === "1";
+  if (Boolean(env.GOOGLE_CLIENT_ID) !== Boolean(env.GOOGLE_CLIENT_SECRET))
+    throw Error("Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET together");
   if (!demo && !ORIGIN.startsWith("https://"))
     throw Error("Require HTTPS through your reverse proxy");
   if (demo && !ORIGIN.startsWith("http://127.0.0.1:"))

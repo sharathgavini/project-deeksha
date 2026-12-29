@@ -69,6 +69,8 @@ bash /mnt/scg_pool_1/apps/deeksha/garmin-job/garmin.sh sync
 
 Disable the job before rollback. Keep one Garmin source mapped to one person. Do not publish any ports or move credentials. Recheck after any Garmin container or schema change.
 
+To inspect the schedule and latest recorded run, run `sh garmin-status.sh` on TrueNAS using a copy of `scripts/nas/garmin-status.sh`. It matches the command above and prints job metadata only.
+
 ## Known gaps
 
 Seen on 29 December 2026. The Garmin service holds nothing for these dates, so Deeksha cannot import them: before November 2025, 10 to 16 December 2025, 17 June to 22 August 2026 and 17 to 29 November 2026. Its own backfill has to run first. That command belongs to the Garmin service, not to this repository, and is not known here yet. Afterwards run fill for the same dates. Recent data reaches back about 30 days, so without a scheduled sync later days are lost in the same way.

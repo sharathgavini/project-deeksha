@@ -287,3 +287,6 @@ Owner rule, 29 December 2026: no em dash anywhere in the app or its documents. A
 
 ## Health · Food date navigation
 On phones keep the full selected date on one line between touch-friendly day controls. Keep Today, Recipes and Meals separate from the date. Retain the native picker and keyboard access.
+## Slice 07 deployment configuration
+
+Support optional personal Google Calendar credentials and managed invitations through Compose. Catch incomplete Calendar configuration before startup. Use synthetic values for verification.

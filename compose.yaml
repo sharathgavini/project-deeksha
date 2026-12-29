@@ -54,5 +54,8 @@ services:
       ORIGIN: ${ORIGIN:?Set https origin}
       LOCAL_MODEL_URL: ${LOCAL_MODEL_URL:-}
       LOCAL_MODEL: ${LOCAL_MODEL:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      ACCESS_ADMIN_ID: ${ACCESS_ADMIN_ID:-}
 volumes:
   records:

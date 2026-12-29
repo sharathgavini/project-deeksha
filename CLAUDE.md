@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: Health layouts 8455245 installed on the NAS, iPhone check and Codex review pending. Garmin history imported with known gaps. See CHECKPOINT.md.
+Handoff: Slice 07 deployment configuration verified locally. Next owner NAS schedule check, device review and live integration setup. See CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including
