@@ -112,6 +112,19 @@ const readForm = (req: IncomingMessage): Promise<URLSearchParams | 413 | 415> =>
     req.on("error", () => resolve(413));
   });
 
+const CONSENT_STYLE = `<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#0f0f10;color:#f3f1ec;font:16px/1.5 system-ui,-apple-system,sans-serif}
+main{width:100%;max-width:420px;background:#19191b;border:1px solid #2d2d31;border-radius:16px;padding:24px;display:grid;gap:14px}
+small{color:#f09a4e;letter-spacing:.08em;font-size:12px;font-weight:600}
+h1{margin:0;font-size:24px;line-height:1.2}
+p{margin:0;color:#b8b3aa}
+strong{color:#f3f1ec}
+form,.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+button,a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 14px;border-radius:12px;border:1px solid #3a3a40;background:transparent;color:#f3f1ec;font:600 15px/1.2 system-ui,sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap}
+button.primary,a.primary{background:#f09a4e;border-color:#f09a4e;color:#18120c}
+</style>`;
+
 const html = (
   res: ServerResponse,
   status: number,
@@ -119,12 +132,16 @@ const html = (
   csp?: string,
   referrerPolicy = "no-referrer",
 ) => {
-  if (csp) res.setHeader("Content-Security-Policy", csp);
+  res.setHeader(
+    "Content-Security-Policy",
+    csp ??
+      "default-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+  );
   res.setHeader("Referrer-Policy", referrerPolicy);
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.writeHead(status);
   res.end(
-    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Deeksha Access</title></head><body><main>${body}</main></body></html>`,
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Deeksha Access</title>${CONSENT_STYLE}</head><body><main><small>DEEKSHA / ACCESS</small>${body}</main></body></html>`,
   );
 };
 
@@ -397,12 +414,12 @@ export async function handleOAuth(
         return html(
           res,
           200,
-          `<h1>Connect ${escapeHtml(client.name)}</h1><p>Continue to Deeksha to review planning access.</p><p><a href="${escapeHtml(next)}">Continue</a></p>`,
+          `<h1>Connect ${escapeHtml(client.name)}</h1><p>Continue to Deeksha to review planning access.</p><p><a class="btn primary" href="${escapeHtml(next)}">Continue</a></p>`,
         );
       return html(
         res,
         401,
-        `<h1>Sign in first</h1><p>Sign in to Deeksha to review planning access for <strong>${escapeHtml(client.name)}</strong>.</p><p><a href="/?return=${encodeURIComponent(next)}">Sign in</a></p>`,
+        `<h1>Sign in first</h1><p>Sign in to Deeksha to review planning access for <strong>${escapeHtml(client.name)}</strong>.</p><p><a class="btn primary" href="/?return=${encodeURIComponent(next)}">Sign in</a></p>`,
       );
     }
     const csrf = csrfFor(session, client.id, redirectUri, challenge, state);
@@ -419,10 +436,10 @@ export async function handleOAuth(
 <input type="hidden" name="code_challenge" value="${escapeHtml(challenge)}">
 <input type="hidden" name="state" value="${escapeHtml(state)}">
 <input type="hidden" name="csrf" value="${escapeHtml(csrf)}">
-<button type="submit" name="decision" value="allow">Allow planning access</button>
+<button class="primary" type="submit" name="decision" value="allow">Allow planning</button>
 <button type="submit" name="decision" value="deny">Cancel</button>
 </form>`,
-      "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://claude.ai https://claude.com https://chatgpt.com",
+      "default-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://claude.ai https://claude.com https://chatgpt.com",
       "same-origin",
     );
   }

@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: built-in OAuth cross-site fixes verified (186/186 e2e with 1 solo rerun), pushed to branch, release folder built (not installed). NAS runs 8455245. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
+Handoff: plan review and consent screen 375 px fixes committed locally (not pushed/deployed); awaiting owner visual approval. Previous pushed commit b06d310. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

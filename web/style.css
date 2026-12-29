@@ -418,7 +418,7 @@ h2 {
 .heading {
   padding-bottom: 14px;
 }
-article {
+article:not(.proposal) {
   display: flex;
   align-items: center;
   border-top: 1px solid var(--line);
@@ -608,7 +608,7 @@ article > .toToday {
     width: 56px;
     font-size: 14px;
   }
-  article {
+  article:not(.proposal) {
     padding: 5px 0;
   }
   .next {

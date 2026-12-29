@@ -78,7 +78,7 @@ test("cross-site OAuth Allow and Cancel work with SameSite=Strict cookie and rea
   await page.getByRole("link", { name: "Connect Deeksha" }).click();
   await page.getByRole("link", { name: "Continue" }).click();
   await page.getByRole("heading", { name: "Allow planning access?" }).waitFor();
-  await page.getByRole("button", { name: "Allow planning access" }).click();
+  await page.getByRole("button", { name: "Allow planning" }).click();
   await page.getByText("Callback received").waitFor();
 
   const allowed = new URL(callbackUrl);
@@ -131,7 +131,7 @@ test("cross-site OAuth starting signed out signs in and returns to consent witho
   await page.getByRole("button", { name: "Sign in" }).click();
 
   await page.getByRole("heading", { name: "Allow planning access?" }).waitFor();
-  await page.getByRole("button", { name: "Allow planning access" }).click();
+  await page.getByRole("button", { name: "Allow planning" }).click();
   await page.getByText("Callback received").waitFor();
 
   const allowed = new URL(callbackUrl);
