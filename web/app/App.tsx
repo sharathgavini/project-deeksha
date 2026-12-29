@@ -1,6 +1,7 @@
 import { lazy, Suspense, type ComponentType } from "react";
 import { useAccount, type Session } from "./useAccount.ts";
 import { Workspace } from "./Workspace.tsx";
+import { ScreenBoundary } from "../ui/ScreenBoundary.tsx";
 
 // Only needed without a session.
 const SignIn = lazy(() =>
@@ -46,13 +47,13 @@ export function App() {
       </Suspense>
     );
   return (
-    <>
+    <ScreenBoundary>
       <Workspace session={session} held={held} />
       {session.expired && (
         <Suspense fallback={null}>
           <Expired session={session} />
         </Suspense>
       )}
-    </>
+    </ScreenBoundary>
   );
 }

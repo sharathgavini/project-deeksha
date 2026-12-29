@@ -2,7 +2,10 @@
 
 New here? Read docs/HANDOFF.md first.
 
-**Shared household activities (committed locally, not pushed/deployed):**
+**Screen reload boundary (committed locally, not pushed/deployed):**
+- Added `web/ui/ScreenBoundary.tsx` wrapping `<Workspace>` in `web/app/App.tsx` so stale lazy-loaded chunk 404s after a NAS update show **Reload needed** with a **Reload** button instead of a blank screen. Verified with `npm run check`, `npm run build`, and `tests/e2e/screenBoundary.test.ts` (1 passed).
+
+**Shared household activities (pushed as `bcccd8f`):**
 - Added `event` kind to `src/contracts/household.ts` and `src/household.ts` (`shared_records`, indexed by `day`). No schema migration needed.
 - Added optional `shared?: boolean` on `Item` (`src/contracts/plan.ts`) and **Share with partner** checkbox in `web/features/planner/EntryEditor.tsx` (forwarded by `BlockEditor.tsx`, styled in `editor.css`).
 - Synced shared entries and partner events into **Today** and **Planner** in `web/app/Workspace.tsx` using existing `track.share` / `saving.home`. Private workout logs and completion status stay private.

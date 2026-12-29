@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: shared household activities (toggle + MCP shared/meal/gym-with-wife auto-share) committed locally (not pushed/deployed). Previous pushed commit 6a0f377. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
+Handoff: ScreenBoundary fix committed locally (not pushed/deployed); awaiting Garmin recovery key list from owner. Previous pushed commit bcccd8f. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including
