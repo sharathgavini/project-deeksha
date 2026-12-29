@@ -20,23 +20,23 @@ const Expired = lazy((): Promise<Shown> =>
 const Splash = () => (
   <main className="splash" role="status" aria-label="Opening Deeksha">
     <div className="splash-mark" aria-hidden="true">
-      <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
+      <svg width="32" height="32" viewBox="0 0 34 34" fill="none">
         <path
           d="M6 23.5H28"
-          stroke="#f09a4e"
+          stroke="#f28a4b"
           strokeWidth="1.8"
           strokeLinecap="round"
-          strokeOpacity="0.55"
+          strokeOpacity="0.6"
         />
         <path
           d="M10.5 23.5A6.5 6.5 0 0 1 23.5 23.5"
-          stroke="#f4f1ea"
+          stroke="#f5f5f7"
           strokeWidth="2"
           strokeLinecap="round"
         />
         <path
           d="M17 8.5V12M9.9 12.1L12.3 14.5M24.1 12.1L21.7 14.5"
-          stroke="#f09a4e"
+          stroke="#f28a4b"
           strokeWidth="1.8"
           strokeLinecap="round"
         />

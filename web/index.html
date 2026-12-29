@@ -3,15 +3,18 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#0d0d0e" />
+    <meta name="theme-color" content="#08090a" />
     <title>Deeksha</title>
     <style>
       html,
       body {
         margin: 0;
-        background: #0d0d0e;
-        color: #f4f1ea;
-        font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+        background: #08090a;
+        color: #f5f5f7;
+        font-family:
+          system-ui,
+          -apple-system,
+          sans-serif;
       }
       .splash {
         position: relative;
@@ -23,36 +26,32 @@
         overflow: hidden;
         background:
           radial-gradient(
-            ellipse 70% 42% at 50% 44%,
-            rgba(240, 154, 78, 0.16),
+            ellipse 65% 38% at 50% 45%,
+            rgba(242, 138, 75, 0.14),
             transparent 72%
           ),
-          #0d0d0e;
+          #08090a;
       }
       .splash-mark {
         position: relative;
-        width: 72px;
-        height: 72px;
+        width: 68px;
+        height: 68px;
         display: grid;
         place-items: center;
-        border-radius: 22px;
-        background: linear-gradient(
-          160deg,
-          rgba(240, 154, 78, 0.18),
-          rgba(255, 255, 255, 0.03)
-        );
-        border: 1px solid rgba(240, 154, 78, 0.28);
+        border-radius: 16px;
+        background: #1d1d20;
+        border: 1px solid #2b2c2d;
         box-shadow:
-          0 16px 40px rgba(0, 0, 0, 0.55),
-          0 0 36px rgba(240, 154, 78, 0.12);
-        animation: splash-rise 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+          0 16px 36px rgba(0, 0, 0, 0.6),
+          0 0 28px rgba(242, 138, 75, 0.12);
+        animation: splash-rise 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
       }
       .splash-mark::after {
         content: "";
         position: absolute;
         inset: -1px;
-        border-radius: 22px;
-        border: 1px solid rgba(240, 154, 78, 0.35);
+        border-radius: 16px;
+        border: 1px solid rgba(242, 138, 75, 0.45);
         opacity: 0;
         animation: splash-pulse 2.2s ease-in-out infinite;
       }
@@ -60,35 +59,36 @@
         display: grid;
         justify-items: center;
         gap: 6px;
-        animation: splash-rise 560ms cubic-bezier(0.22, 1, 0.36, 1) 60ms both;
+        animation: splash-rise 540ms cubic-bezier(0.22, 1, 0.36, 1) 60ms both;
       }
       .splash b {
         font-size: 16px;
         font-weight: 600;
-        letter-spacing: 0.34em;
-        padding-left: 0.34em;
-        color: #f4f1ea;
+        letter-spacing: 0.32em;
+        padding-left: 0.32em;
+        color: #f5f5f7;
       }
       .splash small {
-        color: #8f8a80;
+        color: #aaaab2;
         font-size: 12px;
-        letter-spacing: 0.08em;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
       }
       .splash-track {
         width: 112px;
         height: 2px;
-        margin-top: 4px;
+        margin-top: 2px;
         border-radius: 99px;
-        background: rgba(255, 255, 255, 0.08);
+        background: #2b2c2d;
         overflow: hidden;
-        animation: splash-rise 620ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+        animation: splash-rise 600ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
       }
       .splash-track i {
         display: block;
         width: 44%;
         height: 100%;
         border-radius: 99px;
-        background: linear-gradient(90deg, transparent, #f09a4e, transparent);
+        background: linear-gradient(90deg, transparent, #f28a4b, transparent);
         animation: splash-sweep 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
       }
       @keyframes splash-rise {
@@ -108,8 +108,8 @@
           transform: scale(1);
         }
         50% {
-          opacity: 0.55;
-          transform: scale(1.12);
+          opacity: 0.5;
+          transform: scale(1.1);
         }
       }
       @keyframes splash-sweep {
@@ -140,28 +140,28 @@
       <main class="splash" role="status" aria-label="Opening Deeksha">
         <div class="splash-mark" aria-hidden="true">
           <svg
-            width="34"
-            height="34"
+            width="32"
+            height="32"
             viewBox="0 0 34 34"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
           >
             <path
               d="M6 23.5H28"
-              stroke="#f09a4e"
+              stroke="#f28a4b"
               stroke-width="1.8"
               stroke-linecap="round"
-              stroke-opacity="0.55"
+              stroke-opacity="0.6"
             />
             <path
               d="M10.5 23.5A6.5 6.5 0 0 1 23.5 23.5"
-              stroke="#f4f1ea"
+              stroke="#f5f5f7"
               stroke-width="2"
               stroke-linecap="round"
             />
             <path
               d="M17 8.5V12M9.9 12.1L12.3 14.5M24.1 12.1L21.7 14.5"
-              stroke="#f09a4e"
+              stroke="#f28a4b"
               stroke-width="1.8"
               stroke-linecap="round"
             />
