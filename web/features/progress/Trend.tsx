@@ -18,11 +18,7 @@ export function Trend({
   const series = r.weeks.slice(-range).map((w) => w[k].value);
   const values = series.filter((v) => v !== null);
   if (!values.length)
-    return small ? (
-      <span>—</span>
-    ) : (
-      <p className="pg-empty">{metrics[k].hint}</p>
-    );
+    return small ? <span /> : <p className="pg-empty">{metrics[k].hint}</p>;
   const lo = Math.min(...values),
     hi = Math.max(...values);
   const step = Math.max(metrics[k].minimumSpan, hi - lo) / 4;

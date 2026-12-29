@@ -110,8 +110,9 @@ export function ContentDetails({
       {p.kind === "post" && p.body.published && (
         <>
           <p>
-            Views {p.body.views ?? "—"} · Likes {p.body.likes ?? "—"} · Comments{" "}
-            {p.body.comments ?? "—"}
+            Views {p.body.views ?? "not recorded"} · Likes{" "}
+            {p.body.likes ?? "not recorded"} · Comments{" "}
+            {p.body.comments ?? "not recorded"}
           </p>
           {p.body.lessons && <p className="note">{p.body.lessons}</p>}
         </>

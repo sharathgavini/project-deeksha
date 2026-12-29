@@ -66,8 +66,8 @@ export function OverviewView({
           </button>
         ))}
         <small>
-          Change compares the same weekdays. A dash means missing data. *
-          Partial coverage.
+          Change compares the same weekdays. An empty change means missing data.
+          * Partial coverage.
         </small>
       </div>
       <div ref={detail} tabIndex={-1} className="pg-lens">
@@ -106,9 +106,7 @@ export function OverviewView({
         <div className="pg-num">
           {format(k, current.value)}{" "}
           <small>
-            {delta(r, k) === "—"
-              ? "Not enough data"
-              : delta(r, k) + " vs last week"}
+            {delta(r, k) ? delta(r, k) + " vs last week" : "Not enough data"}
           </small>
         </div>
         <Trend r={r} k={k} range={range} />

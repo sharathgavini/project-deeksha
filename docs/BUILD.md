@@ -17,7 +17,7 @@ The budget covers coding assistant usage while designing, implementing and revie
 | Remaining screens       | Local coding model and scripts            | Assemble existing components. Run regression tests locally.                             |
 | Integration and release | Local tests first                         | Reserve paid help for a narrow security, data integrity or integration problem.         |
 
-**Suggested limit** — two hosted UI requests across the design cycle, with no automatic retries. This is a manual request budget. Actual credits vary with model and context. Record usage when visible. If credits are low, set the remaining allowance to zero and continue locally. Never spend the reserve fixing formatting or asking for a second aesthetic variation.
+**Suggested limit** two hosted UI requests across the design cycle, with no automatic retries. This is a manual request budget. Actual credits vary with model and context. Record usage when visible. If credits are low, set the remaining allowance to zero and continue locally. Never spend the reserve fixing formatting or asking for a second aesthetic variation.
 
 ## Reference screens before rollout
 

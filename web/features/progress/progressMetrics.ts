@@ -106,7 +106,7 @@ export const fraction = (start: number, target: number, value: number) =>
     ? null
     : Math.floor((100 * (value - start)) / (target - start) + 1e-8);
 export function format(key: Measure, n: number | null) {
-  if (n === null) return "—";
+  if (n === null) return "No data";
   if (key === "sleep")
     return Math.floor(n / 60) + "h " + Math.round(n % 60) + "m";
   const unit = metrics[key].unit;

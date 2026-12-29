@@ -432,7 +432,7 @@ test("values are shown with their unit, and unknown is never a zero", () => {
       format("career", 2),
       format("cycling", 0),
     ],
-    ["—", "78.4 kg", "7h 6m", "50%", "2", "0 km"],
+    ["No data", "78.4 kg", "7h 6m", "50%", "2", "0 km"],
   );
 });
 

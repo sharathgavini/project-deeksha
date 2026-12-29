@@ -108,7 +108,7 @@ export function GoalsView({
               <b>{g.body.metric}</b>{" "}
               {g.body.from > end
                 ? "Starts " + shortDate(g.body.from)
-                : (actual ?? "—") +
+                : (actual ?? "No data") +
                   " / " +
                   g.body.value +
                   " " +

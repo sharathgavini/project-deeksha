@@ -51,7 +51,7 @@ export function PatternsView({
                 title={w[m].coverage}
               >
                 {w[m].value === null
-                  ? "—"
+                  ? ""
                   : m === "sleep"
                     ? format(m, w[m].value).replace("h ", ":").replace("m", "")
                     : w[m].value}
@@ -66,7 +66,7 @@ export function PatternsView({
         Each row uses its own scale. Weight and strength in kg, distance in km,
         sleep in hours and minutes, focus and creative work in hours. Rehab,
         nutrition, recall and project progress are percentages. * Partial
-        coverage. A dash means missing.{" "}
+        coverage. An empty cell means missing.{" "}
         {days < 7 ? "The last week is still in progress." : ""}
       </p>
     </>

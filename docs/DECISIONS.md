@@ -235,7 +235,7 @@ Evidence for the final `docs/SYSTEM_DESIGN.md`. Each entry says what was recorde
 - **Second finding.** The first version of the log took its source line from the raw stack, which begins with the message. The review showed that a crafted message could reach the log. The message is now cut off first.
 - **Source.** `src/database.ts`, `src/log.ts`, `tests/integration/server.test.ts`.
 
-## Private launch follow-up — household joins and request deadlines
+## Private launch follow-up · household joins and request deadlines
 
 - Locking both households by ID makes reciprocal joins wait in a consistent order. Validate eligibility before writes and compare both revisions after waiting. Retrying a refusal cannot repair an unintended revision increment. The old SQL reproduced both the revision change and PostgreSQL deadlock in synthetic tests.
 - Allow 30 seconds of active browser time for JSON and 90 seconds for uploads up to 5 MB. These are client deadlines, independent of database transaction limits. A timeout releases the editor without automatically replaying a potentially committed operation. File downloads keep their own limits.
@@ -410,6 +410,6 @@ Body comparisons, Life, import tools and integration controls are loaded on dema
 
 Recovery and Planner load a shared week control on demand. Health puts Recovery beside Overview on phones. The removal screen loads its warning and actions on demand. The combined build measured 705,641 bytes (253,743 gzip). Allow 706,000 and 254,000 respectively for these additions. Keep first-load, individual screen and NAS memory limits unchanged.
 
-The Recovery readings layout brings everything to 707,211 bytes (254,165 gzip). Allow 708,000 and 255,000. It loads only when Recovery is opened, and the first load is unchanged.
+The Recovery readings layout brings everything to 707,208 bytes (254,133 gzip). Allow 708,000 and 255,000. It loads only when Recovery is opened, and the first load is unchanged.
 
 A signed-in purge needs the current account revision and a still-removed entry. A single SQL statement gates all dependent writes on both conditions. A concurrent restore or stale request returns 409 without deleting anything. Discard block plans including archived versions and their step logs, targets, study and interview links, related move and week proposals, and the local calendar mapping. Detach study plan references, rides and symptoms. Keep source routines, topics, interviews and independent observations. External calendar events and existing backups remain. A template may generate a new occurrence later. Existing tabs can still restore until a purge changes the revision. Reload to see the new action. The demo uses the same routes.

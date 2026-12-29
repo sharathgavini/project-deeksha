@@ -6,9 +6,9 @@ Deeksha answers “What do I do next?” The second purpose is to preserve a per
 
 ## One product, two acceptance gates
 
-**Build gate** — A clean clone runs from one Compose project. The local workflows below work without external credentials. Each area includes create, inspect, change, archive, history and a useful empty state. No fake data in new accounts. No link that only opens a placeholder counts. Integrations must have test fixtures or remain explicitly pending.
+**Build gate** A clean clone runs from one Compose project. The local workflows below work without external credentials. Each area includes create, inspect, change, archive, history and a useful empty state. No fake data in new accounts. No link that only opens a placeholder counts. Integrations must have test fixtures or remain explicitly pending.
 
-**Setup gate** — On the target NAS verify isolation, persistence after restart, a restored backup and access from the PC and iPhone. Then connect only approved personal accounts. Record integration limitations individually. A successful local build never implies that Google, Garmin or ChatGPT is connected.
+**Setup gate** On the target NAS verify isolation, persistence after restart, a restored backup and access from the PC and iPhone. Then connect only approved personal accounts. Record integration limitations individually. A successful local build never implies that Google, Garmin or ChatGPT is connected.
 
 ## Screens and testable boundaries
 
@@ -277,7 +277,10 @@ Keep Start routine visually separate from the Health label. Align it with the ti
 Provide a terminal-only NAS setup check, explicit one-account binding, recurring seven-day sync and optional date-range history fill in bounded sequential batches. Validate locally with synthetic records. No browser, live import, automatic schedule activation or mail setup. Give the owner operating instructions. Continue local release checks under 08.
 
 ## Health · Recovery readings layout
-Owner request after the first real import. Stand each label above its value in two straight columns on phones. Show sleep in hours and minutes, units beside values and readable activity names. Name missing readings together in one line instead of a row each. Lead each day with its sleep and HRV.
+Owner request after the first real import. Stand each label above its value in two straight columns on phones. Show sleep in hours and minutes, units beside values and readable activity names. Keep every reading in its place and show a quiet Not recorded under the label of a missing one. Lead each day with its sleep and HRV.
+
+## No em dashes
+Owner rule, 29 December 2026: no em dash anywhere in the app or its documents. A missing value reads No data, Not recorded, None or Unknown, or stays empty in a narrow grid that explains it. Ranges such as 1 – 7 Mar keep their short dash and negative numbers their minus.
 
 ## Health · Food date navigation
 On phones keep the full selected date on one line between touch-friendly day controls. Keep Today, Recipes and Meals separate from the date. Retain the native picker and keyboard access.

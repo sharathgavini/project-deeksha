@@ -62,18 +62,17 @@ test("Recovery shows only imported summaries and can navigate to an empty week o
       "Sleep: 8 h 18 min",
       "Sleep score: 60",
       "Overnight HRV: 46 ms",
+      "Body Battery high: Not recorded",
       "Resting HR: 52 bpm",
       "Average stress: 26",
       "Training readiness: 72",
+      "Recovery time: Not recorded",
+      "Acute load: Not recorded",
     ],
   );
   assert.ok(facts.every((f, i) => f.stacked && f.x === facts[i % 2].x));
-  await page
-    .getByText("Not recorded: Body Battery high, Recovery time, Acute load")
-    .waitFor();
   await page.getByText("Strength training").waitFor();
   await page.getByText("1 h 20 min · 94 bpm", { exact: true }).waitFor();
-  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
   assert.equal(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,

@@ -73,7 +73,9 @@ export function ReviewView({
                     <b>{title(m)}</b>
                     <Trend r={r} k={m} small />
                     <span>
-                      {format(m, r.now[m].value)} · {delta(r, m)}
+                      {[format(m, r.now[m].value), delta(r, m)]
+                        .filter(Boolean)
+                        .join(" · ")}
                     </span>
                   </div>
                   <p>
@@ -96,7 +98,7 @@ export function ReviewView({
             {shortDate(i.date)} · {i.title} · {i.status}
             {i.timing &&
               " · " +
-                (i.timing.actual ?? "—") +
+                (i.timing.actual ?? "Not recorded") +
                 " / " +
                 i.timing.minutes +
                 " min"}

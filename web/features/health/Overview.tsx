@@ -24,7 +24,7 @@ function DistanceTrend({ records }: { records: Rec[] }) {
             {sum} <span>km</span>
           </>
         ) : (
-          "–"
+          "No data"
         )}
       </p>
       <small>

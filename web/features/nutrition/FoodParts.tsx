@@ -21,7 +21,7 @@ export function Known({
   sum: Sum;
   text: (value: number) => string;
 }) {
-  if (sum.value === null) return sum.missing ? "Unknown" : "–";
+  if (sum.value === null) return sum.missing ? "Unknown" : "None";
   return (
     <>
       {text(sum.value)}
@@ -95,7 +95,7 @@ export function Compared({ planned, eaten }: { planned: Total; eaten: Total }) {
               <Known sum={planned[n]} text={(v) => valueText(n, v)} />,
               <Known sum={eaten[n]} text={(v) => valueText(n, v)} />,
               by === null
-                ? "–"
+                ? "Unknown"
                 : by === 0
                   ? "Same"
                   : (by > 0 ? "+" : "−") + valueText(n, Math.abs(by)),

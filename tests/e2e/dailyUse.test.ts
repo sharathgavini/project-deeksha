@@ -356,15 +356,15 @@ test("Progress shows exactly the training, sleep and recalls that were logged", 
       ),
     );
   };
-  const none = ["—", "—"];
+  const none = ["No data", ""];
   const expected = {
     "Body weight": ["78.4 kg", "−1 kg"],
     Cycling: ["34.7 km", "+4.7 km"],
-    Strength: ["45 kg", "—"],
-    Rehab: ["100%", "—"],
+    Strength: ["45 kg", ""],
+    Rehab: ["100%", ""],
     Nutrition: none,
     Sleep: ["7h 20m", "+40 min"],
-    Learning: ["50%", "—"],
+    Learning: ["50%", ""],
     Career: none,
     Focus: none,
     "Creative work": none,

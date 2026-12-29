@@ -195,7 +195,7 @@ test("a recipe is scaled, planned and eaten with a substitute", async (t) => {
   );
   assert.match(
     await change.getByRole("row", { name: /^Protein/ }).innerText(),
-    /1 missing\s+–/,
+    /1 missing\s+Unknown/,
   );
   await page.keyboard.press("Escape");
   // Editing the recipe leaves both the plan and the log alone.

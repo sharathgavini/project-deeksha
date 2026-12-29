@@ -131,24 +131,21 @@ function Readings({
   );
 }
 function DayReadings({ day: d }: { day: RecoveryDay }) {
-  const missing = metrics.filter((k) => d[k] === null);
   return (
     <div className="recoveryDay">
-      {missing.length < metrics.length && (
-        <dl>
-          {metrics.map((k) => {
-            const value = d[k];
-            return (
-              value !== null && (
-                <div key={k}>
-                  <dt>{labels[k]}</dt>
-                  <dd>{figure(k, value)}</dd>
-                </div>
-              )
-            );
-          })}
-        </dl>
-      )}
+      <dl>
+        {metrics.map((k) => {
+          const value = d[k];
+          return (
+            <div key={k}>
+              <dt>{labels[k]}</dt>
+              <dd className={value === null ? "missing" : undefined}>
+                {value === null ? "Not recorded" : figure(k, value)}
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
       {d.activities.length > 0 && (
         <ul aria-label="Activities">
           {d.activities.map((a, j) => (
@@ -158,11 +155,6 @@ function DayReadings({ day: d }: { day: RecoveryDay }) {
             </li>
           ))}
         </ul>
-      )}
-      {missing.length > 0 && (
-        <p className="note">
-          Not recorded: {missing.map((k) => labels[k]).join(", ")}
-        </p>
       )}
       <p className="note">
         Checked{" "}
