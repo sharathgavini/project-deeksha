@@ -186,6 +186,12 @@ Conflicts with current behaviour or data:
 - **Past meals.** Either person can edit, swap, move or remove a past shared meal, and the server does not check the day. This is finding F16, still open.
 - **Timing.** "Explicit cuts" allows no extra features until the setup gate is signed off.
 
+## Rehab blocks (04)
+
+- **REHAB-1. Configure prescribed exercises directly in a Rehab block.** From Today or Planner, offer “Add exercises” in block details and the same controls when creating or editing the block. With no saved routines, let the user enter a new exercise or choose an existing one without leaving the block.
+  - Add, reorder, edit or remove exercises. Enter prescribed instructions, sets, reps, hold time, rest and load as applicable. Save just this session by default. Optionally reuse an active Rehab routine or save the session as one. Exclude Gym routines and unrelated controls.
+  - Show the same saved session in Today and Planner after reload. Allow starting and logging it directly. Keep prescribed targets separate from actual performance, symptoms and discomfort. Changing or clearing one session preserves prior logs, adherence history, other dates and the source routine. Cancel discards unsaved changes.
+
 ## Gym blocks (04)
 
 - **GYM-2. Configure a workout directly in a Gym block.** Open iPhone finding, 29 December 2026, build 86205b3. With no eligible routines, “Choose gym day” only directs the user to Planner. “Edit block” offers no workout configuration. BLOCK-01 filtered the options but left this path incomplete.

@@ -203,3 +203,7 @@ New options use the saved area and clear activity names on default Planner entri
 ## GYM-2 iPhone follow-up, 29 December 2026
 
 Open on 86205b3. The owner opened “Gym with wife” and expanded “Choose gym day”. The only instruction was to create a routine elsewhere. Edit block also lacked a workout choice. Verify with an account that has no routines before testing saved workouts. Adding a sample routine alone would hide the issue. See SCOPE.md, Gym blocks (04).
+
+## REHAB-1 follow-up to GYM-2
+
+Owner request, pending implementation. Verify direct Rehab setup from Today and Planner with an empty exercise library and no routines. The user must be able to save and run a one-off session without creating a Planner routine. See SCOPE.md, Rehab blocks (04).
