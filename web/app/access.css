@@ -80,43 +80,27 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
-.scope-grid {
+.scope-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  gap: 2px 12px;
 }
-.connections .scope-pill {
-  position: relative;
+.connections .scope-item {
   display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 10px;
   min-height: 44px;
-  padding: 0 10px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  color: var(--muted);
+  color: var(--text);
   font-size: 14px;
   text-transform: capitalize;
   cursor: pointer;
-  user-select: none;
 }
-.connections .scope-pill input {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  width: 100%;
-  height: 100%;
+.connections .scope-item input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
   margin: 0;
+  accent-color: var(--accent);
   cursor: pointer;
-}
-.connections .scope-pill.active {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
-  color: var(--text);
-}
-.connections .scope-pill:focus-within {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
 }
 .connections label {
   display: flex;

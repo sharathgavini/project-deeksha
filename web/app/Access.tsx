@@ -129,14 +129,9 @@ export default function Access({
               sleep, learning and nutrition summaries. It can propose a week.
               Only you can apply it here.
             </p>
-            <div className="scope-grid">
+            <div className="scope-list">
               {permissions.map((s) => (
-                <label
-                  key={s}
-                  className={
-                    scopes.includes(s) ? "scope-pill active" : "scope-pill"
-                  }
-                >
+                <label key={s} className="scope-item">
                   <input
                     type="checkbox"
                     aria-describedby={
