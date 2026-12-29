@@ -97,15 +97,38 @@ async function readWindow() {
     });
     if (r.date !== date || !r.sleep || !r.hrv) throw Error();
     const b = r.body_battery;
+    const s = r.stress;
     days.push({
       date,
       sleep: {
         sleep_duration_seconds: r.sleep.sleep_duration_seconds,
         sleep_score: r.sleep.sleep_score,
+        deep_sleep_seconds: r.sleep.deep_sleep_seconds,
+        light_sleep_seconds: r.sleep.light_sleep_seconds,
+        rem_sleep_seconds: r.sleep.rem_sleep_seconds,
+        awake_sleep_seconds: r.sleep.awake_sleep_seconds,
+        nap_time_seconds: r.sleep.nap_time_seconds,
+        avg_sleep_stress: r.sleep.avg_sleep_stress,
+        avg_heart_rate: r.sleep.avg_heart_rate,
+        avg_spo2: r.sleep.avg_spo2,
+        lowest_spo2: r.sleep.lowest_spo2,
+        avg_respiration: r.sleep.avg_respiration,
+        body_battery_change: r.sleep.body_battery_change,
+        sleep_need: r.sleep.sleep_need
+          ? {
+              actual: r.sleep.sleep_need.actual,
+              baseline: r.sleep.sleep_need.baseline,
+            }
+          : undefined,
       },
       hrv: {
         avg_overnight_hrv: r.hrv.avg_overnight_hrv,
         last_night_avg: r.hrv.last_night_avg,
+        last_night_5min_high: r.hrv.last_night_5min_high,
+        weekly_avg: r.hrv.weekly_avg,
+        min_hrv: r.hrv.min_hrv,
+        max_hrv: r.hrv.max_hrv,
+        hrv_status: r.hrv.hrv_status,
       },
       body_battery: {
         body_battery_high:
@@ -113,7 +136,11 @@ async function readWindow() {
           b?.max_body_battery ??
           b?.high ??
           b?.body_battery,
+        low: b?.low,
+        morning: b?.morning,
+        evening: b?.evening,
       },
+      stress: s ? { max_stress: s.max_stress } : undefined,
       resting_hr: r.resting_hr,
       avg_stress: r.avg_stress,
       training_readiness: r.training_readiness,

@@ -16,8 +16,12 @@ const value = (v: unknown, max: number, unit = 1) =>
 function normalize(r: unknown) {
   if (!plain(r) || !day(r.date) || r.error) throw Error("Invalid recovery day");
   const sleep = plain(r.sleep) ? r.sleep : {},
+    sleepNeed = plain(sleep.sleep_need) ? sleep.sleep_need : {},
     hrv = plain(r.hrv) ? r.hrv : {},
-    bb = plain(r.body_battery) ? r.body_battery : {};
+    bb = plain(r.body_battery) ? r.body_battery : {},
+    stress = plain(r.stress) ? r.stress : {};
+  const label = (v: unknown) =>
+    typeof v === "string" && v.trim() ? v.trim().slice(0, 40) : null;
   return {
     day: r.date,
     metrics: {
@@ -25,7 +29,10 @@ function normalize(r: unknown) {
       sleepScore: value(sleep?.sleep_score, 100),
       hrv: value(hrv?.avg_overnight_hrv ?? hrv?.last_night_avg, 1000),
       battery: value(
-        bb?.body_battery_high ?? bb?.max_body_battery ?? bb?.body_battery,
+        bb?.body_battery_high ??
+          bb?.max_body_battery ??
+          bb?.high ??
+          bb?.body_battery,
         100,
       ),
       restingHr: value(r.resting_hr, 300),
@@ -33,6 +40,33 @@ function normalize(r: unknown) {
       readiness: value(r.training_readiness, 100),
       recoveryHours: value(r.recovery_hours, 1000),
       acuteLoad: value(r.acute_load, 100000),
+      deepMinutes: value(sleep?.deep_sleep_seconds, 86400, 60),
+      lightMinutes: value(sleep?.light_sleep_seconds, 86400, 60),
+      remMinutes: value(sleep?.rem_sleep_seconds, 86400, 60),
+      awakeMinutes: value(sleep?.awake_sleep_seconds, 86400, 60),
+      napMinutes: value(sleep?.nap_time_seconds, 86400, 60),
+      sleepNeedMinutes: value(sleepNeed?.actual, 1440),
+      sleepNeedBaselineMinutes: value(sleepNeed?.baseline, 1440),
+      sleepStress: value(sleep?.avg_sleep_stress, 100),
+      sleepAvgHr: value(sleep?.avg_heart_rate, 300),
+      avgSpo2: value(sleep?.avg_spo2, 100),
+      lowestSpo2: value(sleep?.lowest_spo2, 100),
+      avgRespiration: value(sleep?.avg_respiration, 100),
+      batteryChange:
+        typeof sleep?.body_battery_change === "number" &&
+        Number.isFinite(sleep.body_battery_change) &&
+        Math.abs(sleep.body_battery_change) <= 100
+          ? Math.round(sleep.body_battery_change)
+          : null,
+      hrvWeeklyAvg: value(hrv?.weekly_avg, 1000),
+      hrvHigh: value(hrv?.last_night_5min_high, 1000),
+      hrvMin: value(hrv?.min_hrv, 1000),
+      hrvMax: value(hrv?.max_hrv, 1000),
+      hrvStatus: label(hrv?.hrv_status),
+      batteryLow: value(bb?.low, 100),
+      batteryMorning: value(bb?.morning, 100),
+      batteryEvening: value(bb?.evening, 100),
+      maxStress: value(stress?.max_stress, 100),
     },
   };
 }

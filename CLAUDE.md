@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: ScreenBoundary fix committed locally (not pushed/deployed); awaiting Garmin recovery key list from owner. Previous pushed commit bcccd8f. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
+Handoff: ScreenBoundary (f2576ad) and expanded Garmin recovery fields committed locally (not pushed/deployed). NAS runs bcccd8f. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

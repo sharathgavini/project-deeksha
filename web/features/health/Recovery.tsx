@@ -19,17 +19,62 @@ const labels = {
   recoveryHours: "Recovery time",
   acuteLoad: "Acute load",
 };
+const extraLabels: Partial<Record<keyof RecoveryDay, string>> = {
+  deepMinutes: "Deep sleep",
+  lightMinutes: "Light sleep",
+  remMinutes: "REM sleep",
+  awakeMinutes: "Awake",
+  napMinutes: "Naps",
+  sleepNeedMinutes: "Sleep need",
+  sleepNeedBaselineMinutes: "Sleep baseline",
+  sleepStress: "Sleep stress",
+  sleepAvgHr: "Sleep avg HR",
+  avgSpo2: "Avg SpO2",
+  lowestSpo2: "Lowest SpO2",
+  avgRespiration: "Respiration",
+  batteryChange: "Battery change",
+  hrvStatus: "HRV status",
+  hrvWeeklyAvg: "HRV weekly avg",
+  hrvHigh: "HRV 5 min high",
+  hrvMin: "HRV min",
+  hrvMax: "HRV max",
+  batteryLow: "Body Battery low",
+  batteryMorning: "Battery morning",
+  batteryEvening: "Battery evening",
+  maxStress: "Max stress",
+};
 type Metric = keyof typeof labels;
 const metrics = Object.keys(labels) as Metric[];
-const units: Partial<Record<Metric, string>> = {
+const extraMetrics = Object.keys(extraLabels) as (keyof RecoveryDay)[];
+const timeMetrics = new Set<keyof RecoveryDay>([
+  "sleepMinutes",
+  "deepMinutes",
+  "lightMinutes",
+  "remMinutes",
+  "awakeMinutes",
+  "napMinutes",
+  "sleepNeedMinutes",
+  "sleepNeedBaselineMinutes",
+]);
+const units: Partial<Record<keyof RecoveryDay, string>> = {
   hrv: " ms",
+  hrvWeeklyAvg: " ms",
+  hrvHigh: " ms",
+  hrvMin: " ms",
+  hrvMax: " ms",
   restingHr: " bpm",
+  sleepAvgHr: " bpm",
   recoveryHours: " h",
+  avgSpo2: "%",
+  lowestSpo2: "%",
+  avgRespiration: " brpm",
 };
-const figure = (metric: Metric, value: number) =>
-  metric === "sleepMinutes"
-    ? hours(Math.round(value))
-    : value + (units[metric] ?? "");
+const figure = (metric: keyof RecoveryDay, value: number | string) =>
+  typeof value === "string"
+    ? value
+    : timeMetrics.has(metric)
+      ? hours(Math.round(value))
+      : value + (units[metric] ?? "");
 const joined = (parts: (string | false)[]) => parts.filter(Boolean).join(" · ");
 const heading = (d: RecoveryDay) =>
   joined([
@@ -142,6 +187,17 @@ function DayReadings({ day: d }: { day: RecoveryDay }) {
               <dd className={value === null ? "missing" : undefined}>
                 {value === null ? "Not recorded" : figure(k, value)}
               </dd>
+            </div>
+          );
+        })}
+        {extraMetrics.map((k) => {
+          const value = d[k];
+          if (value === undefined || value === null || Array.isArray(value))
+            return null;
+          return (
+            <div key={k}>
+              <dt>{extraLabels[k]}</dt>
+              <dd>{figure(k, value)}</dd>
             </div>
           );
         })}

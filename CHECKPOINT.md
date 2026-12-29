@@ -2,17 +2,13 @@
 
 New here? Read docs/HANDOFF.md first.
 
-**Screen reload boundary (committed locally, not pushed/deployed):**
-- Added `web/ui/ScreenBoundary.tsx` wrapping `<Workspace>` in `web/app/App.tsx` so stale lazy-loaded chunk 404s after a NAS update show **Reload needed** with a **Reload** button instead of a blank screen. Verified with `npm run check`, `npm run build`, and `tests/e2e/screenBoundary.test.ts` (1 passed).
+**Expanded Garmin recovery fields (committed locally, not pushed/deployed):**
+- Verified on NAS: `training_readiness`, `recovery_hours`, and `acute_load` are `null` in `garmin-mcp` for `2026-12-21`.
+- Added all non-null fields reported by `garmin-mcp` across `scripts/nas/garmin.mjs`, `src/contracts/garmin.ts`, `src/garmin.ts`, and `web/features/health/Recovery.tsx`: sleep stages (`deepMinutes`, `lightMinutes`, `remMinutes`, `awakeMinutes`, `napMinutes`), `sleepNeedMinutes`, `sleepNeedBaselineMinutes`, `sleepStress`, `sleepAvgHr`, `avgSpo2`, `lowestSpo2`, `avgRespiration`, `batteryChange`, `hrvStatus`, `hrvWeeklyAvg`, `hrvHigh`, `hrvMin`, `hrvMax`, `batteryLow`, `batteryMorning`, `batteryEvening`, and `maxStress`.
+- Also includes `f2576ad` (`ScreenBoundary` showing **Reload needed** instead of blank screen on stale chunks).
 
-**Shared household activities (pushed as `bcccd8f`):**
-- Added `event` kind to `src/contracts/household.ts` and `src/household.ts` (`shared_records`, indexed by `day`). No schema migration needed.
-- Added optional `shared?: boolean` on `Item` (`src/contracts/plan.ts`) and **Share with partner** checkbox in `web/features/planner/EntryEditor.tsx` (forwarded by `BlockEditor.tsx`, styled in `editor.css`).
-- Synced shared entries and partner events into **Today** and **Planner** in `web/app/Workspace.tsx` using existing `track.share` / `saving.home`. Private workout logs and completion status stay private.
-- Added optional `shared?: boolean` and `isSharedBlock` helper in `src/weekly/blocks.ts`: `"gym with wife"` and `meal` blocks are always shared, plus any block marked `shared: true`. `src/weekly/store.ts` publishes them to `shared_records` on draft approval and archives them on undo. `web/app/WeekReviews.tsx` shows `"Shared with partner"` in the preview.
+**Verified locally:** `npm run check`, `npm run build`, `tests/integration/garmin.test.ts` and `tests/e2e/garmin.test.ts` (2 passed).
 
-**Verified locally:** `npm run check`, `npm run build`, and `sharedEvents`, `household`, `weeklyMcp` integration tests (4 passed).
+**NAS app:** `bcccd8f` running, per owner.
 
-**Previous pushed commit:** `6a0f377` on `origin/claude/peaceful-ride-mzj0vh` (`D:\deeksha-release\6a0f377` built).
-
-**Next:** Owner approves push and new NAS release bundle.
+**Next:** Owner approves push and new NAS release bundle, installs it, copies updated `garmin.mjs` into `/mnt/scg_pool_1/apps/deeksha/garmin-job/`, and runs `sync`.
