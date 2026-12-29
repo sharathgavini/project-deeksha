@@ -17,6 +17,41 @@ const Expired = lazy((): Promise<Shown> =>
   import("./Expired.tsx").catch(() => ({ default: () => null })),
 );
 
+const Splash = () => (
+  <main className="splash" role="status" aria-label="Opening Deeksha">
+    <div className="splash-mark" aria-hidden="true">
+      <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
+        <path
+          d="M6 23.5H28"
+          stroke="#f09a4e"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeOpacity="0.55"
+        />
+        <path
+          d="M10.5 23.5A6.5 6.5 0 0 1 23.5 23.5"
+          stroke="#f4f1ea"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+        <path
+          d="M17 8.5V12M9.9 12.1L12.3 14.5M24.1 12.1L21.7 14.5"
+          stroke="#f09a4e"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+        />
+      </svg>
+    </div>
+    <div className="splash-text">
+      <b>DEEKSHA</b>
+      <small>Personal planner</small>
+    </div>
+    <div className="splash-track" aria-hidden="true">
+      <i />
+    </div>
+  </main>
+);
+
 export function App() {
   const session = useAccount();
   const { held, busy, error, enter } = session;
@@ -29,7 +64,7 @@ export function App() {
     !back.startsWith("//")
   ) {
     location.replace(back);
-    return <main>Opening…</main>;
+    return <Splash />;
   }
   if (held === undefined)
     return session.failed ? (
@@ -38,23 +73,11 @@ export function App() {
         <button onClick={session.retry}>Retry</button>
       </main>
     ) : (
-      <main className="splash" role="status" aria-label="Opening Deeksha">
-        <b>DEEKSHA</b>
-        <i aria-hidden="true" />
-        <small>Opening…</small>
-      </main>
+      <Splash />
     );
   if (!held)
     return (
-      <Suspense
-        fallback={
-          <main className="splash" role="status" aria-label="Opening Deeksha">
-            <b>DEEKSHA</b>
-            <i aria-hidden="true" />
-            <small>Opening…</small>
-          </main>
-        }
-      >
+      <Suspense fallback={<Splash />}>
         <SignIn busy={busy} error={error} enter={enter} />
       </Suspense>
     );

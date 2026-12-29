@@ -3,7 +3,7 @@
 New here? Read docs/HANDOFF.md first.
 
 **Instant splash screen & fluid UI (committed locally, not pushed/deployed):**
-- Added zero-JS instant splash screen in `web/index.html` (`DEEKSHA` wordmark, amber spinner, `Opening…`, `theme-color: #0f0f10`) with matching `style-src 'self' 'unsafe-inline'` on `GET /` only in `src/app.ts`, and reused `.splash` inside `web/app/App.tsx`.
+- Upgraded the zero-JS instant splash screen in `web/index.html` and `web/app/App.tsx` with a warm amber radial glow, sunrise emblem, breathing halo, refined `DEEKSHA` / `Personal planner` typography, and sweeping progress line (still zero JS, instant on byte 1, inside bundle budgets).
 
 **Lightweight fluid UI pass (pushed as `42036da`):**
 - Added GPU-only 2px top saving bar (`body[data-saving]::before`), shimmer `<Skeleton />` component (`web/ui/Skeleton.tsx`) replacing plain `Loading…` text in `Workspace.tsx`, `Recovery.tsx`, and `Access.tsx`.
