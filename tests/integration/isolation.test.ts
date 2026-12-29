@@ -146,6 +146,20 @@ async function open(t: TestContext) {
     ],
     [
       {
+        kind: "project",
+        id: "ann-trip",
+        parent: null,
+        archived: false,
+        body: {
+          title: "ann-private journey",
+          day: "2024-01-03",
+          type: "Travel",
+          tag: "",
+          details: "",
+          done: false,
+        },
+      },
+      {
         ...{ kind: "studyPlan", id: "ann-plan", parent: null, archived: false },
         body: { title: "ann-private plan", sessions: ["ann-only"], away: [] },
       },
@@ -295,6 +309,31 @@ async function casesOf(world: World): Promise<Record<string, Case>> {
     "history topic": own({ view: "topic", id: "ann-topic" }),
     "history studyPlan": own({ view: "studyPlan", id: "ann-plan" }),
     "history career": own({ view: "career" }),
+    access: { body: { action: "list" }, hides: "" },
+    calendar: { body: { action: "status" }, hides: "" },
+    "history life": own({ view: "life" }),
+    restore: {
+      hides: "",
+      body: {
+        rev: 1,
+        apply: false,
+        page: {
+          items: [
+            {
+              id: "ann-only",
+              title: "Test",
+              note: "",
+              area: "Planner",
+              status: "Pending",
+              date: "",
+              time: "",
+            },
+          ],
+          modes: {},
+          records: [],
+        },
+      },
+    },
     "history create": own({ view: "create" }),
     "history weeks": {
       body: { view: "weeks", before: "2024-02-01" },
@@ -409,6 +448,10 @@ test("no request reaches the rows of another person, and none is without a case"
       "/",
       String.raw`/^\/export\?account=([1-9]\d*)$/`,
       "/media?",
+      "/google-return?",
+      "/#google=",
+      "/#google=cancel",
+      "/mcp",
       "/photo?",
       String.raw`/^\/photo\/([a-f0-9-]{36})(\/small)?$/`,
       String.raw`/^\/assets\/[\w.-]+\.(js|css)$/`,
@@ -443,6 +486,16 @@ test("no request reaches the rows of another person, and none is without a case"
         "SELECT * FROM tick_order WHERE household=$1 ORDER BY id,client",
       ].map((sql) => rows(sql, home.id)),
     );
+  const callback = await fetch(server.origin + "/google-return?error=denied", {
+    redirect: "manual",
+  });
+  assert.equal(callback.headers.get("location"), "/#google=cancel");
+  const untrusted = await fetch(server.origin + "/mcp", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: "{}",
+  });
+  assert.equal(untrusted.status, 401);
   const before = { own: await ownRows(), home: await homeRows() };
 
   // A case proves something only when Ann herself is shown what it looks for.
@@ -483,7 +536,9 @@ test("no request reaches the rows of another person, and none is without a case"
     for (const [name, one] of Object.entries(cases)) {
       const { status, text } = await who.post(name.split(" ")[0], {
         ...one.body,
-        ...(name === "import" && { rev: who === eve ? 0 : 1 }),
+        ...((name === "import" || name === "restore") && {
+          rev: who === eve ? 0 : 1,
+        }),
       });
       const place = `${name} by ${who.name}`;
       const wanted = (partner ? one.partner : one.outsider) ?? 200;

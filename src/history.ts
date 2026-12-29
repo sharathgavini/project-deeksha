@@ -171,6 +171,10 @@ export function historyRoutes(query: Query): Routes<"history"> {
       only(b, "view", "after")
         ? page(["career"], b.after, anyRow, () => libraryRows(owner, "career"))
         : [400],
+    life: async (owner, b) =>
+      only(b, "view", "after")
+        ? page(["life"], b.after, anyRow, () => libraryRows(owner, "life"))
+        : [400],
     create: async (owner, b) =>
       only(b, "view", "after")
         ? page(["create"], b.after, anyRow, () => libraryRows(owner, "create"))

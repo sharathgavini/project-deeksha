@@ -254,3 +254,7 @@ Implemented together on one shared form. Routine details decided during implemen
 - A logged exercise can be moved but not changed or removed, so its log keeps what it was measured against. Clearing the workout, or using another routine, keeps the earlier plan and its log under "Earlier plans".
 - New exercise names join the library. Owner finding on 9095987, 29 December 2026: adding a workout showed no animation. An exercise with the plain name of a movement (`exactNames` in `web/features/exercises/moves.ts`) now gets its demonstration while adding, in the block details and in Start routine. Workouts saved before show it too, without being rewritten. A variation is only suggested until confirmed. Other names have the selector and the YouTube search. Plans of attached routines still show only what was confirmed. "Also save as a routine" makes a new routine and never changes an existing one.
 - Copying a week takes a one-off workout as it is. A workout made from an active routine is copied from that routine, as before, without changes made for one day.
+
+## Local continuation, 29 December 2026
+
+Owner validated workout animations. Review releases after c2204fe, rehearse OPS-02 rollback locally and continue the remaining board starting with 04C. Work concurrently on 05 Life and Create, 06 targets and import, and 07 access, Google Calendar and MCP with synthetic fixtures. Preserve existing privacy boundaries, photo key custody and NAS limits. Do not deploy, publish, change NAS settings or switch to real data.

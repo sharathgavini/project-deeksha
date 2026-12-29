@@ -160,6 +160,14 @@ export function PostForm({
                 day: publish ? b!.day : v("day"),
                 time: publish ? b!.time : v("time"),
                 published: v("published"),
+                ...(publish || b?.published || b?.lessons !== undefined
+                  ? {
+                      views: numberOrNull(v("views")),
+                      likes: numberOrNull(v("likes")),
+                      comments: numberOrNull(v("comments")),
+                      lessons: v("lessons"),
+                    }
+                  : {}),
                 link: v("link"),
                 note: publish ? b!.note : v("note"),
               },
@@ -210,6 +218,23 @@ export function PostForm({
         maxLength={2000}
         value={b?.link}
       />
+      {(publish || b?.published || b?.lessons !== undefined) && (
+        <fieldset>
+          <legend>Post review</legend>
+          {(["views", "likes", "comments"] as const).map((k) => (
+            <Text
+              key={k}
+              label={k[0].toUpperCase() + k.slice(1)}
+              name={k}
+              type="number"
+              min="0"
+              max="10000000000"
+              value={b?.[k]}
+            />
+          ))}
+          <Long label="Lessons" name="lessons" value={b?.lessons} />
+        </fieldset>
+      )}
       {!publish && <Long label="Note" name="note" value={b?.note} />}
     </RecordForm>
   );

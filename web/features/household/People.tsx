@@ -33,8 +33,8 @@ export function JoinForm({
       <button disabled={busy}>Join household</button>
       {alone && (
         <p>
-          Joining brings the meals and templates you planned here along, and
-          your partner will see them.
+          Joining brings the meals, templates and shared Life lists you created
+          here along, and your partner will see them.
         </p>
       )}
     </form>
@@ -56,9 +56,10 @@ export function Invitation({ home, household, busy }: Track) {
         </p>
       ) : (
         <p>
-          You will both see and change one meal plan and one grocery list.
+          You will both see and change one meal plan, one grocery list and
+          shared Life lists.
           {home &&
-            " The meals and templates you planned here come along, and your partner will see them."}{" "}
+            " The meals, templates and shared Life lists you created here come along, and your partner will see them."}{" "}
           Targets, logs, private meals and recipes stay private.
         </p>
       )}
@@ -132,14 +133,15 @@ export function People({ home, ...track }: Track & { home: Home }) {
       {other ? (
         <>
           <p>
-            You share this plan and the grocery list with {other.name}. Targets,
-            logs, private meals and recipes are not shared.
+            You share this plan and the grocery and Life lists with {other.name}
+            . Targets, logs, private meals and recipes are not shared.
           </p>
           {leaving ? (
             <>
               <p>
-                You lose this plan and list, and {other.name} keeps them. What
-                you logged stays yours. Coming back takes a new link.
+                You lose this plan, the grocery list and shared Life lists, and{" "}
+                {other.name} keeps them. What you logged stays yours. Coming
+                back takes a new link.
               </p>
               <div className="actions">
                 <button disabled={busy} onClick={() => household("leave")}>

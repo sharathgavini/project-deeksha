@@ -49,6 +49,7 @@ export type Dish = Placed & {
   veg?: boolean;
 };
 export type SharedBodies = {
+  list: { title: string; items: { label: string; done: boolean }[] };
   dish: Dish;
   // One day or a week of dishes, each placed by its distance from the first day.
   template: {
@@ -122,6 +123,12 @@ const dish = {
 // What dishes from before do not have.
 const later = { meal: id, veg: yesNo };
 const bodies: Record<PlannedKind, Check> = {
+  list: shape<SharedBodies["list"]>({
+    title: named,
+    items: listOf(
+      shape<{ label: string; done: boolean }>({ label: named, done: yesNo }),
+    ),
+  }),
   dish: withOptional<Dish>({ ...dish, day }, later),
   template: (v) =>
     shape<SharedBodies["template"]>({

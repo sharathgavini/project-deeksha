@@ -1,6 +1,10 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { templates } from "../../../src/contracts/plan.ts";
-import type { Measure } from "../../../src/contracts/progress.ts";
+import {
+  sites,
+  type Tape,
+  type Measure,
+} from "../../../src/contracts/progress.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
 import { shift, shortDate } from "../../shared/dates.ts";
 import { period, useHistory } from "../../shared/history.ts";
@@ -95,6 +99,10 @@ const fieldsOn = (
   const check = checks.find((c) => c.body.day === day);
   return {
     kg: String(check?.body.kg ?? ""),
+    unit: check?.body.tape?.unit ?? "cm",
+    ...Object.fromEntries(
+      sites.map((s) => [s, String(check?.body.tape?.[s] ?? "")]),
+    ),
     life: String(check?.body.life ?? ""),
     food: check?.body.foodComplete ? "Yes" : "No",
     type: check?.body.dayType ?? "",
@@ -175,6 +183,16 @@ export function CheckinForm({
                       body: {
                         day: date,
                         kg: numberOrNull(v("kg")),
+                        ...(sites.some((s) => v(s))
+                          ? {
+                              tape: {
+                                unit: v("unit") === "in" ? "in" : "cm",
+                                ...Object.fromEntries(
+                                  sites.map((s) => [s, numberOrNull(v(s))]),
+                                ),
+                              } as Tape,
+                            }
+                          : {}),
                         life: numberOrNull(v("life")),
                         foodComplete: v("food") === "Yes",
                         dayType: v("type"),
@@ -195,6 +213,24 @@ export function CheckinForm({
                   max="1000"
                   value={values.kg}
                 />
+                <Choice
+                  label="Tape unit"
+                  name="unit"
+                  options={["cm", "in"]}
+                  value={values.unit}
+                />
+                {sites.map((s) => (
+                  <Text
+                    key={s}
+                    label={s[0].toUpperCase() + s.slice(1)}
+                    name={s}
+                    type="number"
+                    min="0.01"
+                    max="500"
+                    step="any"
+                    value={values[s]}
+                  />
+                ))}
                 <Text
                   label="Personal project complete (%)"
                   name="life"

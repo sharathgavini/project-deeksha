@@ -2,6 +2,7 @@
 import {
   type Checks,
   shape,
+  withOptional,
   day,
   orNull,
   above,
@@ -28,10 +29,16 @@ export const measures = [
 ] as const;
 export type Measure = (typeof measures)[number];
 
+export const sites = ["waist", "hip", "chest", "arm", "thigh"] as const;
+export type Tape = { unit: "cm" | "in" } & Record<
+  (typeof sites)[number],
+  number | null
+>;
 export type ProgressBodies = {
   checkin: {
     day: string;
     kg: number | null;
+    tape?: Tape;
     life: number | null;
     foodComplete: boolean;
     dayType: string;
@@ -47,13 +54,25 @@ export type ProgressBodies = {
   };
 };
 export const progressChecks: Checks<ProgressBodies> = {
-  checkin: shape<ProgressBodies["checkin"]>({
-    day,
-    kg: orNull(above(1000)),
-    life: orNull(upTo(100)),
-    foodComplete: oneOf([true, false]),
-    dayType: line,
-  }),
+  checkin: withOptional<ProgressBodies["checkin"]>(
+    {
+      day,
+      kg: orNull(above(1000)),
+      life: orNull(upTo(100)),
+      foodComplete: oneOf([true, false]),
+      dayType: line,
+    },
+    {
+      tape: shape<Tape>({
+        unit: oneOf(["cm", "in"]),
+        waist: orNull(above(500)),
+        hip: orNull(above(500)),
+        chest: orNull(above(500)),
+        arm: orNull(above(500)),
+        thigh: orNull(above(500)),
+      }),
+    },
+  ),
   reflection: shape<ProgressBodies["reflection"]>({ day, note: long }),
   milestone: (v) =>
     shape<ProgressBodies["milestone"]>({

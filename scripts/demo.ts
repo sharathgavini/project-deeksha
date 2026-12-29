@@ -124,6 +124,17 @@ if (process.argv.includes("--sample")) {
     rev: 1,
     changes: [
       ...sampleChanges(day()),
+      {
+        kind: "weeklyTarget",
+        id: "weeklyTarget-" + monday(day()),
+        parent: null,
+        archived: false,
+        body: {
+          day: monday(day()),
+          targets: { cycling: 75, focus: 6 },
+          exercise: "",
+        },
+      },
       ...sampleRoutine,
       ...sampleGym,
       ...sampleRehab,

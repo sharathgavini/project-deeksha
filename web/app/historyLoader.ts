@@ -14,6 +14,7 @@ const isPaged = ({ view }: HistoryRequest) =>
   view === "topic" ||
   view === "studyPlan" ||
   view === "career" ||
+  view === "life" ||
   view === "create";
 
 export function historyLoader({

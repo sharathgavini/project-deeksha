@@ -1,10 +1,11 @@
 import "../ui/touched.ts";
-import { useRef, type ReactNode } from "react";
+import { lazy, Suspense, useState, useRef, type ReactNode } from "react";
 import { areas } from "../../src/contracts/plan.ts";
 import { Icon } from "../ui/Icon.tsx";
 import { leave } from "../ui/unsaved.ts";
 import { ThemeToggle } from "../ui/ThemeToggle.tsx";
 
+const Access = lazy(() => import("./Access.tsx"));
 export function Shell({
   demo,
   feedback,
@@ -31,6 +32,9 @@ export function Shell({
   logout: () => void;
   download: () => void;
 }) {
+  const [access, showAccess] = useState(() =>
+    location.hash.startsWith("#google="),
+  );
   const menu = useRef<HTMLDialogElement>(null);
   const primary = [
     "Today",
@@ -73,6 +77,7 @@ export function Shell({
       </nav>
       <footer>
         <small>{account}</small>
+        <button onClick={closing(() => showAccess(true))}>Access</button>
         <button onClick={closing(download)}>Export JSON</button>
         <button onClick={closing(() => leave(logout))}>Sign out</button>
       </footer>
@@ -80,6 +85,11 @@ export function Shell({
   );
   return (
     <div className="layout">
+      {access && (
+        <Suspense fallback={null}>
+          <Access close={() => showAccess(false)} logout={logout} />
+        </Suspense>
+      )}
       <div className="topbar">
         <div className="brand">Deeksha</div>
         <nav aria-label="Primary">

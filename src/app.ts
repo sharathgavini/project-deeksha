@@ -10,6 +10,7 @@ import type { Config } from "./config.ts";
 import type { Account, Revision } from "./contracts/api.ts";
 import type { Media } from "./contracts/media.ts";
 import type { Database } from "./database.ts";
+import { restoreRoute } from "./restore.ts";
 import { exportRoute } from "./export.ts";
 import { historyRoutes } from "./history.ts";
 import { homeOf, householdRoutes } from "./household.ts";
@@ -25,6 +26,9 @@ import { codeOf, logFailure } from "./log.ts";
 import { listMedia, sendMedia, uploads } from "./media.ts";
 import { photoUploads, sendPhoto } from "./photos.ts";
 import { recordRoutes } from "./records.ts";
+import { calendarRoute } from "./calendar.ts";
+import { accessRoute } from "./access.ts";
+import { mcp } from "./mcp.ts";
 import { suggestArea } from "./suggest.ts";
 
 const contentTypes: Record<string, string> = {
@@ -72,12 +76,16 @@ export function createApp(
     demo,
     model,
     today,
+    adminId,
+    google,
   }: Pick<Config, "origin" | "invitation" | "demo" | "model"> & {
     // Another day than the one of the clock, for tests.
+    adminId?: string;
+    google?: { id: string; secret: string };
     today?: () => string;
   },
 ): RequestListener {
-  const accounts = accountRoutes(query, invitation);
+  const accounts = accountRoutes(query, invitation, !!adminId && !demo);
   const upload = uploads(query);
   const uploadPhoto = photoUploads(query);
   const has = <T extends object>(
@@ -114,9 +122,12 @@ export function createApp(
     | "save"
     | "track"
     | "import"
+    | "restore"
     | "home"
     | "share"
     | "tick"
+    | "access"
+    | "calendar"
     | "classify"
   > = {
     read,
@@ -128,7 +139,10 @@ export function createApp(
     ],
     ...historyRoutes(query),
     ...recordRoutes(query),
+    restore: restoreRoute(query),
     ...householdRoutes(query, today),
+    calendar: calendarRoute(query, origin, google),
+    access: accessRoute(query, adminId ?? (demo ? "1" : undefined)),
     classify: async (_, { text }) => (model ? suggestArea(model, text) : [400]),
   };
   const handle = async (req: IncomingMessage, res: ServerResponse) => {
@@ -146,6 +160,22 @@ export function createApp(
       return sendPhoto(query, res, sessionOf(req), photo[1], !!photo[2]);
     const account = path.match(/^\/export\?account=([1-9]\d*)$/)?.[1];
     if (req.method === "GET" && account) return sendExport(req, res, account);
+    // Send OAuth responses into a fragment before the app loads. Redemption
+    // needs the initiating owner's authenticated POST and single-use state.
+    if (req.method === "GET" && path.startsWith("/google-return?")) {
+      const params = new URLSearchParams(path.slice(path.indexOf("?") + 1));
+      const code = params.get("code"),
+        state = params.get("state");
+      res.setHeader("Referrer-Policy", "no-referrer");
+      res.writeHead(303, {
+        Location:
+          code && state
+            ? "/#google=" + new URLSearchParams({ code, state })
+            : "/#google=cancel",
+      });
+      return res.end();
+    }
+    if (path === "/mcp") return mcp(query, req, res, origin);
     // Only the app itself can send anything, whatever cookie comes along.
     if (req.method !== "POST" || req.headers.origin !== origin)
       return reply(res, [403]);

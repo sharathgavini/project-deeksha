@@ -15,7 +15,7 @@ export const mediaSchema = [
 ];
 const maxAccountBytes = 100 * 1024 * 1024;
 export const listMedia =
-  "SELECT id,name,type FROM media WHERE owner=$1 ORDER BY created,id";
+  "SELECT id,name,type FROM media WHERE owner=$1 AND type<>'application/octet-stream' ORDER BY created,id";
 const findMedia =
   "SELECT m.type,m.size FROM media m JOIN sessions s ON s.owner=m.owner WHERE s.token=$1 AND s.expires>now() AND m.id=$2";
 const readPart =
@@ -82,6 +82,8 @@ export async function sendMedia(
     res.setHeader("Content-Range", `bytes ${from}-${to}/${found.size}`);
   }
   res.setHeader("Accept-Ranges", "bytes");
+  if (found.type === "application/octet-stream")
+    res.setHeader("Content-Disposition", "attachment");
   res.setHeader("Content-Type", found.type);
   res.setHeader("Content-Length", to - from + 1);
   for (let at = from; at <= to && !res.destroyed; at += partBytes) {
@@ -98,6 +100,19 @@ export async function sendMedia(
   res.end();
 }
 
+export function attachment(
+  bytes: Buffer,
+): { type: string } | { error: string } {
+  const signature = bytes.subarray(0, 8).toString("hex");
+  if (
+    signature.startsWith("255044462d") ||
+    signature.startsWith("ffd8ff") ||
+    signature === "89504e470d0a1a0a"
+  )
+    return { type: "application/octet-stream" } as const;
+  return { error: "Choose a PDF, JPEG or PNG." } as const;
+}
+
 export function uploads(query: Query) {
   // Uploads are held in memory while they are checked, so take one at a time.
   let busy = false;
@@ -107,7 +122,10 @@ export function uploads(query: Query) {
   ): Promise<Answer<Media>> => {
     const bytes = await readFileBody(req, maxUploadBytes);
     if (!bytes) return [413, { error: "Keep the file to 5 MB or less." }];
-    const checked = inspect(bytes);
+    const life =
+      new URLSearchParams(req.url?.split("?")[1]).get("purpose") === "life";
+    // Preserve originals and never render receipts as active documents.
+    const checked = life ? attachment(bytes) : inspect(bytes);
     if ("error" in checked) return [400, checked];
     const name = new URLSearchParams(req.url?.split("?")[1]).get("name") ?? "";
     const [saved] = await query<Media>(addMedia, [

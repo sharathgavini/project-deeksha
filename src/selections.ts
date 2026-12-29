@@ -3,6 +3,7 @@
 // eaten the day after. Everything here only names rows. `rows.ts` opens them.
 import {
   careerKinds,
+  lifeKinds,
   createKinds,
   lanes,
   type Lane,
@@ -29,6 +30,7 @@ const quoted = (kinds: readonly string[]) =>
 const lasting = (Object.keys(parents) as Kind[]).filter(
   (kind) =>
     !Object.values(lanes).some((l: readonly Kind[]) => l.includes(kind)) &&
+    !lifeKinds.some((k) => k === kind) &&
     !createKinds.some((k) => k === kind) &&
     !careerKinds.some((k) => k === kind),
 );
@@ -219,10 +221,10 @@ export const studyPlanRows = (owner: string, id: string): Selection => ({
 
 export const libraryRows = (
   owner: string,
-  view: "career" | "create",
+  view: "life" | "career" | "create",
 ): Selection => ({
   parts: [
-    `wanted AS (SELECT ${recordRow("r")} FROM records r WHERE owner=$1::int AND kind IN (${quoted(view === "career" ? careerKinds : createKinds)}))`,
+    `wanted AS (SELECT ${recordRow("r")} FROM records r WHERE owner=$1::int AND kind IN (${quoted(view === "career" ? careerKinds : view === "life" ? lifeKinds : createKinds)}))`,
   ],
   args: [owner],
 });

@@ -209,3 +209,9 @@ Open on 86205b3. The owner opened “Gym with wife” and expanded “Choose gym
 ## REHAB-1 follow-up to GYM-2
 
 Owner request, built and awaiting review. Verify direct Rehab setup from Today and Planner with an empty exercise library and no routines. The user must be able to save and run a one-off session without creating a Planner routine. See SCOPE.md, Rehab blocks (04).
+
+## Local integration after 6a08ca0
+
+Owner confirmed Gym and Rehab animations. The remote branch and live frontend previously matched 6a08ca0. Targeted review covered exercise selection, dated study sessions, household meal choices and the existing one-command NAS receiver. Its archive checksum verifies contents. The transfer is unencrypted and remains suitable only for a trusted LAN. No live deployment performed here.
+
+During 04C–07 integration the initial test pass found a failing calendar fixture, missing account isolation cases, a stale count of startup SQL statements and household disclosure text that broke three browser flows. The suite now checks each expected idempotent statement, the new routes, Life data ownership and missing MCP authorization. The household disclosure names both shared lists. Focused reruns passed. See BODY.md, LIFE.md, REPORTING.md and INTEGRATIONS.md for scope and limitations.

@@ -83,7 +83,7 @@ FROM (SELECT (${opened})::text AS row,${kind} AS kind,${id} AS id FROM ${from} O
     }
     await query("CLOSE exported");
   }
-  yield '{"items":[';
+  yield '{"version":1,"items":[';
   yield* rows(entries);
   const [{ modes, templates }] = await query<{
     modes: string;

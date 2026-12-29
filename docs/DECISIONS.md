@@ -401,3 +401,7 @@ A green circle, a red triangle and a hollow grey circle, each with a spoken labe
 - **Cost.** Everything grew to 655 KB, 233 KB compressed, and what loads first by 0.3 KB compressed. The limits in `scripts/bundle.ts` went up with it.
 - **Going back.** The app from before ignores study plans and shows their sessions as usual blocks. It refuses to change a link that has `material`.
 - **Evidence.** `tests/unit/sessions.test.ts`, `tests/e2e/studyPlans.test.ts`, the `studyPlan` view in `tests/integration/history.test.ts` and `isolation.test.ts`.
+
+## 04C through 07 • load screens on demand
+
+Body comparisons, Life, import tools and integration controls are loaded on demand. The combined build measured 697 KB (250.1 KB gzip), up from 659 KB (234.9 KB gzip). Set the total ceiling to 705 KB and 253 KB gzip. Preserve the first load limits of 302.5 KB and 99.7 KB gzip and the 45 KB per-screen limit. Introduce no new client dependency. If a future change expands startup, split code before changing that limit.

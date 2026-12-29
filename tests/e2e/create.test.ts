@@ -143,6 +143,8 @@ for (const width of [390, 1320])
     await overdue.getByRole("button").click();
     await drawer.getByText("First light").waitFor();
     await button("Mark published").click();
+    await drawer.getByLabel("Views").fill("0");
+    await drawer.getByLabel("Lessons").fill("Shoot earlier");
     await drawer.getByLabel("Post link").fill("https://video.example/1");
     await button("Save").click();
     await drawer.getByText("Published 18 Mar").waitFor();
@@ -159,6 +161,8 @@ for (const width of [390, 1320])
     const youtube = (await recordsOf("post")).find(
       (p) => p.body.platform === "YouTube",
     );
+    assert.equal(youtube?.body.views, 0);
+    assert.equal(youtube?.body.lessons, "Shoot earlier");
     assert.equal(youtube?.body.day, on(-1));
     assert.equal(youtube?.body.published, today);
     // Neither days nor posts change the stage.

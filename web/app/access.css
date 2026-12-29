@@ -1,0 +1,37 @@
+.connections {
+  display: grid;
+  gap: 14px;
+  overflow-wrap: anywhere;
+}
+.connections fieldset,
+.connections form {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.connections label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.connections input:not([type="checkbox"]),
+.connections textarea {
+  width: 100%;
+  min-width: 0;
+}
+.connections button,
+.connections label {
+  min-height: 44px;
+}
+.connections input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+}
+.connections h3 {
+  margin: 12px 0 0;
+}
+.connections p {
+  margin: 0;
+  color: var(--muted);
+}

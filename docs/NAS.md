@@ -39,3 +39,9 @@ node scripts/nas/bundle.ts FOLDER
 The owner then follows `DEPLOY.txt`. One pasted line lets the NAS take one connection for three minutes and accept only the bundle with that checksum. The transfer is not encrypted, so use it at home only. The bundle holds the app, no secrets and no data.
 
 `scripts/nas/deploy.sh` then checks the folder, the checksum, 2 GB of free space and that the running app answers. It writes `backups/before-COMMIT.dump` and reads it back, keeps the running image as `deeksha:before-COMMIT`, and starts the new one. If that does not answer within 90 seconds it starts the old one again. The last line is DONE or FAILED. `sh deploy/deploy.sh rollback` goes back later. It never changes volumes, `.env` or a Compose file, deletes no backup and restores no database. When a release changes `compose.yaml`, use the update in the runbook instead.
+
+## OPS-02 · local rollback drill
+
+Run `./scripts/rehearse-release.ps1 -Previous deeksha:OLDHASH -Candidate deeksha:NEWHASH` on Windows with both images and postgres:17-alpine already in Docker Desktop. The drill refuses remote engines. It creates a private internal network and disposable PostgreSQL storage, registers a synthetic account, tests sign-in after upgrade, forces a crash, starts the previous image and verifies the same login. This exercises compatibility under the NAS memory and CPU ceilings. It does not exercise TrueNAS, reconfigure the host, or run the actual installer.
+
+For a future pull-based release, build and test on the PC or CI, publish a versioned image to a private registry, and let a NAS-side job pull a pinned digest with read-only credentials. Validate the digest, disk space and backups before activation. Keep the previous image for rollback and use expand-first database changes. This removes the inbound transfer listener but requires registry access, credential rotation and a trusted deploy job. No registry, agent or automatic updates have been configured.

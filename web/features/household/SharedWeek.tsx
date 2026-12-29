@@ -59,8 +59,9 @@ export function SharedWeek({
       <section className="people" aria-label="Household">
         <h3>Plan meals together</h3>
         <p>
-          A household shares planned meals, both portions and one grocery list
-          between two accounts. Your targets, logs and recipes stay private.
+          A household shares planned meals, both portions, one grocery list and
+          shared Life lists between two accounts. Your targets, logs and recipes
+          stay private.
         </p>
         <button
           className="primary"

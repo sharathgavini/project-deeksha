@@ -16,7 +16,7 @@ export const lanes = {
   training: ["ride", "sleep", "symptom"],
   learning: ["log"],
   // Applications come with the week in which they reached an interview.
-  review: ["checkin", "reflection"],
+  review: ["checkin", "reflection", "weeklyTarget"],
 } as const satisfies Record<string, readonly Kind[]>;
 export type Lane = keyof typeof lanes;
 // Jobs come with the account only while an interview is scheduled.
@@ -26,6 +26,7 @@ export const careerKinds = [
   "stage",
   "round",
 ] as const;
+export const lifeKinds = ["asset", "service", "decision", "project"] as const;
 export const createKinds = ["content", "session", "post"] as const;
 export const listed = ["ride", "sleep", "symptom"] as const;
 export type Listed = (typeof listed)[number];
@@ -104,6 +105,7 @@ export type HistoryViews = {
   studyPlan: { request: { id: string } & Paged; response: Page };
   // Every job, application, stage and round.
   career: { request: Paged; response: Page };
+  life: { request: Paged; response: Page };
   create: { request: Paged; response: Page };
   // Mondays of the last twelve weeks before a day that have blocks to copy.
   weeks: { request: { before: string }; response: { weeks: string[] } };

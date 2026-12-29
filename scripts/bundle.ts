@@ -1,4 +1,6 @@
 // Fails when the built app has grown past its limits. Run after a build.
+// 04C–07 add lazy Body, Life, Reporting and Access screens. Only the total
+// allowance changes. See docs/DECISIONS.md for measured sizes.
 // The limits leave about 5% above the size of December 2026. Raise one only
 // together with the reason in docs/DECISIONS.md. FIX-02 raised the two for
 // everything, and the daily use fixes these two and what a phone loads first,
@@ -27,8 +29,8 @@ const sum = (list: typeof files, unit: "bytes" | "zipped") =>
   list.reduce((total, file) => total + file[unit], 0);
 
 const sizes = [
-  ["Everything", sum(files, "bytes"), 661_000],
-  ["Everything, compressed", sum(files, "zipped"), 235_000],
+  ["Everything", sum(files, "bytes"), 705_000],
+  ["Everything, compressed", sum(files, "zipped"), 253_000],
   ["Loaded first", sum(first, "bytes"), 302_500],
   ["Loaded first, compressed", sum(first, "zipped"), 99_700],
   ["Largest screen", Math.max(...later.map((f) => f.bytes)), 45_000],

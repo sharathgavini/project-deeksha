@@ -34,7 +34,11 @@ export async function signedIn(query: Query, session: string) {
 
 // Signing in and out give the new value of the cookie, blank to remove it.
 export type SignIn = { answer: Answer; cookie?: string };
-export function accountRoutes(query: Query, invitation: string) {
+export function accountRoutes(
+  query: Query,
+  invitation: string,
+  managed = false,
+) {
   const tries = new Attempts();
   const signIn = async (b: Input, joining: boolean): Promise<SignIn> => {
     const name = String(b.name).trim().toLowerCase();
@@ -48,14 +52,34 @@ export function accountRoutes(query: Query, invitation: string) {
       return { answer: [400] };
     if (!tries.allow(name)) return { answer: [429] };
     if (joining) {
-      if (!same(hash(String(b.invite)), hash(invitation)))
+      if (typeof b.invite !== "string") return { answer: [403] };
+      const single = managed || !same(hash(b.invite), hash(invitation));
+      if (single && !/^[a-f0-9]{64}$/.test(b.invite)) return { answer: [403] };
+      // Do not spend a password derivation on random invitation guesses.
+      // Consumption still checks expiry and ownership in the insert statement.
+      if (
+        single &&
+        !(
+          await query(
+            "SELECT id FROM access_keys WHERE digest=$1 AND scopes='[]'::jsonb AND expires>now()",
+            [hash(b.invite)],
+          )
+        ).length
+      )
         return { answer: [403] };
       const salt = token();
       const added = await query(
-        "INSERT INTO users(name,salt,digest) VALUES($1,$2,$3) ON CONFLICT DO NOTHING RETURNING id",
-        [name, salt, await derive(password, salt)],
+        single
+          ? `WITH valid AS (DELETE FROM access_keys WHERE digest=$4 AND expires>now() AND scopes='[]'::jsonb AND NOT EXISTS(SELECT 1 FROM users WHERE name=$1) RETURNING id) INSERT INTO users(name,salt,digest) SELECT $1,$2,$3 FROM valid ON CONFLICT DO NOTHING RETURNING id`
+          : "INSERT INTO users(name,salt,digest) VALUES($1,$2,$3) ON CONFLICT DO NOTHING RETURNING id",
+        [
+          name,
+          salt,
+          await derive(password, salt),
+          ...(single ? [hash(b.invite)] : []),
+        ],
       );
-      if (!added.length) return { answer: [409] };
+      if (!added.length) return { answer: [single ? 403 : 409] };
     }
     const [user] = await query<{ id: number; salt: string; digest: string }>(
       "SELECT id,salt,digest FROM users WHERE name=$1",

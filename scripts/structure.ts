@@ -10,6 +10,7 @@ export const features = [
   "week",
   "agenda",
   "create",
+  "life",
   "career",
   "progress",
   "health",

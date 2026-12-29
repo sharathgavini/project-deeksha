@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { lazy, useMemo, useRef, useState } from "react";
 import type { Data } from "../../../src/contracts/plan.ts";
 import { measures, type Measure } from "../../../src/contracts/progress.ts";
 import { day, monday, shift, shortDate } from "../../shared/dates.ts";
@@ -28,21 +28,33 @@ import { goalsIn, weekProgress } from "./weekProgress.ts";
 import "../../ui/records.css";
 import "./progress.css";
 
-const tabs = ["Overview", "Goals", "Patterns", "Review"] as const;
+import type { Restore } from "../../../src/contracts/reporting.ts";
+const Reporting = lazy(() => import("./Reporting.tsx"));
+const BodyView = lazy(() => import("./BodyView.tsx"));
+const tabs = ["Overview", "Goals", "Patterns", "Review", "Body"] as const;
 type Tab = (typeof tabs)[number];
 type Panel = "records" | "checkin" | "goal" | "reflection";
 
 // Owns what is being looked at: the week, the measure, the view and the open
 // panel. Every view gets the same worked-out week.
 export default function Progress({
+  schedule,
   entriesOpen,
+  restore,
+  revision,
   items,
   modes,
   records,
   save,
   busy,
   error,
-}: Track & Pick<Data, "items" | "modes"> & { entriesOpen: () => void }) {
+}: Track &
+  Pick<Data, "items" | "modes"> & {
+    schedule: (rows: Data["items"], done: () => void) => void;
+    entriesOpen: () => void;
+    restore: Restore;
+    revision: number;
+  }) {
   const today = day();
   const [week, setWeek] = useState(monday(today));
   const end = shift(week, 6) > today ? today : shift(week, 6);
@@ -51,6 +63,7 @@ export default function Progress({
   const [range, zoom] = useState(8);
   const [exercise, choose] = useState("");
   const [inspect, expand] = useState(false);
+  const [checkDay, setCheckDay] = useState("");
   const [panel, open] = useState<Panel>();
   const area = useRef<HTMLDivElement>(null);
   const strength = goalsIn(records).find((g) => g.body.metric === "strength");
@@ -134,9 +147,32 @@ export default function Progress({
             {r.minimum} minimum · {r.recovery} recovery
           </small>
         )}
-        <button onClick={() => open("checkin")}>+ Daily check-in</button>
+        <button
+          onClick={() => {
+            setCheckDay(end);
+            open("checkin");
+          }}
+        >
+          + Daily check-in
+        </button>
       </div>
       <Loaded {...loaded}>
+        {tab === "Review" && (
+          <Reporting
+            key={week}
+            {...{ progress, busy, error, save, restore, revision }}
+          />
+        )}
+        {tab === "Body" && (
+          <BodyView
+            key={week}
+            {...{ schedule, items, records, today, busy, error, end }}
+            edit={(d) => {
+              setCheckDay(d);
+              open("checkin");
+            }}
+          />
+        )}
         {tab === "Overview" && (
           <OverviewView
             progress={progress}
@@ -217,7 +253,7 @@ export default function Progress({
               {...form}
               checks={progress.checks}
               today={today}
-              start={end}
+              start={checkDay || end}
             />
           ) : (
             <GoalForm {...form} measure={k} />

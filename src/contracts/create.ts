@@ -1,6 +1,8 @@
 // Content from the first idea to its posts. Working on it, and posting it on
 // each platform, are planned apart from the stage it is in.
 import {
+  whole,
+  withOptional,
   type Check,
   type Checks,
   clock,
@@ -59,6 +61,10 @@ export type CreateBodies = {
     day: string;
     time: string;
     published: string;
+    views?: number | null;
+    likes?: number | null;
+    comments?: number | null;
+    lessons?: string;
     link: string;
     note: string;
   };
@@ -90,12 +96,20 @@ export const createChecks: Checks<CreateBodies> = {
     done: oneOf([true, false]),
     note: long,
   }),
-  post: shape<CreateBodies["post"]>({
-    platform: named,
-    day: orBlank(day),
-    time: orBlank(clock),
-    published: orBlank(day),
-    link: orBlank(web),
-    note: long,
-  }),
+  post: withOptional<CreateBodies["post"]>(
+    {
+      platform: named,
+      day: orBlank(day),
+      time: orBlank(clock),
+      published: orBlank(day),
+      link: orBlank(web),
+      note: long,
+    },
+    {
+      views: orNull(whole(0, 1e10)),
+      likes: orNull(whole(0, 1e10)),
+      comments: orNull(whole(0, 1e10)),
+      lessons: long,
+    },
+  ),
 };

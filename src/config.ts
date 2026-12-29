@@ -4,6 +4,8 @@ export function readConfig(env: NodeJS.ProcessEnv) {
   if (!INVITE || !ORIGIN || (!DEMO && !DATABASE_URL))
     throw Error("Set INVITE, ORIGIN and DATABASE_URL");
   if (INVITE.length < 16) throw Error("INVITE needs 16 characters or more");
+  if (env.ACCESS_ADMIN_ID && !/^[1-9][0-9]{0,9}$/.test(env.ACCESS_ADMIN_ID))
+    throw Error("ACCESS_ADMIN_ID must be an existing account number");
   const demo = DEMO === "1";
   if (!demo && !ORIGIN.startsWith("https://"))
     throw Error("Require HTTPS through your reverse proxy");
@@ -16,6 +18,15 @@ export function readConfig(env: NodeJS.ProcessEnv) {
       "ORIGIN must be the address alone, in small letters, such as https://deeksha.example, without a slash at the end or :443",
     );
   return {
+    ...(env.ACCESS_ADMIN_ID ? { adminId: env.ACCESS_ADMIN_ID } : {}),
+    ...(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
+      ? {
+          google: {
+            id: env.GOOGLE_CLIENT_ID,
+            secret: env.GOOGLE_CLIENT_SECRET,
+          },
+        }
+      : {}),
     invitation: INVITE,
     origin: ORIGIN,
     databaseUrl: DATABASE_URL,

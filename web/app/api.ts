@@ -52,14 +52,19 @@ export async function request<Path extends keyof Api>(
   return answer.json();
 }
 
-export async function uploadMedia(file: File): Promise<Media> {
+export async function uploadMedia(file: File, life = false): Promise<Media> {
   if (file.size > maxUploadBytes) throw Error("Keep the file to 5 MB or less.");
-  const answer = await fetch("/media?name=" + encodeURIComponent(file.name), {
-    signal: AbortSignal.timeout(90_000),
-    method: "POST",
-    headers: { "Content-Type": "application/octet-stream", ...shown() },
-    body: file,
-  }).catch(() => null);
+  const answer = await fetch(
+    "/media?name=" +
+      encodeURIComponent(file.name) +
+      (life ? "&purpose=life" : ""),
+    {
+      signal: AbortSignal.timeout(90_000),
+      method: "POST",
+      headers: { "Content-Type": "application/octet-stream", ...shown() },
+      body: file,
+    },
+  ).catch(() => null);
   const saved = await answer?.json().catch(() => null);
   if (answer?.status === 401) current.expired();
   if (!answer?.ok || !saved)

@@ -107,6 +107,15 @@ export function ContentDetails({
           </a>
         </p>
       )}
+      {p.kind === "post" && p.body.published && (
+        <>
+          <p>
+            Views {p.body.views ?? "—"} · Likes {p.body.likes ?? "—"} · Comments{" "}
+            {p.body.comments ?? "—"}
+          </p>
+          {p.body.lessons && <p className="note">{p.body.lessons}</p>}
+        </>
+      )}
       {p.body.note && <p className="note">{p.body.note}</p>}
     </>
   );

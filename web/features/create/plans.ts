@@ -72,7 +72,11 @@ export const textOf = ({ body: b }: Rec<"content">, plans: Planned[]) =>
   [
     ...[b.title, b.concept, b.channel, b.format, b.references, b.script],
     ...[b.location, b.gear, b.caption, ...b.shots.map((s) => s.text)],
-    ...plans.flatMap((p) => [whatOf(p), p.body.note]),
+    ...plans.flatMap((p) => [
+      whatOf(p),
+      p.body.note,
+      p.kind === "post" ? p.body.lessons : "",
+    ]),
   ]
     .join("\n")
     .toLowerCase();

@@ -1,3 +1,4 @@
+import { safeMoves, type Move } from "./contracts/life.ts";
 import { randomUUID } from "node:crypto";
 import type { Revision } from "./contracts/api.ts";
 import { previewJobs } from "./contracts/jobs.ts";
@@ -94,6 +95,22 @@ export function recordRoutes(
     owner: string,
     saving = new Set<string>(),
   ) => {
+    // The same revision gate as the subsequent write protects this snapshot.
+    const assets = changes.filter((c) => c.kind === "asset");
+    if (assets.length) {
+      const current = await query<{ id: string; moves: Move[] }>(
+        "SELECT id,body->'moves' AS moves FROM records WHERE owner=$1 AND kind='asset'",
+        [owner],
+      );
+      const replace = new Set(assets.map((a) => a.id));
+      if (
+        !safeMoves([
+          ...current.filter((a) => !replace.has(a.id)),
+          ...assets.map((a) => ({ id: a.id, moves: a.body.moves })),
+        ])
+      )
+        return false;
+    }
     const refs = refsOf(changes).filter(
       (r) => r.kind !== "entry" || !saving.has(r.id),
     );

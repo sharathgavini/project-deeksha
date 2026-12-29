@@ -2,9 +2,7 @@
 
 @AGENTS.md
 
-Handoff: the owner installed and validated 9095987, except that adding a workout
-showed no animation. Fixed locally for GYM-2 and REHAB-1. Next: the owner installs
-with DEPLOY.txt and validates; stop until then. Codex review is pending. See CHECKPOINT.md.
+Handoff: 04C–07 integrated locally, check, build, standard and platform tests passed, Edge 178/178 and local Docker rollback passed. Next local owner review. No deployment or push. See CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

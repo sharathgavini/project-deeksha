@@ -1,3 +1,4 @@
+import { uploadMedia } from "./api.ts";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { areas, type Item } from "../../src/contracts/plan.ts";
 import { NextAction } from "../features/agenda/Agenda.tsx";
@@ -31,7 +32,7 @@ import { plural } from "../shared/plural.ts";
 import { same } from "../shared/same.ts";
 import { Capture, Feedback, Field } from "../ui/Controls.tsx";
 import { Loaded, Turns } from "../ui/Loaded.tsx";
-import { request } from "./api.ts";
+import { current, request } from "./api.ts";
 import type { Held } from "./historyState.ts";
 import { Shell } from "./Shell.tsx";
 import { useSaving, type Session } from "./useAccount.ts";
@@ -46,6 +47,7 @@ const Health = lazy(() => import("../features/health/Health.tsx"));
 const Meals = lazy(() => import("../features/food/Meals.tsx"));
 const Career = lazy(() => import("../features/career/Career.tsx"));
 const Learn = lazy(() => import("../features/learn/Learn.tsx"));
+const Life = lazy(() => import("../features/life/Life.tsx"));
 const Create = lazy(() => import("../features/create/Create.tsx"));
 const PlannedContent = lazy(() =>
   import("../features/create/Create.tsx").then((m) => ({
@@ -497,6 +499,11 @@ function Screens({
             <ToBuy key={date} {...track} date={date} />
           </Suspense>
         )}
+        {view === "Life" && (
+          <Suspense fallback={loading}>
+            <Life {...track} uploadFile={(file) => uploadMedia(file, true)} />
+          </Suspense>
+        )}
         <EntryRows
           list={list}
           today={today}
@@ -584,6 +591,14 @@ function Screens({
     <Suspense fallback={loading}>
       {view === "Progress" ? (
         <Progress
+          revision={account.rev}
+          restore={(body) => {
+            // A multi-page import can outlive the screen or the sign-in.
+            if (current.account !== account.id)
+              throw Error("Account changed. Import stopped.");
+            return request("restore", body);
+          }}
+          schedule={(rows, done) => putAll(rows, undefined, done)}
           {...track}
           items={items}
           modes={data.modes}

@@ -67,6 +67,7 @@ test("an export holds the complete account and nothing of anyone else", async (t
   const file = await answer.json();
   const all: Account = await read(ann);
   assert.deepEqual(file, {
+    version: 1,
     ...all.data,
     records: all.records,
     home: all.home,
@@ -75,7 +76,7 @@ test("an export holds the complete account and nothing of anyone else", async (t
   assert.equal(all.home!.shared.length, 2);
   // Someone without anything still gets a file.
   assert.deepEqual(await (await get(ben)).json(), {
-    ...{ items: [], modes: {}, templates: {}, records: [] },
+    ...{ version: 1, items: [], modes: {}, templates: {}, records: [] },
   });
   assert.equal((await get("")).status, 401);
   assert.equal((await get(ann, "POST")).status, 403);
