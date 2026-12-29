@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: BLOCK-01 86205b3 deployed to synthetic NAS, backups and public route checked. Next signed-in mobile smoke check per CHECKPOINT.md. No real data.
+Handoff: LEARN-01 scoped only. Await implementation request. Owner checking BLOCK-01 on iPhone, synthetic NAS 86205b3. See CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including
