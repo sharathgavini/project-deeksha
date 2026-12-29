@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: built-in OAuth hardening and 184/184 e2e verified locally (not pushed/deployed); release review and deployment on hold. NAS runs 8455245. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
+Handoff: built-in OAuth cross-site fixes verified (186/186 e2e with 1 solo rerun), pushed to branch, release folder built (not installed). NAS runs 8455245. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

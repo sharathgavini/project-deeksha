@@ -117,9 +117,10 @@ const html = (
   status: number,
   body: string,
   csp?: string,
+  referrerPolicy = "no-referrer",
 ) => {
   if (csp) res.setHeader("Content-Security-Policy", csp);
-  res.setHeader("Referrer-Policy", "no-referrer");
+  res.setHeader("Referrer-Policy", referrerPolicy);
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.writeHead(status);
   res.end(
@@ -379,12 +380,31 @@ export async function handleOAuth(
       });
     const session = sessionOf(req);
     const owner = await signedIn(query, session);
-    if (!owner || !session)
+    if (!owner || !session) {
+      const safeParams = new URLSearchParams({
+        response_type: "code",
+        client_id: client.id,
+        redirect_uri: redirectUri,
+        code_challenge: challenge,
+        code_challenge_method: "S256",
+        ...(state ? { state } : {}),
+        ...(scope ? { scope } : {}),
+        ...(resource ? { resource } : {}),
+        continue: "1",
+      });
+      const next = "/oauth/authorize?" + safeParams.toString();
+      if (q.get("continue") !== "1")
+        return html(
+          res,
+          200,
+          `<h1>Connect ${escapeHtml(client.name)}</h1><p>Continue to Deeksha to review planning access.</p><p><a href="${escapeHtml(next)}">Continue</a></p>`,
+        );
       return html(
         res,
         401,
-        `<h1>Sign in first</h1><p>Open <a href="/">Deeksha</a>, sign in, and return to this authorization link.</p>`,
+        `<h1>Sign in first</h1><p>Sign in to Deeksha to review planning access for <strong>${escapeHtml(client.name)}</strong>.</p><p><a href="/?return=${encodeURIComponent(next)}">Sign in</a></p>`,
       );
+    }
     const csrf = csrfFor(session, client.id, redirectUri, challenge, state);
     const host = new URL(redirectUri).host;
     return html(
@@ -403,6 +423,7 @@ export async function handleOAuth(
 <button type="submit" name="decision" value="deny">Cancel</button>
 </form>`,
       "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://claude.ai https://claude.com https://chatgpt.com",
+      "same-origin",
     );
   }
 

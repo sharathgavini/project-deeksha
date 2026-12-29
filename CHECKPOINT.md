@@ -2,15 +2,16 @@
 
 New here? Read docs/HANDOFF.md first.
 
-**Built-in OAuth for `/mcp`:** Committed locally on `claude/peaceful-ride-mzj0vh` (not deployed). No outside provider. Sliding-window rate limits in `src/oauth.ts` ignore spoofable headers (`cf-connecting-ip` removed) and enforce global + socket caps on `/oauth/register` (20/min) and `/oauth/token` (60/min), plus expanded negative/isolation tests in `tests/integration/builtinOauth.test.ts`.
+**Built-in OAuth cross-site fixes:** Fixed all three defects from `6f1e517` on `claude/peaceful-ride-mzj0vh`:
+1. `SameSite=Strict` cookie preserved: cross-site `GET /oauth/authorize` without session shows a same-site **Continue** link (`continue=1`); if still signed out, links to `/?return=/oauth/authorize?...` (checked strictly in `web/app/App.tsx` and `src/app.ts`) so sign-in returns intact without looping.
+2. Consent page sends `Referrer-Policy: same-origin` (only on that page) so form POST sends real `Origin`, never `null`.
+3. `GET /mcp` returns `405` with `Allow: POST`.
+4. `docs/WEEKLY_MCP.md` corrected: Cloudflare rule must be **FIRST**, action **Skip**, with only **All remaining custom rules** ticked.
 
-- **Audit of `8ddd34e` test changes:** Nothing weakened. `schema.test.ts` added `oauthSchema` to additive `IF NOT EXISTS` tables (`schema_version` stays `1`). `isolation.test.ts` added the 6 OAuth paths, updated `/.well-known/oauth-protected-resource/mcp` from `403` to `200` (now built-in), checked `/.well-known/oauth-authorization-server` (`200`), and checked unauthenticated `/oauth/authorize` without client (`400`).
-- **Rollback compatibility:** Version `8455245` can still start after this database change. `oauthSchema` is additive (`IF NOT EXISTS`) in `additions`, not `schemaSteps`, so `8455245` ignores the new tables and `schema_version` stays `1`.
-- **Verified locally:** `npm run check` (format, lint, types, 287 files / 0 structure problems), both `builtinOauth.test.ts` tests (lookalike callbacks, code replay, expired token, refresh reuse revoking rotated access token, CSRF/Origin/frame-ancestors, second user sees nothing and cannot disconnect, 429 rate limit, one-day draft lifecycle), and full `npm run test:e2e`: **184 passed, 0 failed** on Windows (both known Linux failures from `docs/HANDOFF.md` passed here).
-- **375 px screenshots captured:** consent screen and Connected apps list with synthetic data.
+**Verified locally:** `npm run check`, `npm run build`, `tests/integration/builtinOauth.test.ts` (2 passed), `tests/e2e/oauth.test.ts` (2 passed from cross-site `localhost` to `127.0.0.1` for Allow, Cancel, and signed-out flows with real `SameSite=Strict` cookie and `Origin`). Full `npm run test:e2e`: 185/186 passed; single load timeout in `dailyFixes.test.ts` passed 8/8 on solo rerun.
 
-**On hold by the owner:** release review and deployment. No push without owner approval.
+**NAS app:** 8455245 (Health layouts), per owner. New release bundle built under `D:\deeksha-release\<commit>` (not installed).
 
-**NAS app:** 8455245 (Health layouts), per owner. Newer and not installed: f122511, 02a5d68, 8ddd34e, and this commit.
+**Garmin:** reader f26e67c installed and bound; 44 of 59 weeks imported. Schedule and backfill unconfirmed.
 
-**Next:** Owner reviews locally; after approval, push, deploy, apply the documented Cloudflare rule, and test live ChatGPT/Claude connections.
+**Next:** Owner installs the new release bundle on the NAS, applies the Cloudflare rule first in the list, and tests live ChatGPT/Claude connections.

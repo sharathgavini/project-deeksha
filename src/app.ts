@@ -164,9 +164,11 @@ export function createApp(
     const path = req.url || "/";
     if (
       req.method === "GET" &&
-      (path === "/" || /^\/assets\/[\w.-]+\.(js|css)$/.test(path))
+      (path === "/" ||
+        path.startsWith("/?return=") ||
+        /^\/assets\/[\w.-]+\.(js|css)$/.test(path))
     )
-      return sendAsset(res, path);
+      return sendAsset(res, path.startsWith("/?return=") ? "/" : path);
     const file = path.match(/^\/media\/([a-f0-9-]{36})$/)?.[1];
     if (req.method === "GET" && file)
       return sendMedia(query, req, res, sessionOf(req), file);

@@ -51,6 +51,11 @@ export async function mcp(
   origin: string,
   verifyPlanning?: (token: string) => Promise<string | undefined>,
 ) {
+  if (req.method === "GET") {
+    res.writeHead(405, { Allow: "POST" });
+    res.end();
+    return;
+  }
   if (
     req.method !== "POST" ||
     (req.headers.origin && req.headers.origin !== origin) ||

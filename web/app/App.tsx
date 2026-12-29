@@ -19,6 +19,17 @@ const Expired = lazy((): Promise<Shown> =>
 export function App() {
   const session = useAccount();
   const { held, busy, error, enter } = session;
+  const back = new URLSearchParams(location.search).get("return");
+  if (
+    held &&
+    back &&
+    back.startsWith("/oauth/authorize?") &&
+    !back.includes("\\") &&
+    !back.startsWith("//")
+  ) {
+    location.replace(back);
+    return <main>Opening…</main>;
+  }
   if (held === undefined)
     return session.failed ? (
       <main>

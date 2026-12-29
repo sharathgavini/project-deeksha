@@ -73,7 +73,20 @@ test("built-in OAuth discovery, PKCE, refresh rotation, disconnect and one-day p
     })}`;
 
   const anonConsent = await fetch(authUrl(), { redirect: "manual" });
-  assert.equal(anonConsent.status, 401);
+  assert.equal(anonConsent.status, 200);
+  const anonHtml = await anonConsent.text();
+  assert.ok(anonHtml.includes("Continue"));
+  assert.ok(anonHtml.includes("continue=1"));
+
+  const anonLoop = await fetch(authUrl() + "&continue=1", {
+    redirect: "manual",
+  });
+  assert.equal(anonLoop.status, 401);
+  assert.ok((await anonLoop.text()).includes("/?return="));
+
+  const getMcp = await fetch(s.origin + "/mcp");
+  assert.equal(getMcp.status, 405);
+  assert.equal(getMcp.headers.get("allow"), "POST");
 
   const badScope = await fetch(authUrl("planning logs"), {
     redirect: "manual",
@@ -86,6 +99,7 @@ test("built-in OAuth discovery, PKCE, refresh rotation, disconnect and one-day p
     headers: { cookie: owner },
   });
   assert.equal(consentRes.status, 200);
+  assert.equal(consentRes.headers.get("referrer-policy"), "same-origin");
   const page = await consentRes.text();
   assert.ok(page.includes("planning access only"));
   assert.ok(page.includes("Claude Test"));

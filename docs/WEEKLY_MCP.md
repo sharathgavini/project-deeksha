@@ -36,7 +36,7 @@ http.host eq "deeksha.example" and http.request.uri.path in {
 }
 ```
 
-Set the rule action to skip only the mTLS check for those exact paths. Do not add `/oauth/authorize` or any wildcard path.
+Set this rule **FIRST** in the Custom rules list. Set the action to **Skip** and tick only **All remaining custom rules**. Do not add `/oauth/authorize` or any wildcard path.
 
 ### Connecting and disconnecting
 
