@@ -23,3 +23,19 @@ Deeksha is a Compose project of its own, with its own database, volume and secre
 2. Run the two commands of step A9 in the runbook several times. If Node 24 is already available on the Docker host, `node scripts/nas-check.ts` also reports the database size. It exits unsuccessfully if either container has restarted, was killed for memory, has a different CPU or memory limit, or uses a different logging driver. Inspect the cause before continuing. Do not install Node on the appliance for this.
 3. On a LAN client with Node 24, set ORIGIN to the exact private HTTPS origin without a trailing slash. Set TEST_USER and TEST_PASSWORD for a synthetic Deeksha account in the current shell only. Run `node scripts/latency.ts` from the repo. It logs in, samples 30 sequential planner reads and signs out. Remove credentials from the environment. Repeat with the same populated account under both conditions. Target a 95th percentile below 100 ms for a small household dataset. On a faster machine, under the same limits, the 95th percentile was 81 to 91 ms with one year of heavy use and 163 to 186 ms with five, so expect more on the NAS. This does not measure rendering. Check Today visually on a phone too.
 4. If Immich slows materially, stop only this project with `docker compose stop` and repeat the comparison. Review storage contention before tuning memory. If memory limits cause restarts, stop the rollout. Never prune unrelated containers, volumes or images.
+
+## Install a new version with one command
+
+For an installation that already runs. `scripts/nas/bundle.ts` builds the image of the current commit and writes a bundle, a file to double-click and `DEPLOY.txt` to a folder outside Git. That folder holds `nas.json` with the address, a free port from 1024 up, and the app folder of the NAS, which never go into Git:
+
+```json
+{ "address": "NAS_ADDRESS", "port": 18999, "folder": "/mnt/POOL/apps/deeksha" }
+```
+
+```powershell
+node scripts/nas/bundle.ts FOLDER
+```
+
+The owner then follows `DEPLOY.txt`. One pasted line lets the NAS take one connection for three minutes and accept only the bundle with that checksum. The transfer is not encrypted, so use it at home only. The bundle holds the app, no secrets and no data.
+
+`scripts/nas/deploy.sh` then checks the folder, the checksum, 2 GB of free space and that the running app answers. It writes `backups/before-COMMIT.dump` and reads it back, keeps the running image as `deeksha:before-COMMIT`, and starts the new one. If that does not answer within 90 seconds it starts the old one again. The last line is DONE or FAILED. `sh deploy/deploy.sh rollback` goes back later. It never changes volumes, `.env` or a Compose file, deletes no backup and restores no database. When a release changes `compose.yaml`, use the update in the runbook instead.

@@ -1,16 +1,16 @@
-# MEAL-17, MEAL-18 and LEARN-01 built 29 Dec 2026. Local only.
+# MEAL-17, MEAL-18, LEARN-01 and the NAS script built 29 Dec 2026. Local only.
 
-Next action: finish the NAS bundle script, a commit on claude/peaceful-ride-mzj0vh. Then the owner validates. Codex still reviews everything after c2204fe. Synthetic NAS still runs BLOCK-01 86205b3 (rollback image deeksha:before-86205b3). Nothing pushed, merged or deployed.
+Next action: the owner installs with DEPLOY.txt from the release folder outside Git and validates. Stop until then. Codex still reviews everything after c2204fe. Synthetic NAS still runs BLOCK-01 86205b3. Nothing pushed, merged or deployed.
 
-MEAL-17 and MEAL-18: MealDrawer, MealPick, web/shared/meals.ts, DishRows, DishForm, LogFood, household.css, mealLog.css, records.css. Tests: tests/e2e/dishes.test.ts.
+MEAL-17 and MEAL-18: MealDrawer, MealPick, web/shared/meals.ts, DishRows, DishForm, LogFood, household.css, mealLog.css, records.css. Tests: dishes.
 
 LEARN-01: web/features/learn (sessions, StudyCalendar, SessionForm, PlanForm, PlanDetails), web/ui/Calendar, BlockDetails, Workspace, planner/area, src contracts, history and selections. Tests: sessions, studyPlans, history, isolation.
 
-Workouts are set up in + New entry, Edit block and block details, for Gym or Rehab, without a routine. Decisions in SCOPE.md (last section) and docs/DECISIONS.md. Changes: src/contracts (exercises, records, routines), web/features/agenda (workout.ts, WorkoutFields, WorkoutForm, BlockEditor, TargetFields, Attach, BlockDetails), health/SetFields, planner/EntryEditor, week/draft, web/app, scripts/bundle.ts.
+NAS script: scripts/nas (bundle.ts, deploy.sh, send.ps1), docs/NAS.md. Test: nasBundle. Rehearsed in local Docker from 86205b3: install, same version again, rollback, wrong checksum, no space, wrong folder, version that does not start, closed shell, database down.
 
-Run on Windows: check, build and bundle passed. Standard tests 322 passed, 3 skipped (PG17 schema/household, Linux shutdown, backup symlink), not run separately. Edge browser 164/164.
+Run on Windows: check, build and bundle passed. Standard tests 328 passed, 3 skipped (PG17 schema/household, Linux shutdown, backup symlink), not run separately. Edge browser 170/170.
 
-Risks: the app from before refuses to save the new plan shapes. Compressed bundle limit raised 223 to 227 KB. First load is 38 bytes under its limit. Week copy takes an attached routine, not its one-day changes. No real iPhone or real PostgreSQL run.
+Risks: the pasted line never ran in zsh or on TrueNAS. An older app ignores study plans and refuses to change a study link that has a material. Compressed bundle limit raised to 235 KB. No real iPhone run. New screens not looked at in the light theme.
 
 OPS-02 paused in stash.  No real-data cutover.
 
