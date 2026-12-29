@@ -67,7 +67,7 @@ In TrueNAS Cron Jobs choose a trusted Docker-capable account. Suggested local sc
 bash /mnt/scg_pool_1/apps/deeksha/garmin-job/garmin.sh sync
 ```
 
-Alternatively, copy `scripts/nas/garmin-schedule.py` to the NAS and run the following from the directory containing the copy. Preview checks the installed importer, its owner file and existing cron commands. The installer preserves an existing enabled job's schedule. Check Cron Jobs manually for wrapper scripts with unrelated names before applying. The new job runs as root to access Docker, at 06:15, 13:15 and 21:15 NAS local time. Apply checks connectivity before scheduling. Verify a completed import separately.
+Alternatively, copy `scripts/nas/garmin-schedule.py` to the NAS and run the following from the directory containing the copy. Preview checks the installed importer, its owner file and existing cron commands. The installer preserves an existing enabled job's schedule. Check Cron Jobs manually for wrapper scripts with unrelated names before applying. The new job runs as root to access Docker, at 06:15, 13:15 and 21:15 NAS local time. Apply checks connectivity before scheduling. Verify a completed import separately. Use either this script or a job made by hand, never both.
 
 ```sh
 python3 garmin-schedule.py
@@ -80,7 +80,15 @@ To inspect the schedule and latest recorded run, run `sh garmin-status.sh` on Tr
 
 ## Known gaps
 
-Seen on 29 December 2026. The Garmin service holds nothing for these dates, so Deeksha cannot import them: before November 2025, 10 to 16 December 2025, 17 June to 22 August 2026 and 17 to 29 November 2026. Its own backfill has to run first. That command belongs to the Garmin service, not to this repository, and is not known here yet. Afterwards run fill for the same dates. Recent data reaches back about 30 days, so without a scheduled sync later days are lost in the same way.
+Seen on 29 December 2026. The Garmin service holds nothing for these dates, so Deeksha cannot import them: before November 2025, 10 to 16 December 2025, 17 June to 22 August 2026 and 17 to 29 November 2026. Its own backfill has to run first. That command belongs to the Garmin service, not to this repository. The owner was given one for the 2026 gaps, and whether it ran is not confirmed. Afterwards run these. A range that is still empty stops with a message and changes nothing.
+
+```sh
+cd /mnt/scg_pool_1/apps/deeksha
+bash garmin-job/garmin.sh fill 2026-06-17 2026-08-22
+bash garmin-job/garmin.sh fill 2026-11-17 2026-11-29
+```
+
+Recent data reaches back about 30 days, so without a scheduled sync later days are lost in the same way.
 
 ## Data and limits
 

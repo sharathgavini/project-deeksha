@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: Slice 07 hosted planning and Garmin scheduler tested locally. Next operator provider setup and NAS schedule check. Release review deferred. See CHECKPOINT.md.
+Handoff: owner put release review and deployment on hold. NAS runs 8455245, f122511 and 02a5d68 are not installed. iPhone check, Garmin schedule and backfill unconfirmed. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

@@ -1,9 +1,26 @@
-# Slice 07 integrations verified locally
+# Current state · 29 December 2026
 
-Local changes cover optional hosted planning OAuth and a preview-first TrueNAS Garmin schedule installer. The planning provider maps one external subject and client to one existing, unexpired planning-only grant. Approval remains in Deeksha. Paths: src/{app,config,mcp,planningAuth}.ts, compose.yaml, tests/{unit,integration,helpers}, scripts/nas/*garmin-schedule.py, SCOPE.md and docs/{GARMIN,INTEGRATIONS,WEEKLY_MCP}.md. Earlier f122511 added optional Calendar and managed-invitation configuration and the Garmin schedule status command.
+New here? Read docs/HANDOFF.md first.
 
-Checked types, formatting, lint, structure, production build, bundle budgets, hosted HTTP discovery, scope and revocation, and the full unit/integration suite (361 passed, 3 skipped with SHELL=/bin/sh). Two synthetic schedule tests passed. Browser tests and release review deferred. NAS middleware and a live hosted client were not exercised.
+**On hold by the owner:** release review and deployment. Do not build a bundle, review the release or install.
 
-Next operator actions: configure an HTTPS authorization provider, register the hosted client and test one weekly preview through the existing network policy. Supply Google Calendar client credentials and complete consent. Legacy import needs an owner-provided source file locally. Preserve household and bound account. Avoid initial-cutover scripts.
+**Code:** GitHub branch claude/peaceful-ride-mzj0vh has everything up to 02a5d68. The commit with this note follows it. No independent review after c2204fe is recorded here. Assume it is still owed.
 
-NAS Health layout 8455245 installed per owner. Check Food date and Recovery on iPhone. Two previously reported Linux browser failures (phoneUse and unsaved) remain unverified. Owner operates browser and NAS. Garmin reader f26e67c installed, bound; 44 of 59 historical weeks imported. Check existing schedule before applying the installer. Remaining gaps need upstream coverage (docs/GARMIN.md). Real encrypted photo restore with owner-held key outstanding. Nightly backup and isolated database restore previously passed. Mail parked. Preserve OPS-02 stash, deferred findings and NAS limits. No deployment or release review in this iteration.
+**NAS app:** 8455245 (Health layouts), as the owner reported. Newer and not installed: f122511 (optional Calendar and invitation settings, garmin-status.sh) and 02a5d68 (hosted planning sign-in, off unless configured, and garmin-schedule.py).
+
+**Tests at 02a5d68, by its author:** checks, build, bundle budgets, 361 standard passed, 3 skipped. Browser tests last ran at 8455245: 182 passed, two known failures (docs/HANDOFF.md). No live hosted client and no NAS middleware tried.
+
+**Garmin:** reader f26e67c installed and account bound. Never bind again. 44 of 59 past weeks imported.
+
+- Schedule: the owner has direct TrueNAS commands for 06:15, 13:15 and 21:15, not confirmed as run. garmin-schedule.py makes the same job. Look at Cron Jobs first and use one way only.
+- The Garmin service was last seen refreshing at 06:00 IST only, so later syncs may add nothing new.
+- Its backfill for June to August and 17 to 29 November 2026 was handed to the owner, not confirmed. Afterwards run the fills in docs/GARMIN.md, Known gaps.
+
+**Next, by the owner**
+
+1. Check the Health tabs, Recovery and the Food date on the iPhone.
+2. Confirm the Garmin schedule and backfill, then the fills.
+3. Lift the hold. Then review c2204fe to the current commit, build and install.
+4. Optional: HTTPS sign-in provider for hosted planning, Google Calendar credentials, legacy source file (docs/INTEGRATIONS.md).
+
+**Also open:** restore of real encrypted photos with the owner's key, mail for NAS warnings, the OPS-02 stash, deferred findings in docs/AUDIT_STATUS.md. Never rerun the initial cutover or account switch scripts.
