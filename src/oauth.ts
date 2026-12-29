@@ -24,6 +24,32 @@ export const oauthSchema = [
 const ACCESS_TTL_SEC = 900; // 15 minutes
 const CODE_TTL_SEC = 300; // 5 minutes
 const MAX_CLIENTS = 200;
+const WINDOW_MS = 60_000;
+const attempts = new Map<string, number[]>();
+
+// Lightweight sliding-window limiter for public OAuth endpoints.
+export function resetOAuthLimits() {
+  attempts.clear();
+}
+function allowAttempt(key: string, limit: number) {
+  const now = Date.now();
+  const kept = (attempts.get(key) ?? []).filter((t) => now - t < WINDOW_MS);
+  if (kept.length >= limit) {
+    attempts.set(key, kept);
+    return false;
+  }
+  kept.push(now);
+  attempts.set(key, kept);
+  if (attempts.size > 1000) {
+    for (const [k, v] of attempts)
+      if (!v.length || now - v[v.length - 1] >= WINDOW_MS) attempts.delete(k);
+  }
+  return true;
+}
+const clientKey = (req: IncomingMessage) =>
+  String(
+    req.headers["cf-connecting-ip"] ?? req.socket.remoteAddress ?? "unknown",
+  );
 
 const EXACT_REDIRECTS = new Set([
   "https://claude.ai/api/mcp/auth_callback",
@@ -233,6 +259,8 @@ export async function handleOAuth(
 ) {
   const pathname = path.split("?")[0];
   if (req.method === "POST" && pathname === "/oauth/register") {
+    if (!allowAttempt(`reg:${clientKey(req)}`, 20))
+      return oauthError(res, 429, "temporarily_unavailable");
     if (
       req.headers["content-type"]?.split(";")[0]?.trim() !== "application/json"
     )
@@ -448,6 +476,8 @@ export async function handleOAuth(
   }
 
   if (pathname === "/oauth/token" && req.method === "POST") {
+    if (!allowAttempt(`tok:${clientKey(req)}`, 60))
+      return oauthError(res, 429, "temporarily_unavailable");
     const form = await readForm(req);
     if (form === 415) return oauthError(res, 400, "invalid_request");
     if (form === 413) return reply(res, [413]);

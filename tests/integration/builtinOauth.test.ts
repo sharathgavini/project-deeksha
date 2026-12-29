@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { resetOAuthLimits } from "../../src/oauth.ts";
 import { startServer } from "../helpers/server.ts";
 
 const s256 = (verifier: string) =>
@@ -10,6 +11,7 @@ const extract = (html: string, name: string) =>
   html.match(new RegExp(`name="${name}" value="([^"]*)"`))?.[1] ?? "";
 
 test("built-in OAuth discovery, PKCE, refresh rotation, disconnect and one-day plan", async (t) => {
+  resetOAuthLimits();
   const s = await startServer();
   t.after(s.stop);
   const owner = await s.join("oauthowner");
@@ -385,4 +387,219 @@ test("built-in OAuth discovery, PKCE, refresh rotation, disconnect and one-day p
     ).status,
     401,
   );
+});
+
+test("OAuth rejects lookalike callbacks, code replay, expiry, CSRF, framing, other users and floods", async (t) => {
+  resetOAuthLimits();
+  const s = await startServer();
+  t.after(s.stop);
+  const owner = await s.join("alice");
+  const other = await s.join("bob");
+
+  // Lookalike callbacks refused
+  for (const uri of [
+    "https://claude.ai.evil.com/api/mcp/auth_callback",
+    "https://claude.ai/api/mcp/auth_callback?x=1",
+    "http://claude.ai/api/mcp/auth_callback",
+    "https://chatgpt.com/connector/oauth/short",
+    "https://chatgpt.com/connector/oauth/abc12345_test/extra",
+    "https://chatgpt.com.evil/connector_platform_oauth_redirect",
+  ]) {
+    const res = await fetch(s.origin + "/oauth/register", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ client_name: "Lookalike", redirect_uris: [uri] }),
+    });
+    assert.equal(res.status, 400, `expected 400 for ${uri}`);
+  }
+
+  const claudeUri = "https://claude.ai/api/mcp/auth_callback";
+  const client = await (
+    await fetch(s.origin + "/oauth/register", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        client_name: "Claude Guard",
+        redirect_uris: [claudeUri],
+      }),
+    })
+  ).json();
+
+  const verifier = randomBytes(32).toString("base64url");
+  const authUrl = `${s.origin}/oauth/authorize?${new URLSearchParams({
+    response_type: "code",
+    client_id: client.client_id,
+    redirect_uri: claudeUri,
+    code_challenge: s256(verifier),
+    code_challenge_method: "S256",
+    state: "st-guard",
+    scope: "planning",
+  })}`;
+
+  // Consent cannot be framed by another site
+  const consentRes = await fetch(authUrl, { headers: { cookie: owner } });
+  assert.equal(consentRes.status, 200);
+  assert.ok(
+    consentRes.headers
+      .get("content-security-policy")
+      ?.includes("frame-ancestors 'none'"),
+  );
+  const page = await consentRes.text();
+  const baseForm = {
+    client_id: extract(page, "client_id"),
+    redirect_uri: extract(page, "redirect_uri"),
+    code_challenge: extract(page, "code_challenge"),
+    state: extract(page, "state"),
+    csrf: extract(page, "csrf"),
+    decision: "allow",
+  };
+
+  // Forged CSRF or wrong Origin refused
+  const badCsrf = await fetch(s.origin + "/oauth/authorize", {
+    method: "POST",
+    redirect: "manual",
+    headers: {
+      origin: s.origin,
+      cookie: owner,
+      "content-type": "application/x-www-form-urlencoded",
+    },
+    body: new URLSearchParams({ ...baseForm, csrf: "forged" }),
+  });
+  assert.equal(badCsrf.status, 403);
+
+  const badOrigin = await fetch(s.origin + "/oauth/authorize", {
+    method: "POST",
+    redirect: "manual",
+    headers: {
+      origin: "https://evil.example",
+      cookie: owner,
+      "content-type": "application/x-www-form-urlencoded",
+    },
+    body: new URLSearchParams(baseForm),
+  });
+  assert.equal(badOrigin.status, 403);
+
+  // Legitimate approval -> code works once only
+  const approveRes = await fetch(s.origin + "/oauth/authorize", {
+    method: "POST",
+    redirect: "manual",
+    headers: {
+      origin: s.origin,
+      cookie: owner,
+      "content-type": "application/x-www-form-urlencoded",
+    },
+    body: new URLSearchParams(baseForm),
+  });
+  const code = new URL(approveRes.headers.get("location")!).searchParams.get(
+    "code",
+  )!;
+
+  const tokRes = await fetch(s.origin + "/oauth/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "authorization_code",
+      client_id: client.client_id,
+      redirect_uri: claudeUri,
+      code,
+      code_verifier: verifier,
+    }),
+  });
+  assert.equal(tokRes.status, 200);
+  const tokens = await tokRes.json();
+
+  const replayRes = await fetch(s.origin + "/oauth/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "authorization_code",
+      client_id: client.client_id,
+      redirect_uri: claudeUri,
+      code,
+      code_verifier: verifier,
+    }),
+  });
+  assert.equal(replayRes.status, 400);
+
+  // Second person sees nothing and cannot disconnect owner's app
+  const ownerList = await (
+    await s.call("access", { action: "list" }, owner)
+  ).json();
+  assert.equal(ownerList.apps.length, 1);
+  const otherList = await (
+    await s.call("access", { action: "list" }, other)
+  ).json();
+  assert.equal(otherList.apps.length, 0);
+  const otherRevoke = await s.call(
+    "access",
+    { action: "revoke", id: ownerList.apps[0].id },
+    other,
+  );
+  assert.equal(otherRevoke.status, 404);
+
+  // Reused refresh token ends the connection (including rotated access token)
+  const rot = await (
+    await fetch(s.origin + "/oauth/token", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "refresh_token",
+        client_id: client.client_id,
+        refresh_token: tokens.refresh_token,
+      }),
+    })
+  ).json();
+  const reuse = await fetch(s.origin + "/oauth/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "refresh_token",
+      client_id: client.client_id,
+      refresh_token: tokens.refresh_token,
+    }),
+  });
+  assert.equal(reuse.status, 400);
+  const deadAccess = await fetch(s.origin + "/mcp", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      authorization: "Bearer " + rot.access_token,
+    },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+  });
+  assert.equal(deadAccess.status, 401);
+
+  // Expired access token is refused
+  const digest = createHash("sha256").update(tokens.access_token).digest("hex");
+  await s.db.query(
+    "UPDATE oauth_tokens SET revoked=NULL, expires=now() - interval '1 minute' WHERE digest=$1",
+    [digest],
+  );
+  const expiredAccess = await fetch(s.origin + "/mcp", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      authorization: "Bearer " + tokens.access_token,
+    },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+  });
+  assert.equal(expiredAccess.status, 401);
+
+  // Repeated registration attempts are limited (429)
+  let saw429 = false;
+  for (let i = 0; i < 20; i++) {
+    const r = await fetch(s.origin + "/oauth/register", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        client_name: "Flood " + i,
+        redirect_uris: [claudeUri],
+      }),
+    });
+    if (r.status === 429) {
+      saw429 = true;
+      break;
+    }
+  }
+  assert.ok(saw429, "expected 429 after repeated register attempts");
 });
