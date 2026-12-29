@@ -6,6 +6,7 @@
 // content calendar raised it by as much again, and everything by 2.7%. Meals
 // raised everything by 8%, all of it in screens that load when they are opened,
 // and several dishes in a meal and what to buy raised it by another 4%.
+// Workouts made in their block raised everything, compressed, by 1.8%.
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
@@ -25,7 +26,7 @@ const sum = (list: typeof files, unit: "bytes" | "zipped") =>
 
 const sizes = [
   ["Everything", sum(files, "bytes"), 645_000],
-  ["Everything, compressed", sum(files, "zipped"), 223_000],
+  ["Everything, compressed", sum(files, "zipped"), 227_000],
   ["Loaded first", sum(first, "bytes"), 301_000],
   ["Loaded first, compressed", sum(first, "zipped"), 99_000],
   ["Largest screen", Math.max(...later.map((f) => f.bytes)), 45_000],

@@ -35,6 +35,7 @@ export function Plan({
           </button>
         </div>
       )}
+      {!steps.length && <p>No exercises yet.</p>}
       <ol className="steps">
         {steps.map((step) => {
           const entry = logOf(records, plan, step.key)?.body;
@@ -99,7 +100,7 @@ export function Plan({
       </ol>
       <small>
         {saved ? "Saved for " + shortDate(saved) + ". " : ""}
-        Later edits to the routine do not change this plan.
+        {plan.parent && "Later edits to the routine do not change this plan."}
       </small>
     </section>
   );

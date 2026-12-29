@@ -380,3 +380,13 @@ Evidence for the final `docs/SYSTEM_DESIGN.md`. Each entry says what was recorde
 ## 04D · The vegetarian mark has three shapes
 
 A green circle, a red triangle and a hollow grey circle, each with a spoken label. A clear name such as chicken or egg fills in "No" in the form, which the person can change. Nothing is ever filled in as vegetarian. Logs of food that was not planned have no mark.
+
+## GYM-2, REHAB-1 · A workout is a plan that needs no routine
+
+- **Chosen.** The dated plan of a block may have no parent and no steps yet, and holds its type (`category`). Steps gain an optional `target` with sets, reps, hold, rest and load. Entry and plan go through the existing `save` request in one statement, so neither lands alone. No table, index or migration changed, and rows from before stay valid.
+- **Ownership.** `web/features/agenda/workout.ts` holds the rules, `WorkoutFields.tsx` the fields. `BlockEditor.tsx` puts them in the editor of Planner, `WorkoutForm.tsx` in the block details.
+- **Logs.** A plan is edited in place under its ID. A logged step is written back unchanged, also when another device logged it meanwhile, and a key that ever had a log is not given to another exercise.
+- **Rejected.** A hidden routine for each session, which would fill the list of routines. A new plan for each edit, which would lose the progress shown.
+- **Cost.** Everything compressed grew to 226 KB, so its limit went from 223 to 227 KB. What loads first stays within its limit.
+- **Going back.** The app from before shows these plans. It refuses to save a plan that has a target, a type, no parent or no steps, so changing one there fails without losing it. A page left open over the update keeps working, but shows no targets until it is reloaded.
+- **Evidence.** `tests/unit/workout.test.ts`, `tests/e2e/workout.test.ts`.

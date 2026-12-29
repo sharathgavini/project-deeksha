@@ -1,6 +1,7 @@
 import { areas, type Item } from "../../../src/contracts/plan.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
 import { day, monday } from "../../shared/dates.ts";
+import { active, children } from "../../shared/records.ts";
 import { appointments } from "../career/applications.ts";
 import { planItems } from "../create/plans.ts";
 import { rideProgress } from "../health/rideFigures.ts";
@@ -63,7 +64,14 @@ export function entryList(
   // Completed in Career or Create, so the list only shows them.
   const fixed = new Set(interviews.map((i) => i.id));
   const progress = new Map(agenda ? stepProgress(records, true) : []);
-  const planned = new Set(progress.keys());
+  // Those with something to start.
+  const planned = new Set(
+    agenda
+      ? children(records, "plan")
+          .filter((p) => active(p) && p.body.steps.length)
+          .map((p) => p.body.entry)
+      : [],
+  );
   if (agenda)
     for (const [entry, text] of rideProgress(records))
       progress.set(

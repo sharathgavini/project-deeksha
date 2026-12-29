@@ -37,11 +37,17 @@ test("agenda records are validated and interviews appear on their local day", ()
     body: { step: "1", state: "Done", actual: "", note: "", day: date },
   };
   assert(validChanges([routine, plan, progress]));
+  // A workout made in its block has no routine, and can wait for exercises.
+  assert(
+    validChanges([
+      { ...plan, parent: null, body: { ...plan.body, steps: [] } },
+    ]),
+  );
   const steps = plan.body.steps;
   for (const bad of [
     { ...routine, body: { ...routine.body, steps: [] } },
     { ...routine, body: { ...routine.body, area: "Elsewhere" } },
-    { ...plan, parent: null },
+    { ...plan, body: { ...plan.body, category: "Ride" } },
     { ...plan, body: { ...plan.body, entry: "" } },
     { ...plan, body: { ...plan.body, steps: [steps[0], steps[0]] } },
     {

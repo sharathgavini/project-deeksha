@@ -1,6 +1,10 @@
 import { useState } from "react";
 import { areas } from "../../../src/contracts/plan.ts";
-import type { Category, Demo } from "../../../src/contracts/exercises.ts";
+import type {
+  Category,
+  Demo,
+  Target,
+} from "../../../src/contracts/exercises.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
 import { active, children, type Track } from "../../shared/records.ts";
 import { Field } from "../../ui/Controls.tsx";
@@ -13,6 +17,7 @@ import {
 } from "../exercises/Demonstration.tsx";
 import { categoryFor } from "../exercises/suggestCategory.ts";
 import { itemOf, stepsFrom } from "./routines.ts";
+import { TargetFields } from "./TargetFields.tsx";
 import { newId } from "../../shared/newId.ts";
 
 type Row = {
@@ -23,6 +28,9 @@ type Row = {
   minutes: string;
   category?: Category | "";
   picked?: Demo;
+  // Set where the routine was saved from a workout.
+  target?: Target;
+  instructions?: string;
 };
 const newRow = (): Row => ({
   key: crypto.randomUUID(),
@@ -53,6 +61,8 @@ export function RoutineForm({
           source: { id: s.item, title },
           amount: s.amount,
           minutes: s.minutes === null ? "" : String(s.minutes),
+          target: s.target,
+          instructions: s.instructions,
         };
       }) ?? [newRow()],
   );
@@ -89,6 +99,8 @@ export function RoutineForm({
             source: r.source,
             amount: r.amount.trim(),
             minutes: numberOrNull(r.minutes),
+            target: r.target,
+            instructions: r.instructions?.trim(),
             ...(ask(r).open && {
               category: ask(r).category,
               // An unconfirmed suggestion is left for later, not saved.
@@ -190,6 +202,24 @@ export function RoutineForm({
               onChange={(e) => update(row.key, { minutes: e.target.value })}
             />
           </Field>
+          {row.target && (
+            <TargetFields
+              target={row.target}
+              change={(target) => update(row.key, { target })}
+            />
+          )}
+          {row.instructions !== undefined && (
+            <Field label="Instructions here">
+              <textarea
+                rows={2}
+                maxLength={20000}
+                value={row.instructions}
+                onChange={(e) =>
+                  update(row.key, { instructions: e.target.value })
+                }
+              />
+            </Field>
+          )}
           <div className="actions">
             <button
               type="button"

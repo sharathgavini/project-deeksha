@@ -33,6 +33,9 @@ export function setsText(sets: SetLog[]) {
     .map((g) => (g.count > 1 ? g.count + " × " : "") + g.text)
     .join(", ");
 }
+// What one step asks for. A load only comes from a target.
+export type Planned = Pick<SetLog, "reps" | "seconds"> &
+  Partial<Pick<SetLog, "load" | "unit">> & { sets: number };
 // Reads amounts such as 3 × 8 or 3 × 20 s. Anything else is left as text.
 export function plannedSets(amount: string) {
   const match = amount.match(

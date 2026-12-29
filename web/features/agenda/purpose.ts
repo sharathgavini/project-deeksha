@@ -29,9 +29,10 @@ export function fits(
   item: Item,
   area: string,
   kinds: ReadonlyArray<string | undefined>,
+  // Gym or Rehab when the person chose it, whatever the title says.
+  day: string = trainingDay(item),
 ) {
   if (ridden(item) || area !== blockArea(item)) return false;
-  const day = trainingDay(item);
   return kinds.every(
     (kind) => !kind || (area === "Health" && (!day || kind === day)),
   );

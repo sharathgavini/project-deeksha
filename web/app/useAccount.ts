@@ -387,6 +387,8 @@ export function useSaving(session: Session, held: Held) {
     after: () => void,
     modes = data.modes,
     templates?: Data["templates"],
+    // What goes in the blocks, saved together with them or not at all.
+    changes: Rec[] = [],
   ) {
     const next: Data = {
       items,
@@ -394,18 +396,28 @@ export function useSaving(session: Session, held: Held) {
       templates: { ...data.templates, ...templates },
     };
     const changed = changesIn(data, next);
-    const refs = refsOf(changed.items);
+    const refs = refsOf(changed.items, changes);
     run(
       async () => {
         const saved = await request("save", {
           ...claimOf(held, refs),
           data: { ...changed, templates },
+          ...(changes.length && { changes }),
         });
-        change((now) => afterSave(now, { ...changed, templates, ...saved }));
+        change((now) =>
+          afterSave(now, {
+            ...changed,
+            templates,
+            records: changes,
+            ...saved,
+          }),
+        );
         after();
       },
       true,
-      (latest) => entriesClash(data, next, templates, latest.data),
+      (latest) =>
+        entriesClash(data, next, templates, latest.data) ||
+        recordsClash(records, changes, latest.records),
       refs,
     );
   }

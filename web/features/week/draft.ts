@@ -1,4 +1,4 @@
-import { blockArea, fits, ridden } from "../agenda/purpose.ts";
+import { blockArea, fits, ridden, trainingDay } from "../agenda/purpose.ts";
 import type { Data, Item, Mode, Slot } from "../../../src/contracts/plan.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
 import { daysBetween, monday, shift } from "../../shared/dates.ts";
@@ -257,17 +257,25 @@ export function attachments(data: Data, records: Rec[], draft: Draft): Rec[] {
         (r) => r.id === plan.parent && active(r),
       );
       const original = items.get(source);
+      // What was chosen counts for as long as the titles say the same.
+      const day = trainingDay(entry);
+      const kind =
+        original && trainingDay(original) === day
+          ? (plan.body.category ?? day)
+          : day;
       const compatible = from
         ? fits(
             entry,
             from.body.area,
             from.body.steps.map((step) => categories.get(step.item)),
+            kind,
           )
         : original &&
           fits(
             entry,
             blockArea(original),
-            plan.body.steps.map((step) => step.category),
+            [plan.body.category, ...plan.body.steps.map((s) => s.category)],
+            kind,
           );
       if (compatible)
         made.push(

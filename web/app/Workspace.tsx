@@ -17,6 +17,7 @@ import {
   unscheduled,
 } from "../features/planner/removal.ts";
 import { adjust, routine } from "../features/planner/schedule.ts";
+import type { Rec } from "../../src/contracts/records.ts";
 import type { Draft } from "../features/week/draft.ts";
 import { day, monday, shift, shortDate } from "../shared/dates.ts";
 import {
@@ -56,11 +57,7 @@ const Planner = lazy(() =>
     default: m.Planner,
   })),
 );
-const EntryEditor = lazy(() =>
-  import("../features/planner/Planner.tsx").then((m) => ({
-    default: m.EntryEditor,
-  })),
-);
+const BlockEditor = lazy(() => import("../features/agenda/BlockEditor.tsx"));
 const RemovedEntries = lazy(() =>
   import("../features/planner/RemovedEntries.tsx").then((m) => ({
     default: m.RemovedEntries,
@@ -181,12 +178,15 @@ function Screens({
   // An answer can arrive after another form was opened, which has to stay.
   const closeEditorOf = (ids: Set<string>) =>
     edit((now) => (now && ids.has(now.id) ? undefined : now));
-  const put = (item: Item) =>
+  const put = (item: Item, changes?: Rec[]) =>
     saveEntries(
       items.some((x) => x.id === item.id)
         ? items.map((x) => (x.id === item.id ? item : x))
         : [...items, item],
       () => closeEditorOf(new Set([item.id])),
+      undefined,
+      undefined,
+      changes,
     );
 
   // Removed entries stay in `items`, because they keep their IDs and what was
@@ -244,15 +244,21 @@ function Screens({
     );
 
   // From wherever an entry is shown, also one that is new.
-  function addToday(before: Item, after?: () => void) {
+  function addToday(before: Item, after?: () => void, changes?: Rec[]) {
     const next = onToday(before);
     const { id, title } = next;
-    saveEntries([...items.filter((i) => i.id !== id), next], () => {
-      openDetails((now) => (now === opened ? undefined : now));
-      closeEditorOf(new Set([id]));
-      after?.();
-      setUndo({ text: title + " is on today.", ids: new Set([id]), before });
-    });
+    saveEntries(
+      [...items.filter((i) => i.id !== id), next],
+      () => {
+        openDetails((now) => (now === opened ? undefined : now));
+        closeEditorOf(new Set([id]));
+        after?.();
+        setUndo({ text: title + " is on today.", ids: new Set([id]), before });
+      },
+      undefined,
+      undefined,
+      changes,
+    );
   }
   const takeBack = ({ ids, stopped, before }: NonNullable<typeof undo>) =>
     before
@@ -361,13 +367,14 @@ function Screens({
 
   const editor = edited && (
     <Suspense fallback={loading}>
-      <EntryEditor
+      <BlockEditor
+        key={edited.id}
+        {...track}
         entry={edited}
         saved={items.find((i) => i.id === edited.id)}
         change={edit}
-        busy={busy}
-        save={put}
-        addToday={actions.addToday}
+        put={put}
+        addToday={(item, changes) => addToday(item, undefined, changes)}
         cancel={closeEditor}
         remove={() => takeOut([edited])}
         suggestArea={

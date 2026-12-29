@@ -20,6 +20,7 @@ import { Attach } from "./Attach.tsx";
 import { Plan } from "./BlockPlan.tsx";
 import { blockArea, ridden } from "./purpose.ts";
 import { Ride } from "./BlockRide.tsx";
+import { WorkoutForm } from "./WorkoutForm.tsx";
 import { DueCards, StudyTopic } from "./BlockTopics.tsx";
 import { RoundPrep } from "./RoundPrep.tsx";
 import { Run } from "./RoutineRun.tsx";
@@ -27,6 +28,7 @@ import { StepForm } from "./StepForm.tsx";
 import type { Form, Opened } from "./opened.ts";
 import { stepProgress } from "./routines.ts";
 import { logOf, size } from "./steps.ts";
+import { hasWorkout } from "./workout.ts";
 import "../../ui/records.css";
 
 export default function BlockDetails({
@@ -127,6 +129,8 @@ export default function BlockDetails({
         <RideForm {...shared} record={form.record} />
       ) : form.name === "target" ? (
         <TargetForm {...shared} record={form.record} />
+      ) : form.name === "workout" ? (
+        <WorkoutForm {...track} item={item} plan={plan} back={back} />
       ) : (
         <SymptomForm {...shared} />
       );
@@ -241,6 +245,13 @@ export default function BlockDetails({
         {plan && item && (
           <Plan {...track} plan={plan} day={item.date} log={setStep} />
         )}
+        {plan && item && hasWorkout(item, plan) && (
+          <div className="actions">
+            <button onClick={() => openForm({ name: "workout" })}>
+              Edit workout
+            </button>
+          </div>
+        )}
         {symptoms.length > 0 && (
           <section aria-label="Symptoms">
             <h3>Symptoms</h3>
@@ -292,7 +303,13 @@ export default function BlockDetails({
           (item && blockArea(item) === "Learn")) && (
           <DueCards records={records} open={setRecall} />
         )}
-        {item && <Attach {...track} item={item} />}
+        {item && (
+          <Attach
+            {...track}
+            item={item}
+            create={() => openForm({ name: "workout" })}
+          />
+        )}
         {plans.some((p) => !active(p)) && (
           <details>
             <summary>

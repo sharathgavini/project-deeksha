@@ -240,3 +240,13 @@ Owner request, 28 December 2026. Keep 7 daily, 4 weekly and only the latest 2 de
 ## BLOCK-01 context-specific controls (GYM-1 follow-up)
 
 Show only applicable fields and actions for tasks, blocks and plans in Today and Planner, including newly added entries. Keep earlier links removable. Distinguish cycling, gym, rehab, learning, career and content. Review Create calendar and Learn scheduling. Keep existing personal data intact. Push the reviewed fixes and deploy to the synthetic NAS. Filter new attachments and weekly copies by purpose. Preserve compatible routines and existing history. Keep household test time deterministic.
+
+## GYM-2 and REHAB-1 decisions, 29 December 2026
+
+Implemented together on one shared form. Routine details decided during implementation:
+
+- The type (Gym or Rehab) is saved with the workout, not guessed from the title. Choosing it on an entry in the area Planner moves the entry to Health. Rides, study, career and goal entries offer no workout.
+- A workout can have a name only, or no name, which then shows its type. Prescribed sets, reps, hold, rest and load are separate fields, apart from what is logged.
+- A logged exercise can be moved but not changed or removed, so its log keeps what it was measured against. Clearing the workout, or using another routine, keeps the earlier plan and its log under "Earlier plans".
+- New exercise names join the library. Demonstrations are still chosen there. "Also save as a routine" makes a new routine and never changes an existing one.
+- Copying a week takes a one-off workout as it is. A workout made from an active routine is copied from that routine, as before, without changes made for one day.

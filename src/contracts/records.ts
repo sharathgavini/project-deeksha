@@ -76,7 +76,7 @@ export const parents: Record<Kind, Kind | null> = {
   post: "content",
 };
 // Kinds whose parent can be left out.
-const loose: Kind[] = ["topic", "meal", "food"];
+const loose: Kind[] = ["topic", "meal", "food", "plan"];
 function validChange(c: unknown): c is Change {
   if (!plain(c) || typeof c.kind !== "string" || !Object.hasOwn(bodies, c.kind))
     return false;

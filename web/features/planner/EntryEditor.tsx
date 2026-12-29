@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { areas, states, type Item } from "../../../src/contracts/plan.ts";
 import { Field } from "../../ui/Controls.tsx";
 import { offToday } from "./schedule.ts";
@@ -26,6 +27,7 @@ export function EntryEditor({
   cancel,
   remove,
   suggestArea,
+  children,
 }: {
   entry: Item;
   // As it was, unless it is new.
@@ -38,6 +40,8 @@ export function EntryEditor({
   remove: () => void;
   // Only with a local model.
   suggestArea?: () => void;
+  // What goes in the block, from the feature that knows about it.
+  children?: ReactNode;
 }) {
   const { form, sent, question } = useUnsaved(busy);
   return (
@@ -202,6 +206,7 @@ export function EntryEditor({
           </>
         )}
       </section>
+      {children}
       <label>
         Notes
         <textarea

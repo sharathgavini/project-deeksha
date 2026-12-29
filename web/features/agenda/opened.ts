@@ -3,7 +3,8 @@ import type { Rec } from "../../../src/contracts/records.ts";
 export type Form =
   | { name: "ride"; record?: Rec<"ride"> }
   | { name: "target"; record?: Rec<"rideTarget"> }
-  | { name: "symptom" };
+  | { name: "symptom" }
+  | { name: "workout" };
 
 // Opened from Today or Planner for a block, an interview or today's recalls.
 export type Opened =

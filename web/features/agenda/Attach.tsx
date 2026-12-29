@@ -5,10 +5,21 @@ import { shortDate } from "../../shared/dates.ts";
 import { active, children, type Track } from "../../shared/records.ts";
 import { Field } from "../../ui/Controls.tsx";
 import { appointments } from "../career/applications.ts";
-import { blockArea, ridden, fits, trainingDay } from "./purpose.ts";
+import { blockArea, ridden } from "./purpose.ts";
 import { planFrom } from "./routines.ts";
+import { routinesFor, workoutKind } from "./workout.ts";
 
-export function Attach({ item, records, busy, save }: Track & { item: Item }) {
+export function Attach({
+  item,
+  records,
+  busy,
+  save,
+  create,
+}: Track & {
+  item: Item;
+  // Opens the form for a workout of this block alone.
+  create: () => void;
+}) {
   const [routine, pickRoutine] = useState("");
   const [link, pickLink] = useState("");
   const plan = children(records, "plan").find(
@@ -27,19 +38,8 @@ export function Attach({ item, records, busy, save }: Track & { item: Item }) {
   const study = area === "Learn";
   const prep = area === "Career";
   const training = area === "Health";
-  const library = new Map(
-    children(records, "library").map((r) => [r.id, r.body.category]),
-  );
-  const category = trainingDay(item);
-  const routines = children(records, "routine").filter(
-    (r) =>
-      active(r) &&
-      fits(
-        item,
-        r.body.area,
-        r.body.steps.map((step) => library.get(step.item)),
-      ),
-  );
+  const category = workoutKind(item, plan);
+  const routines = routinesFor(item, records, category);
   const linked = (kind: "study" | "prep", parent: string) =>
     children(records, kind, parent).find((r) => r.body.entry === item.id);
   const free = (kind: "study" | "prep") => (r: Rec) =>
@@ -52,7 +52,10 @@ export function Attach({ item, records, busy, save }: Track & { item: Item }) {
     : [];
   if (
     ridden(item) ||
-    (!routines.length && !topics.length && !rounds.length && !training)
+    (!routines.length &&
+      !topics.length &&
+      !rounds.length &&
+      (!training || plan))
   )
     return null;
   const summary = training
@@ -70,7 +73,7 @@ export function Attach({ item, records, busy, save }: Track & { item: Item }) {
     <details open={fresh}>
       <summary>{summary}</summary>
       <div className="attach">
-        {routines.length ? (
+        {routines.length > 0 && (
           <>
             <Field label="Routine">
               <select
@@ -107,17 +110,8 @@ export function Attach({ item, records, busy, save }: Track & { item: Item }) {
               </small>
             )}
           </>
-        ) : (
-          training && (
-            <p>
-              {category === "Gym"
-                ? "Create a gym routine in Planner to choose your gym day."
-                : category === "Rehab"
-                  ? "Create a rehab routine in Planner."
-                  : "Create a Health routine in Planner."}
-            </p>
-          )
         )}
+        {training && !plan && <button onClick={create}>Create workout</button>}
         {(topics.length > 0 || rounds.length > 0) && (
           <>
             <Field label={study ? "Topic" : "Interview"}>

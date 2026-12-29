@@ -131,6 +131,7 @@ const full: { [K in Kind]: Required<Bodies[K]> } = {
     day,
     title: "Legs",
     objective: "",
+    category: "Gym",
     steps: [
       {
         key: "0",
