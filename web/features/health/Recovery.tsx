@@ -1,3 +1,4 @@
+import { WeekNav } from "../../ui/WeekNav.tsx";
 import { useEffect, useState } from "react";
 import type { GarminHistory } from "../../../src/contracts/garmin.ts";
 import { day, shift, shortDate } from "../../shared/dates.ts";
@@ -18,28 +19,36 @@ export default function Recovery({
   load: (end: string) => Promise<GarminHistory>;
 }) {
   const [date, set] = useState(day);
+  const first = "2000-01-01";
+  const previous = shift(date, -7),
+    next = shift(date, 7);
   return (
     <section aria-label="Garmin recovery">
       <h2>Garmin recovery</h2>
-      <label>
-        Week ending
-        <input
-          type="date"
-          max={day()}
-          min="2000-01-01"
-          value={date}
-          onChange={(e) => {
-            if (e.target.validity.valid && e.target.value) set(e.target.value);
-          }}
-        />
-      </label>
-      <button onClick={() => set(shift(date, -7))}>Previous week</button>
-      <button
-        disabled={date === day()}
-        onClick={() => set(shift(date, 7) > day() ? day() : shift(date, 7))}
+      <WeekNav
+        previous={
+          date === first
+            ? undefined
+            : () => set(previous < first ? first : previous)
+        }
+        next={
+          date >= day() ? undefined : () => set(next > day() ? day() : next)
+        }
       >
-        Next week
-      </button>
+        <label>
+          Week ending
+          <input
+            type="date"
+            max={day()}
+            min={first}
+            value={date}
+            onChange={(e) => {
+              if (e.target.validity.valid && e.target.value)
+                set(e.target.value);
+            }}
+          />
+        </label>
+      </WeekNav>
       <Readings key={date} end={date} load={load} />
     </section>
   );

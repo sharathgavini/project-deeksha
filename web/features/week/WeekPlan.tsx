@@ -1,3 +1,4 @@
+import { WeekNav } from "../../ui/WeekNav.tsx";
 import { useMemo, useState } from "react";
 import type { Data, Item } from "../../../src/contracts/plan.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
@@ -128,19 +129,13 @@ export function WeekPlan({
   return (
     <section className="week" aria-label="Week plan">
       <div className="weekHead">
-        <h2>{span(start)}</h2>
-        <div>
-          <button
-            aria-label="Previous week"
-            onClick={() => go(shift(start, -7))}
-          >
-            ‹
-          </button>
-          <button aria-label="Next week" onClick={() => go(shift(start, 7))}>
-            ›
-          </button>
-          <button onClick={close}>All entries</button>
-        </div>
+        <WeekNav
+          previous={() => go(shift(start, -7))}
+          next={() => go(shift(start, 7))}
+        >
+          <h2>{span(start)}</h2>
+        </WeekNav>
+        <button onClick={close}>All entries</button>
       </div>
       {unsaved.length > 0 && (
         <p className="weekOthers">

@@ -72,6 +72,7 @@ import type { AccessRequest, AccessResult } from "./access.ts";
 import type { CalendarRequest, CalendarResult } from "./calendar.ts";
 import type { GarminHistory } from "./garmin.ts";
 export type Api = {
+  purge: { request: { id: string; rev: number }; response: Revision };
   garmin: { request: { end: string }; response: GarminHistory };
   calendar: { request: CalendarRequest; response: CalendarResult };
   access: { request: AccessRequest; response: AccessResult };

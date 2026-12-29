@@ -1,0 +1,41 @@
+.weekNav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  max-width: 420px;
+  width: 100%;
+  gap: 8px;
+  h2 {
+    margin: 0;
+    font-size: 17px;
+    text-align: center;
+  }
+  button {
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    flex: none;
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    font: 30px/1 system-ui;
+  }
+  label {
+    display: grid;
+    text-align: center;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  input {
+    width: 164px;
+    text-align: center;
+    border: 0;
+    background: none;
+    font-weight: 550;
+    padding: 0 6px;
+    min-height: 44px;
+  }
+}
+
+.career .weekNav {
+  margin: 16px auto 24px;
+}

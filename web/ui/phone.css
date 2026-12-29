@@ -14,7 +14,6 @@
       .templateBar,
       .turns,
       .trainingBar,
-      .weekHead > div,
       .weekTools > div,
       .bar,
       .heading,
@@ -39,10 +38,6 @@
     row-gap: 14px;
   }
   /* An arrow or an icon has a target wider than itself. */
-  :root .weekHead > div > button[aria-label] {
-    text-align: center;
-  }
-  :root .weekHead > div > button[aria-label]:first-child,
   :root .dayBar > button:first-child {
     margin-left: -16px;
   }

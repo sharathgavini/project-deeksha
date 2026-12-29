@@ -266,3 +266,6 @@ A separate opt-in planning grant lets a personal assistant read bounded planning
 ## 07B Garmin synchronization and recovery
 
 Run an opt-in scheduled NAS job against the existing Garmin MCP archive. Bind one source to one explicitly confirmed Deeksha account. Read daily recovery and dated activities with no model calls, Garmin sign-in in Deeksha or changes to the Garmin server. Idempotent imports, private owner-only Health → Recovery history and planning grant recovery context. Distinguish missing coverage from zero. Preserve manual logs, prescribed plans and day modes. Test locally with synthetic records. Provide deployment commands only, no NAS deployment.
+
+## FIX-06 Health navigation and Removed entries
+Make Recovery visible on the first row on phones and give previous and next week in Recovery and Planner a balanced, accessible date control. Allow permanent deletion of one removed planner entry after explicit confirmation, explain linked data impact, retain Restore, reject stale, active and cross-account requests. Leave backups intact.

@@ -1,0 +1,21 @@
+.removedActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 50%;
+}
+.removedActions button:last-child {
+  color: var(--error);
+}
+@media (max-width: 650px) {
+  article:has(.removedActions) {
+    display: block;
+  }
+  .removedActions {
+    max-width: none;
+    justify-content: space-between;
+  }
+  .removedActions button {
+    padding-inline: 0;
+  }
+}

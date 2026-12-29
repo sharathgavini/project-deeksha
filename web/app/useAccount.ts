@@ -288,6 +288,7 @@ export function useAccount() {
     run,
     change,
     update,
+    notice,
     takeRead,
     readLatest,
     look,

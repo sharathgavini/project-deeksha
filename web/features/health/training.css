@@ -67,8 +67,41 @@
 .career .switcher button {
   min-width: 44px;
 }
-@media (max-width: 850px) {
+
+.career .switcher svg {
+  vertical-align: middle;
+  margin-right: 5px;
+}
+@media (max-width: 650px) {
   .career .switcher[aria-label="Health views"] {
-    gap: 8px;
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 3px;
+    margin-top: 12px;
+    padding: 4px;
+    background: var(--wash);
+    border: 0;
+    border-radius: 16px;
+    button {
+      grid-column: span 3;
+      min-height: 44px;
+      border: 0;
+      border-radius: 12px;
+      padding: 0;
+      font-size: 14px;
+    }
+    button:nth-child(-n + 3) {
+      grid-column: span 4;
+    }
+    button:nth-child(2) {
+      color: var(--ink);
+    }
+    button[aria-pressed="true"] {
+      background: var(--accent);
+      color: var(--on-action);
+    }
+    button[aria-pressed="true"] path {
+      stroke: currentColor;
+    }
   }
 }

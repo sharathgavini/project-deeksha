@@ -99,6 +99,8 @@ Rules for a change here:
 
 ## Removed entries
 
+Permanent deletion is a separate, confirmed action. See FIX-06 in DECISIONS.md for the revision gate, linked records and backups. The following rules apply until then.
+
 `Item.removed` holds the day on which an entry was removed. It is not a status: a done entry that is removed is still done, and restoring it brings that back.
 
 - The page holds removed entries of the days it holds. Their ID is what stops a template from making the block again. Use `isActive` before showing, counting or moving an entry. `web/app/Workspace.tsx` passes `active` to screens and all `items` to planning and saving.

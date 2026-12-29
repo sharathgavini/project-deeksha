@@ -28,6 +28,9 @@ test("Recovery shows only imported summaries and can navigate to an empty week o
     ],
   });
   await navigate("Health");
+  const box = async (name: string) => (await button(name).boundingBox())!;
+  await button("Recovery").waitFor();
+  assert.equal((await box("Overview")).y, (await box("Recovery")).y);
   await button("Recovery").click();
   await page.getByText(/Readiness 72/).waitFor();
   await page.getByText(/15.05 km/).waitFor();
@@ -37,6 +40,13 @@ test("Recovery shows only imported summaries and can navigate to an empty week o
     ),
     true,
   );
+  const prev = await box("Previous week"),
+    next = await box("Next week");
+  assert.equal(prev.y, next.y);
+  assert.ok(prev.width >= 44 && next.x - prev.x > 200);
+  assert.ok(await button("Next week").isDisabled());
   await button("Previous week").click();
   await page.getByText(/No Garmin imports/).waitFor();
+  await button("Next week").click();
+  await page.getByText(/Readiness 72/).waitFor();
 });

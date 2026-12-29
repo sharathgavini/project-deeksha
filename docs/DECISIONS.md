@@ -145,7 +145,7 @@ Evidence for the final `docs/SYSTEM_DESIGN.md`. Each entry says what was recorde
 - **Alternatives.** Deleting would break links or take logs along, and the next look at that day would make the block again. A fourth status would lose whether it had been done. A table of removed entries needs moves in both directions and a second place that reserves IDs. A JSON field could not be used by the partial indexes as simply.
 - **Compatibility.** The column is added without a default, so no row is rewritten. A server from before ignores it: removed entries show again, and its saves leave the column alone, so they are hidden again after going forward. A test runs the old statements on the new table.
 - **Failure modes.** A new list that forgets the condition shows removed entries. `isActive` and `openEntry` name the rule, and the tests check each list and figure that exists.
-- **Open.** Removed entries are kept for good. A limit in time is for the owner to decide.
+- **Updated in FIX-06.** Removed entries stay until restored or permanently deleted by the owner. There is no automatic expiry.
 
 ## FIX-02 · One block, or this one and all later ones
 
@@ -405,3 +405,9 @@ A green circle, a red triangle and a hollow grey circle, each with a spoken labe
 ## 04C through 07 • load screens on demand
 
 Body comparisons, Life, import tools and integration controls are loaded on demand. The combined build measured 697 KB (250.1 KB gzip), up from 659 KB (234.9 KB gzip). Set the total ceiling to 705 KB and 253 KB gzip. Preserve the first load limits of 302.5 KB and 99.7 KB gzip and the 45 KB per-screen limit. Introduce no new client dependency. If a future change expands startup, split code before changing that limit.
+
+## FIX-06 · Week navigation and permanent deletion
+
+Recovery and Planner load a shared week control on demand. Health puts Recovery beside Overview on phones. The removal screen loads its warning and actions on demand. The combined build measured 705,641 bytes (253,743 gzip). Allow 706,000 and 254,000 respectively for these additions. Keep first-load, individual screen and NAS memory limits unchanged.
+
+A signed-in purge needs the current account revision and a still-removed entry. A single SQL statement gates all dependent writes on both conditions. A concurrent restore or stale request returns 409 without deleting anything. Discard block plans including archived versions and their step logs, targets, study and interview links, related move and week proposals, and the local calendar mapping. Detach study plan references, rides and symptoms. Keep source routines, topics, interviews and independent observations. External calendar events and existing backups remain. A template may generate a new occurrence later. Existing tabs can still restore until a purge changes the revision. Reload to see the new action. The demo uses the same routes.

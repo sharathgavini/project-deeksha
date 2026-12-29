@@ -22,12 +22,12 @@ import Recovery from "./Recovery.tsx";
 import type { GarminHistory } from "../../../src/contracts/garmin.ts";
 const tabs = [
   "Overview",
+  "Recovery",
+  "Sleep",
   "Rides",
   "Gym",
   "Rehab",
-  "Sleep",
   "Food",
-  "Recovery",
 ] as const;
 export default function Health({
   items,
@@ -55,6 +55,22 @@ export default function Health({
         <div className="switcher" role="group" aria-label="Health views">
           {tabs.map((t) => (
             <button key={t} aria-pressed={t === tab} onClick={() => go(t)}>
+              {t === "Recovery" && (
+                <svg
+                  aria-hidden="true"
+                  width="17"
+                  height="16"
+                  viewBox="0 0 18 16"
+                >
+                  <path
+                    d="M0 9h4l3-7 4 12 3-5h4"
+                    fill="none"
+                    stroke="var(--accent)"
+                    strokeWidth="1.8"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              )}
               {t}
             </button>
           ))}

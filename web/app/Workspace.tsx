@@ -551,6 +551,16 @@ function Screens({
           <RemovedEntries
             items={removedFirst(items).filter(pages.shows)}
             busy={busy}
+            purge={(id) =>
+              run(async () => {
+                const { rev } = await request("purge", {
+                  id,
+                  rev: account.rev,
+                });
+                setUndo(undefined);
+                session.notice(rev);
+              }, true)
+            }
             restore={(item) => bringBack(new Set([item.id]))}
           />
         </Suspense>

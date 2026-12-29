@@ -63,6 +63,18 @@ test("a removed block can be undone, or restored later with its state", async (t
   await navigate("Today");
   await agenda.getByText("1 of 7 complete").waitFor();
   assert.equal((await saved(app, id))?.status, "Done");
+  await remove();
+  await navigate("Planner");
+  await button("Removed entries").click();
+  const erase = button("Delete permanently Family time");
+  page.once("dialog", (d) => d.dismiss());
+  await erase.click();
+  assert.equal((await saved(app, id))?.removed, today);
+  page.once("dialog", (d) => d.accept());
+  await erase.click();
+  await list.getByText("No removed entries.").waitFor();
+  assert.equal(await saved(app, id), undefined);
+  assert.equal(await button("Undo").count(), 0);
 });
 
 test("a capture and a goal are removed from their form, and their draft is not saved", async (t) => {

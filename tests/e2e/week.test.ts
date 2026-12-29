@@ -113,6 +113,9 @@ test("a copied week is a draft until it is confirmed, once", async (t) => {
   await button("Copy week").click();
   // Each week has its own draft. Only the week on screen can be saved.
   await week.getByText(/\d+ new blocks/).waitFor();
+  const left = await button("Previous week").boundingBox(),
+    right = await button("Next week").boundingBox();
+  assert.ok(left && right && left.y === right.y && right.x - left.x > 190);
   await button("Next week").click();
   await week.getByText("No changes to confirm.").waitFor();
   assert(await button("Confirm week").isDisabled());

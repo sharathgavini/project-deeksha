@@ -47,7 +47,7 @@ export type Item = {
     optional?: boolean;
   };
   // The day it was removed on. Not a state: a removed entry keeps the one it
-  // had, and gets it back when it is restored. Nothing is ever deleted, and its
+  // had, and gets it back when it is restored. Until permanent deletion its
   // ID stays taken, so that a template does not plan it again.
   removed?: string;
 };

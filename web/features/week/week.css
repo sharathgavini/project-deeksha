@@ -4,7 +4,6 @@
   font-size: 17px;
 }
 .weekHead,
-.weekHead > div,
 .weekTools > div,
 .weekSave > div {
   display: flex;

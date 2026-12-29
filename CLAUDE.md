@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: 07B 65bce96 deployed by owner to synthetic NAS. Verified public build and certificate gate. Next private launch checks. Keep real imports off until cutover. See CHECKPOINT.md.
+Handoff: FIX-06 complete locally. Await owner review. Synthetic NAS still 65bce96, imports off. See CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including
