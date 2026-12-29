@@ -2,14 +2,15 @@
 
 New here? Read docs/HANDOFF.md first.
 
-**Focused Garmin Recovery view (committed locally, not pushed/deployed):**
-- `web/features/health/Recovery.tsx` now displays only the 6 requested metrics: Sleep, Sleep score, Overnight HRV, Resting HR, Average stress, and Training readiness. Verified with `npm run check` and `tests/e2e/garmin.test.ts` (1 passed).
-- Awaiting `garmin-mcp` tool list from owner to check whether any other tool exposes training readiness.
+**Lightweight fluid UI pass (committed locally, not pushed/deployed):**
+- Added GPU-only 2px top saving bar (`body[data-saving]::before`), shimmer `<Skeleton />` component (`web/ui/Skeleton.tsx`) replacing plain `Loading…` text in `Workspace.tsx`, `Recovery.tsx`, and `Access.tsx`.
+- Added smooth GPU-composited (`transform`/`opacity`) fade-lift transitions for screen switches and slide/fade transitions for drawers (`web/ui/drawer.css`), plus drawer `overscroll-behavior: contain` and `-webkit-overflow-scrolling: touch`.
+- Added immediate `:active` `transform: scale(0.97)` tap feedback on the tapped control only.
+- Added `content-visibility: auto; contain-intrinsic-size: auto 72px;` on `.proposal-block` and `.recoveryDay dl > div` so scrolling stays smooth as data grows. All animations honor `prefers-reduced-motion`.
+- Updated `scripts/bundle.ts` and documented measured sizes in `docs/DECISIONS.md` (zero new client dependencies): 720,067 / 725,000 bytes (257,824 / 260,000 gzip), first load 305,709 / 308,000 (100,745 / 102,000 gzip).
 
-**Previous pushed commit:** `48c8ee1` on `origin/claude/peaceful-ride-mzj0vh` (`D:\deeksha-release\48c8ee1` built).
+**Verified locally:** `npm run check`, `npm run build`, `npm run check:bundle`, and 16 targeted browser tests (`access`, `weekReviews`, `garmin`, `screenBoundary`, `phoneUse`, `unsaved`) passed.
 
-**Verified locally:** `npm run check`, `npm run build`, `tests/integration/garmin.test.ts` and `tests/e2e/garmin.test.ts` (2 passed).
+**Previous pushed commit:** `4107590` on `origin/claude/peaceful-ride-mzj0vh` (`D:\deeksha-release\4107590` built).
 
-**NAS app:** `bcccd8f` running, per owner.
-
-**Next:** Owner approves push and new NAS release bundle, installs it, copies updated `garmin.mjs` into `/mnt/scg_pool_1/apps/deeksha/garmin-job/`, and runs `sync`.
+**Next:** Owner approves push and new NAS release bundle.

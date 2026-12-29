@@ -1,4 +1,5 @@
 import { WeekNav } from "../../ui/WeekNav.tsx";
+import { Skeleton } from "../../ui/Skeleton.tsx";
 import { useEffect, useState } from "react";
 import type {
   GarminActivity,
@@ -108,10 +109,10 @@ function Readings({
     };
   }, [end, load]);
   if (!result)
-    return (
-      <p role="status">
-        {result === null ? "Could not load Garmin data." : "Loading…"}
-      </p>
+    return result === null ? (
+      <p role="status">Could not load Garmin data.</p>
+    ) : (
+      <Skeleton rows={4} />
     );
   if (!result.days.length) return <p>No Garmin imports for this week.</p>;
   return (

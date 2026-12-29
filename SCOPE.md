@@ -306,3 +306,7 @@ Show a server-rendered consent screen behind the Cloudflare client certificate g
 ## Shared household activities
 
 Owner request, 29 December 2026: allow any planned activity (such as a shared gym session) to appear in both household accounts via a **Share with partner** toggle. Share only the schedule details (title, date, time, duration, area and optional note) through the existing `shared_records` household table (`kind = 'event'`), keeping each person's completion status, workout sets, loads and recovery logs private. Assistant drafts may set `shared: true`; `"gym with wife"` and `meal` blocks are always shared on approval and archived on undo.
+
+## Fluid UI, loading feedback and smooth scaling
+
+Owner request, 29 December 2026: make Deeksha feel fluid and responsive on iPhone without becoming heavy, laggy or choppy as data grows. Use zero new dependencies, GPU-composited `transform`/`opacity` animations only, subtle loading skeletons and a saving indicator bar, immediate `:active` tap feedback on the tapped control only, drawer overscroll containment, and `content-visibility: auto` for long lists. Honor `prefers-reduced-motion`.

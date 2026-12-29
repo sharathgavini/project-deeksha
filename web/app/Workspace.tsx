@@ -32,6 +32,7 @@ import {
 import { plural } from "../shared/plural.ts";
 import { same } from "../shared/same.ts";
 import { Capture, Feedback, Field } from "../ui/Controls.tsx";
+import { Skeleton } from "../ui/Skeleton.tsx";
 import { Loaded, Turns } from "../ui/Loaded.tsx";
 import { current, request } from "./api.ts";
 import type { Held } from "./historyState.ts";
@@ -82,7 +83,7 @@ const WeekPlan = lazy(() =>
   })),
 );
 const ownScreens = ["Create", "Career", "Learn", "Health", "Progress", "Meals"];
-const loading = <p role="status">Loading…</p>;
+const loading = <Skeleton />;
 // The interview, session or post that a row stands for.
 function bookedOf({ id }: Item): Opened {
   const at = id.indexOf("-");

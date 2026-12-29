@@ -6,6 +6,7 @@ import {
   type AccessResult,
 } from "../../src/contracts/access.ts";
 import { Drawer } from "../ui/Drawer.tsx";
+import { Skeleton } from "../ui/Skeleton.tsx";
 import { isConflict, request } from "./api.ts";
 import { WeekReviews } from "./WeekReviews.tsx";
 import { CalendarAccess } from "./CalendarAccess.tsx";
@@ -93,6 +94,7 @@ export default function Access({
           </button>
         </div>
         <p role="status">{notice}</p>
+        {!result && !error && <Skeleton rows={3} />}
         {result?.secret && (
           <label>
             Copy now. This code appears only once.

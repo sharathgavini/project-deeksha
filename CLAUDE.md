@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: Recovery view trimmed to 6 metrics and committed locally (not pushed/deployed); awaiting Garmin tool list for training readiness. Previous pushed commit 48c8ee1. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
+Handoff: lightweight fluid UI pass committed locally (not pushed/deployed). Previous pushed commit 4107590. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including
