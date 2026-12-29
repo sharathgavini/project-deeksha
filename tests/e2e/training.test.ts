@@ -282,7 +282,7 @@ test("rides, sleep and goals keep their history in Health", async (t) => {
   const later = page.getByRole("button", { name: /^Rides: 1/ });
   await later.getByText(/^Starts/).waitFor();
   assert.equal(await later.getByText(/Reached/).count(), 0);
-  await page.getByText(/\d of \d+ done, 1 partly done/).waitFor();
+  await page.getByText(/\d of \d+ done, 1 partly/).waitFor();
   await page.reload();
   for (const width of [375, 1320]) {
     await page.setViewportSize({ width, height: 900 });

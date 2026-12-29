@@ -69,6 +69,10 @@ bash /mnt/scg_pool_1/apps/deeksha/garmin-job/garmin.sh sync
 
 Disable the job before rollback. Keep one Garmin source mapped to one person. Do not publish any ports or move credentials. Recheck after any Garmin container or schema change.
 
+## Known gaps
+
+Seen on 29 December 2026. The Garmin service holds nothing for these dates, so Deeksha cannot import them: before November 2025, 10 to 16 December 2025, 17 June to 22 August 2026 and 17 to 29 November 2026. Its own backfill has to run first. That command belongs to the Garmin service, not to this repository, and is not known here yet. Afterwards run fill for the same dates. Recent data reaches back about 30 days, so without a scheduled sync later days are lost in the same way.
+
 ## Data and limits
 
 - Seven India dates per sync, up to seven per fill window, one request at a time. Source timestamps and GPS tracks are not copied. The date shown as checked is the archive read time, not proof that the watch synced.

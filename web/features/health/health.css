@@ -7,6 +7,7 @@
     padding: 12px 0 32px;
   }
   dl {
+    display: block;
     margin: 22px 0 0;
   }
   dl div {
@@ -24,6 +25,9 @@
   dt,
   time {
     color: var(--muted);
+  }
+  dt {
+    font-size: 16px;
   }
   dd {
     margin: 0;

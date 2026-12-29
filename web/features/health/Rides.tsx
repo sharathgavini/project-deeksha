@@ -13,7 +13,8 @@ export function Rides({ records, busy, save, open }: Props) {
   const { rows: rides, ...past } = usePast(records, "ride");
   return (
     <>
-      <div className="trainingBar">
+      <div className="bar sectionBar">
+        <h2>Rides</h2>
         <button aria-haspopup="dialog" onClick={() => open({ kind: "ride" })}>
           + Log ride
         </button>
@@ -21,7 +22,6 @@ export function Rides({ records, busy, save, open }: Props) {
           + Log FTP
         </button>
       </div>
-      <Turns what="rides" {...past} />
       <Loaded {...past}>
         <Table
           name="Rides"
@@ -57,8 +57,11 @@ export function Rides({ records, busy, save, open }: Props) {
           restore={(r) => save([r])}
         />
       </Loaded>
+      <Turns what="rides" {...past} />
       <section aria-label="FTP history">
-        <h3>FTP {now === null ? "not logged" : now + " W"}</h3>
+        <div className="bar sectionBar">
+          <h2>FTP {now === null ? "not logged" : now + " W"}</h2>
+        </div>
         {ftps.map((r) => (
           <button
             className="card"

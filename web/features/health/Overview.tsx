@@ -114,10 +114,10 @@ export function Overview(props: Props & { food: () => void }) {
     ["Sleep last night", night ? hours(night.body.minutes) : "Not logged"],
     ["Gym this week", gym === null ? "Not logged" : plural(gym, "session")],
     [
-      "Rehab exercises, last 7 days",
+      "Rehab, last 7 days",
       rehab.prescribed
         ? `${rehab.done} of ${rehab.prescribed} done` +
-          (rehab.partial ? `, ${rehab.partial} partly done` : "")
+          (rehab.partial ? `, ${rehab.partial} partly` : "")
         : "Nothing prescribed",
     ],
     ["FTP", ftp === null ? "Not logged" : ftp + " W"],

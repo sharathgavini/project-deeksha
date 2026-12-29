@@ -439,7 +439,7 @@
     .recordSave {
       bottom: -22px;
     }
-    > .bar {
+    > .bar:not(.sectionBar) {
       align-items: stretch;
       flex-direction: column;
     }

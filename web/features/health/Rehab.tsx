@@ -13,24 +13,26 @@ export function Rehab(props: Props) {
   return (
     <>
       <section aria-label="Adherence">
-        <h3>Prescribed exercises</h3>
+        <div className="bar sectionBar">
+          <h2>Prescribed exercises</h2>
+        </div>
         <dl>
           {[7, 28].map((days) => {
             const c = adherence(records, items, shift(day(), 1 - days), day());
+            const rest = [
+              c.partial && c.partial + " partly done",
+              c.skipped && c.skipped + " skipped",
+              c.unlogged && c.unlogged + " not logged",
+            ].filter(Boolean);
             return (
               <div key={days}>
                 <dt>Last {days} days</dt>
                 <dd>
                   {c.prescribed
-                    ? [
-                        `${c.done} of ${c.prescribed} done`,
-                        c.partial && c.partial + " partly done",
-                        c.skipped && c.skipped + " skipped",
-                        c.unlogged && c.unlogged + " not logged",
-                      ]
-                        .filter(Boolean)
-                        .join(", ")
+                    ? `${c.done} of ${c.prescribed} done`
                     : "Nothing prescribed"}
+                  {c.prescribed > 0 &&
+                    rest.map((text) => <small key={text}>{text}</small>)}
                 </dd>
               </div>
             );
@@ -40,7 +42,7 @@ export function Rehab(props: Props) {
       <Exercises {...props} category="Rehab" />
       <section aria-label="Symptoms">
         <div className="bar sectionBar">
-          <h3>Symptoms</h3>
+          <h2>Symptoms</h2>
           <button
             aria-haspopup="dialog"
             onClick={() => open({ kind: "symptom" })}
@@ -48,7 +50,6 @@ export function Rehab(props: Props) {
             + Log symptom
           </button>
         </div>
-        <Turns what="symptoms" {...past} />
         <Loaded {...past}>
           <Table
             name="Symptoms"
@@ -77,6 +78,7 @@ export function Rehab(props: Props) {
             restore={(r) => save([r])}
           />
         </Loaded>
+        <Turns what="symptoms" {...past} />
       </section>
     </>
   );

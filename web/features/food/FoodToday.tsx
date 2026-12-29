@@ -1,11 +1,17 @@
+import type { ReactNode } from "react";
 import { mealOf } from "../../../src/contracts/meals.ts";
+import { nutrients } from "../../../src/contracts/nutrition.ts";
 import { day } from "../../shared/dates.ts";
-import { plural } from "../../shared/plural.ts";
 import type { Track } from "../../shared/records.ts";
 import { mealsFor } from "../household/meals.ts";
 import { ownRepeated } from "../household/ownMeals.ts";
-import { totalText } from "../nutrition/ItemFields.tsx";
-import { dayFood, logsOf } from "../nutrition/intake.ts";
+import { Known } from "../nutrition/FoodParts.tsx";
+import {
+  dayFood,
+  logsOf,
+  nutrientNames,
+  valueText,
+} from "../nutrition/intake.ts";
 
 // The day at a glance, for the Health overview.
 export function FoodToday({
@@ -25,6 +31,21 @@ export function FoodToday({
       .filter((m) => !logsOf(records, m.id, m.body.day).length)
       .map((m) => mealOf(m.body)),
   ).size;
+  const rows: [string, ReactNode][] = [
+    ...(foods.length ? nutrients : []).map((n): [string, ReactNode] => [
+      nutrientNames[n],
+      <Known key={n} sum={eaten[n]} text={(v) => valueText(n, v)} />,
+    ]),
+    [
+      "Drinks",
+      water.value === null
+        ? "Not logged"
+        : water.value +
+          (target?.body.water ? ` of ${target.body.water}` : "") +
+          " ml",
+    ],
+  ];
+  if (left > 0) rows.push(["Planned meals not logged", left]);
   return (
     <section className="career" aria-label="Food today">
       <div>
@@ -32,19 +53,15 @@ export function FoodToday({
           <h2>Food today</h2>
           <button onClick={open}>Open food</button>
         </div>
-        <p>{foods.length ? totalText(eaten) : "No food logged yet."}</p>
-        <p>
-          {[
-            left > 0 && plural(left, "planned meal") + " not logged",
-            water.value === null
-              ? "No drinks logged"
-              : water.value +
-                (target?.body.water ? ` of ${target.body.water}` : "") +
-                " ml drunk",
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        </p>
+        {!foods.length && <p>No food logged yet.</p>}
+        <dl>
+          {rows.map(([name, value]) => (
+            <div key={name}>
+              <dt>{name}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
     </section>
   );

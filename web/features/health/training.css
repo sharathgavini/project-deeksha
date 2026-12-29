@@ -105,3 +105,56 @@
     }
   }
 }
+/* Main figures start on one line and end at one edge. */
+.career .sectionBar h2 {
+  margin-right: auto;
+}
+.career dd small {
+  display: block;
+  color: var(--muted);
+}
+@media (max-width: 850px) {
+  .career .logRows {
+    tbody tr {
+      align-items: baseline;
+      padding: 14px 0;
+    }
+    td {
+      font-size: 14px;
+    }
+    /* The whole row can be tapped. */
+    td button {
+      min-height: 0;
+    }
+    td:first-child {
+      grid-area: 1 / 1;
+    }
+    td:nth-child(2) {
+      grid-area: 1 / 2;
+      text-align: right;
+      color: var(--ink);
+      font-size: 16px;
+      font-weight: 550;
+    }
+    td:nth-child(3) {
+      grid-area: 2 / 1;
+    }
+    td:nth-child(4) {
+      grid-area: 2 / 2;
+    }
+  }
+  .career .logRows.wide {
+    td:nth-child(2) {
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 400;
+    }
+    td:nth-child(3) {
+      grid-area: 2 / 1 / 3 / -1;
+    }
+    td:nth-child(4) {
+      grid-area: 3 / 1 / 4 / -1;
+      text-align: left;
+    }
+  }
+}

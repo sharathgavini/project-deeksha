@@ -279,6 +279,9 @@ Provide a terminal-only NAS setup check, explicit one-account binding, recurring
 ## Health · Recovery readings layout
 Owner request after the first real import. Stand each label above its value in two straight columns on phones. Show sleep in hours and minutes, units beside values and readable activity names. Keep every reading in its place and show a quiet Not recorded under the label of a missing one. Lead each day with its sleep and HRV.
 
+## Health · One layout for every tab
+Owner request, 29 December 2026: all Health tabs need a proper layout. Every tab starts with its heading, with its log buttons at the right edge. On a phone a logged row has its title at the left and its main figure at the right of the first line, and details below in the same two columns. Exercises give their last session and its change a line each. Food today and the Rehab counts show one figure per line instead of a run-on sentence. Earlier and Later stand below the list they turn.
+
 ## No em dashes
 Owner rule, 29 December 2026: no em dash anywhere in the app or its documents. A missing value reads No data, Not recorded, None or Unknown, or stays empty in a narrow grid that explains it. Ranges such as 1 – 7 Mar keep their short dash and negative numbers their minus.
 

@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: Garmin fix f26e67c pushed. Recovery layout built, awaiting NAS install and review. Owner runs NAS steps. See CHECKPOINT.md.
+Handoff: Health layouts approved and pushed, NAS install and review pending. Garmin history imported with known gaps. See CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including
