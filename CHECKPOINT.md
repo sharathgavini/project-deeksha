@@ -2,10 +2,11 @@
 
 New here? Read docs/HANDOFF.md first.
 
-**Expanded Garmin recovery fields (committed locally, not pushed/deployed):**
-- Verified on NAS: `training_readiness`, `recovery_hours`, and `acute_load` are `null` in `garmin-mcp` for `2026-12-21`.
-- Added all non-null fields reported by `garmin-mcp` across `scripts/nas/garmin.mjs`, `src/contracts/garmin.ts`, `src/garmin.ts`, and `web/features/health/Recovery.tsx`: sleep stages (`deepMinutes`, `lightMinutes`, `remMinutes`, `awakeMinutes`, `napMinutes`), `sleepNeedMinutes`, `sleepNeedBaselineMinutes`, `sleepStress`, `sleepAvgHr`, `avgSpo2`, `lowestSpo2`, `avgRespiration`, `batteryChange`, `hrvStatus`, `hrvWeeklyAvg`, `hrvHigh`, `hrvMin`, `hrvMax`, `batteryLow`, `batteryMorning`, `batteryEvening`, and `maxStress`.
-- Also includes `f2576ad` (`ScreenBoundary` showing **Reload needed** instead of blank screen on stale chunks).
+**Focused Garmin Recovery view (committed locally, not pushed/deployed):**
+- `web/features/health/Recovery.tsx` now displays only the 6 requested metrics: Sleep, Sleep score, Overnight HRV, Resting HR, Average stress, and Training readiness. Verified with `npm run check` and `tests/e2e/garmin.test.ts` (1 passed).
+- Awaiting `garmin-mcp` tool list from owner to check whether any other tool exposes training readiness.
+
+**Previous pushed commit:** `48c8ee1` on `origin/claude/peaceful-ride-mzj0vh` (`D:\deeksha-release\48c8ee1` built).
 
 **Verified locally:** `npm run check`, `npm run build`, `tests/integration/garmin.test.ts` and `tests/e2e/garmin.test.ts` (2 passed).
 

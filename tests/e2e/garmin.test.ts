@@ -62,12 +62,9 @@ test("Recovery shows only imported summaries and can navigate to an empty week o
       "Sleep: 8 h 18 min",
       "Sleep score: 60",
       "Overnight HRV: 46 ms",
-      "Body Battery high: Not recorded",
       "Resting HR: 52 bpm",
       "Average stress: 26",
       "Training readiness: 72",
-      "Recovery time: Not recorded",
-      "Acute load: Not recorded",
     ],
   );
   assert.ok(facts.every((f, i) => f.stacked && f.x === facts[i % 2].x));
