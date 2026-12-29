@@ -67,6 +67,14 @@
   object-fit: cover;
   color: transparent;
 }
+.photoField {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.photoField > :not(.addPhoto, small, button) {
+  flex-basis: 100%;
+}
 .photoField .addPhoto {
   gap: 8px;
   margin-right: 12px;

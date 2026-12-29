@@ -320,3 +320,65 @@ test("Today tells what to buy, and one tick counts for both and in the list", as
   assert.deepEqual(buy.body.when, { lettuce: "day" });
   assert(!JSON.stringify(await theirs.read()).includes("rawns"));
 });
+
+const longName =
+  "Chicken fried rice with spring onions, carrots and a very long name";
+// MEAL-17. The suggestions once lost their padding inside the log form.
+test("both meal forms offer light, even suggestions on every phone", async (t) => {
+  const [mine, theirs] = await openTwo(t, [], true);
+  await sharePorridge(mine, theirs);
+  const { page, drawer, tap, press } = mine;
+  await mine.openFood("Week");
+  await tap("Add a meal on " + weekday(today));
+  await page.keyboard.type(longName);
+  await page.keyboard.press("Enter");
+  await mine.dish(2).fill("Curd");
+  await press("Save");
+  await drawer.waitFor({ state: "hidden" });
+  const forms = [
+    ["log", () => tap("+ Log other food")],
+    ["plan", () => tap("Add a meal on " + weekday(today))],
+  ] as const;
+  for (const [form, open] of forms) {
+    await open();
+    for (const width of [375, 390, 430]) {
+      await page.setViewportSize({ width, height: 900 });
+      const picks = drawer.getByRole("group", { name: "Pick a dish" });
+      await picks.getByText("Recent", { exact: true }).waitFor();
+      const chips = await picks.locator("button > span").evaluateAll((all) =>
+        all.map((el) => {
+          const { paddingLeft, paddingRight } = getComputedStyle(el);
+          const { width } = el.getBoundingClientRect();
+          return [paddingLeft, paddingRight, Math.round(width)].join();
+        }),
+      );
+      assert.equal(chips.length, 3);
+      assert.equal(new Set(chips).size, 1, chips.join(" "));
+      assert.match(chips[0], /^12px,12px,/);
+      assert.deepEqual(
+        await mine.smallTargets(
+          ".drawer :is(button, input:not([type=file], [type=checkbox]), select, summary)",
+        ),
+        [],
+      );
+      await mine.snapshot(`meal17-${form}-${width}`);
+    }
+    // The next dish is added right under the last one.
+    await press("+ Dish");
+    await mine.dish(2).waitFor();
+    const gap = await drawer.locator(".dishes").evaluate((el) => {
+      const rows = el.querySelectorAll(".dishRow");
+      const add = el.querySelector(".addDish")!;
+      return (
+        add.getBoundingClientRect().top -
+        rows[rows.length - 1].getBoundingClientRect().bottom
+      );
+    });
+    assert(gap >= 0 && gap <= 14, "gap " + gap);
+    await mine.snapshot(`meal17-${form}-two`);
+    await drawer.getByRole("button", { name: "Cancel" }).click();
+    const leave = page.getByRole("button", { name: "Discard", exact: true });
+    if (await leave.isVisible()) await leave.click();
+    await drawer.waitFor({ state: "hidden" });
+  }
+});

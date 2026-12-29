@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { whens, type When, type Whens } from "../../../src/contracts/buying.ts";
 import type { FoodItem } from "../../../src/contracts/nutrition.ts";
 import { looksMeaty, nameKey } from "../../shared/ingredients.ts";
@@ -124,11 +124,14 @@ function Suggestions({
     .slice(0, mostOffered);
   if (!found.length) return null;
   return (
-    <div className="offers" role="group" aria-label="Pick a dish">
+    <div className="picks" role="group" aria-label="Pick a dish">
+      <small>{typed ? "Matches" : "Recent"}</small>
       {found.map((k) => (
         <button type="button" key={k.id} onClick={() => pick(k)}>
-          {k.body.title}
-          <VegDot veg={k.body.veg} />
+          <span>
+            <b>{k.body.title}</b>
+            <VegDot veg={k.body.veg} />
+          </span>
         </button>
       ))}
     </div>
@@ -412,6 +415,7 @@ export function DishRows({
   "strict" | "eaters" | "tools" | "whenOf"
 >) {
   const [last, lead] = useState<string>();
+  const list = useRef<HTMLDivElement>(null);
   const add = () => {
     const draft = draftOf(rest.tools, undefined, { focus: true });
     lead(draft.key);
@@ -420,7 +424,7 @@ export function DishRows({
   // Dishes of before are offered where the typing goes on.
   const active = last ?? drafts[0]?.key;
   return (
-    <>
+    <div className="dishes" ref={list}>
       {drafts.map((d, i) => (
         <div className="dishRow" key={d.key} onFocus={() => lead(d.key)}>
           <DishFields
@@ -444,8 +448,8 @@ export function DishRows({
                     const next = drafts[i + 1];
                     if (!next) add();
                     else
-                      document
-                        .querySelectorAll<HTMLElement>(".dish > .named input")
+                      list.current
+                        ?.querySelectorAll<HTMLElement>(".dish > .named input")
                         [i + 1]?.focus();
                   }
             }
@@ -455,16 +459,15 @@ export function DishRows({
         </div>
       ))}
       {!single && (
-        <div className="actions">
-          <button
-            type="button"
-            disabled={drafts.length >= 20}
-            onClick={() => add()}
-          >
-            + Dish
-          </button>
-        </div>
+        <button
+          type="button"
+          className="addDish"
+          disabled={drafts.length >= 20}
+          onClick={() => add()}
+        >
+          + Dish
+        </button>
       )}
-    </>
+    </div>
   );
 }

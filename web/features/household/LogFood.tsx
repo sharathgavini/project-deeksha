@@ -115,14 +115,16 @@ export function LogForm({
         eaters={eaters}
         tools={tools}
       />
-      <MealPick home={home} value={suggested} />
-      <LogDate value={date < day() ? date : day()} />
-      <Text
-        label="Time"
-        name="time"
-        type="time"
-        value={date < day() ? "" : clockNow()}
-      />
+      <div className="mealWhen">
+        <MealPick home={home} value={suggested} />
+        <LogDate value={date < day() ? date : day()} />
+        <Text
+          label="Time"
+          name="time"
+          type="time"
+          value={date < day() ? "" : clockNow()}
+        />
+      </div>
       {drafts.some((d) => d.rows.length) && (
         <p role="status">
           {totalText(

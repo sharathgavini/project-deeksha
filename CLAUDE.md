@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: GYM-2 and REHAB-1 built and tested locally. Next: Codex review, then owner decides on deployment. LEARN-01 scoped only. Synthetic NAS still on BLOCK-01 86205b3. See CHECKPOINT.md.
+Handoff: MEAL-17 built locally. Next: MEAL-18, LEARN-01, then the NAS bundle script, then the owner validates. GYM-2 and REHAB-1 await Codex review. Synthetic NAS still on BLOCK-01 86205b3. See CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

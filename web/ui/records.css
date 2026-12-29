@@ -212,7 +212,8 @@
     gap: 6px 18px;
     margin-bottom: 12px;
   }
-  .actions button:not(.primary) {
+  /* Of the row itself. A dialog can open from inside one. */
+  .actions > button:not(.primary) {
     padding-inline: 0;
   }
   .actions a,

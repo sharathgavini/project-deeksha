@@ -348,17 +348,20 @@ export function DishForm({
         tools={tools}
         whenOf={(name): When => whenOf(name, home, records, alone)}
       />
-      <MealPick home={home} value={b ? mealOf(b) : suggested} />
-      <Text
-        label={rule.often ? "Starts" : "Date"}
-        name="day"
-        type="date"
-        min={alone ? undefined : day()}
-        max="9999-12-25"
-        value={b?.day ?? date}
-        onChange={(e) => setWhen(e.target.value)}
-        required
-      />
+      <div className="mealWhen">
+        <MealPick home={home} value={b ? mealOf(b) : suggested} />
+        <Text
+          label={rule.often ? "Starts" : "Date"}
+          name="day"
+          type="date"
+          min={alone ? undefined : day()}
+          max="9999-12-25"
+          value={b?.day ?? date}
+          onChange={(e) => setWhen(e.target.value)}
+          required
+        />
+        <Text label="Time (optional)" name="time" type="time" value={b?.time} />
+      </div>
       {strict.length > 0 && (
         <p role="status">
           Vegetarian day for{" "}
@@ -381,7 +384,6 @@ export function DishForm({
       ) : (
         !swap && <RepeatFields rule={rule} change={setRule} />
       )}
-      <Text label="Time (optional)" name="time" type="time" value={b?.time} />
       {home && !dish && !repeat && (
         <label className="check">
           <input

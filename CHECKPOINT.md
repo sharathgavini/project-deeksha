@@ -1,6 +1,8 @@
-# GYM-2 and REHAB-1 built 29 Dec 2026. Local only, awaiting Codex review.
+# MEAL-17 built 29 Dec 2026. MEAL-18 and LEARN-01 in progress. Local only.
 
-Next action: Codex reviews the commits after c2204fe on claude/peaceful-ride-mzj0vh. Then the owner decides on deployment and checks on an iPhone. Synthetic NAS still runs BLOCK-01 86205b3 (rollback image deeksha:before-86205b3). Nothing pushed, merged or deployed.
+Next action: build MEAL-18, then LEARN-01, then the NAS bundle script, each a commit on claude/peaceful-ride-mzj0vh. Then the owner validates. Codex still reviews everything after c2204fe. Synthetic NAS still runs BLOCK-01 86205b3 (rollback image deeksha:before-86205b3). Nothing pushed, merged or deployed.
+
+MEAL-17: DishRows, DishForm, LogFood, household.css, mealLog.css, records.css. Tests: tests/e2e/dishes.test.ts.
 
 Workouts are set up in + New entry, Edit block and block details, for Gym or Rehab, without a routine. Decisions in SCOPE.md (last section) and docs/DECISIONS.md. Changes: src/contracts (exercises, records, routines), web/features/agenda (workout.ts, WorkoutFields, WorkoutForm, BlockEditor, TargetFields, Attach, BlockDetails), health/SetFields, planner/EntryEditor, week/draft, web/app, scripts/bundle.ts.
 
@@ -8,6 +10,6 @@ Run on Windows: check, build and bundle passed. Standard tests 322 passed, 3 ski
 
 Risks: the app from before refuses to save the new plan shapes. Compressed bundle limit raised 223 to 227 KB. First load is 38 bytes under its limit. Week copy takes an attached routine, not its one-day changes. No real iPhone or real PostgreSQL run.
 
-LEARN-01 scoped only. OPS-02 paused in stash. MEAL-17 and MEAL-18 open. No real-data cutover.
+OPS-02 paused in stash.  No real-data cutover.
 
 Meals 04D through MEAL-16 built. iPhone HEIC, camera and sharing open. NAS script 775ce98, OPS-01 7/4/2, TrueNAS mail delivery unconfirmed. Photo backup upgrade needs owner-held key and public certificate per PRIVATE_LAUNCH.md D5. No real photos. Keep certificates, Compose and NAS limits. A6, A8, A9 and owner-approved A10 open. Preserve Ember and zero hosted UI allowance. Defer collaboration, 04C, remaining 05, R4, R5, R8-R10, R13-R19, AQ-22, dated goals and template switch.
