@@ -46,6 +46,7 @@ async function checkTools() {
   const required = new Set([
     "get_recovery_for_date",
     "get_activities_by_date_range",
+    "get_recent_activities",
   ]);
   let cursor;
   for (let page = 0; page < 10; page++) {
@@ -88,10 +89,11 @@ async function readWindow() {
   );
   const days = [];
   for (const date of dates) {
+    // The archive grows only on a backfill. "auto" also finds recent days.
     const r = await call("get_recovery_for_date", {
       date,
       include_readings: false,
-      source: "archive",
+      source: "auto",
     });
     if (r.date !== date || !r.sleep || !r.hrv) throw Error();
     const b = r.body_battery;
@@ -107,7 +109,10 @@ async function readWindow() {
       },
       body_battery: {
         body_battery_high:
-          b?.body_battery_high ?? b?.max_body_battery ?? b?.body_battery,
+          b?.body_battery_high ??
+          b?.max_body_battery ??
+          b?.high ??
+          b?.body_battery,
       },
       resting_hr: r.resting_hr,
       avg_stress: r.avg_stress,
@@ -125,7 +130,17 @@ async function readWindow() {
   });
   if (!Array.isArray(a.activities) || a.total_matches !== a.activities.length)
     throw Error();
-  const activities = a.activities.map(
+  // The date-range tool never reads recent data, so merge that in by ID.
+  const found = new Map();
+  if (Date.parse(today) - last < 30 * ms) {
+    const recent = await call("get_recent_activities", { days: 30 });
+    if (!Array.isArray(recent.activities)) throw Error();
+    for (const r of recent.activities)
+      if (dates.includes(String(r.date).slice(0, 10)))
+        found.set(String(r.id), r);
+  }
+  for (const r of a.activities) found.set(String(r.id), r);
+  const activities = [...found.values()].map(
     ({
       id,
       date,
@@ -158,8 +173,17 @@ async function readWindow() {
         d.acute_load,
       ].some(Number.isFinite),
     )
-  )
-    throw Error();
+  ) {
+    console.error(
+      "Garmin has no readings from " +
+        dates[0] +
+        " to " +
+        dates.at(-1) +
+        ". The service answered, but neither its archive nor its recent data covers these days.",
+    );
+    process.exitCode = 1;
+    return;
+  }
   process.stdout.write(JSON.stringify({ days, activities }));
 }
 try {
@@ -167,7 +191,7 @@ try {
   else await readWindow();
 } catch {
   console.error(
-    "Garmin archive read failed. Check MCP_BEARER_TOKEN, archive coverage and Garmin service status.",
+    "Garmin read failed. Check MCP_BEARER_TOKEN and Garmin service status.",
   );
   process.exitCode = 1;
 }

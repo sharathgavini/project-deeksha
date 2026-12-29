@@ -66,8 +66,9 @@ check "$id" "$name"
 while :; do
   last=$(date -u -d "$cursor +6 days" +%F)
   if [[ "$last" > "$until_day" ]]; then last=$until_day; fi
-  if ! docker exec -i -e "GARMIN_FROM=$cursor" -e "GARMIN_TO=$last" garmin-mcp node --input-type=module < garmin.mjs |
-    docker exec -i deeksha-app-1 node --max-old-space-size=48 src/importGarmin.ts "$id" "$name"; then
+  # Read fully first, so that a failed read never starts the importer.
+  if ! packet=$(docker exec -i -e "GARMIN_FROM=$cursor" -e "GARMIN_TO=$last" garmin-mcp node --input-type=module < garmin.mjs) ||
+    ! printf '%s\n' "$packet" | docker exec -i deeksha-app-1 node --max-old-space-size=48 src/importGarmin.ts "$id" "$name"; then
     fail "Garmin stopped at $cursor through $last. Check coverage and retry: fill $cursor $until_day"
   fi
   [[ "$last" != "$until_day" ]] || break

@@ -1,6 +1,6 @@
 # 07B · Garmin archive to Deeksha
 
-This opt-in NAS job reads the existing Garmin MCP archive. Setup lists tools only. The reader explicitly requests archive recovery. It does not trigger Garmin Connect login, run sync_now, change Garmin configuration or use any AI credits. Leave the existing Garmin archive refresh in place. Import after it finishes. The job uses two read-only tools, get_recovery_for_date and get_activities_by_date_range, through the Garmin container's loopback MCP endpoint. The existing MCP_BEARER_TOKEN stays inside that process environment. No browser cookie, OAuth refresh token, public URL or extra listening port is required.
+This opt-in NAS job reads the existing Garmin MCP service. Setup lists tools only. The service keeps two stores: an archive that grows only when its own backfill runs, and recent data covering about 30 days that its daily refresh updates. The reader asks for recovery with source auto, which uses whichever store has the day, and merges recent activities into the archive list by ID. It does not trigger Garmin Connect login, run sync_now, change Garmin configuration or use any AI credits. Leave the existing Garmin archive refresh in place. Import after it finishes. The job uses three read-only tools, get_recovery_for_date, get_activities_by_date_range and get_recent_activities, through the Garmin container's loopback MCP endpoint. The existing MCP_BEARER_TOKEN stays inside that process environment. No browser cookie, OAuth refresh token, public URL or extra listening port is required.
 
 ## Deploy the application
 
@@ -53,13 +53,13 @@ bash garmin-job/garmin.sh bind ACCOUNT_ID 'EXACT_USERNAME'
 bash garmin-job/garmin.sh sync
 ```
 
-Verify one known day in Health → Recovery and check the other account has no readings. Only then fill earlier history. Supply an inclusive range of India dates covered by the archive. For example:
+Verify one known day in Health → Recovery and check the other account has no readings. Only then fill earlier history. Supply an inclusive range of India dates covered by the archive or the recent data. Days in neither store need a backfill in the Garmin service first, so fill each side of such a gap separately. For example:
 
 ```sh
 bash garmin-job/garmin.sh fill 2026-11-01 2026-11-30
 ```
 
-Fill runs oldest first in windows of at most seven days. A failed or entirely empty window stops the run and prints a retry range. Earlier successful windows remain committed. Check upstream coverage before skipping any gap. Never interpret an absent reading as zero. Repeating a range updates matching rows. Sync and fill use one nonblocking lock, so run large fills outside scheduled jobs.
+Fill runs oldest first in windows of at most seven days. A failed or entirely empty window stops the run and prints a retry range. An empty one says that Garmin has no readings for those dates. Earlier successful windows remain committed. Check upstream coverage before skipping any gap. Never interpret an absent reading as zero. Repeating a range updates matching rows. Sync and fill use one nonblocking lock, so run large fills outside scheduled jobs.
 
 In TrueNAS Cron Jobs choose a trusted Docker-capable account. Suggested local schedule is minute 15 and hours 6,13,21 if after Garmin archive refresh. Keep standard error visible. Email delivery is parked. Check manually until configured.
 
