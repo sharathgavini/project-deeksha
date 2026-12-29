@@ -34,8 +34,7 @@ The hostname served the new bundle and returned 200 with the Windows certificate
 1. FIX-05 deployed. Reload all earlier tabs to use the new export and Create contracts.
 2. Keep real records out until the three synthetic accounts are retired. The NAS rehearsal verified a third invitation, private entries, restart and a separate restore.
 3. The certificate gate on the other devices (A6). It is on again since 28 December 2026: a request without a certificate got `403`. Windows certificate access returned 200. It must be on before real records.
-4. The first scheduled nightly backup (D1). The job is set up and a restore passed (D3), but no scheduled run has been seen yet. The run at 03:30 IST on 29 December is also the first full backup with the new script. No manual one was taken with it.
-   - Warnings reach nobody yet: TrueNAS has no mail server and no mail address for root. The owner sets both and sends a test mail.
+4. Configure the administrator alert recipient and Gmail OAuth. Verify test delivery. Confirm encrypted photo recovery separately with the owner-held key.
 5. Optional per owner. Immich during a photo import (A9) is outside the expected workload. The other checks there passed.
 6. The iPhone list (A8). The owner confirmed that the sign-in page no longer scrolls.
 
@@ -636,11 +635,11 @@ A new backup that fails or cannot be read deletes nothing. If fewer than two rol
 - You see: `Backup written: deeksha-BACKUPDAY.dump` and a file that is not empty. A second run on the same day replaces the first.
 - **Stop**: `Backup written` is missing. There is no new backup then. With that line, read the warnings.
 
-**Every night.** Set up on 28 December 2026 for 03:30. The earlier script worked when run by hand. The new one has only rotated so far. The first scheduled run has not been seen yet. The job hides standard output but not errors, and no mail can leave until the mail setup below is done. In the TrueNAS web page: System, Advanced Settings, Cron Jobs, Add. Command `sh FOLDER/backup.sh`, user `root`, a time outside the photo import. Leave **Hide Standard Output** and **Hide Standard Error** both unticked: TrueNAS [mails only what is not hidden](https://www.truenas.com/docs/scale/25.10/scaletutorials/systemsettings/advanced/managecronjobsscale/), to the account that runs the job. That account needs a mail address and TrueNAS needs a working mail setup, so send a test mail once. All warnings go to standard error. If the nightly mail becomes a nuisance, hide standard output only. Look at `ls -l backups` the next morning, and once a week after that. Nothing in Deeksha warns you when backups stop, and no mail comes when the job does not run at all.
+**Every night.** Set up on 28 December 2026 for 03:30. Job 1 reported success on 29 December 2026 at 03:30:01 IST. The job hides standard output but not errors, and no mail can leave until the mail setup below is done. In the TrueNAS web page: System, Advanced Settings, Cron Jobs, Add. Command `sh FOLDER/backup.sh`, user `root`, a time outside the photo import. Leave **Hide Standard Output** and **Hide Standard Error** both unticked: TrueNAS [mails only what is not hidden](https://www.truenas.com/docs/scale/25.10/scaletutorials/systemsettings/advanced/managecronjobsscale/), to the account that runs the job. That account needs a mail address and TrueNAS needs a working mail setup, so send a test mail once. All warnings go to standard error. If the nightly mail becomes a nuisance, hide standard output only. Look at `ls -l backups` the next morning, and once a week after that. Nothing in Deeksha warns you when backups stop, and no mail comes when the job does not run at all.
 
 ### D2. NAS-local retention
 
-**Claude handoff for OPS-01.** Version 775ce98 is recorded as installed. Before any manual backup or D5 upgrade, verify the first scheduled archive and its timestamp. Check retention in dry-run mode. Test the threshold on disposable files and verify receipt through configured TrueNAS mail. A warning on stderr alone does not prove delivery. Record the results separately. Preserve synthetic rollback material until cutover.
+**OPS-01 check, 29 December 2026.** Installed script matches the photo-capable script in b7f1f44. The folder held 744 KiB. Dry run retained the latest two deployment backups and selected three older ones for future rotation. No files were deleted. Verify delivery of warnings after mail setup.
 
 Keep the database in the persistent records volume and the nightly dumps in FOLDER/backups on the NAS. Check the mounted volume and backup dates before continuing. Store dumps outside both containers and outside the database directory. No off-host copy is planned. These backups help against deletion, a damaged database and a failed update. They do not cover the loss of the pool, which takes the data and all backups with it.
 
@@ -666,7 +665,7 @@ docker compose exec -T db psql -U deeksha -d deeksha -c "SELECT (SELECT count(*)
   docker compose exec -T db rm /tmp/restore.dump
   ```
 
-Last drill on the NAS: 28 December 2026, the restored copy matched.
+On 29 December 2026 the daily dump (replaced at 13:34 IST) and before-b7f1f44.dump restored separately with 3 users, 106 entries and 125 records each, matching live. Both temporary databases were removed. The original 03:30 file was no longer available. Photo contents require D5.
 
 The local restore drill ends here. Part E only applies if the backup and deployment files survived the incident.
 
