@@ -310,3 +310,7 @@ Owner request, 29 December 2026: allow any planned activity (such as a shared gy
 ## Fluid UI, loading feedback and smooth scaling
 
 Owner request, 29 December 2026: make Deeksha feel fluid and responsive on iPhone without becoming heavy, laggy or choppy as data grows. Use zero new dependencies, GPU-composited `transform`/`opacity` animations only, subtle loading skeletons and a saving indicator bar, immediate `:active` tap feedback on the tapped control only, drawer overscroll containment, and `content-visibility: auto` for long lists. Honor `prefers-reduced-motion`.
+
+## Code review and repo restructuring (tomorrow)
+
+Owner request, 29 December 2026: schedule for tomorrow (1) a full code review covering recent commits (`c2204fe` through `53a0d26`), and (2) a repo restructuring plan following senior engineering practices before any broad file moves.

@@ -13,6 +13,9 @@ New here? Read docs/HANDOFF.md first.
 - Instant zero-JS Ember-matched splash screen in `web/index.html` and `web/app/App.tsx`.
 - Garmin Recovery view trimmed to 6 metrics: Sleep, Sleep score, Overnight HRV, Resting HR, Average stress, Training readiness. Verified `garmin-mcp` now reports `training_readiness` (`number`) and `fill` pulls it into Deeksha.
 
-**Parked for tomorrow:** NAS warning emails and Google Calendar integration.
+**Tomorrow's todo (owner):**
+1. Full code review (`c2204fe` to `53a0d26`).
+2. Plan full repo restructuring following senior engineering practices (agree on layout before moving files).
+3. Parked: NAS warning emails and Google Calendar.
 
-**Still open:** confirm Garmin cron schedule and remaining historical `training_readiness` fills, two-account browser test for shared activities, real encrypted photo restore with owner-held key, independent review of recent commits (`c2204fe` to `53a0d26`), and deferred `docs/AUDIT_STATUS.md` items.
+**Still open:** confirm Garmin cron schedule and remaining historical `training_readiness` fills, two-account browser test for shared activities, real encrypted photo restore with owner-held key, and deferred `docs/AUDIT_STATUS.md` items.
