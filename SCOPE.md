@@ -188,6 +188,11 @@ Conflicts with current behaviour or data:
 
 ## Gym blocks (04)
 
+- **GYM-2. Configure a workout directly in a Gym block.** Open iPhone finding, 29 December 2026, build 86205b3. With no eligible routines, “Choose gym day” only directs the user to Planner. “Edit block” offers no workout configuration. BLOCK-01 filtered the options but left this path incomplete.
+  - From Today or Planner, expose the same workout choice when adding or editing a Gym block and from “Choose gym day” in its details. Always offer “Create workout”, even with zero saved routines. Also offer existing active Gym routines when available.
+  - Let the user name the workout (e.g. Push, Pull, Legs, Full body or a custom name) and add, order or edit exercises and planned sets, reps and load in place. Allow saving the workout type alone and adding exercises later. Offer optional reuse as a Gym routine. No trip to Planner or pre-existing routine required.
+  - Show the saved workout name in Today, Planner and block details after reload. Allow changing or clearing it for this occurrence. Preserve logged work, other dates and the source routine. Cancel leaves the saved block unchanged. Keep unrelated controls out. Automatic rotation remains undecided.
+
 - **GYM-1 A gym block shows its gym day and nothing that belongs elsewhere. Controls and attached day name addressed by BLOCK-01.** Original iPhone report, 28 December 2026. The following describes the original behavior and options. No automatic rotation.
   - _Confirmed by the owner._ A gym block shows which gym day it is, such as push, pull, upper or lower. Learning does not belong on it. The owner called the screen "utterly wrong", so this is a defect, not an optional improvement. The owner will set up the routine later. The split and its order are open. Do not invent either, nor any exercises.
   - _To fix, whether or not a routine is attached._ A gym block offers no topics and no interviews. It offers no ride target either: that part is our reading of the owner's words.

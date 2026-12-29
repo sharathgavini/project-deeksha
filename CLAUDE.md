@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: LEARN-01 scoped only. Await implementation request. Owner checking BLOCK-01 on iPhone, synthetic NAS 86205b3. See CHECKPOINT.md.
+Handoff: GYM-2 iPhone workout setup gap and LEARN-01 scoped only. Await implementation request. Synthetic NAS still on BLOCK-01 86205b3. See CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

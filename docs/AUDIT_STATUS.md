@@ -199,3 +199,7 @@ The L1-L9 findings above describe the reviewed build. These corrections await ow
 Create has a week and month selector, undated idea list and per-platform posts. Its scheduled open work appears in Today and Planner as a reference that opens Create details. It must not inherit generic task attachments. Learn shows topics and due recalls. Study blocks live in Today and Planner. Recall intervals follow days 1, 3, 7, 14 and 30 with a next-day retry after a miss. There is no dedicated Learn calendar. The owner requested LEARN-01 for this gap. Requirements are in SCOPE.md section 3. Implementation and validation remain pending.
 
 New options use the saved area and clear activity names on default Planner entries. Legacy links remain visible for removal. Weekly copying checks the destination again, including routine exercise categories. An older test required copying a topic to Gym, now explicitly excluded. Attached routine titles identify the chosen gym day without inventing a rotation. Custom names with no recognizable purpose need the appropriate area. No stored data migration.
+
+## GYM-2 iPhone follow-up, 29 December 2026
+
+Open on 86205b3. The owner opened “Gym with wife” and expanded “Choose gym day”. The only instruction was to create a routine elsewhere. Edit block also lacked a workout choice. Verify with an account that has no routines before testing saved workouts. Adding a sample routine alone would hide the issue. See SCOPE.md, Gym blocks (04).
