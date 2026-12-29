@@ -1,18 +1,54 @@
 import { WeekNav } from "../../ui/WeekNav.tsx";
 import { useEffect, useState } from "react";
-import type { GarminHistory } from "../../../src/contracts/garmin.ts";
+import type {
+  GarminActivity,
+  GarminHistory,
+  RecoveryDay,
+} from "../../../src/contracts/garmin.ts";
 import { day, shift, shortDate } from "../../shared/dates.ts";
+import { hours } from "./rideFigures.ts";
+import "./recovery.css";
 const labels = {
-  sleepMinutes: "Sleep · min",
+  sleepMinutes: "Sleep",
   sleepScore: "Sleep score",
-  hrv: "Overnight HRV · ms",
+  hrv: "Overnight HRV",
   battery: "Body Battery high",
-  restingHr: "Resting HR · bpm",
+  restingHr: "Resting HR",
   stress: "Average stress",
   readiness: "Training readiness",
-  recoveryHours: "Recovery · hours",
+  recoveryHours: "Recovery time",
   acuteLoad: "Acute load",
 };
+type Metric = keyof typeof labels;
+const metrics = Object.keys(labels) as Metric[];
+const units: Partial<Record<Metric, string>> = {
+  hrv: " ms",
+  restingHr: " bpm",
+  recoveryHours: " h",
+};
+const figure = (metric: Metric, value: number) =>
+  metric === "sleepMinutes"
+    ? hours(Math.round(value))
+    : value + (units[metric] ?? "");
+const joined = (parts: (string | false)[]) => parts.filter(Boolean).join(" · ");
+const heading = (d: RecoveryDay) =>
+  joined([
+    shortDate(d.day),
+    d.sleepMinutes !== null &&
+      "Sleep " + figure("sleepMinutes", d.sleepMinutes),
+    d.hrv !== null && "HRV " + d.hrv,
+  ]);
+// Garmin sends names such as strength_training.
+const activityName = (type: string) => {
+  const words = type.replaceAll("_", " ").trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
+const activityFigures = (a: GarminActivity) =>
+  joined([
+    a.minutes !== null && hours(Math.round(a.minutes)),
+    a.km !== null && a.km + " km",
+    a.avgHr !== null && Math.round(a.avgHr) + " bpm",
+  ]);
 export default function Recovery({
   load,
 }: {
@@ -84,30 +120,59 @@ function Readings({
   if (!result.days.length) return <p>No Garmin imports for this week.</p>;
   return (
     <>
-      <p>Device summaries only. Manual logs are separate.</p>
+      <p className="note">Device summaries only. Manual logs are separate.</p>
       {result.days.map((d, i) => (
         <details key={d.day} open={!i}>
-          <summary>
-            {shortDate(d.day)} · Readiness {d.readiness ?? "—"} · HRV{" "}
-            {d.hrv ?? "—"}
-          </summary>
-          <p>Archive checked {new Date(d.checked).toLocaleString()}</p>
-          <dl>
-            {(Object.keys(labels) as (keyof typeof labels)[]).map((k) => (
-              <div className="actions" key={k}>
-                <dt>{labels[k]}</dt>
-                <dd>{d[k] ?? "Not recorded"}</dd>
-              </div>
-            ))}
-          </dl>
-          {d.activities.map((a, j) => (
-            <p key={j}>
-              {a.type} · {a.minutes ?? "—"} min · {a.km ?? "—"} km ·{" "}
-              {a.avgHr ?? "—"} bpm
-            </p>
-          ))}
+          <summary>{heading(d)}</summary>
+          <DayReadings day={d} />
         </details>
       ))}
     </>
+  );
+}
+function DayReadings({ day: d }: { day: RecoveryDay }) {
+  const missing = metrics.filter((k) => d[k] === null);
+  return (
+    <div className="recoveryDay">
+      {missing.length < metrics.length && (
+        <dl>
+          {metrics.map((k) => {
+            const value = d[k];
+            return (
+              value !== null && (
+                <div key={k}>
+                  <dt>{labels[k]}</dt>
+                  <dd>{figure(k, value)}</dd>
+                </div>
+              )
+            );
+          })}
+        </dl>
+      )}
+      {d.activities.length > 0 && (
+        <ul aria-label="Activities">
+          {d.activities.map((a, j) => (
+            <li key={j}>
+              <span>{activityName(a.type)}</span>
+              <span>{activityFigures(a)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {missing.length > 0 && (
+        <p className="note">
+          Not recorded: {missing.map((k) => labels[k]).join(", ")}
+        </p>
+      )}
+      <p className="note">
+        Checked{" "}
+        {new Date(d.checked).toLocaleString("en-GB", {
+          day: "numeric",
+          month: "short",
+          hour: "2-digit",
+          minute: "2-digit",
+        })}
+      </p>
+    </div>
   );
 }

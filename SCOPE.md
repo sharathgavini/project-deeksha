@@ -276,5 +276,8 @@ Keep Start routine visually separate from the Health label. Align it with the ti
 ## 07B follow-up · Garmin fill and release readiness
 Provide a terminal-only NAS setup check, explicit one-account binding, recurring seven-day sync and optional date-range history fill in bounded sequential batches. Validate locally with synthetic records. No browser, live import, automatic schedule activation or mail setup. Give the owner operating instructions. Continue local release checks under 08.
 
+## Health · Recovery readings layout
+Owner request after the first real import. Stand each label above its value in two straight columns on phones. Show sleep in hours and minutes, units beside values and readable activity names. Name missing readings together in one line instead of a row each. Lead each day with its sleep and HRV.
+
 ## Health · Food date navigation
 On phones keep the full selected date on one line between touch-friendly day controls. Keep Today, Recipes and Meals separate from the date. Retain the native picker and keyboard access.

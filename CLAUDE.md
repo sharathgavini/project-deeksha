@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: Food release d33b586 pushed. Owner runs deployment and private launch stages. Garmin check passed, bind only after cutover. No browser, email parked. See CHECKPOINT.md.
+Handoff: Garmin fix f26e67c pushed. Recovery layout built, awaiting NAS install and review. Owner runs NAS steps. See CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

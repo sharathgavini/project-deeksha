@@ -10,7 +10,8 @@
 // and several dishes in a meal and what to buy raised it by another 4%.
 // Workouts made in their block raised everything, compressed, by 1.8%. Several
 // meals in one form and the learning calendar with its study plans raised
-// everything by 2.5% and 3.5%, and what loads first by 0.5% and 0.7%.
+// everything by 2.5% and 3.5%, and what loads first by 0.5% and 0.7%. The
+// Recovery layout raised everything by 0.3%.
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
@@ -29,8 +30,8 @@ const sum = (list: typeof files, unit: "bytes" | "zipped") =>
   list.reduce((total, file) => total + file[unit], 0);
 
 const sizes = [
-  ["Everything", sum(files, "bytes"), 706_000],
-  ["Everything, compressed", sum(files, "zipped"), 254_000],
+  ["Everything", sum(files, "bytes"), 708_000],
+  ["Everything, compressed", sum(files, "zipped"), 255_000],
   ["Loaded first", sum(first, "bytes"), 302_500],
   ["Loaded first, compressed", sum(first, "zipped"), 99_700],
   ["Largest screen", Math.max(...later.map((f) => f.bytes)), 45_000],

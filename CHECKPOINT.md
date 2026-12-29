@@ -1,12 +1,12 @@
-# Food release d33b586 pushed · private launch staged
+# Recovery layout built, not installed · Garmin fix pushed
 
-No browser. Owner runs commands on NAS. Last confirmed synthetic NAS b7f1f44. Food layout in web/features/{food,nutrition}, web/ui/phone.css and tests/e2e/nutrition.test.ts. Checks/build, 357 standard passed, 3 skips. No browser tests per owner. Verify Food date on iPhone. Built d33b586 and matched bundle checksum to receiver and sender.
+No browser. Owner runs commands on NAS. Last confirmed synthetic NAS b7f1f44. Verify Food date on iPhone. Built d33b586 and matched bundle checksum to receiver and sender.
 
 Local Deeksha-deploy/d33b586 outside Git holds 1-DEPLOY.txt, send-to-nas.cmd, 2-ACCOUNTS.txt and 3-VERIFY.txt. Next deploy, verify, pause edits, preserve synthetic DB as tryout, create two private accounts, link household, rotate invitation and restore fresh backup. Local isolated Compose rehearsal passed on d33b586 with fake accounts, simulated Garmin check, real PostgreSQL 17 and backup.sh. NAS cutover and sync not confirmed. Never rerun account switch after launch.
 
 Owner confirmed 07B garmin-job installed and NAS check passed. After cutover bind the exact owner once, sync, check isolation, then schedule per docs/GARMIN.md. Email parked. Do not request secrets or account lists.
 
-First real sync failed: the reader asked only for the archive, which ends before the current week. Reader now uses recent data too, reads body battery high and names empty dates. Owner must replace both garmin-job scripts, keep owner, then check and sync. Not confirmed on NAS. Awaiting Codex review.
+First real sync failed: the reader asked only for the archive, which ends before the current week. f26e67c reads recent data too, body battery high, and names empty dates. Owner confirmed a November week imported. Current week unconfirmed. Recovery layout (web/features/health/Recovery.tsx, recovery.css) needs an app bundle and iPhone check. 358 standard, 181 browser passed. Two phone tests fail here before and after. Awaiting Codex review.
 
 29 Dec 2026. Owner deployed Today routine fix. Verified live assets match, certificate 200 and anonymous 403. Backup readback and rollback image before-b7f1f44 confirmed. App 44.48/256 MiB, db 46.38/384 MiB, no OOM or restarts.
 
