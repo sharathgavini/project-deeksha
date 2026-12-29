@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: BLOCK-01 verified locally, Edge 161/161. Next check scheduled backup before synthetic deployment per CHECKPOINT.md. No real data.
+Handoff: BLOCK-01 86205b3 deployed to synthetic NAS, backups and public route checked. Next signed-in mobile smoke check per CHECKPOINT.md. No real data.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including
