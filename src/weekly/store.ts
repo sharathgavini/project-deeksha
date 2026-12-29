@@ -4,6 +4,7 @@ import type { Item, Mode } from "../contracts/plan.ts";
 import type { Rec } from "../contracts/records.ts";
 import { recordRoutes } from "../records.ts";
 import { today } from "../dates.ts";
+import { isSharedBlock } from "./blocks.ts";
 
 export type Plan = Pick<
   WeekReview,
@@ -102,6 +103,34 @@ export async function decideWeek(
         "DELETE FROM day_modes WHERE owner=$1 AND day IN (SELECT jsonb_array_elements_text($2::jsonb))",
         [owner, JSON.stringify(unset)],
       );
+    }
+    // Sync shared household activities (marked shared, meal, or "gym with wife").
+    const [member] = await tx<{ household: number }>(
+      "SELECT household FROM members WHERE owner=$1::int",
+      [owner],
+    );
+    if (member) {
+      for (const [i, b] of w.plan.blocks.entries()) {
+        if (!isSharedBlock(b)) continue;
+        const eventId = `plan-${w.id}-${i}`;
+        const body = {
+          day: b.day,
+          time: b.time ?? "",
+          minutes: typeof b.minutes === "number" ? b.minutes : null,
+          title: b.title,
+          area: b.area,
+          note: b.note ?? "",
+        };
+        await tx(
+          `INSERT INTO shared_records(household,kind,id,archived,body,author)
+ VALUES ($1::int,'event',$2,${undo ? "true" : "false"},$3::jsonb,$4::int)
+ ON CONFLICT(household,kind,id) DO UPDATE SET archived=excluded.archived,body=excluded.body,author=excluded.author`,
+          [String(member.household), eventId, JSON.stringify(body), owner],
+        );
+      }
+      await tx("UPDATE households SET rev=rev+1 WHERE id=$1::int", [
+        String(member.household),
+      ]);
     }
     await tx("UPDATE week_requests SET state=$2,rev=rev+1 WHERE id=$1", [
       id,

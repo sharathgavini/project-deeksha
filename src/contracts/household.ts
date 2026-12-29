@@ -31,6 +31,16 @@ import {
   type Repeating,
 } from "./repeats.ts";
 import { foodItem, type FoodItem } from "./nutrition.ts";
+import { areas } from "./plan.ts";
+
+export type SharedEvent = {
+  day: string;
+  time: string;
+  minutes: number | null;
+  title: string;
+  area: string;
+  note: string;
+};
 
 export type Dish = Placed & {
   day: string;
@@ -74,6 +84,8 @@ export type SharedBodies = {
     quantity: number | null;
     unknown: number;
   };
+  // A shared household activity (schedule details only; logs stay private).
+  event: SharedEvent;
 };
 export type SharedKind = keyof SharedBodies;
 export type PlannedKind = Exclude<SharedKind, "tick">;
@@ -158,6 +170,14 @@ const bodies: Record<PlannedKind, Check> = {
     name: named,
     order: upTo(1000),
     hidden: oneOf([true, false]),
+  }),
+  event: shape<SharedBodies["event"]>({
+    day,
+    time: orBlank(clock),
+    minutes: orNull((n) => Number.isInteger(n) && n >= 1 && n <= 1440),
+    title: named,
+    area: oneOf(areas),
+    note: long,
   }),
 };
 const only = ["kind", "id", "archived", "body"];

@@ -28,7 +28,7 @@ const sharedText =
   "json_build_object('kind',s.kind,'id',s.id,'archived',s.archived,'body',s.body,'author',s.author)";
 // The meals and ticks of a time, by an expression that has an index.
 const dated = (range: string) =>
-  `s.kind IN ('dish','tick') AND COALESCE(s.body->>'day',s.body->>'week')${range}`;
+  `s.kind IN ('dish','tick','event') AND COALESCE(s.body->>'day',s.body->>'week')${range}`;
 // Everything in use, and meals and ticks from the Monday $2 on. Without
 // 'rows' in $3 none of them come, since an export reads them bit by bit.
 export const readHome = `SELECT h.id,h.rev,h.ticks,m.owner AS me,(h.code IS NOT NULL AND h.expires>now()) AS inviting,

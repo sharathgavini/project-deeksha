@@ -27,6 +27,7 @@ export function EntryEditor({
   cancel,
   remove,
   suggestArea,
+  canShare,
   children,
 }: {
   entry: Item;
@@ -40,6 +41,7 @@ export function EntryEditor({
   remove: () => void;
   // Only with a local model.
   suggestArea?: () => void;
+  canShare?: boolean;
   // What goes in the block, from the feature that knows about it.
   children?: ReactNode;
 }) {
@@ -207,6 +209,21 @@ export function EntryEditor({
         )}
       </section>
       {children}
+      {canShare && (
+        <label className="share-toggle">
+          <input
+            type="checkbox"
+            checked={Boolean(edit.shared)}
+            onChange={(e) =>
+              change({
+                ...edit,
+                shared: e.target.checked || undefined,
+              })
+            }
+          />
+          Share with partner (schedule only; logs stay private)
+        </label>
+      )}
       <label>
         Notes
         <textarea

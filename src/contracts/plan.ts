@@ -38,6 +38,8 @@ export type Item = {
   time: string;
   status: (typeof states)[number];
   note: string;
+  // Shared schedule details with household partner (logs remain private).
+  shared?: boolean;
   kind?: "routine" | "custom" | "block" | "goal";
   timing?: {
     actual?: number;
@@ -95,6 +97,7 @@ function validItem(i: Item) {
     (!i.time || time(i.time)) &&
     states.includes(i.status) &&
     text(i.note) &&
+    (i.shared === undefined || typeof i.shared === "boolean") &&
     (i.removed === undefined || (text(i.removed) && date(i.removed))) &&
     (i.kind === undefined ||
       ["routine", "custom", "block", "goal"].includes(i.kind)) &&

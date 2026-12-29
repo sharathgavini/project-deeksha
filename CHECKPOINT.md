@@ -2,16 +2,14 @@
 
 New here? Read docs/HANDOFF.md first.
 
-**Access header, plan review & footer (committed locally, not pushed/deployed):**
-- Aligned `Refresh` on a clean `.access-bar` row in `web/app/Access.tsx` and `web/app/access.css` (`PLANS` label on the left, compact bordered `Refresh` button on the right).
-- Polished the Access footer: collapsible **Create manual access key** section with clean 2-column 18 px checkboxes, two-column `.access-row` layout for Connected apps and Active access with right-aligned **Disconnect** / **Revoke** buttons, empty state text (`No active keys.`), full-width `<hr />`, and full-width **Sign out on all devices** button.
-- Scoped global `article` flex rule in `web/style.css` to `article:not(.proposal)` so existing agenda/list rows stay unchanged.
-- Stacked `.proposal` cards vertically in `web/app/access.css` with time/title/meta rows and side-by-side full-width buttons (44 to 60 px height, no wrapping/overflow).
-- Rewrote `web/app/WeekReviews.tsx` to format gym (`3 x 10 at 40 kg`), meal (`Lunch · 1 portion`), ride, rehab, study, create, life and interview blocks in plain words, hiding blank values while never hiding saved ones. Single-day drafts show the day title (`Wed 30 Dec`) and **Approve plan** / **Reject** (or **Undo plan**).
-- Styled the OAuth consent, Continue and Sign-in pages in `src/oauth.ts` in Deeksha's dark Ember theme (`style-src 'unsafe-inline'`, `frame-ancestors 'none'` kept).
+**Shared household activities (committed locally, not pushed/deployed):**
+- Added `event` kind to `src/contracts/household.ts` and `src/household.ts` (`shared_records`, indexed by `day`). No schema migration needed.
+- Added optional `shared?: boolean` on `Item` (`src/contracts/plan.ts`) and **Share with partner** checkbox in `web/features/planner/EntryEditor.tsx` (forwarded by `BlockEditor.tsx`, styled in `editor.css`).
+- Synced shared entries and partner events into **Today** and **Planner** in `web/app/Workspace.tsx` using existing `track.share` / `saving.home`. Private workout logs and completion status stay private.
+- Added optional `shared?: boolean` and `isSharedBlock` helper in `src/weekly/blocks.ts`: `"gym with wife"` and `meal` blocks are always shared, plus any block marked `shared: true`. `src/weekly/store.ts` publishes them to `shared_records` on draft approval and archives them on undo. `web/app/WeekReviews.tsx` shows `"Shared with partner"` in the preview.
 
-**Verified locally:** `npm run check`, `npm run build`, and 6 targeted 375 px browser tests (`weekReviews`, `oauth`, `access`) passed with zero sideways scroll and all proposal/consent buttons 44 to 60 px tall. Screenshots saved with synthetic data.
+**Verified locally:** `npm run check`, `npm run build`, and `sharedEvents`, `household`, `weeklyMcp` integration tests (4 passed).
 
-**Previous pushed commit:** `b06d310` on `origin/claude/peaceful-ride-mzj0vh` (`D:\deeksha-release\b06d310` built, not installed).
+**Previous pushed commit:** `6a0f377` on `origin/claude/peaceful-ride-mzj0vh` (`D:\deeksha-release\6a0f377` built).
 
-**Next:** Owner reviews the 375 px screenshots, then approves push and new NAS release bundle.
+**Next:** Owner approves push and new NAS release bundle.

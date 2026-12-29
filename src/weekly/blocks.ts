@@ -17,6 +17,7 @@ export type Block = {
   time?: string;
   minutes?: number;
   note?: string;
+  shared?: boolean;
   mode?: (typeof modes)[number];
   gym?: ({ name: string; instructions?: string } & Partial<Target>)[];
   rehab?: string;
@@ -85,6 +86,7 @@ export const blockSchema = {
       time: ref("HH:mm local time"),
       minutes: int,
       note: text,
+      shared: { type: "boolean" },
       mode: choice(modes),
       gym: { type: "array", minItems: 1, maxItems: 50, items: exercise },
       rehab: ref("Existing prescribed Rehab routine ID only"),
@@ -182,6 +184,7 @@ function matches(value: unknown, schema: unknown): boolean {
       value.length <= 50 &&
       value.every((v) => matches(v, schema.items))
     );
+  if (schema.type === "boolean") return typeof value === "boolean";
   if (schema.type === "integer") return Number.isSafeInteger(value);
   if (schema.type === "number") return Number.isFinite(value);
   return (
@@ -201,6 +204,16 @@ const expected = {
   life: "Life",
   create: "Create",
 };
+export const isSharedBlock = (b: {
+  shared?: unknown;
+  meal?: unknown;
+  title?: unknown;
+}) =>
+  b.shared === true ||
+  Boolean(b.meal) ||
+  (typeof b.title === "string" &&
+    b.title.trim().toLowerCase().includes("gym with wife"));
+
 export function checkBlock(b: Block) {
   if (
     !matches(b, blockSchema) ||

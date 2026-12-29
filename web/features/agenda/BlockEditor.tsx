@@ -31,6 +31,7 @@ export default function BlockEditor({
   cancel,
   remove,
   suggestArea,
+  canShare,
 }: Pick<Track, "records" | "media" | "upload" | "busy"> & {
   entry: Item;
   saved?: Item;
@@ -40,6 +41,7 @@ export default function BlockEditor({
   cancel: () => void;
   remove: () => void;
   suggestArea?: () => void;
+  canShare?: boolean;
 }) {
   // The plan of an old block is not here until its day is.
   const history = useHistory(
@@ -77,7 +79,7 @@ export default function BlockEditor({
     };
   return (
     <EntryEditor
-      {...{ entry, saved, change, busy, cancel, remove, suggestArea }}
+      {...{ entry, saved, change, busy, cancel, remove, suggestArea, canShare }}
       save={saveWith(put)}
       addToday={saveWith(addToday)}
     >

@@ -245,6 +245,7 @@ function WeekBlocks({ blocks }: { blocks: WeekReview["blocks"] }) {
                   time,
                   minutes,
                   note,
+                  shared,
                   previousMode,
                   mode,
                   ...extra
@@ -256,7 +257,14 @@ function WeekBlocks({ blocks }: { blocks: WeekReview["blocks"] }) {
                   <div className="proposal-body">
                     <strong>{title}</strong>
                     <small>
-                      {[area, minutes && `${minutes} min`]
+                      {[
+                        area,
+                        minutes && `${minutes} min`,
+                        (shared === true ||
+                          Boolean(extra.meal) ||
+                          title.toLowerCase().includes("gym with wife")) &&
+                          "Shared with partner",
+                      ]
                         .filter(Boolean)
                         .join(" · ")}
                     </small>

@@ -1,6 +1,7 @@
 import { uploadMedia } from "./api.ts";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { areas, type Item } from "../../src/contracts/plan.ts";
+import type { Shared } from "../../src/contracts/household.ts";
 import { NextAction } from "../features/agenda/Agenda.tsx";
 import { EntryRows } from "../features/agenda/EntryRows.tsx";
 import { entryList, newEntry } from "../features/agenda/entryList.ts";
@@ -184,12 +185,30 @@ function Screens({
   const putAll = (list: Item[], changes?: Rec[], after?: () => void) => {
     const ids = new Map(list.map((i) => [i.id, i]));
     const known = new Set(items.map((i) => i.id));
+    const syncShared = saving.home
+      ? list
+          .filter((i) => i.shared || items.find((x) => x.id === i.id)?.shared)
+          .map((i) => ({
+            kind: "event" as const,
+            id: i.id,
+            archived: !i.shared || Boolean(i.removed),
+            body: {
+              day: i.date,
+              time: i.time,
+              minutes: i.timing?.minutes ?? null,
+              title: i.title,
+              area: i.area,
+              note: i.note,
+            },
+          }))
+      : [];
     saveEntries(
       [
         ...items.map((x) => ids.get(x.id) ?? x),
         ...list.filter((i) => !known.has(i.id)),
       ],
       () => {
+        if (syncShared.length) track.share(syncShared, () => {});
         closeEditorOf(new Set(ids.keys()));
         after?.();
       },
@@ -203,7 +222,29 @@ function Screens({
 
   // Removed entries stay in `items`, because they keep their IDs and what was
   // logged in them. Lists only see the others.
-  const active = useMemo(() => items.filter(isActive), [items]);
+  const active = useMemo(() => {
+    const own = items.filter(isActive);
+    const ownIds = new Set(items.map((i) => i.id));
+    const shared = (saving.home?.shared ?? [])
+      .filter(
+        (s): s is Shared<"event"> =>
+          s.kind === "event" && !s.archived && !ownIds.has(s.id),
+      )
+      .map((s): Item => ({
+        id: s.id,
+        title: s.body.title,
+        area: s.body.area,
+        date: s.body.day,
+        time: s.body.time,
+        status: "Pending",
+        note: s.body.note,
+        shared: true,
+        ...(s.body.minutes !== null
+          ? { timing: { minutes: s.body.minutes } }
+          : {}),
+      }));
+    return [...own, ...shared];
+  }, [items, saving.home]);
   const [undo, setUndo] = useState<{
     text: string;
     ids: Set<string>;
@@ -219,9 +260,27 @@ function Screens({
     const ids = new Set(list.map((i) => i.id));
     const logged = loggedIn(records);
     const kept = list.some((i) => logged.has(i.id));
+    const unshare = saving.home
+      ? list
+          .filter((i) => i.shared)
+          .map((i) => ({
+            kind: "event" as const,
+            id: i.id,
+            archived: true,
+            body: {
+              day: i.date,
+              time: i.time,
+              minutes: i.timing?.minutes ?? null,
+              title: i.title,
+              area: i.area,
+              note: i.note,
+            },
+          }))
+      : [];
     saveEntries(
       items.map((i) => (ids.has(i.id) ? { ...i, removed: day() } : i)),
       () => {
+        if (unshare.length) track.share(unshare, () => {});
         openDetails((now) =>
           now?.kind === "block" && ids.has(now.id) ? undefined : now,
         );
@@ -389,6 +448,7 @@ function Screens({
         addToday={(item, changes) => addToday(item, undefined, changes)}
         cancel={closeEditor}
         remove={() => takeOut([edited])}
+        canShare={Boolean(saving.home)}
         suggestArea={
           account.model
             ? () =>
