@@ -40,23 +40,36 @@ test("new daily UX controls work at 375px without sideways scroll", async (t) =>
   const copyBtn = mine.page.getByRole("button", { name: "Copy list" });
   await copyBtn.waitFor();
   assert.equal(await copyBtn.isDisabled(), false);
-  await mine.snapshot("ux-groceries-375");
   const oatsWhen = mine.page.getByLabel("When to buy Oats");
   await oatsWhen.selectOption("pantry");
   await mine
     .line("Oats")
     .locator("small", { hasText: "Have at home" })
     .waitFor();
-  await mine.page.getByText(/Frequently planned/).waitFor();
+  await mine.page.getByText(/Frequently planned/).click();
   assert.equal(
     await mine.page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
     ),
     true,
   );
+  await mine.page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter(
+          (a) =>
+            a.effect?.getComputedTiming().iterations !==
+            Number.POSITIVE_INFINITY,
+        )
+        .map((a) => a.finished.catch(() => {})),
+    ),
+  );
+  await mine.snapshot("ux-groceries-375");
   // Pantry banner appears in Meals > Week.
   await mine.tap("Week");
   await mine.page.getByText("At home: oats").waitFor();
+  await mine.snapshot("ux-week-375");
 
   // Quick capture prefix chip works.
   await mine.tap("Capture");
@@ -65,10 +78,12 @@ test("new daily UX controls work at 375px without sideways scroll", async (t) =>
     await mine.page.getByLabel("Quick capture", { exact: true }).inputValue(),
     "Buy ",
   );
+  await mine.snapshot("ux-capture-375");
   await mine.tap("Close");
 
   // Today: hydration counter + supplements/meds tracker + quick meal log strips photo ID.
   await mine.navigate("Today");
+  await mine.page.getByLabel("Don't forget note").fill("Buy milk on way home");
   await mine.page.getByText("0 ml", { exact: true }).waitFor();
   await mine.tap("+250 ml");
   await mine.page.getByText("250 ml", { exact: true }).waitFor();
@@ -102,16 +117,30 @@ test("new daily UX controls work at 375px without sideways scroll", async (t) =>
   await mine.tap("Cancel");
   await mine.tap("Discard");
 
-  // Progress: Copy digest + food days logged.
+  // Progress: Copy digest + Export CSV + food days logged.
   await mine.navigate("Progress");
   await mine.page.getByRole("button", { name: "Copy digest" }).waitFor();
+  await mine.page.getByRole("button", { name: "Export CSV" }).waitFor();
   await mine.page.getByText(/food days logged/).waitFor();
   await mine.snapshot("ux-progress-375");
 
-  // Access: Garmin sync line.
+  // Access: Garmin sync line (wait for drawer-in animation to settle).
   await mine.tap("More");
   await mine.tap("Access");
   await mine.page.getByText(/Garmin sync:/).waitFor();
+  await mine.page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter(
+          (a) =>
+            a.effect?.getComputedTiming().iterations !==
+            Number.POSITIVE_INFINITY,
+        )
+        .map((a) => a.finished.catch(() => {})),
+    ),
+  );
+  await mine.page.getByText(/Garmin sync:/).scrollIntoViewIfNeeded();
   await mine.snapshot("ux-access-375");
 });
 
