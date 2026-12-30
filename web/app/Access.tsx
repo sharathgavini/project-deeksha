@@ -1,3 +1,4 @@
+import { AccountSettings } from "./AccountSettings.tsx";
 import { useState, useEffect } from "react";
 import {
   permissions,
@@ -223,6 +224,15 @@ export default function Access({
           </div>
         ))}
         <hr />
+        {result?.sessions && (
+          <AccountSettings
+            sessions={result.sessions}
+            busy={busy}
+            save={show}
+            logout={logout}
+            lock={setBusy}
+          />
+        )}
         <button
           className="signout-all"
           disabled={busy}

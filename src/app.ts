@@ -240,7 +240,11 @@ export function createApp(
     if (typeof input === "number") return reply(res, [input]);
     const name = path.slice(1);
     if (has(accounts, name)) {
-      const { answer, cookie } = await accounts[name](input, session);
+      const { answer, cookie } = await accounts[name](
+        input,
+        session,
+        req.socket.remoteAddress ?? "unknown",
+      );
       if (cookie !== undefined)
         res.setHeader(
           "Set-Cookie",
@@ -250,6 +254,7 @@ export function createApp(
     }
     const owner = await signedIn(query, session);
     if (!owner || isOther(owner)) return reply(res, [401]);
+    if (name === "access") input.session = session;
     return reply(
       res,
       has(routes, name) ? await routes[name](owner, input) : [400],

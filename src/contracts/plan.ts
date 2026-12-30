@@ -1,3 +1,7 @@
+export const titleLimit = 200;
+export const noteLimit = 20000;
+export const entryIdLimit = 500;
+
 export const areas = [
   "Inbox",
   "Planner",
@@ -115,7 +119,15 @@ function validItem(i: Item) {
           typeof i.timing.optional === "boolean")))
   );
 }
-export function validMutation(input: unknown): input is Mutation {
+export const withinLimits = (item: Item) =>
+  item.id.length <= entryIdLimit &&
+  item.title.length <= titleLimit &&
+  item.note.length <= noteLimit;
+
+export function validMutation(
+  input: unknown,
+  allowLegacy = false,
+): input is Mutation {
   if (
     !record(input) ||
     !Number.isSafeInteger(input.rev) ||
@@ -127,6 +139,7 @@ export function validMutation(input: unknown): input is Mutation {
   return (
     Array.isArray(items) &&
     items.every(validItem) &&
+    (allowLegacy || items.every(withinLimits)) &&
     new Set(items.map((i) => i.id)).size === items.length &&
     record(changes) &&
     Object.entries(changes).every(
@@ -141,6 +154,7 @@ export function validMutation(input: unknown): input is Mutation {
             slots.length > 0 &&
             slots.length <= 64 &&
             slots.every(validSlot) &&
+            (allowLegacy || slots.every((s) => s.title.length <= titleLimit)) &&
             new Set(slots.map((s) => s.key)).size === slots.length,
         )))
   );

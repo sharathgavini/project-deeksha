@@ -8,6 +8,7 @@ import {
 import type { Routes } from "./http.ts";
 import { reviewWeeks, decideWeek } from "./weekly/store.ts";
 import type { Query } from "./database.ts";
+import { accountSettings, sessionList } from "./accountSettings.ts";
 
 export const accessSchema = [
   "CREATE TABLE IF NOT EXISTS access_keys(id uuid PRIMARY KEY, owner int NOT NULL REFERENCES users(id), digest text UNIQUE NOT NULL, scopes jsonb NOT NULL, expires timestamptz NOT NULL)",
@@ -38,10 +39,22 @@ export function accessRoute(
   query: Query,
   adminId?: string,
 ): Routes<"access">["access"] {
-  return async (owner, { action, id, scopes }) => {
+  const changeSettings = accountSettings(query);
+  return async (owner, input) => {
+    const { action, id, scopes, session } = input;
+    if (typeof session !== "string") return [401];
     const admin = owner === adminId;
     let secret: string | undefined;
-    if (action === "invite" || action === "grant") {
+    if (
+      action === "removeAccount" ||
+      action === "changePassword" ||
+      action === "endSession"
+    ) {
+      const problem = await changeSettings(owner, input, session);
+      if (problem) return [problem];
+      if (action === "removeAccount")
+        return [200, { admin: false, keys: [], requests: [] }];
+    } else if (action === "invite" || action === "grant") {
       if (action === "invite" && !admin) return [403];
       if (
         action === "grant" &&
@@ -126,6 +139,7 @@ export function accessRoute(
         requests,
         secret,
         weeks: await reviewWeeks(query, owner),
+        sessions: await sessionList(query, owner, session),
       },
     ];
   };

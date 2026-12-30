@@ -10,6 +10,9 @@ export const permissions = [
 export type Permission = (typeof permissions)[number];
 export type AccessRequest =
   | { action: "invite" | "list" | "signOutAll" }
+  | { action: "endSession"; id: string }
+  | { action: "changePassword"; password: string; next: string }
+  | { action: "removeAccount"; password: string; confirm: string }
   | { action: "grant"; scopes: Permission[] }
   | {
       action: "approveUndo" | "approveWeek" | "rejectWeek" | "undoWeek";
@@ -43,6 +46,7 @@ export type WeekReview = {
   stale: boolean;
 };
 export type AccessResult = {
+  sessions?: { id: string; current: boolean; expires: string }[];
   weeks?: WeekReview[];
   admin: boolean;
   keys: AccessKey[];

@@ -1,3 +1,4 @@
+import { titleLimit } from "../../src/contracts/plan.ts";
 import type { ReactNode } from "react";
 
 export function Field({
@@ -62,6 +63,7 @@ export function Capture({
         <input
           autoFocus
           id="capture"
+          maxLength={titleLimit}
           placeholder="What is it?"
           readOnly={busy}
           value={text}

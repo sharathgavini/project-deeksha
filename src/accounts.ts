@@ -12,11 +12,11 @@ export const accountSchema = [
   "CREATE TABLE IF NOT EXISTS sessions(token text primary key, owner int references users(id), expires timestamptz)",
 ];
 
-const token = () => randomBytes(32).toString("hex");
-const hash = (x: string) => createHash("sha256").update(x).digest("hex");
-const derive = async (password: string, salt: string) =>
+export const token = () => randomBytes(32).toString("hex");
+export const hash = (x: string) => createHash("sha256").update(x).digest("hex");
+export const derive = async (password: string, salt: string) =>
   ((await promisify(scrypt)(password, salt, 64)) as Buffer).toString("hex");
-const same = (a: string, b: string) =>
+export const same = (a: string, b: string) =>
   timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
 // The stored form of the session that a request carries.
@@ -40,7 +40,14 @@ export function accountRoutes(
   managed = false,
 ) {
   const tries = new Attempts();
-  const signIn = async (b: Input, joining: boolean): Promise<SignIn> => {
+  // Socket addresses come from Node. Proxy headers cannot select a new bucket.
+  const sources = new Attempts(30);
+  const total = new Attempts(60);
+  const signIn = async (
+    b: Input,
+    joining: boolean,
+    address: string,
+  ): Promise<SignIn> => {
     const name = String(b.name).trim().toLowerCase();
     const { password } = b;
     if (
@@ -50,7 +57,8 @@ export function accountRoutes(
       password.length > 150
     )
       return { answer: [400] };
-    if (!tries.allow(name)) return { answer: [429] };
+    if (!tries.allow(name) || !sources.allow(address) || !total.allow("all"))
+      return { answer: [429] };
     if (joining) {
       if (typeof b.invite !== "string") return { answer: [403] };
       const single = managed || !same(hash(b.invite), hash(invitation));
@@ -89,15 +97,19 @@ export function accountRoutes(
     const digest = await derive(password, user?.salt || token());
     if (!user || !same(user.digest, digest)) return { answer: [401] };
     const cookie = token();
-    await query(
-      "WITH cleanup AS (DELETE FROM sessions WHERE expires<=now()) INSERT INTO sessions VALUES($1,$2,now()+interval '7 days')",
-      [hash(cookie), String(user.id)],
+    // Recheck the digest under the same row lock as password rotation.
+    const added = await query(
+      `WITH cleanup AS (DELETE FROM sessions WHERE expires<=now()),
+       account AS (SELECT id FROM users WHERE id=$2 AND digest=$3 FOR UPDATE)
+       INSERT INTO sessions SELECT $1,id,now()+interval '7 days' FROM account RETURNING owner`,
+      [hash(cookie), String(user.id), digest],
     );
+    if (!added.length) return { answer: [401] };
     return { answer: [200, {}], cookie };
   };
   return {
-    login: (b: Input) => signIn(b, false),
-    join: (b: Input) => signIn(b, true),
+    login: (b: Input, _: string, address: string) => signIn(b, false, address),
+    join: (b: Input, _: string, address: string) => signIn(b, true, address),
     logout: async (_: Input, session: string): Promise<SignIn> => {
       await query("DELETE FROM sessions WHERE token=$1", [session]);
       return { answer: [200, {}], cookie: "" };

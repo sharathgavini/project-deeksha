@@ -2,6 +2,7 @@ import { safeMoves, type Move } from "./contracts/life.ts";
 import { randomUUID } from "node:crypto";
 import type { Revision } from "./contracts/api.ts";
 import { previewJobs } from "./contracts/jobs.ts";
+import { allowedLengths } from "./entryLimits.ts";
 import { validMutation } from "./contracts/plan.ts";
 import {
   parents,
@@ -138,7 +139,11 @@ export function recordRoutes(
   };
   return {
     save: async (owner, b) => {
-      if (!validMutation(b)) return [400];
+      if (
+        !validMutation(b, true) ||
+        !(await allowedLengths(query, owner, b.data))
+      )
+        return [400];
       const { changes, fresh } = b as { changes?: unknown; fresh?: unknown };
       if (changes !== undefined && !validChanges(changes)) return [400];
       const sent = [
