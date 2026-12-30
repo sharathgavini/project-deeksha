@@ -18,6 +18,29 @@ import { mealsFor } from "./meals.ts";
 import { ownRepeated } from "./ownMeals.ts";
 import "./todayMeals.css";
 
+function liters(ml: number) {
+  return Number((ml / 1000).toFixed(2)) + " L";
+}
+
+function WaterIcon() {
+  return (
+    <svg
+      className="uxWaterIcon"
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M12 2.5s6.5 7 6.5 11.8a6.5 6.5 0 0 1-13 0C5.5 9.5 12 2.5 12 2.5z" />
+    </svg>
+  );
+}
+
 function DoseIcon({ unit }: { unit: (typeof doseUnits)[number] }) {
   return (
     <svg
@@ -334,10 +357,14 @@ export default function TodayMeals({
     <div className="uxBlock">
       <div className="uxWaterRow">
         <div className="uxWaterText">
-          <span className="uxLabel">Water</span>
+          <span className="uxWaterLabel">
+            <WaterIcon />
+            Water
+          </span>
           <b>
-            {waterMl}
-            {waterTarget ? ` / ${waterTarget}` : ""} ml
+            {waterTarget
+              ? `${liters(waterMl)} / ${liters(waterTarget)}`
+              : liters(waterMl)}
           </b>
         </div>
         <div className="uxWaterBtns">
