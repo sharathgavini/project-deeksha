@@ -341,7 +341,7 @@ export default function TodayMeals({
           </b>
         </div>
         <div className="uxWaterBtns">
-          {[250, 500].map((ml) => (
+          {[100, 200, 500].map((ml) => (
             <button
               key={ml}
               type="button"
