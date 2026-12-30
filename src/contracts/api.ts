@@ -70,10 +70,14 @@ export type HomeAnswer = {
 import type { RestoreRequest, RestoreResult } from "./reporting.ts";
 import type { AccessRequest, AccessResult } from "./access.ts";
 import type { CalendarRequest, CalendarResult } from "./calendar.ts";
-import type { GarminHistory } from "./garmin.ts";
+import type { GarminCyclingHistory, GarminHistory } from "./garmin.ts";
 export type Api = {
   purge: { request: { id: string; rev: number }; response: Revision };
   garmin: { request: { end: string }; response: GarminHistory };
+  garminCycling: {
+    request: { start: string; end: string };
+    response: GarminCyclingHistory;
+  };
   calendar: { request: CalendarRequest; response: CalendarResult };
   access: { request: AccessRequest; response: AccessResult };
   restore: { request: RestoreRequest; response: RestoreResult };

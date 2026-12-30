@@ -318,6 +318,10 @@ async function casesOf(world: World): Promise<Record<string, Case>> {
       outsider: 409,
     },
     garmin: { body: { end: "2026-03-18" }, hides: "" },
+    garminCycling: {
+      body: { start: "2026-02-01", end: "2026-03-18" },
+      hides: "",
+    },
     access: { body: { action: "list" }, hides: "" },
     calendar: { body: { action: "status" }, hides: "" },
     "history life": own({ view: "life" }),

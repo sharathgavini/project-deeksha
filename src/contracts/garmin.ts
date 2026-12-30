@@ -42,3 +42,10 @@ export type RecoveryDay = {
   activities: GarminActivity[];
 };
 export type GarminHistory = { days: RecoveryDay[] };
+export type GarminCyclingDay = {
+  day: string;
+  km: number | null;
+  minutes: number | null;
+  count: number;
+};
+export type GarminCyclingHistory = { days: GarminCyclingDay[] };

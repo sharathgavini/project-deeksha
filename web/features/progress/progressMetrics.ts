@@ -1,4 +1,5 @@
 import type { Data, Item } from "../../../src/contracts/plan.ts";
+import type { GarminCyclingDay } from "../../../src/contracts/garmin.ts";
 import { measures, type Measure } from "../../../src/contracts/progress.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
 import { day, monday, shift } from "../../shared/dates.ts";
@@ -141,6 +142,7 @@ export function report(
   exercise?: string,
   lifts = liftsFrom(summaries(records, "Gym")),
   monthly = false,
+  garminRides: GarminCyclingDay[] = [],
 ) {
   const start = monday(end),
     earliest = monthly ? monthStart(end, -11) : shift(start, -49);
@@ -151,13 +153,25 @@ export function report(
     if (d >= earliest && d <= end) lines[k].push({ day: d, v, text });
   }
   const live = records.filter(active);
-  for (const { body: b } of children(live, "ride"))
+  const manualRideDays = new Set<string>();
+  for (const { body: b } of children(live, "ride")) {
+    manualRideDays.add(b.day);
     add(
       "cycling",
       b.day,
       b.km,
       b.km === null ? "Distance missing" : b.km + " km",
     );
+  }
+  for (const g of garminRides) {
+    if (manualRideDays.has(g.day)) continue;
+    add(
+      "cycling",
+      g.day,
+      g.km,
+      g.km === null ? "Distance missing" : g.km + " km",
+    );
+  }
   for (const { body: b } of children(live, "sleep"))
     add("sleep", b.day, b.minutes, format("sleep", b.minutes));
   for (const { body: b } of children(live, "log"))

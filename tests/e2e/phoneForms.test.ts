@@ -155,8 +155,9 @@ for (const width of [390, 375])
     await look("block");
     await shut();
     await navigate("Planner");
-    await page.getByLabel("Day template").waitFor();
     await look("planner");
+    await button("Templates ▾").click();
+    await page.getByLabel("Day template").waitFor();
     await button("Edit template").click();
     await drawer.waitFor();
     await look("template");

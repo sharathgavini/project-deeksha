@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: Today redesign (Daily card with Water/Supplements & meds, muted checks, Agenda done collapse, Meals Recent quick log) reviewed, full e2e verified (193/196 + 13/13 refresh/session rerun), pushed and ready for NAS deploy. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
+Handoff: Shell (Inbox badge, More SVG chevron, borderless Capture), Planner (collapsed Templates + inline hint), and Progress Cycling (live garminCycling + 1M/3M/6M/12M) committed locally (not pushed/deployed). Previous pushed/bundled build 1e8cf82. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

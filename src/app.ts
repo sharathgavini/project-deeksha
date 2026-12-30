@@ -28,7 +28,7 @@ import { photoUploads, sendPhoto } from "./media/photos.ts";
 import { recordRoutes } from "./planning/records.ts";
 import { calendarRoute } from "./planning/calendar.ts";
 import { purgeRoute } from "./planning/purge.ts";
-import { garminRoute } from "./health/garmin.ts";
+import { garminCyclingRoute, garminRoute } from "./health/garmin.ts";
 import { accessRoute } from "./auth/access.ts";
 import { mcp } from "./mcp/mcp.ts";
 import { handleOAuth, oauthMetadata, verifyOAuthToken } from "./auth/oauth.ts";
@@ -143,6 +143,7 @@ export function createApp(
     | "tick"
     | "purge"
     | "garmin"
+    | "garminCycling"
     | "access"
     | "calendar"
     | "classify"
@@ -161,6 +162,7 @@ export function createApp(
     calendar: calendarRoute(query, origin, google),
     purge: purgeRoute(query),
     garmin: garminRoute(query),
+    garminCycling: garminCyclingRoute(query),
     access: accessRoute(query, adminId ?? (demo ? "1" : undefined)),
     classify: async (_, { text }) => (model ? suggestArea(model, text) : [400]),
   };

@@ -1,5 +1,5 @@
 import { plain, day } from "../contracts/checks.ts";
-import type { RecoveryDay } from "../contracts/garmin.ts";
+import type { GarminCyclingDay, RecoveryDay } from "../contracts/garmin.ts";
 import { shift } from "../dates.ts";
 import type { Query } from "../db/database.ts";
 import type { Routes } from "../http.ts";
@@ -130,6 +130,48 @@ RETURNING day`,
 }
 
 export const garminRange = `SELECT g.day,g.checked,g.metrics,ARRAY(SELECT a.summary FROM garmin_activities a WHERE a.owner=g.owner AND a.day=g.day ORDER BY external_id LIMIT 50) AS activities FROM garmin_days g WHERE g.owner=$1 AND g.day BETWEEN $2 AND $3 ORDER BY g.day DESC`;
+export const garminCyclingRange = `SELECT day,
+  ROUND(SUM(CASE WHEN summary->>'km' IS NOT NULL THEN (summary->>'km')::numeric ELSE 0 END)::numeric, 2)::float8 AS km,
+  ROUND(SUM(CASE WHEN summary->>'minutes' IS NOT NULL THEN (summary->>'minutes')::numeric ELSE 0 END)::numeric, 2)::float8 AS minutes,
+  COUNT(*)::int AS count
+FROM garmin_activities
+WHERE owner=$1 AND day BETWEEN $2 AND $3
+  AND LOWER(summary->>'type') ~ '(cycl|biking|bike|ride)'
+GROUP BY day
+ORDER BY day ASC`;
+export function garminCyclingRoute(
+  q: Query,
+): Routes<"garminCycling">["garminCycling"] {
+  return async (owner, b) => {
+    if (
+      Object.keys(b).length !== 2 ||
+      typeof b.start !== "string" ||
+      typeof b.end !== "string" ||
+      !day(b.start) ||
+      !day(b.end) ||
+      b.start < "2000-01-01" ||
+      b.end < b.start ||
+      b.start < shift(b.end, -400)
+    )
+      return [400];
+    const rows = await q<GarminCyclingDay>(garminCyclingRange, [
+      owner,
+      b.start,
+      b.end,
+    ]);
+    return [
+      200,
+      {
+        days: rows.map((r) => ({
+          day: r.day,
+          km: r.km && r.km > 0 ? r.km : null,
+          minutes: r.minutes && r.minutes > 0 ? r.minutes : null,
+          count: Number(r.count) || 1,
+        })),
+      },
+    ];
+  };
+}
 export function garminRoute(q: Query): Routes<"garmin">["garmin"] {
   return async (owner, b) => {
     if (

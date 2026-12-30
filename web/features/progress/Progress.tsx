@@ -1,4 +1,8 @@
-import { lazy, useMemo, useRef, useState } from "react";
+import { lazy, useEffect, useMemo, useRef, useState } from "react";
+import type {
+  GarminCyclingDay,
+  GarminCyclingHistory,
+} from "../../../src/contracts/garmin.ts";
 import type { Data } from "../../../src/contracts/plan.ts";
 import { measures, type Measure } from "../../../src/contracts/progress.ts";
 import { day, monday, shift, shortDate } from "../../shared/dates.ts";
@@ -49,12 +53,17 @@ export default function Progress({
   save,
   busy,
   error,
+  garminCycling,
 }: Track &
   Pick<Data, "items" | "modes"> & {
     schedule: (rows: Data["items"], done: () => void) => void;
     entriesOpen: () => void;
     restore: Restore;
     revision: number;
+    garminCycling?: (
+      start: string,
+      end: string,
+    ) => Promise<GarminCyclingHistory>;
   }) {
   const today = day();
   const [week, setWeek] = useState(monday(today));
@@ -67,17 +76,29 @@ export default function Progress({
   const [checkDay, setCheckDay] = useState("");
   const [panel, open] = useState<Panel>();
   const [digestCopied, setDigestCopied] = useState(false);
+  const [garminRides, setGarminRides] = useState<GarminCyclingDay[]>([]);
   const area = useRef<HTMLDivElement>(null);
   const strength = goalsIn(records).find((g) => g.body.metric === "strength");
   const older = useHasOlder();
   const all = useView(older ? { view: "exercises", category: "Gym" } : null);
-  const monthly = range === 12 && (tab === "Overview" || tab === "Patterns");
+  const monthly =
+    (range === 3 || range === 6 || range === 12) &&
+    (tab === "Overview" || tab === "Patterns");
+  const earliest = monthly ? monthStart(end, -11) : shift(week, -49);
+  useEffect(() => {
+    if (!garminCycling) return;
+    let alive = true;
+    void garminCycling(earliest, end)
+      .then((res) => {
+        if (alive) setGarminRides(res.days);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [garminCycling, earliest, end]);
   const weeks = useHistory(
-    period(
-      ["agenda", "food", "training", "learning", "review"],
-      monthly ? monthStart(end, -11) : shift(week, -49),
-      end,
-    ),
+    period(["agenda", "food", "training", "learning", "review"], earliest, end),
   );
   const loaded = together(weeks, all);
   const lifts = all.data?.exercises;
@@ -91,8 +112,19 @@ export default function Progress({
         exercise || strength?.body.exercise,
         lifts && liftsFrom(lifts),
         monthly,
+        garminRides,
       ),
-    [records, items, modes, end, exercise, strength, lifts, monthly],
+    [
+      records,
+      items,
+      modes,
+      end,
+      exercise,
+      strength,
+      lifts,
+      monthly,
+      garminRides,
+    ],
   );
   const progress = weekProgress(r, { records, items, modes });
   const { selected, improved, away, describe, facts } = progress;

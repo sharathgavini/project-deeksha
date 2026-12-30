@@ -62,7 +62,14 @@ export function Shell({
       )}
     >
       <Icon name={name} />
-      {name === "Inbox" ? "Inbox " + inbox : name}
+      {name === "Inbox" ? (
+        <>
+          Inbox
+          {inbox > 0 && <span className="inboxBadge">{inbox}</span>}
+        </>
+      ) : (
+        name
+      )}
     </button>
   );
   const destinations = (
@@ -101,11 +108,26 @@ export function Shell({
         <nav aria-label="Primary">
           {primary.map(link)}
           <button
+            className="moreBtn"
             aria-current={!primary.includes(view) ? "true" : undefined}
             aria-haspopup="dialog"
             onClick={() => menu.current?.showModal()}
           >
-            More <span aria-hidden="true">⌄</span>
+            More
+            <svg
+              className="moreChevron"
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
           </button>
         </nav>
         {feedback}

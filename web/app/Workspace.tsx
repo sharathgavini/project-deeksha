@@ -50,6 +50,8 @@ const RecoveryNudge = lazy(
   () => import("../features/health/RecoveryNudge.tsx"),
 );
 const readGarmin = (end: string) => request("garmin", { end });
+const readGarminCycling = (start: string, end: string) =>
+  request("garminCycling", { start, end });
 const Health = lazy(() => import("../features/health/Health.tsx"));
 const Meals = lazy(() => import("../features/food/Meals.tsx"));
 const Career = lazy(() => import("../features/career/Career.tsx"));
@@ -563,7 +565,6 @@ function Screens({
       {planner && (
         <EntryGroup
           title="Unscheduled"
-          unfold
           items={unscheduled(active)}
           {...actions}
         />
@@ -767,6 +768,7 @@ function Screens({
           items={items}
           modes={data.modes}
           entriesOpen={() => showEntries(true)}
+          garminCycling={readGarminCycling}
         />
       ) : view === "Career" ? (
         <Career {...track} />

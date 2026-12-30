@@ -24,7 +24,7 @@ test("a saved Inbox idea can open each destination form before conversion", asyn
   }
   await page.getByLabel("Subject", { exact: true }).fill("DSA");
   await button("Save").click();
-  await button("Inbox 0").waitFor();
+  await button("Inbox").waitFor();
   assert.equal((await itemsOf()).length, 0);
   assert.equal((await recordsOf("topic"))[0].body.title, "Queues");
 });

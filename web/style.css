@@ -205,6 +205,29 @@ nav button,
 .topbar nav svg {
   display: none;
 }
+.topbar nav .moreBtn {
+  gap: 5px;
+}
+.topbar nav svg.moreChevron {
+  display: inline-block;
+  flex: none;
+  opacity: 0.78;
+}
+.inboxBadge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--wash);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
 .topbar nav button[aria-current] {
   border-bottom-color: var(--accent);
   color: var(--ink);
@@ -214,9 +237,11 @@ nav button,
   margin-left: 8px;
 }
 .quick {
-  border-color: var(--edge);
-  color: var(--ink);
-  padding-inline: 18px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-weight: 500;
+  padding-inline: 8px;
 }
 .mobile {
   display: none;

@@ -77,13 +77,18 @@ export function OverviewView({
         <div className="pg-flex">
           <h2>{title(k)}</h2>
           <div>
-            {[4, 8, 12].map((n) => (
+            {[
+              [4, "1M"],
+              [3, "3M"],
+              [6, "6M"],
+              [12, "12M"],
+            ].map(([n, label]) => (
               <button
                 key={n}
                 aria-pressed={range === n}
-                onClick={() => zoom(n)}
+                onClick={() => zoom(n as number)}
               >
-                {n === 12 ? "12M" : n + "W"}
+                {label}
               </button>
             ))}
           </div>
