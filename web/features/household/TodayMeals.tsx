@@ -58,10 +58,12 @@ export default function TodayMeals({
     ...new Map(
       children(track.records, "food")
         .filter((f) => f.body.title.trim())
-        .sort((a, b) => b.body.day.localeCompare(a.body.day))
-        .map((f) => [f.body.title.toLowerCase(), f]),
+        .sort((a, b) => a.body.day.localeCompare(b.body.day))
+        .map((f) => [f.body.title.trim().toLowerCase(), f]),
     ).values(),
-  ].slice(0, 3);
+  ]
+    .reverse()
+    .slice(0, 3);
   const quickLog = (food: (typeof recentFoods)[number]) => {
     const { photo: _, ...body } = food.body;
     return track.save([
@@ -87,10 +89,12 @@ export default function TodayMeals({
     ...new Map(
       children(track.records, "supplement")
         .filter((s) => s.body.title.trim())
-        .sort((a, b) => b.body.day.localeCompare(a.body.day))
-        .map((s) => [s.body.title.toLowerCase(), s]),
+        .sort((a, b) => a.body.day.localeCompare(b.body.day))
+        .map((s) => [s.body.title.trim().toLowerCase(), s]),
     ).values(),
-  ].slice(0, 6);
+  ]
+    .reverse()
+    .slice(0, 6);
   const logSupp = (
     title: string,
     quantity: number | null = 1,
@@ -110,7 +114,7 @@ export default function TodayMeals({
       <div className="actions">
         <small>Supplements &amp; meds</small>
         {recentSupps.map((s) => {
-          const done = takenToday.has(s.body.title.toLowerCase());
+          const done = takenToday.has(s.body.title.trim().toLowerCase());
           return (
             <button
               key={s.id}
@@ -182,14 +186,7 @@ export default function TodayMeals({
       ))}
     </div>
   );
-  if (!meals.length)
-    return date === day() ? (
-      <section className="todayMeals" aria-label="Meals">
-        {hydration}
-        {supplements}
-        {quickMeals}
-      </section>
-    ) : null;
+  if (!meals.length && date !== day()) return null;
   return (
     <section className="todayMeals" aria-label="Meals">
       <div className="heading">
@@ -199,7 +196,7 @@ export default function TodayMeals({
       {hydration}
       {supplements}
       {quickMeals}
-      {isVegDay(track.home, date) && <p>Vegetarian day.</p>}
+      {meals.length > 0 && isVegDay(track.home, date) && <p>Vegetarian day.</p>}
       {mealsUsed(
         track.home,
         meals.map((m) => m.body),
