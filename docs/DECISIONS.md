@@ -425,3 +425,7 @@ Implementing all 16 deferred audit items in lazy-loaded screens brought total bu
 ## Daily UX enhancements batch 2 bundle limits (30 December 2026)
 
 Adding copyable grocery lists, Today quick meal log and hydration counter, Progress consistency and weekly digest copy, and the offline indicator brought uncompressed totals to 740,973 bytes (267,452 gzip) and first load to 308,113 bytes (101,571 gzip). Raised uncompressed ceilings in `scripts/bundle.ts` to 744,000 / 309,000 while keeping both compressed limits and the largest-screen limit unchanged. No new client dependencies.
+
+## Daily UX enhancements batch 3 bundle limits (30 December 2026)
+
+Adding the pantry banner, grocery frequency summary, Capture prefix chips, Sunday review prompt, Push unfinished to tomorrow, and Today Supplements & meds tracker brought compressed total to 268,413 bytes (uncompressed 743,775 / 744,000; first load 308,752 / 309,000; first load gzip 101,802 / 102,000; largest screen 36,085 / 45,000). Raised `Everything, compressed` in `scripts/bundle.ts` to 269,000. No new client dependencies.

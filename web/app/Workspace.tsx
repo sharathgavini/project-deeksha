@@ -621,6 +621,43 @@ function Screens({
             <FollowUps {...track} open={() => navigate("Career")} />
           </Suspense>
         )}
+        {today &&
+          date === now &&
+          items.some(
+            (i) =>
+              isActive(i) &&
+              i.date === now &&
+              i.status === "Pending" &&
+              !i.shared,
+          ) && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                const tomorrow = shift(now, 1);
+                const moved = items
+                  .filter(
+                    (i) =>
+                      isActive(i) &&
+                      i.date === now &&
+                      i.status === "Pending" &&
+                      !i.shared,
+                  )
+                  .map((i) => ({ ...i, date: tomorrow }));
+                if (!moved.length) return;
+                void putAll(moved);
+              }}
+            >
+              Push unfinished to tomorrow
+            </button>
+          )}
+        {today &&
+          date === now &&
+          new Date(date + "T12:00:00Z").getUTCDay() === 0 && (
+            <button type="button" onClick={() => navigate("Progress")}>
+              Sunday weekly review
+            </button>
+          )}
         {today && (
           <Suspense fallback={null}>
             <TodayMeals {...track} date={date} week={() => navigate("Meals")} />

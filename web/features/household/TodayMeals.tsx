@@ -20,6 +20,7 @@ export default function TodayMeals({
   ...track
 }: Track & { date: string; week: () => void }) {
   const [opened, open] = useState<string>();
+  const [suppName, setSuppName] = useState("");
   const shared = new Set(mealsFor(track.home, date).map((m) => m.id));
   const meals = onDay(
     [
@@ -77,6 +78,78 @@ export default function TodayMeals({
       },
     ]);
   };
+  const takenToday = new Set(
+    onDay(track.records, "supplement", date).map((s) =>
+      s.body.title.toLowerCase(),
+    ),
+  );
+  const recentSupps = [
+    ...new Map(
+      children(track.records, "supplement")
+        .filter((s) => s.body.title.trim())
+        .sort((a, b) => b.body.day.localeCompare(a.body.day))
+        .map((s) => [s.body.title.toLowerCase(), s]),
+    ).values(),
+  ].slice(0, 6);
+  const logSupp = (
+    title: string,
+    quantity: number | null = 1,
+    unit: (typeof recentSupps)[number]["body"]["unit"] = "tablet",
+  ) =>
+    track.save([
+      {
+        kind: "supplement",
+        id: crypto.randomUUID(),
+        parent: null,
+        archived: false,
+        body: { day: date, time: "", title, quantity, unit, note: "" },
+      },
+    ]);
+  const supplements = date === day() && (
+    <div className="supplements">
+      <div className="actions">
+        <small>Supplements &amp; meds</small>
+        {recentSupps.map((s) => {
+          const done = takenToday.has(s.body.title.toLowerCase());
+          return (
+            <button
+              key={s.id}
+              type="button"
+              disabled={track.busy || done}
+              aria-pressed={done}
+              onClick={() =>
+                void logSupp(s.body.title, s.body.quantity, s.body.unit)
+              }
+            >
+              {done ? "✓ " : "+ "}
+              {s.body.title}
+            </button>
+          );
+        })}
+      </div>
+      <form
+        className="actions"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const name = suppName.trim();
+          if (!name) return;
+          void logSupp(name).then((ok) => ok && setSuppName(""));
+        }}
+      >
+        <input
+          type="text"
+          maxLength={120}
+          placeholder="Add supplement or med"
+          aria-label="Add supplement or medicine"
+          value={suppName}
+          onChange={(e) => setSuppName(e.target.value)}
+        />
+        <button type="submit" disabled={track.busy || !suppName.trim()}>
+          Log
+        </button>
+      </form>
+    </div>
+  );
   const hydration = date === day() && (
     <div className="actions">
       <small>Water · {waterMl} ml</small>
@@ -110,6 +183,7 @@ export default function TodayMeals({
     return date === day() ? (
       <section className="todayMeals" aria-label="Meals">
         {hydration}
+        {supplements}
         {quickMeals}
       </section>
     ) : null;
@@ -120,6 +194,7 @@ export default function TodayMeals({
         <button onClick={week}>Week</button>
       </div>
       {hydration}
+      {supplements}
       {quickMeals}
       {isVegDay(track.home, date) && <p>Vegetarian day.</p>}
       {mealsUsed(

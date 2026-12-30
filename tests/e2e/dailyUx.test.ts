@@ -47,18 +47,34 @@ test("new daily UX controls work at 375px without sideways scroll", async (t) =>
     .line("Oats")
     .locator("small", { hasText: "Have at home" })
     .waitFor();
+  await mine.page.getByText(/Frequently planned/).waitFor();
   assert.equal(
     await mine.page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
     ),
     true,
   );
+  // Pantry banner appears in Meals > Week.
+  await mine.tap("Week");
+  await mine.page.getByText("At home: oats").waitFor();
 
-  // Today: hydration counter + quick meal log strips photo ID.
+  // Quick capture prefix chip works.
+  await mine.tap("Capture");
+  await mine.page.getByRole("button", { name: "Buy", exact: true }).click();
+  assert.equal(
+    await mine.page.getByLabel("Quick capture", { exact: true }).inputValue(),
+    "Buy ",
+  );
+  await mine.tap("Close");
+
+  // Today: hydration counter + supplements/meds tracker + quick meal log strips photo ID.
   await mine.navigate("Today");
   await mine.page.getByText("Water · 0 ml").waitFor();
   await mine.tap("+250 ml");
   await mine.page.getByText("Water · 250 ml").waitFor();
+  await mine.page.getByLabel("Add supplement or medicine").fill("Creatine");
+  await mine.page.getByRole("button", { name: "Log", exact: true }).click();
+  await mine.page.getByRole("button", { name: /✓ Creatine/ }).waitFor();
   await mine.tap("Log Masala dosa");
   await mine.page.getByRole("status").getByText("Saved").waitFor();
   const logged = (await mine.recordsOf("food")).find(
@@ -66,7 +82,7 @@ test("new daily UX controls work at 375px without sideways scroll", async (t) =>
   );
   assert.ok(logged, "expected today Masala dosa log");
   assert.equal(logged.body.photo, undefined, "photo ID must not be copied");
-  await mine.snapshot("ux-today-375");
+  await mine.snapshot("ux-today-batch3-375");
 
   // Planner: shared activity preset fills title, area, and checks Share with partner.
   await mine.navigate("Planner");

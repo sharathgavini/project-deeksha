@@ -70,6 +70,20 @@ export function Capture({
           onChange={(e) => change(e.target.value)}
         />
       </Field>
+      <div className="actions">
+        {["Buy ", "Ask ", "Idea: "].map((prefix) => (
+          <button
+            key={prefix}
+            type="button"
+            disabled={busy}
+            onClick={() =>
+              change(prefix + text.replace(/^(Buy |Ask |Idea: )/, ""))
+            }
+          >
+            {prefix.trim()}
+          </button>
+        ))}
+      </div>
       <button className="primary" disabled={busy || !text.trim()}>
         Save to inbox
       </button>

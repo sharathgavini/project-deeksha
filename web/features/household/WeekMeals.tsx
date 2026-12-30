@@ -15,6 +15,7 @@ import { Removed } from "../../ui/RecordForm.tsx";
 import { DishForm } from "./DishForm.tsx";
 import { MealDrawer } from "./MealDrawer.tsx";
 import { Templates } from "./Templates.tsx";
+import { sharedWhen } from "./buying.ts";
 import { inWeek, mealsFor, repeatOf, sharedOf, skipped } from "./meals.ts";
 import { ownMeals, ownRepeatOf, ownSkipped } from "./ownMeals.ts";
 import { whoText } from "./people.ts";
@@ -70,6 +71,9 @@ export function Week({
       "log" in opened &&
       f.id === opened.log,
   );
+  const pantryItems = Object.entries(sharedWhen(home))
+    .filter(([, w]) => w === "pantry")
+    .map(([name]) => name);
   return (
     <>
       <div className="actions">
@@ -78,6 +82,9 @@ export function Week({
           Copy week
         </button>
       </div>
+      {pantryItems.length > 0 && (
+        <p className="note">At home: {pantryItems.join(", ")}</p>
+      )}
       <div className="weekDays">
         {weekOf(week).map((d) => (
           <section

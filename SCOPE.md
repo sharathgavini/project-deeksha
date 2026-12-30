@@ -338,3 +338,11 @@ Owner request, 29 December 2026: schedule for tomorrow (1) a full code review co
 - Gentle consistency summary in Progress: current-week completion counts and logging streak without punishing recovery days.
 - Copyable weekly digest in Progress: one-tap markdown summary of the current week for reflection or pasting into an assistant.
 - Subtle offline indicator: quiet banner when `navigator.onLine` is false so the user knows edits cannot save until connection returns.
+
+## Daily experience enhancements batch 3 (30 December 2026)
+- Pantry banner in **Meals > Week**: quiet line listing ingredients marked **Have at home** so meal planning sees what is already in stock.
+- One-tap **Push to tomorrow** on unfinished **Today** entries (explicit user action, never silent rollover).
+- Grocery frequency summary in **Meals > Groceries**: compact collapsible list of most frequently planned/bought ingredients from loaded weeks.
+- Quick **Capture** chips: one-tap `Buy `, `Ask `, and `Idea: ` prefixes inside **Quick capture**.
+- Sunday review prompt on **Today**: subtle button opening **Progress** on Sundays.
+- Daily **Supplements & medicines** checklist on **Today** alongside **Water**: one-tap logging of recent/saved items using existing `supplement` records (no medical advice).

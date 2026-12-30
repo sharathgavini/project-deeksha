@@ -131,6 +131,27 @@ export function Groceries({
         convert exactly, such as cups and grams, stay on separate lines. Private
         meals are not included.
       </p>
+      {(() => {
+        const counts = new Map<string, number>();
+        for (const d of sharedOf(home, "dish"))
+          if (!d.archived)
+            for (const item of d.body.items) {
+              const key = nameKey(item.name);
+              if (key) counts.set(key, (counts.get(key) ?? 0) + 1);
+            }
+        const top = [...counts.entries()]
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 8);
+        if (!top.length) return null;
+        return (
+          <details>
+            <summary>Frequently planned ({top.length})</summary>
+            <p className="note">
+              {top.map(([name, n]) => `${name} (${n})`).join(" · ")}
+            </p>
+          </details>
+        );
+      })()}
     </section>
   );
 }
