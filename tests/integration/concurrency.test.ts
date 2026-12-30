@@ -374,7 +374,9 @@ test("a code lets one person in once, and nobody loses a planned meal", async (t
       const alone = (await who.act("start")).body.home!;
       await who.ok("share", {
         ...{ home: alone.id, rev: alone.rev },
-        changes: [dish("of-" + who.id, week, [oats])],
+        changes: [
+          dish("of-" + who.id, week, [oats], { portions: { [who.id]: 1 } }),
+        ],
       });
     }
     const { code } = (await ann.act("invite")).body;
@@ -419,10 +421,12 @@ test("leaving while the other one saves ends access and keeps the plan whole", a
       person("ben" + round),
     ]);
     const home = await together(ann, ben);
-    const share = (who: Device, id: string, rev = home.rev) =>
+    const share = (who: typeof ann, id: string, rev = home.rev) =>
       who.post("share", {
         ...{ home: home.id, rev },
-        changes: [dish(id, week, [oats]), dish(id + "-too", week, [oats])],
+        changes: [id, id + "-too"].map((key) =>
+          dish(key, week, [oats], { portions: { [who.id]: 1 } }),
+        ),
       });
     const [byAnn, left, byBen] = await Promise.all([
       share(ann, "ann"),
@@ -621,7 +625,7 @@ test("a meal saved on one device while the other joins comes along or is refused
     () =>
       tablet.post("share", {
         ...{ home: alone.id, rev: alone.rev },
-        changes: [dish("soup", week, [oats])],
+        changes: [dish("soup", week, [oats], { portions: { [ben.id]: 1 } })],
       }),
     () => ben.act("join", code),
   ]);

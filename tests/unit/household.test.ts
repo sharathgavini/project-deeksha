@@ -289,3 +289,31 @@ test("the synthetic household is valid and matches the food logged", () => {
   );
   assert(groceries(both, week).some((l) => l.unknown));
 });
+
+test("copied meals and templates only carry portions for current members", () => {
+  const previous = home([
+    dish("shared", week, [oats]),
+    dish("former", week, [oats], { portions: { 2: 1 } }),
+  ]);
+  const solo = { ...previous, members: previous.members.slice(0, 1) };
+  const destination = "2027-01-04";
+  const template = templateOf(solo, week, 7, "Solo");
+  assert.deepEqual(
+    template.body.dishes.map((d) => d.portions),
+    [{ 1: 1 }],
+  );
+  for (const result of [
+    copyWeek(solo, week, destination, week),
+    fillFrom(
+      solo,
+      templateOf(previous, week, 7, "Both").body,
+      destination,
+      week,
+    ),
+  ]) {
+    assert.deepEqual(
+      result.add.map((d) => d.body.portions),
+      [{ 1: 1 }],
+    );
+  }
+});

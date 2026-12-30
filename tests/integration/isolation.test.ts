@@ -218,6 +218,7 @@ async function open(t: TestContext) {
       changes: [
         dish("of-" + who.name, "2026-03-20", [oats], {
           title: "Meal in-the-home",
+          portions: { [ann.id]: 1, [who.id]: 1 },
         }),
       ],
     });
@@ -296,6 +297,7 @@ async function casesOf(world: World): Promise<Record<string, Case>> {
     "history period again": own(
       await next("history", { view: "period", lanes, from, to: "2026-02-01" }),
     ),
+    "history search": own({ view: "search", text: "plate" }),
     "history photos": own({ view: "photos", text: "plate" }),
     "history list": own({ view: "list", kind: "sleep", before: week }),
     "history entries text": own({ view: "entries", text: "ann-private" }),

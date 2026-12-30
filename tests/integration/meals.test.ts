@@ -142,3 +142,48 @@ test("vegetarian days are changed by their own person, from today on", async (t)
   assert.equal(await a.share(chosen([kept, next])), 200);
   assert.equal(await b.share(chosen([kept])), 403);
 });
+
+test("a whole meal batch is refused when any portion is for a non-member", async (t) => {
+  const today = "2026-12-28";
+  const [a, b] = await open(t, () => today);
+  await a.act("start");
+  await b.act("join", (await a.act("invite")).code);
+  const current = dish("valid", today, [oats]);
+  const outsider = dish("bad", today, [], { portions: { 1: 1, 3: 1 } });
+  const { day, ...body } = outsider.body;
+  const before = await a.get();
+  for (const bad of [
+    outsider,
+    dish("alias", today, [], { portions: { "01": 1 } }),
+    {
+      kind: "repeat",
+      id: "repeat",
+      archived: false,
+      body: {
+        ...body,
+        from: day,
+        until: "",
+        every: "day",
+        n: 1,
+        days: [],
+        skip: [],
+      },
+    },
+    {
+      kind: "template",
+      id: "template",
+      archived: false,
+      body: { title: "My day", days: 1, dishes: [{ ...body, offset: 0 }] },
+    },
+  ] as Shared[]) {
+    assert.equal(await b.share(current, bad), 403);
+    assert.deepEqual(await a.get(), before);
+  }
+  assert.equal(await a.share(current), 200);
+  await b.act("leave");
+  assert.equal(await a.share(current), 403);
+  assert.equal(
+    await a.share(dish("valid", today, [], { portions: { 1: 1 } })),
+    200,
+  );
+});

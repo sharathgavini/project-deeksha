@@ -15,10 +15,24 @@ export type Fill = {
   past: number;
   meat: number;
 };
+// History can still name a former partner. Copies never transfer their
+// portions to a new person or plan a dish that nobody present will eat.
+function forMembers(home: Home, dishes: Dish[]) {
+  const ids = new Set(home.members.map((m) => String(m.id)));
+  return dishes.flatMap((d) => {
+    const portions = Object.fromEntries(
+      Object.entries(d.portions).filter(([id]) => ids.has(id)),
+    );
+    return Object.values(portions).some((n) => n > 0)
+      ? [{ ...d, portions }]
+      : [];
+  });
+}
 // Adds dishes to days from today on, where that meal is still free.
 function fill(home: Home, dishes: Dish[], today: string): Fill {
   const place = (d: Dish) => d.day + mealOf(d);
-  const ahead = dishes.filter((d) => d.day >= today);
+  const current = forMembers(home, dishes);
+  const ahead = current.filter((d) => d.day >= today);
   const days = ahead.map((d) => d.day).sort();
   const used = new Set(
     (days.length ? inDays(home, days[0], days.at(-1)) : []).map((d) =>
@@ -37,7 +51,7 @@ function fill(home: Home, dishes: Dish[], today: string): Fill {
     })),
     taken: ahead.length - free.length,
     meat: free.length - add.length,
-    past: dishes.length - ahead.length,
+    past: current.length - ahead.length,
   };
 }
 export const copyWeek = (
@@ -94,12 +108,13 @@ export function templateOf(
     body: {
       title: title.trim(),
       days,
-      dishes: inDays(home, start, shift(start, days - 1)).map(
-        ({ body: { day, ...rest } }) => ({
-          ...rest,
-          offset: daysBetween(start, day),
-        }),
-      ),
+      dishes: forMembers(
+        home,
+        inDays(home, start, shift(start, days - 1)).map((d) => d.body),
+      ).map(({ day, ...rest }) => ({
+        ...rest,
+        offset: daysBetween(start, day),
+      })),
     },
   };
 }

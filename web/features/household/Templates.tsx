@@ -5,7 +5,7 @@ import { plural } from "../../shared/plural.ts";
 import type { Track } from "../../shared/records.ts";
 import { Field } from "../../ui/Controls.tsx";
 import { RecordForm, Removed, Text } from "../../ui/RecordForm.tsx";
-import { inWeek, sharedOf } from "./meals.ts";
+import { inWeek, portionsFor, sharedOf } from "./meals.ts";
 import { copyWeek, fillFrom, templateOf, type Fill } from "./weekTemplates.ts";
 
 const fillText = ({ add, taken, past, meat }: Fill) =>
@@ -35,7 +35,11 @@ export function Templates({
   const [saving, save] = useState(false);
   const last = copyWeek(home, shift(week, -7), week, today);
   const saved = sharedOf(home, "template");
-  const planned = new Set(inWeek(home, week).map((d) => d.body.day));
+  const planned = new Set(
+    inWeek(home, week)
+      .filter((d) => portionsFor(d.body, home) > 0)
+      .map((d) => d.body.day),
+  );
   return (
     <>
       {error && !saving && <p role="alert">{error}</p>}

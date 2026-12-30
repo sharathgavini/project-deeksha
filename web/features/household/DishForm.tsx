@@ -326,12 +326,9 @@ export function DishForm({
               servings: makesOf(d),
               items: itemsOf(d),
               link: d.link.trim(),
-              portions: {
-                ...(!i && b?.portions),
-                ...Object.fromEntries(
-                  members.map((m) => [m.id, Number(d.portions[m.id]) || 0]),
-                ),
-              },
+              portions: Object.fromEntries(
+                members.map((m) => [m.id, Number(d.portions[m.id]) || 0]),
+              ),
             };
             const first = !i && dish && !swap && !moved ? dish : undefined;
             const one = (id: string): Shared<"dish"> => ({

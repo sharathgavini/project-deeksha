@@ -2,7 +2,7 @@
 // signed-in account, so nothing here reads or writes anyone's own records.
 import { createHash, randomBytes } from "node:crypto";
 import { Attempts } from "./attempts.ts";
-import type { HomeAnswer, Revision } from "./contracts/api.ts";
+import type { HomeAnswer } from "./contracts/api.ts";
 import { validShared, validTick, type Home } from "./contracts/household.ts";
 import { day, plain } from "./contracts/checks.ts";
 import type { Query } from "./database.ts";
@@ -97,16 +97,7 @@ const leave = `WITH now AS (
 ), freed AS (
  UPDATE households h SET rev=h.rev+1,code=NULL FROM now WHERE h.id=now.id AND h.rev=now.rev RETURNING h.id
 ) DELETE FROM members m USING freed WHERE m.owner=$1::int AND m.household=freed.id RETURNING household`;
-// $3 is the household the change was made in, in case it is another one by now.
-const writeShared = `WITH changed AS (
- UPDATE households h SET rev=rev+1 FROM members m WHERE m.owner=$2::int AND h.id=m.household AND h.id=$3::int AND h.rev=$4::int RETURNING h.id,h.rev
-), r AS (
- INSERT INTO shared_records(household,kind,id,archived,body,author)
- SELECT c.id,x.kind,x.id,x.archived,x.body,$2::int
- FROM changed c CROSS JOIN LATERAL jsonb_to_recordset($1::jsonb) AS x(kind text,id text,archived boolean,body jsonb)
- ON CONFLICT(household,kind,id) DO UPDATE SET archived=excluded.archived,body=excluded.body,author=excluded.author
-) SELECT rev FROM changed`;
-// A planned day that is over stays as it was. $3 is today. Nothing that is
+// A planned day that is over stays as it was. $5 is today. Nothing that is
 // saved changes there, and nothing that is ahead moves there.
 //
 // The past days of a repeat follow from its row. Once it has begun, only its end
@@ -117,18 +108,42 @@ const writeShared = `WITH changed AS (
 const findLocked = `SELECT 1 FROM members m
 CROSS JOIN jsonb_to_recordset($1::jsonb) AS x(kind text,id text,archived boolean,body jsonb)
 LEFT JOIN shared_records s ON s.household=m.household AND s.kind=x.kind AND s.id=x.id
-WHERE m.owner=$2::int AND CASE x.kind
-WHEN 'dish' THEN (s.id IS NOT NULL AND (s.body->>'day'<$3 OR x.body->>'day'<$3))
+WHERE m.owner=$2::int AND m.household=$3::int AND CASE x.kind
+WHEN 'dish' THEN (s.id IS NOT NULL AND (s.body->>'day'<$5 OR x.body->>'day'<$5))
  OR EXISTS(SELECT 1 FROM shared_records r WHERE r.household=m.household AND r.kind='repeat'
-  AND x.id LIKE r.id||'-____-__-__' AND (right(x.id,10)<>x.body->>'day' OR x.body->>'day'<$3))
-WHEN 'repeat' THEN CASE WHEN s.id IS NULL OR s.body->>'from'>=$3 THEN x.body->>'from'<$3
+  AND x.id LIKE r.id||'-____-__-__' AND (right(x.id,10)<>x.body->>'day' OR x.body->>'day'<$5))
+WHEN 'repeat' THEN CASE WHEN s.id IS NULL OR s.body->>'from'>=$5 THEN x.body->>'from'<$5
  ELSE s.archived OR x.archived OR s.body-'until'<>x.body-'until'
- OR (s.body->>'until'<>'' AND s.body->>'until'<$4)
- OR (x.body->>'until'<>'' AND x.body->>'until'<$4) END
+ OR (s.body->>'until'<>'' AND s.body->>'until'<$6)
+ OR (x.body->>'until'<>'' AND x.body->>'until'<$6) END
 WHEN 'vegDays' THEN x.id<>$2::int::text
- OR jsonb_path_query_array(x.body,'$.sets[*] ? (@.from < $day)',jsonb_build_object('day',$3::text))
- <>COALESCE(jsonb_path_query_array(s.body,'$.sets[*] ? (@.from < $day)',jsonb_build_object('day',$3::text)),'[]')
+ OR jsonb_path_query_array(x.body,'$.sets[*] ? (@.from < $day)',jsonb_build_object('day',$5::text))
+ <>COALESCE(jsonb_path_query_array(s.body,'$.sets[*] ? (@.from < $day)',jsonb_build_object('day',$5::text)),'[]')
 ELSE false END LIMIT 1`;
+// Compare portion keys as text so aliases like 01 cannot stand for member 1.
+// A template holds several dishes. The other meal rows hold one each.
+const outsiders = `SELECT 1 FROM jsonb_array_elements($1::jsonb) AS change
+ CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN change->>'kind'='template'
+   THEN change->'body'->'dishes' ELSE jsonb_build_array(change->'body') END) AS dish
+ CROSS JOIN LATERAL jsonb_object_keys(dish->'portions') AS portion(person)
+ WHERE NOT EXISTS(SELECT 1 FROM members m WHERE m.household=$3::int AND m.owner::text=portion.person)`;
+
+// Use a single snapshot to check the household, its members and past meals.
+// Joining, leaving or editing also changes rev, invalidating a waiting writer.
+const writeShared = `WITH current_home AS (
+ SELECT h.id FROM members m JOIN households h ON h.id=m.household
+ WHERE m.owner=$2::int AND h.id=$3::int AND h.rev=$4::int
+), denied AS (
+ SELECT id FROM current_home WHERE EXISTS(${findLocked}) OR EXISTS(${outsiders})
+), changed AS (
+ UPDATE households h SET rev=rev+1 FROM current_home c
+ WHERE h.id=c.id AND h.rev=$4::int AND NOT EXISTS(SELECT 1 FROM denied) RETURNING h.id,h.rev
+), r AS (
+ INSERT INTO shared_records(household,kind,id,archived,body,author)
+ SELECT c.id,x.kind,x.id,x.archived,x.body,$2::int
+ FROM changed c CROSS JOIN LATERAL jsonb_to_recordset($1::jsonb) AS x(kind text,id text,archived boolean,body jsonb)
+ ON CONFLICT(household,kind,id) DO UPDATE SET archived=excluded.archived,body=excluded.body,author=excluded.author
+) SELECT (SELECT rev FROM changed) AS rev, EXISTS(SELECT 1 FROM denied) AS denied`;
 // Not gated, so two people can tick at once. The last tap on a line counts, and
 // one that arrives after a later one from the same page changes nothing. The old
 // taps that it clears away may be in use by the other person, who would wait for
@@ -251,19 +266,20 @@ export function householdRoutes(
     share: async (owner, b) => {
       if (!number(b.home) || !number(b.rev) || !validShared(b.changes))
         return [400];
-      const changes = JSON.stringify(b.changes);
-      if (
-        (await query(findLocked, [changes, owner, today(), shift(today(), -1)]))
-          .length
-      )
-        return [403];
-      const [saved] = await query<Revision>(writeShared, [
-        changes,
-        owner,
-        String(b.home),
-        String(b.rev),
-      ]);
-      return saved ? [200, saved] : [409];
+      const date = today();
+      const [saved] = await query<{ rev: number | null; denied: boolean }>(
+        writeShared,
+        [
+          JSON.stringify(b.changes),
+          owner,
+          String(b.home),
+          String(b.rev),
+          date,
+          shift(date, -1),
+        ],
+      );
+      if (saved.denied) return [403];
+      return saved.rev === null ? [409] : [200, { rev: saved.rev }];
     },
     tick: async (owner, b) => {
       if (!validTick(b)) return [400];
