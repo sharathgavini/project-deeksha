@@ -110,10 +110,36 @@ export function OverviewView({
           <small>{metrics[k].measure}</small>
         )}
         <div className="pg-num">
-          {format(k, current.value)}{" "}
-          <small>
-            {delta(r, k) ? delta(r, k) + " vs last week" : "Not enough data"}
-          </small>
+          {(() => {
+            if (current.value !== null) {
+              return (
+                <>
+                  {format(k, current.value)}{" "}
+                  <small>
+                    {delta(r, k)
+                      ? delta(r, k) + " vs last week"
+                      : "Not enough data"}
+                  </small>
+                </>
+              );
+            }
+            const visible = r.weeks.slice(-range);
+            const lastIdx = visible.findLastIndex((w) => w[k].value !== null);
+            if (lastIdx >= 0) {
+              const lastDate = r.ends[r.ends.length - visible.length + lastIdx];
+              return (
+                <>
+                  {format(k, visible[lastIdx][k].value)}{" "}
+                  <small>Last recorded · {shortDate(lastDate)}</small>
+                </>
+              );
+            }
+            return (
+              <>
+                {format(k, null)} <small>Not enough data</small>
+              </>
+            );
+          })()}
         </div>
         <Trend r={r} k={k} range={range} />
         <small>

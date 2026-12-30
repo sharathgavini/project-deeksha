@@ -67,6 +67,12 @@ export function Planner({
     data.items,
   );
   const count = next.length - data.items.length;
+  const dayEmpty = !data.items.some((i) => !i.removed && i.date === date);
+  const enabledTitles = slots.filter((s) => s.enabled).map((s) => s.title);
+  const preview =
+    enabledTitles.length > 4
+      ? `${enabledTitles.slice(0, 4).join(" · ")} · +${enabledTitles.length - 4}`
+      : enabledTitles.join(" · ");
   return (
     <section className="planner" aria-label="Plan routines">
       <div className="plannerActions">
@@ -81,15 +87,11 @@ export function Planner({
           Templates {open ? "▴" : "▾"}
         </button>
       </div>
-      {chosen.state === "ready" && count > 0 && !open && (
+      {chosen.state === "ready" && dayEmpty && count > 0 && !open && (
         <div className="plannerHint">
           <div>
-            <b>Missing {name} template blocks</b>
-            <span>
-              {count} {count === 1 ? "block" : "blocks"} not yet added ·{" "}
-              {shortDate(dates[0])}
-              {repeat ? " – " + shortDate(dates[6]) : ""}
-            </span>
+            <b>{name} template</b>
+            <span>{preview}</span>
           </div>
           <button
             className="plannerAccent"

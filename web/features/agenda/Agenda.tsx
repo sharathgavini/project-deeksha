@@ -64,7 +64,11 @@ export function AgendaRow({
               : ""}
           {item.area}
           {!fixed && " · " + item.status}
-          {progress && " · " + progress}
+          {progress &&
+            " · " +
+              (progress.startsWith(item.title + " · ")
+                ? progress.slice(item.title.length + 3)
+                : progress)}
           {!item.time && item.timing && " · " + item.timing.minutes + " min"}
         </small>
       </button>

@@ -40,7 +40,7 @@ export function MeasureRecords({
     .map((w, i) => (
       <section key={i}>
         <h3>
-          {range === 12
+          {r.monthly
             ? new Date(r.ends[r.ends.length - 1 - i]).toLocaleDateString(
                 "en-IN",
                 { month: "long", year: "numeric", timeZone: "UTC" },

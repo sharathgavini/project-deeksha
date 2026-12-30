@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: ContentDetails drawer now shows full details immediately without Show everything (active step pinned once at top). Verified locally (check/build/bundle/create e2e 7/7 pass), pushed and bundled for NAS deploy. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
+Handoff: Planner card/title dedupe and Progress clickable points/Last recorded/Body tab overlap fix committed locally (not pushed/deployed; check/build/bundle/e2e 7/7 pass). Next: Garmin Gym/Rides in Health. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including
