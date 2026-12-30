@@ -2,8 +2,9 @@
 // goes by what its name tells.
 import { oneOf, orNull, plain, upTo, whole, type Check } from "./checks.ts";
 
-export const whens = ["none", "day", "sunday"] as const;
-// "day" is the morning it is cooked, "sunday" the one before that week.
+export const whens = ["none", "day", "sunday", "pantry"] as const;
+// "day" is the morning it is cooked, "sunday" the one before that week,
+// "pantry" is kept at home so it never triggers a reminder.
 export type When = (typeof whens)[number];
 export type Whens = Record<string, When>;
 // What was bought for the meals of only one person, by week and line.

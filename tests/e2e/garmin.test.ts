@@ -88,6 +88,18 @@ test("Recovery shows only imported summaries and can navigate to an empty week o
     ),
     true,
   );
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter(
+          (a) =>
+            a.effect?.getComputedTiming().iterations !==
+            Number.POSITIVE_INFINITY,
+        )
+        .map((a) => a.finished.catch(() => {})),
+    ),
+  );
   const prev = await box("Previous week"),
     next = await box("Next week");
   assert.equal(prev.y, next.y);

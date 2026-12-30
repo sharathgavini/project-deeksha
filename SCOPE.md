@@ -321,3 +321,12 @@ Owner request, 29 December 2026: schedule for tomorrow (1) a full code review co
 - Search and Progress (F22, F21, F19). Broader record search, date jump, 12 calendar months of trends and complete restorable exports including attachments.
 - Health and sharing (F33, F25, F16). Archive check-ins, distinguish completed Gym and Cycling blocks from detailed logs and protect historic shared meals against partner edits.
 - Accounts and security (F29, AQ-15, AQ-21, AQ-22). Password changes, sessions, account removal, compatible Planner field limits, sign-in throttling across names and household-only portions.
+
+## Daily experience enhancements (30 December 2026)
+- Groceries buy timing: tap-to-change `No reminder` / `That morning` / `Sunday before` directly on each line in **Meals > Groceries**.
+- Pantry / already-have toggle: mark grocery lines as kept at home without checking them off as bought at the store.
+- Weekly meal copy and swap: confirm `Copy last week` is one tap on **Meals > Week** and make moving a planned meal to another day/slot quick.
+- Today recovery nudge: one quiet, deterministic line on **Today** from already-synced Garmin recovery data (no medical advice, no AI).
+- Quick repeat-last-workout prefill: surface last session's sets/reps/load directly in Gym blocks for fast logging.
+- Shared activity presets: one-tap **Gym together** and **Evening walk** presets on new entries when in a household.
+- More > Garmin sync status: compact read-only last sync time under **More > Access** (backup/cron email alerts remain parked).

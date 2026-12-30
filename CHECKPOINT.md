@@ -1,25 +1,18 @@
-# Backend restructuring complete locally · 30 December 2026
+# Daily experience enhancements committed locally · 30 December 2026
 
-Branch `claude/peaceful-ride-mzj0vh`. Live NAS release is `7d800bb` (Garmin cron `id: 2` daily `07:30`, both 2026 fills done). Restructuring commits (`c5f8536` + this commit) are local only, not pushed or deployed.
+Branch `claude/peaceful-ride-mzj0vh`. Previous pushed/built release is `4ba5b78` (`D:\deeksha-release\4ba5b78`). This commit is local only, not pushed or deployed.
 
-Final `src/` layout (enforced as an acyclic DAG by `scripts/structure.ts`):
-- Top-level runtime/entrypoints: `app.ts`, `config.ts`, `dates.ts`, `http.ts`, `importGarmin.ts` (live NAS cron target), `log.ts`, `schema.ts` (composition root), `server.ts`.
-- `src/contracts/`: leaf shared types.
-- `src/db/`: `database.ts`, `rows.ts`.
-- `src/health/`: `exerciseHistory.ts`, `garmin.ts`.
-- `src/media/`: `jpeg.ts`, `media.ts`, `mediaInspect.ts`, `photos.ts`.
-- `src/planning/`: `account.ts`, `calendar.ts`, `entryLimits.ts`, `history.ts`, `planner.ts`, `purge.ts`, `records.ts`, `selections.ts`, `suggest.ts`, `weekly/`.
-- `src/auth/`: `access.ts`, `accounts.ts`, `accountSettings.ts`, `attempts.ts`, `oauth.ts`, `planningAuth.ts`.
-- `src/household/`: `household.ts`.
-- `src/archive/`: `export.ts`, `portable.ts`, `restore.ts`.
-- `src/mcp/`: `mcp.ts`.
+Implemented all 7 daily experience enhancements:
+1. **Groceries buy timing** (`web/features/household/Groceries.tsx`, `src/contracts/buying.ts`): compact `<select>` directly on each grocery line (`No reminder`, `That morning`, `Sunday before`, `Have at home`), writing the existing shared `buy` record.
+2. **Pantry / Have at home toggle** (`src/contracts/buying.ts`, `web/features/household/DishRows.tsx`, `web/features/household/Groceries.tsx`, `web/features/household/household.css`): added `"pantry"` to `whens` (no schema migration, excluded from `To buy`, dimmed in `Groceries`).
+3. **Weekly meal copy and swap** (`web/features/household/WeekMeals.tsx`): added a top-bar **Copy week** button opening the existing `Templates` / `Copy last week` drawer; `MealDrawer` already provides `Swap`.
+4. **Today recovery nudge** (`web/features/health/RecoveryNudge.tsx`, `web/app/Workspace.tsx`): lazy-loaded quiet one-line summary on Today from already-synced Garmin data (sleep, HRV, readiness; zero AI, no medical advice).
+5. **Quick repeat last workout** (`web/features/agenda/StepForm.tsx`): added one-tap **Use last session** button to prefill sets/reps/load/unit when no sets are logged yet.
+6. **Shared activity presets** (`web/features/planner/EntryEditor.tsx`): one-tap **Gym together** and **Evening walk** buttons on new entries in a household that prefill title, area and `shared: true`.
+7. **Garmin sync status under More > Access** (`web/app/Access.tsx`): compact read-only last sync timestamp (backup/cron email alerts remain parked).
 
-Also fixed `src/log.ts` so `lineOf()` captures nested `src/<domain>/file.ts:line` frames (normalizing Windows separators) and updated `tests/integration/server.test.ts`.
+Also added an animation-settle wait above `Previous week` / `Next week` in `tests/e2e/garmin.test.ts`.
 
-Verified locally:
-- `npm run check`: passed (`300 files, 0 structure problems`, `oxlint` 0 warnings on 473 files, `tsc --noEmit` clean).
-- `npm run build` and `npm run check:bundle`: passed (`736,298 / 740,000`; `265,684 / 268,000` gzip; first-load `307,601 / 308,000`; largest screen `36,080 / 45,000`).
-- `npm test`: `378/379` before the 2-line `src/log.ts` fix; `tests/integration/server.test.ts` passed `6/6` (1 skipped on Windows) after.
-- `npm run test:e2e`: `192/194` passed (including `sharedEvents.test.ts` and `garmin.test.ts`); `dishes.test.ts:328` passed on rerun; `layout.test.ts:11` showed a pre-existing animation-settle flake (`Career at 768` then `Health at 375`).
+Verified locally: `npm run check` (`301 files, 0 structure problems`, `oxlint` 0 warnings on 474 files), `npm run build`, `npm run check:bundle` (`738,689 / 740,000`; `266,769 / 268,000` gzip; first-load `307,741 / 308,000`; largest screen `36,080 / 45,000`), `npm test` (`379 passed, 0 failed, 3 skipped`), affected e2e suites (`25/26` + `garmin.test.ts` rerun passed).
 
-Remaining: owner decision to push/deploy restructuring, optional owner-key photo restore drill on NAS, parked NAS warning emails and Google Calendar.
+Remaining: push/build/deploy decision, optional owner-key photo restore drill on NAS, parked NAS warning emails and Google Calendar.

@@ -74,6 +74,9 @@ export function Week({
     <>
       <div className="actions">
         <LogFood {...all} />
+        <button aria-haspopup="dialog" onClick={() => open("templates")}>
+          Copy week
+        </button>
       </div>
       <div className="weekDays">
         {weekOf(week).map((d) => (

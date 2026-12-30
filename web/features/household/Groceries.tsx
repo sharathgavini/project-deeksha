@@ -1,26 +1,45 @@
+import { buyingId, whens, type When } from "../../../src/contracts/buying.ts";
 import type { Home, Shared } from "../../../src/contracts/household.ts";
+import { looksMeaty, nameKey } from "../../shared/ingredients.ts";
 import type { Track } from "../../shared/records.ts";
-import { looksMeaty } from "../../shared/ingredients.ts";
 import { VegDot } from "../../ui/VegDot.tsx";
-import { whenOf } from "./buying.ts";
+import { sharedWhen, whenOf } from "./buying.ts";
 import { covered, groceries, needText, tickId } from "./groceryLines.ts";
 import { sharedOf } from "./meals.ts";
 
-const whenNote = {
+const whenNote: Record<When, string> = {
   none: "",
   day: " · Buy that morning",
   sunday: " · Buy on the Sunday before",
+  pantry: " · Have at home",
+};
+const whenLabels: Record<When, string> = {
+  none: "No reminder",
+  day: "That morning",
+  sunday: "Sunday before",
+  pantry: "Have at home",
 };
 export function Groceries({
   home,
   week,
   tick,
+  share,
+  busy,
   records,
 }: Track & { home: Home; week: string }) {
   const lines = groceries(home, week);
   const ticks = new Map(sharedOf(home, "tick").map((t) => [t.id, t]));
   const of = (key: string) => ticks.get(key) as Shared<"tick"> | undefined;
   const got = lines.filter((l) => covered(l, of(tickId(week, l))?.body));
+  const setWhen = (name: string, next: When) =>
+    share([
+      {
+        kind: "buy",
+        id: buyingId,
+        archived: false,
+        body: { when: { ...sharedWhen(home), [nameKey(name)]: next } },
+      },
+    ]);
   if (!lines.length)
     return <p>Plan meals for this week and their ingredients add up here.</p>;
   return (
@@ -33,11 +52,12 @@ export function Groceries({
           const id = tickId(week, line);
           const last = of(id);
           const done = got.includes(line);
+          const timing = whenOf(line.name, home, records, false);
           const by =
             last?.author !== home.me &&
             home.members.find((m) => m.id === last?.author)?.name;
           return (
-            <li key={id}>
+            <li key={id} className={timing === "pantry" ? "pantry" : undefined}>
               <label>
                 <input
                   type="checkbox"
@@ -56,7 +76,7 @@ export function Groceries({
                   {looksMeaty(line.name) && <VegDot veg={false} />}
                   <small>
                     {line.dishes.join(", ")}
-                    {!done && whenNote[whenOf(line.name, home, records, false)]}
+                    {!done && whenNote[timing]}
                     {done && by && " · Bought by " + by}
                     {!done &&
                       last?.body.done &&
@@ -67,6 +87,19 @@ export function Groceries({
                 </span>
                 <b>{needText(line)}</b>
               </label>
+              <select
+                className="groceryWhen"
+                aria-label={"When to buy " + line.name}
+                disabled={busy}
+                value={timing}
+                onChange={(e) => setWhen(line.name, e.target.value as When)}
+              >
+                {whens.map((w) => (
+                  <option key={w} value={w}>
+                    {whenLabels[w]}
+                  </option>
+                ))}
+              </select>
             </li>
           );
         })}

@@ -46,6 +46,9 @@ import { WorkspaceHeader } from "./WorkspaceHeader.tsx";
 // Each area loads when it is first opened.
 const RecordResults = lazy(() => import("./RecordResults.tsx"));
 const Progress = lazy(() => import("../features/progress/Progress.tsx"));
+const RecoveryNudge = lazy(
+  () => import("../features/health/RecoveryNudge.tsx"),
+);
 const readGarmin = (end: string) => request("garmin", { end });
 const Health = lazy(() => import("../features/health/Health.tsx"));
 const Meals = lazy(() => import("../features/food/Meals.tsx"));
@@ -559,6 +562,11 @@ function Screens({
             start={(i) => openDetails({ kind: "block", id: i.id, run: true })}
             {...actions}
           />
+        )}
+        {today && (
+          <Suspense fallback={null}>
+            <RecoveryNudge date={date} garmin={readGarmin} />
+          </Suspense>
         )}
         {today && date === now && late}
         {(today || planner) && date >= now && (

@@ -96,6 +96,7 @@ const whenTexts: Record<When, string> = {
   none: "No reminder",
   day: "That morning",
   sunday: "Sunday before",
+  pantry: "Have at home",
 };
 const mostOffered = 6;
 

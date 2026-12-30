@@ -8,6 +8,7 @@ import {
 } from "../../src/contracts/access.ts";
 import { Drawer } from "../ui/Drawer.tsx";
 import { Skeleton } from "../ui/Skeleton.tsx";
+import { day } from "../shared/dates.ts";
 import { isConflict, request } from "./api.ts";
 import { WeekReviews } from "./WeekReviews.tsx";
 import { CalendarAccess } from "./CalendarAccess.tsx";
@@ -27,6 +28,12 @@ export default function Access({
   const [busy, setBusy] = useState(true);
   const [notice, tell] = useState("");
   const [scopes, pick] = useState<Permission[]>([]);
+  const [lastSync, setLastSync] = useState<string>();
+  useEffect(() => {
+    request("garmin", { end: day() })
+      .then((res) => setLastSync(res.days[0]?.checked ?? ""))
+      .catch(() => {});
+  }, []);
   async function send(body: AccessRequest) {
     setBusy(true);
     tell("");
@@ -224,6 +231,17 @@ export default function Access({
           </div>
         ))}
         <hr />
+        {lastSync !== undefined && (
+          <p className="note">
+            Garmin sync:{" "}
+            {lastSync
+              ? new Date(lastSync).toLocaleString("en-IN", {
+                  dateStyle: "medium",
+                  timeStyle: "short",
+                })
+              : "Not yet synced"}
+          </p>
+        )}
         {result?.sessions && (
           <AccountSettings
             sessions={result.sessions}

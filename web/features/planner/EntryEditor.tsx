@@ -218,6 +218,24 @@ export function EntryEditor({
         )}
       </section>
       {children}
+      {canShare && !saved && (
+        <div className="actions">
+          {(
+            [
+              ["Gym together", "Gym with partner", "Health"],
+              ["Evening walk", "Evening walk", "Health"],
+            ] as const
+          ).map(([label, title, area]) => (
+            <button
+              key={label}
+              type="button"
+              onClick={() => change({ ...edit, title, area, shared: true })}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
       {canShare && (
         <label className="share-toggle">
           <input

@@ -108,6 +108,21 @@ export function StepForm({
         onChange={(e) => setDate(e.target.value)}
         required
       />
+      {exercise && last?.body.sets?.length && !entry?.sets?.length ? (
+        <div className="actions">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              const previous = last.body.sets!;
+              setUnit(previous[0]?.unit ?? unit);
+              setSets(setRows(previous, planned));
+            }}
+          >
+            Use last session
+          </button>
+        </div>
+      ) : null}
       {exercise && (
         <SetFields
           rows={rows}
