@@ -4,10 +4,10 @@ import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import { accessSchema } from "../../src/access.ts";
-import { garminSchema } from "../../src/garmin.ts";
+import { garminSchema } from "../../src/health/garmin.ts";
 import { calendarSchema } from "../../src/calendar.ts";
 import { oauthSchema } from "../../src/oauth.ts";
-import { photoSchema } from "../../src/photos.ts";
+import { photoSchema } from "../../src/media/photos.ts";
 import { databaseSchema, updateSchema } from "../../src/schema.ts";
 import { sampleChanges } from "../../scripts/sample.ts";
 import {

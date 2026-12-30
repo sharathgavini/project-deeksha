@@ -4,7 +4,7 @@ import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import { promisify } from "node:util";
 import { Attempts } from "./attempts.ts";
-import type { Query } from "./database.ts";
+import type { Query } from "./db/database.ts";
 import type { Answer, Input } from "./http.ts";
 
 export const accountSchema = [

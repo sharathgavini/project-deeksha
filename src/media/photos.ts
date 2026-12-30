@@ -1,16 +1,16 @@
 // Pictures of logged food. Only the person who logged it can ever open one, so
 // a partner gets the same answer as for a picture that does not exist.
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { signedIn } from "./accounts.ts";
+import { signedIn } from "../accounts.ts";
 import {
   longestSide,
   longestSmallSide,
   maxPhotoBytes,
   maxSmallBytes,
   photoId,
-} from "./contracts/photos.ts";
-import type { Query } from "./database.ts";
-import { readFileBody, reply, type Answer } from "./http.ts";
+} from "../contracts/photos.ts";
+import type { Query } from "../db/database.ts";
+import { readFileBody, reply, type Answer } from "../http.ts";
 import { cleanJpeg } from "./jpeg.ts";
 
 // In a table of its own, which the nightly dump leaves out and the photo backup

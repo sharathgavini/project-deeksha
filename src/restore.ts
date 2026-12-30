@@ -4,7 +4,7 @@ import { restoreRecovery } from "./portable.ts";
 import { plain } from "./contracts/checks.ts";
 import { validMutation, type Data } from "./contracts/plan.ts";
 import { validChanges, type Rec } from "./contracts/records.ts";
-import type { Query } from "./database.ts";
+import type { Query } from "./db/database.ts";
 import type { Routes } from "./http.ts";
 import { recordRoutes } from "./records.ts";
 

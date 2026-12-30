@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cleanJpeg } from "../../src/jpeg.ts";
+import { cleanJpeg } from "../../src/media/jpeg.ts";
 import { samplePhoto } from "../../scripts/samplePhoto.ts";
 
 const plate = samplePhoto(320);

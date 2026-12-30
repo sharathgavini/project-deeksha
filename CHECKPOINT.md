@@ -1,16 +1,23 @@
-# 7d800bb live on NAS · 30 December 2026
+# Restructuring Phase 1 complete · 30 December 2026
 
-Branch `claude/peaceful-ride-mzj0vh`. `7d800bb` is pushed to origin, built in `D:\deeksha-release\7d800bb` (`sha256:5c5c85d7732172dc979b088e376b07040dfb0ff3eac1ef9e944e2016c1c33f3c`), and confirmed deployed on TrueNAS.
+Branch `claude/peaceful-ride-mzj0vh`. Live NAS release is `7d800bb` (pushed earlier; this restructuring commit is local only, not pushed or deployed).
 
-Live on this release:
-- All 16 requested audit fixes (`19791d7` through `a31d60e`), reviewed with no backend security/isolation defects found.
-- `cd12cee`: raised `historyLoader.ts` `unused` scope cache from `3` to `5` to prevent `F22` search from evicting cached day views.
-- `7d800bb`: fixed `saveEntries` dropping `POST /share` inside `run()`, added two-account shared-event e2e (`tests/e2e/sharedEvents.test.ts`), added synthetic CMS AES-256-GCM photo backup/restore test (`tests/integration/photoBackup.test.ts`), and added phased backend restructuring plan (`docs/RESTRUCTURING.md`).
+Moved 8 self-contained backend modules with zero behavior change:
+- `src/db/`: `database.ts`, `rows.ts`
+- `src/health/`: `garmin.ts`, `exerciseHistory.ts`
+- `src/media/`: `jpeg.ts`, `media.ts`, `mediaInspect.ts`, `photos.ts`
 
-Garmin confirmed on TrueNAS:
-- Cron job `id: 2` enabled, daily at `07:30` NAS local time (`bash /mnt/scg_pool_1/apps/deeksha/garmin-job/garmin.sh sync`).
-- 2026 gap fills completed: `2026-06-17` to `2026-08-22` (67 days, 46 activities) and `2026-11-17` to `2026-11-29` (13 days, 11 activities).
+Kept intentionally at top-level `src/`:
+- `src/schema.ts` (composition root importing `*Schema` from all domains)
+- `src/importGarmin.ts` (called directly by the live TrueNAS cron job `garmin-job/garmin.sh`)
 
-Latest local verification at `7d800bb`: `npm run check` (300 files, 0 structure problems), `npm run build`, `npm run check:bundle` (736,298 / 740,000; 265,684 / 268,000 gzip), `historyStore.test.ts` (15/15), `photoBackup.test.ts` passed, `sharedEvents.test.ts` passed, full `npm run test:e2e` (192/194; `refresh.test.ts:102` passed on rerun; `garmin.test.ts:42` had a pre-existing ~1.4 px tab `y` diff during transition).
+Extended `scripts/structure.ts` to recognize and enforce one-way rules for `src/db`, `src/health`, and `src/media`. Rewrote relative imports across 40 files in `src/`, `tests/`, and `scripts/`.
 
-Still pending or parked: real owner-key photo restore drill on NAS, executing `docs/RESTRUCTURING.md` when ready, NAS warning emails (parked), and Google Calendar (parked).
+Verified locally:
+- `npm run check`: passed (`300 files, 0 structure problems`, `oxlint` 0 warnings on 473 files, `tsc --noEmit` clean).
+- `npm run build`: passed.
+- `npm test`: `379 passed, 0 failed, 3 skipped`.
+
+Live NAS status (unchanged since `7d800bb`): Garmin cron job `id: 2` enabled (daily at `07:30`); both 2026 fills done.
+
+Next: continue phased moves from `docs/RESTRUCTURING.md` (`src/archive/`, `src/auth/`, `src/household/`, `src/planning/`, `src/mcp/`) or push/deploy when ready. Parked: NAS warning emails and Google Calendar.

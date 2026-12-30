@@ -3,12 +3,12 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { sessionOf, signedIn } from "./accounts.ts";
 import type { Home } from "./contracts/household.ts";
-import type { Database, Query } from "./database.ts";
+import type { Database, Query } from "./db/database.ts";
 import { today } from "./dates.ts";
 import { exportedShared, readHome } from "./household.ts";
 import { drained, reply } from "./http.ts";
 import { archiveParts } from "./portable.ts";
-import { entryText, recordText } from "./rows.ts";
+import { entryText, recordText } from "./db/rows.ts";
 
 // An export keeps a connection for as long as it is downloaded. Two leave the
 // other two of the pool for everyone else.

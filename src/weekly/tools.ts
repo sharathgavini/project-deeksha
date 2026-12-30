@@ -1,5 +1,5 @@
 import { randomUUID, createHash } from "node:crypto";
-import type { Query } from "../database.ts";
+import type { Query } from "../db/database.ts";
 import { day, plain } from "../contracts/checks.ts";
 import { monday } from "../dates.ts";
 import { context } from "./context.ts";

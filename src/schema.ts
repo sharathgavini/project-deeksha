@@ -1,11 +1,11 @@
 // Every table, in the order the server creates them, and the version that a
 // database has. Tests build the same database.
 import { accountSchema } from "./accounts.ts";
-import type { OwnDatabase } from "./database.ts";
+import type { OwnDatabase } from "./db/database.ts";
 import { schema as plannerSchema } from "./planner.ts";
 import { trackSchema } from "./records.ts";
-import { photoSchema } from "./photos.ts";
-import { mediaSchema } from "./media.ts";
+import { photoSchema } from "./media/photos.ts";
+import { mediaSchema } from "./media/media.ts";
 import { homeSchema } from "./household.ts";
 
 // Each step runs once, in this order. A step that was released never changes
@@ -32,7 +32,7 @@ const countRows = "ANALYZE entries,day_modes,records,shared_records";
 // version would keep the app from before from starting, and that one has to
 // start again when this one is taken back. It never looks at these.
 import { accessSchema } from "./access.ts";
-import { garminSchema } from "./garmin.ts";
+import { garminSchema } from "./health/garmin.ts";
 import { calendarSchema } from "./calendar.ts";
 import { oauthSchema } from "./oauth.ts";
 const additions = [

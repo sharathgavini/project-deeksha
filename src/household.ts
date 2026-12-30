@@ -5,10 +5,10 @@ import { Attempts } from "./attempts.ts";
 import type { HomeAnswer } from "./contracts/api.ts";
 import { validShared, validTick, type Home } from "./contracts/household.ts";
 import { day, plain } from "./contracts/checks.ts";
-import type { Query } from "./database.ts";
+import type { Query } from "./db/database.ts";
 import { daysBetween, monday, shift, today as todayInIndia } from "./dates.ts";
 import type { Answer, Routes } from "./http.ts";
-import { only } from "./rows.ts";
+import { only } from "./db/rows.ts";
 
 export const homeSchema = [
   // rev guards the plan. ticks counts shopping separately, so that ticking the

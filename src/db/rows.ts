@@ -9,8 +9,8 @@ import {
   validRefs,
   type Page,
   type Ref,
-} from "./contracts/history.ts";
-import { parents } from "./contracts/records.ts";
+} from "../contracts/history.ts";
+import { parents } from "../contracts/records.ts";
 import type { Query } from "./database.ts";
 
 // Text that PostgreSQL can store: no zero byte and no half of a character.

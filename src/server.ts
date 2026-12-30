@@ -2,7 +2,7 @@
 import { createServer } from "node:http";
 import { createApp } from "./app.ts";
 import { readConfig } from "./config.ts";
-import { openDatabase, waitForDatabase } from "./database.ts";
+import { openDatabase, waitForDatabase } from "./db/database.ts";
 import { updateSchema } from "./schema.ts";
 
 const config = readConfig(process.env);

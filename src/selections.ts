@@ -21,7 +21,7 @@ import {
   placeOf,
   recordRow,
   type Selection,
-} from "./rows.ts";
+} from "./db/rows.ts";
 
 const lastDay = "9999-12-31";
 const quoted = (kinds: readonly string[]) =>

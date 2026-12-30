@@ -1,5 +1,5 @@
 import pg from "pg";
-import { logFailure } from "./log.ts";
+import { logFailure } from "../log.ts";
 
 // The caller names the row that its statement returns. Values always travel as
 // arguments, never inside the statement.

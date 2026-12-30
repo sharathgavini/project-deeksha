@@ -6,7 +6,7 @@ import { test } from "node:test";
 import type { Item } from "../../src/contracts/plan.ts";
 import type { Account } from "../../src/contracts/api.ts";
 import type { SharedChange } from "../../src/contracts/household.ts";
-import type { Database } from "../../src/database.ts";
+import type { Database } from "../../src/db/database.ts";
 import { createApp } from "../../src/app.ts";
 import { drained } from "../../src/http.ts";
 import { defaults } from "../../web/features/planner/schedule.ts";

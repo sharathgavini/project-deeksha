@@ -12,7 +12,7 @@ import {
 } from "../../scripts/sample.ts";
 import { moves } from "../../src/contracts/exercises.ts";
 import { validChanges, type Rec } from "../../src/contracts/records.ts";
-import { inspect } from "../../src/mediaInspect.ts";
+import { inspect } from "../../src/media/mediaInspect.ts";
 import { planFrom, stepsFrom } from "../../web/features/agenda/routines.ts";
 import { appointments } from "../../web/features/career/applications.ts";
 import {

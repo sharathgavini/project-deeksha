@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { openApp, today } from "../helpers/app.ts";
-import { saveGarmin } from "../../src/garmin.ts";
+import { saveGarmin } from "../../src/health/garmin.ts";
 import { queryOf } from "../helpers/database.ts";
 
 test("Recovery shows only imported summaries and can navigate to an empty week on a phone", async (t) => {

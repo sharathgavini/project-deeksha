@@ -13,7 +13,7 @@ import {
 import { day } from "./contracts/checks.ts";
 import { areas } from "./contracts/plan.ts";
 import type { Data } from "./contracts/plan.ts";
-import type { Query } from "./database.ts";
+import type { Query } from "./db/database.ts";
 import type { Input } from "./http.ts";
 import { openEntry } from "./planner.ts";
 import { intakeLabel, intakeRow } from "./records.ts";
@@ -25,7 +25,7 @@ import {
   readPage,
   recordText,
   type Cursor,
-} from "./rows.ts";
+} from "./db/rows.ts";
 import { daysOf } from "./selections.ts";
 
 const older = `SELECT COALESCE((SELECT min(day) FROM entries WHERE owner=$1::int AND removed IS NULL AND day<>'' AND day<$2),'') AS entry,

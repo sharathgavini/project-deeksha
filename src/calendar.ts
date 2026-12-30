@@ -1,7 +1,7 @@
 import { randomBytes, createHash } from "node:crypto";
 import { day, plain, clock, minutes, named } from "./contracts/checks.ts";
 import type { Routes } from "./http.ts";
-import type { Query } from "./database.ts";
+import type { Query } from "./db/database.ts";
 
 export const calendarSchema = [
   "CREATE TABLE IF NOT EXISTS personal_calendars(owner int PRIMARY KEY REFERENCES users(id), calendar text NOT NULL)",

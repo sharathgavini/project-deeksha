@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { startServer } from "../helpers/server.ts";
-import { saveGarmin } from "../../src/garmin.ts";
+import { saveGarmin } from "../../src/health/garmin.ts";
 import { context } from "../../src/weekly/context.ts";
 import { queryOf } from "../helpers/database.ts";
 test("Garmin dates are private, retry safe, and cannot overwrite manual records", async (t) => {

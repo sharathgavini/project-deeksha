@@ -6,7 +6,7 @@ import { weeklyTools, weeklyCall } from "./weekly/tools.ts";
 import { keyDigest } from "./access.ts";
 import { clock, day, plain } from "./contracts/checks.ts";
 import type { Permission } from "./contracts/access.ts";
-import type { Query } from "./database.ts";
+import type { Query } from "./db/database.ts";
 import { readBody, reply } from "./http.ts";
 
 const kinds = { jobs: "posting", applications: "application", logs: "log" };

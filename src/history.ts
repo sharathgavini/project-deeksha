@@ -13,13 +13,13 @@ import {
   type Page,
 } from "./contracts/history.ts";
 import { areas } from "./contracts/plan.ts";
-import type { Query } from "./database.ts";
+import type { Query } from "./db/database.ts";
 import { daysBetween } from "./dates.ts";
 import {
   exerciseList,
   exerciseLogs,
   type ExerciseSearch,
-} from "./exerciseHistory.ts";
+} from "./health/exerciseHistory.ts";
 import type { Answer, Input, Routes } from "./http.ts";
 import {
   cursorFor,
@@ -28,7 +28,7 @@ import {
   readPage,
   storable,
   type Selection,
-} from "./rows.ts";
+} from "./db/rows.ts";
 import {
   libraryRows,
   daysOf,

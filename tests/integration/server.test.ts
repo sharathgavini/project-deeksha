@@ -12,8 +12,12 @@ import { test, type TestContext } from "node:test";
 import { sampleGif } from "../../scripts/sample.ts";
 import { createApp } from "../../src/app.ts";
 import { readConfig } from "../../src/config.ts";
-import { openDatabase, type Database, type Query } from "../../src/database.ts";
-import { addMedia, mediaRow } from "../../src/media.ts";
+import {
+  openDatabase,
+  type Database,
+  type Query,
+} from "../../src/db/database.ts";
+import { addMedia, mediaRow } from "../../src/media/media.ts";
 import { createDatabase, queryOf } from "../helpers/database.ts";
 
 const origin = "http://127.0.0.1:1";

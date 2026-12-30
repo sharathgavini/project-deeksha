@@ -5,7 +5,7 @@ import {
   type Data,
   type Slot,
 } from "./contracts/plan.ts";
-import type { Query } from "./database.ts";
+import type { Query } from "./db/database.ts";
 
 // Only oversized fields need an extra read. The subsequent write checks the
 // same owner's revision, so another save cannot change the allowance mid-edit.

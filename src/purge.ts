@@ -1,4 +1,4 @@
-import type { Query } from "./database.ts";
+import type { Query } from "./db/database.ts";
 import type { Routes } from "./http.ts";
 
 // Every write depends on the same revision gate. Even archived plans own

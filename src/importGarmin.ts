@@ -1,7 +1,7 @@
 // Operator-only input, never a public route. Run once per scheduled import.
 import pg from "pg";
-import { saveGarmin } from "./garmin.ts";
-import type { Query } from "./database.ts";
+import { saveGarmin } from "./health/garmin.ts";
+import type { Query } from "./db/database.ts";
 
 async function run() {
   const [owner, name] = process.argv.slice(2);

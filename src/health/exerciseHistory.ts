@@ -2,10 +2,10 @@
 // sessions.ts: it was done at least in part and is not archived, and its step
 // still stands in its plan, whether or not the plan was replaced. One block on
 // one day is one session.
-import type { Category } from "./contracts/exercises.ts";
-import type { ExerciseLog, ExerciseSummary } from "./contracts/history.ts";
-import type { Query } from "./database.ts";
-import { recordText } from "./rows.ts";
+import type { Category } from "../contracts/exercises.ts";
+import type { ExerciseLog, ExerciseSummary } from "../contracts/history.ts";
+import type { Query } from "../db/database.ts";
+import { recordText } from "../db/rows.ts";
 
 const done = "NOT r.archived AND r.body->>'state' IN ('Done','Partial')";
 // Plans saved before steps carried a category look it up. A blank one stands.

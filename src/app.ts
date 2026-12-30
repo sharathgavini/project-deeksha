@@ -9,7 +9,7 @@ import { accountRoutes, sessionOf, signedIn } from "./accounts.ts";
 import type { Config } from "./config.ts";
 import type { Account, Revision } from "./contracts/api.ts";
 import type { Media } from "./contracts/media.ts";
-import type { Database } from "./database.ts";
+import type { Database } from "./db/database.ts";
 import { restoreRoute } from "./restore.ts";
 import { exportRoute } from "./export.ts";
 import { historyRoutes } from "./history.ts";
@@ -23,12 +23,12 @@ import {
   type Routes,
 } from "./http.ts";
 import { codeOf, logFailure } from "./log.ts";
-import { listMedia, sendMedia, uploads } from "./media.ts";
-import { photoUploads, sendPhoto } from "./photos.ts";
+import { listMedia, sendMedia, uploads } from "./media/media.ts";
+import { photoUploads, sendPhoto } from "./media/photos.ts";
 import { recordRoutes } from "./records.ts";
 import { calendarRoute } from "./calendar.ts";
 import { purgeRoute } from "./purge.ts";
-import { garminRoute } from "./garmin.ts";
+import { garminRoute } from "./health/garmin.ts";
 import { accessRoute } from "./access.ts";
 import { mcp } from "./mcp.ts";
 import { handleOAuth, oauthMetadata, verifyOAuthToken } from "./oauth.ts";

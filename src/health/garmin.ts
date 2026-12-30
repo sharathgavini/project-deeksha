@@ -1,8 +1,8 @@
-import { plain, day } from "./contracts/checks.ts";
-import type { RecoveryDay } from "./contracts/garmin.ts";
-import { shift } from "./dates.ts";
-import type { Query } from "./database.ts";
-import type { Routes } from "./http.ts";
+import { plain, day } from "../contracts/checks.ts";
+import type { RecoveryDay } from "../contracts/garmin.ts";
+import { shift } from "../dates.ts";
+import type { Query } from "../db/database.ts";
+import type { Routes } from "../http.ts";
 
 export const garminSchema = [
   "CREATE TABLE IF NOT EXISTS garmin_days(owner int REFERENCES users(id),day text NOT NULL,metrics jsonb NOT NULL,checked timestamptz NOT NULL DEFAULT now(),PRIMARY KEY(owner,day))",

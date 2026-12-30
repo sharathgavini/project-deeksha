@@ -15,9 +15,9 @@ import {
 import type { Item } from "../../src/contracts/plan.ts";
 import type { Bodies, Kind, Rec } from "../../src/contracts/records.ts";
 import type { SharedChange } from "../../src/contracts/household.ts";
-import type { Query } from "../../src/database.ts";
-import { exerciseLogs } from "../../src/exerciseHistory.ts";
-import { readPage } from "../../src/rows.ts";
+import type { Query } from "../../src/db/database.ts";
+import { exerciseLogs } from "../../src/health/exerciseHistory.ts";
+import { readPage } from "../../src/db/rows.ts";
 import { daysOf, entryRows } from "../../src/selections.ts";
 import { exercises, history } from "../../web/features/health/sessions.ts";
 import { monday, shift, day as today } from "../../web/shared/dates.ts";

@@ -1,4 +1,4 @@
-import type { Query } from "../database.ts";
+import type { Query } from "../db/database.ts";
 import { day, clock, plain } from "../contracts/checks.ts";
 import { instant, type Fold } from "../contracts/zones.ts";
 import { validChanges, type Rec } from "../contracts/records.ts";

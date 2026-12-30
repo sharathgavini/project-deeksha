@@ -1,9 +1,9 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { signedIn } from "./accounts.ts";
-import { maxUploadBytes, type Media } from "./contracts/media.ts";
-import type { Query } from "./database.ts";
-import { drained, readFileBody, reply, type Answer } from "./http.ts";
+import { signedIn } from "../accounts.ts";
+import { maxUploadBytes, type Media } from "../contracts/media.ts";
+import type { Query } from "../db/database.ts";
+import { drained, readFileBody, reply, type Answer } from "../http.ts";
 import { inspect } from "./mediaInspect.ts";
 
 // Uploaded demonstrations live in the database, so they stay outside the web
