@@ -15,33 +15,94 @@
   width: 100%;
   padding-inline: 0;
 }
-.todayMeals .supplements {
-  margin: 8px 0;
+.todayMeals .uxBlock {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
 }
-.todayMeals .supplements .actions {
+.todayMeals .uxHead {
+  margin-bottom: 8px;
+}
+.todayMeals .uxLabel {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.todayMeals .uxWaterRow {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.todayMeals .uxWaterText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.todayMeals .uxWaterText b {
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.todayMeals .uxWaterBtns {
+  display: flex;
   gap: 8px;
 }
-.todayMeals .supplements form {
+.todayMeals .uxChips {
+  display: flex;
   flex-wrap: wrap;
-  margin-top: 6px;
+  gap: 8px;
 }
-.todayMeals .supplements input[type="text"] {
-  flex: 1 1 160px;
-  min-width: 0;
+.todayMeals .uxChip {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: var(--wash);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
 }
-.todayMeals .supplements .doseQty {
-  width: 64px;
-  min-width: 0;
+.todayMeals .uxChip.done {
+  border-color: var(--accent);
+  color: var(--accent);
+  opacity: 0.9;
 }
-.todayMeals .supplements .doseUnit {
-  width: auto;
+.todayMeals .uxSuppForm {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+.todayMeals .uxSuppForm input[type="text"] {
+  width: 100%;
+  min-height: 44px;
+}
+.todayMeals .uxDoseRow {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+.todayMeals .uxDoseRow .doseQty,
+.todayMeals .uxDoseRow .doseUnit,
+.todayMeals .uxDoseRow .uxLogBtn {
+  min-height: 44px;
+  margin: 0;
+}
+.todayMeals .uxDoseRow .uxLogBtn {
+  padding: 0 20px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--accent);
+  font-weight: 600;
+}
+.todayMeals .uxDoseRow .uxLogBtn:disabled {
+  border-color: var(--edge);
+  color: var(--muted);
 }
 .todayMeals .waterBar {
   height: 6px;
-  margin: 4px 0 8px;
+  margin-top: 10px;
   border-radius: 999px;
   background: var(--line);
   overflow: hidden;

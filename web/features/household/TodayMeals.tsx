@@ -122,32 +122,37 @@ export default function TodayMeals({
       },
     ]);
   const supplements = date === day() && (
-    <div className="supplements">
-      <div className="actions">
-        <small>Supplements &amp; meds</small>
-        {recentSupps.map((s) => {
-          const done = takenToday.has(s.body.title.trim().toLowerCase());
-          return (
-            <button
-              key={s.id}
-              type="button"
-              disabled={track.busy || done}
-              aria-pressed={done}
-              onClick={() =>
-                void logSupp(s.body.title, s.body.quantity, s.body.unit)
-              }
-            >
-              {done ? "✓ " : "+ "}
-              {s.body.title}
-              {s.body.quantity !== null
-                ? ` (${s.body.quantity} ${s.body.unit})`
-                : ""}
-            </button>
-          );
-        })}
+    <div className="uxBlock">
+      <div className="uxHead">
+        <span className="uxLabel">Supplements &amp; meds</span>
       </div>
+      {recentSupps.length > 0 && (
+        <div className="uxChips">
+          {recentSupps.map((s) => {
+            const done = takenToday.has(s.body.title.trim().toLowerCase());
+            return (
+              <button
+                key={s.id}
+                type="button"
+                className={done ? "uxChip done" : "uxChip"}
+                disabled={track.busy || done}
+                aria-pressed={done}
+                onClick={() =>
+                  void logSupp(s.body.title, s.body.quantity, s.body.unit)
+                }
+              >
+                {done ? "✓ " : "+ "}
+                {s.body.title}
+                {s.body.quantity !== null
+                  ? ` (${s.body.quantity} ${s.body.unit})`
+                  : ""}
+              </button>
+            );
+          })}
+        </div>
+      )}
       <form
-        className="actions"
+        className="uxSuppForm"
         onSubmit={(e) => {
           e.preventDefault();
           const name = suppName.trim();
@@ -171,52 +176,64 @@ export default function TodayMeals({
           value={suppName}
           onChange={(e) => setSuppName(e.target.value)}
         />
-        <input
-          type="number"
-          min="0"
-          step="any"
-          aria-label="Dose quantity"
-          value={suppQty}
-          onChange={(e) => setSuppQty(e.target.value)}
-          className="doseQty"
-        />
-        <select
-          aria-label="Dose unit"
-          value={suppUnit}
-          onChange={(e) =>
-            setSuppUnit(e.target.value as (typeof doseUnits)[number])
-          }
-          className="doseUnit"
-        >
-          {doseUnits.map((u) => (
-            <option key={u} value={u}>
-              {u}
-            </option>
-          ))}
-        </select>
-        <button type="submit" disabled={track.busy || !suppName.trim()}>
-          Log
-        </button>
+        <div className="uxDoseRow">
+          <input
+            type="number"
+            min="0"
+            step="any"
+            aria-label="Dose quantity"
+            value={suppQty}
+            onChange={(e) => setSuppQty(e.target.value)}
+            className="doseQty"
+          />
+          <select
+            aria-label="Dose unit"
+            value={suppUnit}
+            onChange={(e) =>
+              setSuppUnit(e.target.value as (typeof doseUnits)[number])
+            }
+            className="doseUnit"
+          >
+            {doseUnits.map((u) => (
+              <option key={u} value={u}>
+                {u}
+              </option>
+            ))}
+          </select>
+          <button
+            type="submit"
+            className="uxLogBtn"
+            disabled={track.busy || !suppName.trim()}
+          >
+            Log
+          </button>
+        </div>
       </form>
     </div>
   );
   const hydration = date === day() && (
-    <div className="hydration">
-      <div className="actions">
-        <small>
-          Water · {waterMl}
-          {waterTarget ? ` / ${waterTarget}` : ""} ml
-        </small>
-        {[250, 500].map((ml) => (
-          <button
-            key={ml}
-            type="button"
-            disabled={track.busy}
-            onClick={() => void addWater(ml)}
-          >
-            +{ml} ml
-          </button>
-        ))}
+    <div className="uxBlock">
+      <div className="uxWaterRow">
+        <div className="uxWaterText">
+          <span className="uxLabel">Water</span>
+          <b>
+            {waterMl}
+            {waterTarget ? ` / ${waterTarget}` : ""} ml
+          </b>
+        </div>
+        <div className="uxWaterBtns">
+          {[250, 500].map((ml) => (
+            <button
+              key={ml}
+              type="button"
+              className="uxChip"
+              disabled={track.busy}
+              onClick={() => void addWater(ml)}
+            >
+              +{ml} ml
+            </button>
+          ))}
+        </div>
       </div>
       {waterTarget && waterTarget > 0 ? (
         <div
@@ -233,17 +250,23 @@ export default function TodayMeals({
     </div>
   );
   const quickMeals = date === day() && recentFoods.length > 0 && (
-    <div className="actions">
-      {recentFoods.map((f) => (
-        <button
-          key={f.id}
-          type="button"
-          disabled={track.busy}
-          onClick={() => void quickLog(f)}
-        >
-          Log {f.body.title}
-        </button>
-      ))}
+    <div className="uxBlock">
+      <div className="uxHead">
+        <span className="uxLabel">Quick log</span>
+      </div>
+      <div className="uxChips">
+        {recentFoods.map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            className="uxChip"
+            disabled={track.busy}
+            onClick={() => void quickLog(f)}
+          >
+            Log {f.body.title}
+          </button>
+        ))}
+      </div>
     </div>
   );
   if (!meals.length && date !== day()) return null;

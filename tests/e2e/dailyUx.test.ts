@@ -69,9 +69,9 @@ test("new daily UX controls work at 375px without sideways scroll", async (t) =>
 
   // Today: hydration counter + supplements/meds tracker + quick meal log strips photo ID.
   await mine.navigate("Today");
-  await mine.page.getByText("Water · 0 ml").waitFor();
+  await mine.page.getByText("0 ml", { exact: true }).waitFor();
   await mine.tap("+250 ml");
-  await mine.page.getByText("Water · 250 ml").waitFor();
+  await mine.page.getByText("250 ml", { exact: true }).waitFor();
   await mine.page.getByLabel("Add supplement or medicine").fill("Creatine");
   await mine.page.getByRole("button", { name: "Log", exact: true }).click();
   await mine.page.getByRole("button", { name: /✓ Creatine/ }).waitFor();
