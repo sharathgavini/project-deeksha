@@ -1,6 +1,10 @@
 import { useState } from "react";
 import { mealOf } from "../../../src/contracts/meals.ts";
-import { doseUnits } from "../../../src/contracts/nutrition.ts";
+import {
+  doseUnits,
+  suppKinds,
+  type SuppKind,
+} from "../../../src/contracts/nutrition.ts";
 import { mealsUsed } from "../../shared/meals.ts";
 import { children, type Track } from "../../shared/records.ts";
 import { day } from "../../shared/dates.ts";
@@ -14,6 +18,61 @@ import { mealsFor } from "./meals.ts";
 import { ownRepeated } from "./ownMeals.ts";
 import "./todayMeals.css";
 
+function DoseIcon({ unit }: { unit: (typeof doseUnits)[number] }) {
+  return (
+    <svg
+      className="uxDoseIcon"
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {unit === "tablet" ? (
+        <>
+          <circle cx="12" cy="12" r="8" />
+          <line x1="6.5" y1="12" x2="17.5" y2="12" />
+        </>
+      ) : unit === "capsule" ? (
+        <>
+          <rect
+            x="5"
+            y="8"
+            width="14"
+            height="8"
+            rx="4"
+            transform="rotate(-45 12 12)"
+          />
+          <line x1="9.2" y1="9.2" x2="14.8" y2="14.8" />
+        </>
+      ) : unit === "sachet" ? (
+        <>
+          <rect x="6" y="4" width="12" height="16" rx="2" />
+          <line x1="6" y1="8" x2="18" y2="8" />
+          <line x1="9" y1="13" x2="15" y2="13" />
+        </>
+      ) : unit === "syrup" || unit === "ml" ? (
+        <>
+          <rect x="8" y="8" width="8" height="12" rx="2" />
+          <path d="M10 8V5h4v3" />
+          <line x1="8" y1="14" x2="16" y2="14" />
+        </>
+      ) : unit === "drop" || unit === "IU" ? (
+        <path d="M12 3s6 6.6 6 11a6 6 0 0 1-12 0c0-4.4 6-11 6-11z" />
+      ) : (
+        <>
+          <path d="M5 11h14l-1.5 7a2 2 0 0 1-2 1.5h-7a2 2 0 0 1-2-1.5z" />
+          <line x1="12" y1="5" x2="12" y2="11" />
+        </>
+      )}
+    </svg>
+  );
+}
+
 // The planned meals of a day, one tap from what to cook.
 export default function TodayMeals({
   date,
@@ -26,6 +85,7 @@ export default function TodayMeals({
   const [suppQty, setSuppQty] = useState("1");
   const [suppUnit, setSuppUnit] =
     useState<(typeof doseUnits)[number]>("tablet");
+  const [suppKind, setSuppKind] = useState<SuppKind>("supplement");
   const shared = new Set(mealsFor(track.home, date).map((m) => m.id));
   const meals = onDay(
     [
@@ -117,6 +177,7 @@ export default function TodayMeals({
     title: string,
     quantity: number | null = 1,
     unit: (typeof recentSupps)[number]["body"]["unit"] = "tablet",
+    kind: SuppKind = "supplement",
   ) =>
     track.save([
       {
@@ -124,13 +185,18 @@ export default function TodayMeals({
         id: crypto.randomUUID(),
         parent: null,
         archived: false,
-        body: { day: date, time: "", title, quantity, unit, note: "" },
+        body: { day: date, time: "", title, quantity, unit, kind, note: "" },
       },
     ]);
   const toggleSupp = (s: (typeof recentSupps)[number]) => {
     const existing = takenMap.get(s.body.title.trim().toLowerCase());
     if (existing) return track.save([{ ...existing, archived: true }]);
-    return logSupp(s.body.title, s.body.quantity, s.body.unit);
+    return logSupp(
+      s.body.title,
+      s.body.quantity,
+      s.body.unit,
+      s.body.kind ?? "supplement",
+    );
   };
   const supplements = date === day() && (
     <div className="uxBlock">
@@ -162,7 +228,13 @@ export default function TodayMeals({
                     disabled={track.busy}
                     onChange={() => void toggleSupp(s)}
                   />
-                  <span className="uxSuppName">{s.body.title}</span>
+                  <DoseIcon unit={s.body.unit} />
+                  <span className="uxSuppMeta">
+                    <span className="uxSuppName">{s.body.title}</span>
+                    <small className="uxSuppKind">
+                      {s.body.kind === "medicine" ? "Medicine" : "Supplement"}
+                    </small>
+                  </span>
                   {s.body.quantity !== null && (
                     <small className="uxSuppDose">
                       {s.body.quantity} {s.body.unit}
@@ -193,13 +265,26 @@ export default function TodayMeals({
               suppQty.trim() && Number.isFinite(parsedQty) && parsedQty > 0
                 ? parsedQty
                 : 1;
-            void logSupp(name, qty, suppUnit).then((ok) => {
+            void logSupp(name, qty, suppUnit, suppKind).then((ok) => {
               if (!ok) return;
               setSuppName("");
               setSuppOpen(false);
             });
           }}
         >
+          <div className="uxKindRow" role="group" aria-label="Entry type">
+            {suppKinds.map((k) => (
+              <button
+                key={k}
+                type="button"
+                className={suppKind === k ? "uxKindBtn active" : "uxKindBtn"}
+                aria-pressed={suppKind === k}
+                onClick={() => setSuppKind(k)}
+              >
+                {k === "medicine" ? "Medicine" : "Supplement"}
+              </button>
+            ))}
+          </div>
           <input
             type="text"
             autoFocus

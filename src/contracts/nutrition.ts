@@ -48,6 +48,8 @@ export const foodUnits = [
 export const doseUnits = [
   "tablet",
   "capsule",
+  "sachet",
+  "syrup",
   "scoop",
   "drop",
   "g",
@@ -56,6 +58,8 @@ export const doseUnits = [
   "IU",
   "ml",
 ] as const;
+export const suppKinds = ["supplement", "medicine"] as const;
+export type SuppKind = (typeof suppKinds)[number];
 // An ingredient or a food. The nutrition is for the whole quantity given.
 export type FoodItem = Nutrition & {
   name: string;
@@ -154,6 +158,7 @@ export type NutritionBodies = {
     title: string;
     quantity: number | null;
     unit: (typeof doseUnits)[number];
+    kind?: SuppKind;
     note: string;
   };
   // Daily targets from a day on, with water in ml.
@@ -206,14 +211,17 @@ export const nutritionChecks: Checks<NutritionBodies> = {
       magnesium: orNull(upTo(100000)),
       note: long,
     })(v) && some("ml", "sodium", "potassium", "magnesium")(v),
-  supplement: shape<NutritionBodies["supplement"]>({
-    day,
-    time: orBlank(clock),
-    title: named,
-    quantity: orNull(above(1000000)),
-    unit: oneOf(doseUnits),
-    note: long,
-  }),
+  supplement: withOptional<NutritionBodies["supplement"]>(
+    {
+      day,
+      time: orBlank(clock),
+      title: named,
+      quantity: orNull(above(1000000)),
+      unit: oneOf(doseUnits),
+      note: long,
+    },
+    { kind: oneOf(suppKinds) },
+  ),
   intake: (v) =>
     shape<NutritionBodies["intake"]>({
       from: day,

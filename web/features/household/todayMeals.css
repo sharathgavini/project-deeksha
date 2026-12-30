@@ -89,11 +89,44 @@
   flex: none;
   accent-color: var(--accent);
 }
-.todayMeals .uxSuppName {
+.todayMeals .uxDoseIcon {
+  flex: none;
+  color: var(--muted);
+}
+.todayMeals .uxSuppList li.done .uxDoseIcon {
+  color: var(--accent);
+}
+.todayMeals .uxSuppMeta {
+  display: flex;
   flex: 1;
+  flex-direction: column;
   min-width: 0;
+}
+.todayMeals .uxSuppName {
   font-size: 15px;
   font-weight: 500;
+}
+.todayMeals .uxSuppKind {
+  color: var(--muted);
+  font-size: 12px;
+}
+.todayMeals .uxKindRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.todayMeals .uxKindBtn {
+  min-height: 44px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: var(--wash);
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+.todayMeals .uxKindBtn.active {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 .todayMeals .uxSuppList li.done .uxSuppName {
   color: var(--muted);

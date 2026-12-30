@@ -96,6 +96,14 @@ test("new daily UX controls work at 375px without sideways scroll", async (t) =>
   await mine.page.getByLabel("Dose quantity").fill("5");
   await mine.page.getByLabel("Dose unit").selectOption("g");
   await mine.page.getByRole("button", { name: "Save", exact: true }).click();
+  await mine.page.getByRole("button", { name: "+ Add", exact: true }).click();
+  await mine.page
+    .getByRole("button", { name: "Medicine", exact: true })
+    .click();
+  await mine.page.getByLabel("Add supplement or medicine").fill("ORS");
+  await mine.page.getByLabel("Dose quantity").fill("1");
+  await mine.page.getByLabel("Dose unit").selectOption("sachet");
+  await mine.page.getByRole("button", { name: "Save", exact: true }).click();
   const creatineCheck = mine.page.getByRole("checkbox", {
     name: /Creatine/,
   });

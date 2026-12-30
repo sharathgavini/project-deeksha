@@ -334,6 +334,7 @@ const full: { [K in Kind]: Required<Bodies[K]> } = {
     title: "Creatine",
     quantity: 5,
     unit: "g",
+    kind: "supplement",
     note: "",
   },
   intake: { ...nutrition, from: day, water: 2500, note: "" },

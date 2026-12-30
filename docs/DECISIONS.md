@@ -437,3 +437,5 @@ Adding the water target bar, supplement dose & unit editor, Copy yesterday butto
 Polishing the Today Water, Supplements & meds, and Quick log layout (`todayMeals.css` + `TodayMeals.tsx`) brought uncompressed total to 748,353 bytes (269,870 gzip). Raised `Everything` to 750,000; all compressed limits unchanged.
 
 Adding water undo and converting Supplements & meds into a collapsible daily checklist (`TodayMeals.tsx` + `todayMeals.css`) brought uncompressed total to 750,023 bytes (270,346 gzip). Raised `Everything` to 752,000; all compressed limits unchanged.
+
+Adding custom inline SVG dose-form icons (`tablet`, `capsule`, `sachet`, `syrup`/`ml`, `drop`/`IU`, `scoop`) and the `Supplement` / `Medicine` type selector brought total size to 752,362 bytes (271,035 gzip) and first-load gzip to 102,023 bytes. Raised `scripts/bundle.ts` limits to 755,000 / 272,000 / 102,500. No new client dependencies.
