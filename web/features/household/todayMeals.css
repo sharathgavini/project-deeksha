@@ -64,7 +64,23 @@
 .todayMeals .uxWaterBtns {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 10px;
+}
+.todayMeals .uxChip {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.todayMeals .uxChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
 }
 .todayMeals .uxSuppList {
   list-style: none;
@@ -135,22 +151,6 @@
 .todayMeals .uxSuppDose {
   color: var(--muted);
   font-size: 13px;
-  white-space: nowrap;
-}
-.todayMeals .uxChips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.todayMeals .uxChip {
-  min-height: 44px;
-  padding: 0 14px;
-  border: 1px solid var(--edge);
-  border-radius: 10px;
-  background: var(--wash);
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 500;
   white-space: nowrap;
 }
 .todayMeals .uxSuppForm {
