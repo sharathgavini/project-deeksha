@@ -1,6 +1,6 @@
-import type { Config } from "./config.ts";
-import type { Api } from "./contracts/api.ts";
-import type { Answer } from "./http.ts";
+import type { Config } from "../config.ts";
+import type { Api } from "../contracts/api.ts";
+import type { Answer } from "../http.ts";
 
 // Asks a model on the local network which area an entry belongs to.
 export async function suggestArea(

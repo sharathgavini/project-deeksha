@@ -9,8 +9,8 @@ import {
 } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { keyDigest } from "./access.ts";
-import type { Query } from "./db/database.ts";
-import { readBody, reply } from "./http.ts";
+import type { Query } from "../db/database.ts";
+import { readBody, reply } from "../http.ts";
 import { sessionOf, signedIn } from "./accounts.ts";
 
 export const oauthSchema = [

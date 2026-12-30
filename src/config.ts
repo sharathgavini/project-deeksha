@@ -1,4 +1,4 @@
-import { readProvider } from "./planningAuth.ts";
+import { readProvider } from "./auth/planningAuth.ts";
 // Settings from the environment. Anything unsafe stops the server at the start.
 export function readConfig(env: NodeJS.ProcessEnv) {
   const { DATABASE_URL, INVITE, ORIGIN, DEMO } = env;

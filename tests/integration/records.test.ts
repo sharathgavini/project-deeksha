@@ -8,7 +8,7 @@ import {
   type Change,
   type Rec,
 } from "../../src/contracts/records.ts";
-import { importRecords, writeRecords } from "../../src/records.ts";
+import { importRecords, writeRecords } from "../../src/planning/records.ts";
 import { stageOf } from "../../web/features/career/applications.ts";
 import { createDatabase, savedBy } from "../helpers/database.ts";
 

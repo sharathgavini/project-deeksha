@@ -1,12 +1,12 @@
 // One bounded page of an additive restore. Existing rows (even archived rows)
 // always win. The same owner and revision gate applies to preview and commit.
 import { restoreRecovery } from "./portable.ts";
-import { plain } from "./contracts/checks.ts";
-import { validMutation, type Data } from "./contracts/plan.ts";
-import { validChanges, type Rec } from "./contracts/records.ts";
-import type { Query } from "./db/database.ts";
-import type { Routes } from "./http.ts";
-import { recordRoutes } from "./records.ts";
+import { plain } from "../contracts/checks.ts";
+import { validMutation, type Data } from "../contracts/plan.ts";
+import { validChanges, type Rec } from "../contracts/records.ts";
+import type { Query } from "../db/database.ts";
+import type { Routes } from "../http.ts";
+import { recordRoutes } from "../planning/records.ts";
 
 const present = `SELECT rev, ARRAY(
  SELECT x.key FROM jsonb_to_recordset($2::jsonb) AS x(kind text,id text,key text)

@@ -1,20 +1,20 @@
-import { safeMoves, type Move } from "./contracts/life.ts";
+import { safeMoves, type Move } from "../contracts/life.ts";
 import { randomUUID } from "node:crypto";
-import type { Revision } from "./contracts/api.ts";
-import { previewJobs } from "./contracts/jobs.ts";
+import type { Revision } from "../contracts/api.ts";
+import { previewJobs } from "../contracts/jobs.ts";
 import { allowedLengths } from "./entryLimits.ts";
-import { validMutation } from "./contracts/plan.ts";
+import { validMutation } from "../contracts/plan.ts";
 import {
   parents,
   refsOf,
   validChanges,
   type Change,
   type Rec,
-} from "./contracts/records.ts";
-import type { Query } from "./db/database.ts";
-import type { Routes } from "./http.ts";
+} from "../contracts/records.ts";
+import type { Query } from "../db/database.ts";
+import type { Routes } from "../http.ts";
 import { write, writeEntries } from "./planner.ts";
-import { knownRefs } from "./db/rows.ts";
+import { knownRefs } from "../db/rows.ts";
 
 // What the forms tell apart when they offer to log something again: all of it
 // but when it was and its note. The unit does not show without a quantity.

@@ -1,5 +1,5 @@
-import { garminRange } from "../health/garmin.ts";
-import type { Query } from "../db/database.ts";
+import { garminRange } from "../../health/garmin.ts";
+import type { Query } from "../../db/database.ts";
 
 // Each tool reads one consistent snapshot, including the revision that must
 // accompany a proposal. Only these projections leave the account. Never

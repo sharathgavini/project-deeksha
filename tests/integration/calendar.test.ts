@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { openStore } from "../helpers/database.ts";
-import { calendarRoute, scope } from "../../src/calendar.ts";
-import { suggestArea } from "../../src/suggest.ts";
+import { calendarRoute, scope } from "../../src/planning/calendar.ts";
+import { suggestArea } from "../../src/planning/suggest.ts";
 import { createServer } from "node:http";
 import { once } from "node:events";
 

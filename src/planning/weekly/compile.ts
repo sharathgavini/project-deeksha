@@ -4,12 +4,12 @@ import {
   type Rec,
   type Kind,
   type Bodies,
-} from "../contracts/records.ts";
-import { validMutation, type Item } from "../contracts/plan.ts";
+} from "../../contracts/records.ts";
+import { validMutation, type Item } from "../../contracts/plan.ts";
 import { checkBlock, type Block } from "./blocks.ts";
-import type { PlanStep } from "../contracts/routines.ts";
-import { nutrients } from "../contracts/nutrition.ts";
-import { named } from "../contracts/checks.ts";
+import type { PlanStep } from "../../contracts/routines.ts";
+import { nutrients } from "../../contracts/nutrition.ts";
+import { named } from "../../contracts/checks.ts";
 
 export { blockSchema, type Block } from "./blocks.ts";
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { compile, type Block } from "../../src/weekly/compile.ts";
+import { compile, type Block } from "../../src/planning/weekly/compile.ts";
 import { validChanges } from "../../src/contracts/records.ts";
 
 import { source } from "../fixtures/weeklySources.ts";

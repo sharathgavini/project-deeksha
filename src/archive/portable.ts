@@ -1,7 +1,7 @@
-import { day, plain } from "./contracts/checks.ts";
-import type { Query } from "./db/database.ts";
-import type { Answer } from "./http.ts";
-import type { RestoreResult } from "./contracts/reporting.ts";
+import { day, plain } from "../contracts/checks.ts";
+import type { Query } from "../db/database.ts";
+import type { Answer } from "../http.ts";
+import type { RestoreResult } from "../contracts/reporting.ts";
 
 // Keyset reads keep one upload in memory. The caller holds a repeatable-read snapshot.
 export async function* archiveParts(query: Query, owner: string) {

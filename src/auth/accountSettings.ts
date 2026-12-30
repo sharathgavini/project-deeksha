@@ -1,7 +1,7 @@
 import { derive, hash, same, token } from "./accounts.ts";
 import { Attempts } from "./attempts.ts";
-import type { OwnDatabase, Query } from "./db/database.ts";
-import type { Input, Refusal } from "./http.ts";
+import type { OwnDatabase, Query } from "../db/database.ts";
+import type { Input, Refusal } from "../http.ts";
 
 type Store = Query & Partial<Pick<OwnDatabase, "transaction">>;
 

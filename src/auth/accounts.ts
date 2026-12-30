@@ -4,8 +4,8 @@ import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import { promisify } from "node:util";
 import { Attempts } from "./attempts.ts";
-import type { Query } from "./db/database.ts";
-import type { Answer, Input } from "./http.ts";
+import type { Query } from "../db/database.ts";
+import type { Answer, Input } from "../http.ts";
 
 export const accountSchema = [
   "CREATE TABLE IF NOT EXISTS users(id serial primary key, name text unique, salt text, digest text, rev int default 0, data jsonb)",

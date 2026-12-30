@@ -4,16 +4,16 @@ import type {
   ServerResponse,
 } from "node:http";
 import { readFile } from "node:fs/promises";
-import { readAccount, readRequest } from "./account.ts";
-import { accountRoutes, sessionOf, signedIn } from "./accounts.ts";
+import { readAccount, readRequest } from "./planning/account.ts";
+import { accountRoutes, sessionOf, signedIn } from "./auth/accounts.ts";
 import type { Config } from "./config.ts";
 import type { Account, Revision } from "./contracts/api.ts";
 import type { Media } from "./contracts/media.ts";
 import type { Database } from "./db/database.ts";
-import { restoreRoute } from "./restore.ts";
-import { exportRoute } from "./export.ts";
-import { historyRoutes } from "./history.ts";
-import { homeOf, householdRoutes } from "./household.ts";
+import { restoreRoute } from "./archive/restore.ts";
+import { exportRoute } from "./archive/export.ts";
+import { historyRoutes } from "./planning/history.ts";
+import { homeOf, householdRoutes } from "./household/household.ts";
 import {
   readBody,
   reply,
@@ -25,15 +25,15 @@ import {
 import { codeOf, logFailure } from "./log.ts";
 import { listMedia, sendMedia, uploads } from "./media/media.ts";
 import { photoUploads, sendPhoto } from "./media/photos.ts";
-import { recordRoutes } from "./records.ts";
-import { calendarRoute } from "./calendar.ts";
-import { purgeRoute } from "./purge.ts";
+import { recordRoutes } from "./planning/records.ts";
+import { calendarRoute } from "./planning/calendar.ts";
+import { purgeRoute } from "./planning/purge.ts";
 import { garminRoute } from "./health/garmin.ts";
-import { accessRoute } from "./access.ts";
-import { mcp } from "./mcp.ts";
-import { handleOAuth, oauthMetadata, verifyOAuthToken } from "./oauth.ts";
-import { planningAuth } from "./planningAuth.ts";
-import { suggestArea } from "./suggest.ts";
+import { accessRoute } from "./auth/access.ts";
+import { mcp } from "./mcp/mcp.ts";
+import { handleOAuth, oauthMetadata, verifyOAuthToken } from "./auth/oauth.ts";
+import { planningAuth } from "./auth/planningAuth.ts";
+import { suggestArea } from "./planning/suggest.ts";
 
 const contentTypes: Record<string, string> = {
   js: "text/javascript",

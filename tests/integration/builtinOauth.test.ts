@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { resetOAuthLimits } from "../../src/oauth.ts";
+import { resetOAuthLimits } from "../../src/auth/oauth.ts";
 import { startServer } from "../helpers/server.ts";
 
 const s256 = (verifier: string) =>

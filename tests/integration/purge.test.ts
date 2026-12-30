@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { openStore } from "../helpers/database.ts";
-import { purgeRoute } from "../../src/purge.ts";
+import { purgeRoute } from "../../src/planning/purge.ts";
 
 test("purge requires a current removed entry and clears only its own attachments", async (t) => {
   const { db, query } = await openStore();

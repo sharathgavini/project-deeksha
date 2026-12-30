@@ -4,10 +4,10 @@ import {
   type AccessKey,
   type ConnectedApp,
   type MoveRequest,
-} from "./contracts/access.ts";
-import type { Routes } from "./http.ts";
-import { reviewWeeks, decideWeek } from "./weekly/store.ts";
-import type { Query } from "./db/database.ts";
+} from "../contracts/access.ts";
+import type { Routes } from "../http.ts";
+import { reviewWeeks, decideWeek } from "../planning/weekly/store.ts";
+import type { Query } from "../db/database.ts";
 import { accountSettings, sessionList } from "./accountSettings.ts";
 
 export const accessSchema = [

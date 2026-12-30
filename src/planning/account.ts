@@ -1,6 +1,6 @@
 // What a page starts with: the rows in use and of the last weeks, and figures
 // about everything older, so that no screen has to load it to know of it.
-import type { Account } from "./contracts/api.ts";
+import type { Account } from "../contracts/api.ts";
 import {
   lanes,
   olderKinds,
@@ -9,12 +9,12 @@ import {
   type Ref,
   type Suggested,
   type TopicLogs,
-} from "./contracts/history.ts";
-import { day } from "./contracts/checks.ts";
-import { areas } from "./contracts/plan.ts";
-import type { Data } from "./contracts/plan.ts";
-import type { Query } from "./db/database.ts";
-import type { Input } from "./http.ts";
+} from "../contracts/history.ts";
+import { day } from "../contracts/checks.ts";
+import { areas } from "../contracts/plan.ts";
+import type { Data } from "../contracts/plan.ts";
+import type { Query } from "../db/database.ts";
+import type { Input } from "../http.ts";
 import { openEntry } from "./planner.ts";
 import { intakeLabel, intakeRow } from "./records.ts";
 import {
@@ -25,7 +25,7 @@ import {
   readPage,
   recordText,
   type Cursor,
-} from "./db/rows.ts";
+} from "../db/rows.ts";
 import { daysOf } from "./selections.ts";
 
 const older = `SELECT COALESCE((SELECT min(day) FROM entries WHERE owner=$1::int AND removed IS NULL AND day<>'' AND day<$2),'') AS entry,

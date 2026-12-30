@@ -1,7 +1,7 @@
 // Pictures of logged food. Only the person who logged it can ever open one, so
 // a partner gets the same answer as for a picture that does not exist.
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { signedIn } from "../accounts.ts";
+import { signedIn } from "../auth/accounts.ts";
 import {
   longestSide,
   longestSmallSide,

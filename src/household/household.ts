@@ -1,14 +1,14 @@
 // A household of two accounts. Every statement finds the household through the
 // signed-in account, so nothing here reads or writes anyone's own records.
 import { createHash, randomBytes } from "node:crypto";
-import { Attempts } from "./attempts.ts";
-import type { HomeAnswer } from "./contracts/api.ts";
-import { validShared, validTick, type Home } from "./contracts/household.ts";
-import { day, plain } from "./contracts/checks.ts";
-import type { Query } from "./db/database.ts";
-import { daysBetween, monday, shift, today as todayInIndia } from "./dates.ts";
-import type { Answer, Routes } from "./http.ts";
-import { only } from "./db/rows.ts";
+import { Attempts } from "../auth/attempts.ts";
+import type { HomeAnswer } from "../contracts/api.ts";
+import { validShared, validTick, type Home } from "../contracts/household.ts";
+import { day, plain } from "../contracts/checks.ts";
+import type { Query } from "../db/database.ts";
+import { daysBetween, monday, shift, today as todayInIndia } from "../dates.ts";
+import type { Answer, Routes } from "../http.ts";
+import { only } from "../db/rows.ts";
 
 export const homeSchema = [
   // rev guards the plan. ticks counts shopping separately, so that ticking the

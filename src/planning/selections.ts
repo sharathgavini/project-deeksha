@@ -10,9 +10,9 @@ import {
   maxRows,
   type Listed,
   type Ref,
-} from "./contracts/history.ts";
-import { mealOf, slots } from "./contracts/meals.ts";
-import { parents, type Kind } from "./contracts/records.ts";
+} from "../contracts/history.ts";
+import { mealOf, slots } from "../contracts/meals.ts";
+import { parents, type Kind } from "../contracts/records.ts";
 import { openEntries, openEntry } from "./planner.ts";
 import { openInterview } from "./records.ts";
 import {
@@ -21,7 +21,7 @@ import {
   placeOf,
   recordRow,
   type Selection,
-} from "./db/rows.ts";
+} from "../db/rows.ts";
 
 const lastDay = "9999-12-31";
 const quoted = (kinds: readonly string[]) =>

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { planningAuth } from "../../src/planningAuth.ts";
+import { planningAuth } from "../../src/auth/planningAuth.ts";
 
 test("only the configured planning subject, client, issuer and resource can use its grant", async () => {
   const config = {

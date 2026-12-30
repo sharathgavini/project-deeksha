@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createDatabase, fill, queryOf } from "../helpers/database.ts";
-import { context } from "../../src/weekly/context.ts";
+import { context } from "../../src/planning/weekly/context.ts";
 
 test("weekly read tools are scoped by owner, week and active state with no notes", async (t) => {
   const db = await createDatabase();

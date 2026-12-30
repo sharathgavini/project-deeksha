@@ -3,7 +3,7 @@ import { startServer } from "../helpers/server.ts";
 import { yearsOf } from "../fixtures/years.ts";
 import { test } from "node:test";
 import { createDatabase, queryOf, savedBy } from "../helpers/database.ts";
-import { restoreRoute } from "../../src/restore.ts";
+import { restoreRoute } from "../../src/archive/restore.ts";
 import { pagesOf } from "../../web/features/progress/importPages.ts";
 
 test("legacy preview writes nothing, confirmed import skips collisions, preserves archives and owner boundaries", async (t) => {

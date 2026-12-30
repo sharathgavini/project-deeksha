@@ -1,9 +1,9 @@
-import type { Query } from "../db/database.ts";
-import { day, clock, plain } from "../contracts/checks.ts";
-import { instant, type Fold } from "../contracts/zones.ts";
-import { validChanges, type Rec } from "../contracts/records.ts";
-import { validMutation, type Mode } from "../contracts/plan.ts";
-import { shift } from "../dates.ts";
+import type { Query } from "../../db/database.ts";
+import { day, clock, plain } from "../../contracts/checks.ts";
+import { instant, type Fold } from "../../contracts/zones.ts";
+import { validChanges, type Rec } from "../../contracts/records.ts";
+import { validMutation, type Mode } from "../../contracts/plan.ts";
+import { shift } from "../../dates.ts";
 import type { Plan } from "./store.ts";
 import type { Block } from "./blocks.ts";
 import { compile } from "./compile.ts";

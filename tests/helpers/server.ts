@@ -57,7 +57,7 @@ async function readAll(
 // The app with an empty database, in memory unless TEST_DATABASE_URL is set, on any free port. Whoever starts
 // it stops it.
 export async function startServer(
-  provider?: import("../../src/planningAuth.ts").PlanningProvider,
+  provider?: import("../../src/auth/planningAuth.ts").PlanningProvider,
 ) {
   const { db, query } = await openStore();
   const server = createServer().listen(0, "127.0.0.1");

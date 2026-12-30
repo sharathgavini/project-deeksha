@@ -1,8 +1,8 @@
 // Earlier days, long lists and one exercise, topic or career at a time. Every
 // input is checked here, and the owner always comes from the session.
-import type { Api } from "./contracts/api.ts";
-import { day, id, oneOf } from "./contracts/checks.ts";
-import { categories, type Category } from "./contracts/exercises.ts";
+import type { Api } from "../contracts/api.ts";
+import { day, id, oneOf } from "../contracts/checks.ts";
+import { categories, type Category } from "../contracts/exercises.ts";
 import {
   lanes,
   listed,
@@ -11,16 +11,16 @@ import {
   type Lane,
   type Listed,
   type Page,
-} from "./contracts/history.ts";
-import { areas } from "./contracts/plan.ts";
-import type { Query } from "./db/database.ts";
-import { daysBetween } from "./dates.ts";
+} from "../contracts/history.ts";
+import { areas } from "../contracts/plan.ts";
+import type { Query } from "../db/database.ts";
+import { daysBetween } from "../dates.ts";
 import {
   exerciseList,
   exerciseLogs,
   type ExerciseSearch,
-} from "./health/exerciseHistory.ts";
-import type { Answer, Input, Routes } from "./http.ts";
+} from "../health/exerciseHistory.ts";
+import type { Answer, Input, Routes } from "../http.ts";
 import {
   cursorFor,
   only,
@@ -28,7 +28,7 @@ import {
   readPage,
   storable,
   type Selection,
-} from "./db/rows.ts";
+} from "../db/rows.ts";
 import {
   libraryRows,
   daysOf,

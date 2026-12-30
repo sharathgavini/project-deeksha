@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Shared } from "../../src/contracts/household.ts";
-import { householdRoutes } from "../../src/household.ts";
+import { householdRoutes } from "../../src/household/household.ts";
 import { dish, milk, oats, week } from "../fixtures/household.ts";
 import {
   createDatabase,

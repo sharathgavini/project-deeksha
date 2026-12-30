@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { refsOf, type Rec } from "../../src/contracts/records.ts";
-import { write } from "../../src/planner.ts";
-import { missingRefs, writeRecords } from "../../src/records.ts";
+import { write } from "../../src/planning/planner.ts";
+import { missingRefs, writeRecords } from "../../src/planning/records.ts";
 import { item, make, ride, sleep, today } from "../fixtures/training.ts";
 import { createDatabase, savedBy } from "../helpers/database.ts";
 

@@ -24,14 +24,39 @@ export const features = [
 const everyFeature = features.map((name) => "web/features/" + name);
 const contracts = "src/contracts";
 
-const backendGroups = ["src/db", "src/health", "src/media"];
+const backendGroups = [
+  "src/db",
+  "src/health",
+  "src/planning",
+  "src/auth",
+  "src/media",
+  "src/household",
+  "src/archive",
+  "src/mcp",
+];
+const backendRules: Record<string, string[]> = {
+  "src/db": [contracts, "src"],
+  "src/health": [contracts, "src", "src/db"],
+  "src/planning": [contracts, "src", "src/db", "src/health"],
+  "src/auth": [contracts, "src", "src/db", "src/planning"],
+  "src/media": [contracts, "src", "src/db", "src/auth"],
+  "src/household": [contracts, "src", "src/db", "src/auth", "src/planning"],
+  "src/archive": [
+    contracts,
+    "src",
+    "src/db",
+    "src/auth",
+    "src/planning",
+    "src/household",
+  ],
+  "src/mcp": [contracts, "src", "src/db", "src/auth", "src/planning"],
+};
 
 // The folders that a part may import from, besides itself.
 function allowed(part: string) {
   if (part === contracts) return [];
   if (part === "src") return [contracts, ...backendGroups];
-  if (part === "src/db") return [contracts, "src"];
-  if (backendGroups.includes(part)) return [contracts, "src", "src/db"];
+  if (part in backendRules) return backendRules[part];
   if (part === "web/shared") return [contracts];
   if (part === "web/ui") return [contracts, "web/shared"];
   const common = [contracts, "web/shared", "web/ui"];
@@ -43,7 +68,19 @@ function allowed(part: string) {
 function partOf(file: string) {
   const [top, area, name] = path.posix.dirname(file).split("/");
   if (top === "web" && area === "features") return `web/features/${name}`;
-  if (top === "src" && ["db", "health", "media"].includes(area))
+  if (
+    top === "src" &&
+    [
+      "db",
+      "health",
+      "planning",
+      "auth",
+      "media",
+      "household",
+      "archive",
+      "mcp",
+    ].includes(area)
+  )
     return `src/${area}`;
   return (top === "web" || area === "contracts") && area
     ? `${top}/${area}`

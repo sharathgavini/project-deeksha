@@ -77,7 +77,7 @@ test("a fault is logged with its place and code, never with its details", async 
   assert.equal(answer.status, 500);
   assert.deepEqual(await answer.json(), {});
   assert.equal(lines.length, 1);
-  assert.match(lines[0], /^\S+Z POST \/save 500 22001 accounts\.ts:\d+$/);
+  assert.match(lines[0], /^\S+Z POST \/save 500 22001 auth\/accounts\.ts:\d+$/);
 });
 
 test("a missing asset is not a fault", async (t) => {

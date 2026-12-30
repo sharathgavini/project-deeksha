@@ -1,14 +1,14 @@
-import { activities } from "../contracts/life.ts";
-import { sessionTypes } from "../contracts/create.ts";
-import { loadUnits, type Target } from "../contracts/exercises.ts";
-import { areas, modes } from "../contracts/plan.ts";
+import { activities } from "../../contracts/life.ts";
+import { sessionTypes } from "../../contracts/create.ts";
+import { loadUnits, type Target } from "../../contracts/exercises.ts";
+import { areas, modes } from "../../contracts/plan.ts";
 import {
   foodUnits,
   type FoodItem,
   type Nutrient,
-} from "../contracts/nutrition.ts";
-import { slots } from "../contracts/meals.ts";
-import { plain, day, named, clock, minutes } from "../contracts/checks.ts";
+} from "../../contracts/nutrition.ts";
+import { slots } from "../../contracts/meals.ts";
+import { plain, day, named, clock, minutes } from "../../contracts/checks.ts";
 
 export type Block = {
   day: string;

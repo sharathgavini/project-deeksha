@@ -1,9 +1,9 @@
-import type { Query, OwnDatabase } from "../db/database.ts";
-import type { WeekReview } from "../contracts/access.ts";
-import type { Item, Mode } from "../contracts/plan.ts";
-import type { Rec } from "../contracts/records.ts";
+import type { Query, OwnDatabase } from "../../db/database.ts";
+import type { WeekReview } from "../../contracts/access.ts";
+import type { Item, Mode } from "../../contracts/plan.ts";
+import type { Rec } from "../../contracts/records.ts";
 import { recordRoutes } from "../records.ts";
-import { today } from "../dates.ts";
+import { today } from "../../dates.ts";
 import { isSharedBlock } from "./blocks.ts";
 
 export type Plan = Pick<
