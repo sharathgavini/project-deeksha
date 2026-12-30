@@ -179,8 +179,13 @@ export function createApp(
     const photo = path.match(/^\/photo\/([a-f0-9-]{36})(\/small)?$/);
     if (req.method === "GET" && photo)
       return sendPhoto(query, res, sessionOf(req), photo[1], !!photo[2]);
-    const account = path.match(/^\/export\?account=([1-9]\d*)$/)?.[1];
-    if (req.method === "GET" && account) return sendExport(req, res, account);
+    const archive =
+      path.startsWith("/export?account=") && path.endsWith("&archive=1");
+    const account = (archive ? path.slice(0, -10) : path).match(
+      /^\/export\?account=([1-9]\d*)$/,
+    )?.[1];
+    if (req.method === "GET" && account)
+      return sendExport(req, res, account, archive);
     // Send OAuth responses into a fragment before the app loads. Redemption
     // needs the initiating owner's authenticated POST and single-use state.
     if (req.method === "GET" && path.startsWith("/google-return?")) {

@@ -593,3 +593,24 @@ test("nothing recorded reads as unknown for every measure, in every week", () =>
   for (const week of weeks)
     for (const measure of measures) assert.equal(week[measure].value, null);
 });
+
+test("a year of month totals includes leap day and preserves weekly comparisons", () => {
+  const r = report(
+    [
+      ride("a", "2024-02-29", 20),
+      ride("b", "2024-02-01", 10),
+      ride("c", "2024-03-01", 4),
+    ],
+    [],
+    {},
+    "2024-03-03",
+    undefined,
+    undefined,
+    true,
+  );
+  assert.equal(r.starts[0], "2023-04-01");
+  assert.equal(r.ends[10], "2024-02-29");
+  assert.equal(r.weeks[10].cycling.value, 30);
+  assert.equal(r.weeks[11].cycling.value, 4);
+  assert.equal(r.now.cycling.value, 24);
+});

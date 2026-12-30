@@ -318,6 +318,6 @@ Owner request, 29 December 2026: schedule for tomorrow (1) a full code review co
 ## Owner-requested audit fixes
 - Learn (F17, F31). After day 30 schedule the next recall 30 days after each successful review, including late reviews. A miss still retries tomorrow. Correct an attempt or recall from topic history in place, preserving its ID, topic, learning anchor and unrelated fields. Recalculate the schedule and totals.
 - Planner (F23, F30, F34, F32). Weekly/monthly/yearly task recurrence, capture conversion to topic/recipe/job, bulk edits, whole-week undo and removal of attached routines and ride targets.
-- Search and Progress (F22, F21, F19). Broader record search, periods beyond eight weeks and complete restorable export.
+- Search and Progress (F22, F21, F19). Broader record search, date jump, 12 calendar months of trends and complete restorable exports including attachments.
 - Health and sharing (F33, F25, F16). Archive check-ins, distinguish completed Gym and Cycling blocks from detailed logs and protect historic shared meals against partner edits.
 - Accounts and security (F29, AQ-15, AQ-21, AQ-22). Password changes, sessions, account removal, compatible Planner field limits, sign-in throttling across names and household-only portions.

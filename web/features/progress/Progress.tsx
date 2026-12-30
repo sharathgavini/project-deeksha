@@ -9,7 +9,7 @@ import {
   useHistory,
   useView,
 } from "../../shared/history.ts";
-import type { Track } from "../../shared/records.ts";
+import { children, type Track } from "../../shared/records.ts";
 import { Drawer } from "../../ui/Drawer.tsx";
 import { Loaded } from "../../ui/Loaded.tsx";
 import { GoalsView } from "./GoalsView.tsx";
@@ -21,7 +21,7 @@ import {
   MeasureRecords,
   ReflectionForm,
 } from "./ProgressForms.tsx";
-import { liftsFrom, report } from "./progressMetrics.ts";
+import { liftsFrom, report, monthStart } from "./progressMetrics.ts";
 import { title } from "./progressText.ts";
 import { ReviewView } from "./ReviewView.tsx";
 import { goalsIn, weekProgress } from "./weekProgress.ts";
@@ -69,10 +69,11 @@ export default function Progress({
   const strength = goalsIn(records).find((g) => g.body.metric === "strength");
   const older = useHasOlder();
   const all = useView(older ? { view: "exercises", category: "Gym" } : null);
+  const monthly = range === 12 && (tab === "Overview" || tab === "Patterns");
   const weeks = useHistory(
     period(
       ["agenda", "food", "training", "learning", "review"],
-      shift(week, -49),
+      monthly ? monthStart(end, -11) : shift(week, -49),
       end,
     ),
   );
@@ -87,8 +88,9 @@ export default function Progress({
         end,
         exercise || strength?.body.exercise,
         lifts && liftsFrom(lifts),
+        monthly,
       ),
-    [records, items, modes, end, exercise, strength, lifts],
+    [records, items, modes, end, exercise, strength, lifts, monthly],
   );
   const progress = weekProgress(r, { records, items, modes });
   const { selected, improved, away, describe, facts } = progress;
@@ -124,6 +126,19 @@ export default function Progress({
         ))}
       </div>
       <div className="pg-strip">
+        <label>
+          Jump to week
+          <input
+            type="date"
+            min="0002-01-01"
+            max={today}
+            value={week}
+            onChange={({ currentTarget }) => {
+              if (currentTarget.validity.valid && currentTarget.value)
+                setWeek(monday(currentTarget.value));
+            }}
+          />
+        </label>
         <div className="pg-date">
           <button
             aria-label="Previous progress week"
@@ -205,7 +220,9 @@ export default function Progress({
             save={save}
           />
         )}
-        {tab === "Patterns" && <PatternsView progress={progress} show={show} />}
+        {tab === "Patterns" && (
+          <PatternsView progress={progress} show={show} zoom={zoom} />
+        )}
         {tab === "Review" && (
           <ReviewView
             progress={progress}
@@ -251,7 +268,7 @@ export default function Progress({
           ) : panel === "checkin" ? (
             <CheckinForm
               {...form}
-              checks={progress.checks}
+              checks={children(records, "checkin")}
               today={today}
               start={checkDay || end}
             />

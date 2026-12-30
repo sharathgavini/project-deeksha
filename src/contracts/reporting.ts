@@ -30,6 +30,8 @@ export const reportingChecks: Checks<ReportingBodies> = {
     (v.targets.strength === undefined || !!v.exercise),
 };
 export type RestorePage = {
+  portable?: boolean;
+  recovery?: unknown[];
   items: unknown[];
   modes: Record<string, unknown>;
   templates: Record<string, unknown>;

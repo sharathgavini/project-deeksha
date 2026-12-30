@@ -44,7 +44,7 @@ export function OverviewView({
       <div className="pg-table">
         <div className="pg-row pg-head">
           <span>Area</span>
-          <span>8 weeks</span>
+          <span>{r.monthly ? "12 months" : "8 weeks"}</span>
           <span>Current</span>
           <span>Change</span>
         </div>
@@ -77,13 +77,13 @@ export function OverviewView({
         <div className="pg-flex">
           <h2>{title(k)}</h2>
           <div>
-            {[4, 8].map((n) => (
+            {[4, 8, 12].map((n) => (
               <button
                 key={n}
                 aria-pressed={range === n}
                 onClick={() => zoom(n)}
               >
-                {n}W
+                {n === 12 ? "12M" : n + "W"}
               </button>
             ))}
           </div>

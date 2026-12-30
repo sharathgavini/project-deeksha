@@ -125,7 +125,13 @@ export type Lift = { item: string; title: string };
 export const liftsFrom = (list: (Lift & { loaded: boolean })[]): Lift[] =>
   list.filter((e) => e.loaded).map(({ item, title }) => ({ item, title }));
 
-// The records have to hold everything of the eight weeks up to `end`. The lifts
+export function monthStart(end: string, offset: number) {
+  const date = new Date(end.slice(0, 7) + "-01T00:00:00Z");
+  date.setUTCMonth(date.getUTCMonth() + offset);
+  return date.toISOString().slice(0, 10);
+}
+
+// Load the selected eight weeks or twelve months ending on `end`. The lifts
 // are of all the years, so they are given when the records do not go that far.
 export function report(
   records: Rec[],
@@ -134,9 +140,10 @@ export function report(
   end: string,
   exercise?: string,
   lifts = liftsFrom(summaries(records, "Gym")),
+  monthly = false,
 ) {
   const start = monday(end),
-    earliest = shift(start, -49);
+    earliest = monthly ? monthStart(end, -11) : shift(start, -49);
   const lines = Object.fromEntries(
     measures.map((k) => [k, []]),
   ) as unknown as Record<Measure, Row[]>;
@@ -310,10 +317,13 @@ export function report(
       }),
     ) as Week;
   }
-  const starts = Array.from({ length: 8 }, (_, i) => shift(start, 7 * (i - 7)));
-  const weeks = starts.map((d) =>
-    aggregate(d, d === start ? end : shift(d, 6)),
+  const starts = monthly
+    ? Array.from({ length: 12 }, (_, i) => monthStart(end, i - 11))
+    : Array.from({ length: 8 }, (_, i) => shift(start, 7 * (i - 7)));
+  const ends = starts.map((_, i) =>
+    starts[i + 1] ? shift(starts[i + 1], -1) : end,
   );
+  const weeks = starts.map((d, i) => aggregate(d, ends[i]));
   const count = (mode: string) =>
     Object.entries(modes).filter(
       ([d, m]) => d >= start && d <= end && m === mode,
@@ -323,7 +333,9 @@ export function report(
     end,
     starts,
     weeks,
-    now: weeks[7],
+    ends,
+    monthly,
+    now: monthly ? aggregate(start, end) : weeks[7],
     previous: aggregate(shift(start, -7), shift(end, -7)),
     minimum: count("Minimum"),
     recovery: count("Recovery"),

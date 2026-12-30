@@ -1,5 +1,6 @@
 // One bounded page of an additive restore. Existing rows (even archived rows)
 // always win. The same owner and revision gate applies to preview and commit.
+import { restoreRecovery } from "./portable.ts";
 import { plain } from "./contracts/checks.ts";
 import { validMutation, type Data } from "./contracts/plan.ts";
 import { validChanges, type Rec } from "./contracts/records.ts";
@@ -19,6 +20,8 @@ const present = `SELECT rev, ARRAY(
 export function restoreRoute(query: Query): Routes<"restore">["restore"] {
   const { save } = recordRoutes(query);
   return async (owner, { rev, apply, page }) => {
+    if (plain(page) && "recovery" in page)
+      return restoreRecovery(query, owner, rev, apply, page.recovery);
     if (
       typeof apply !== "boolean" ||
       !plain(page) ||
@@ -67,16 +70,17 @@ export function restoreRoute(query: Query): Routes<"restore">["restore"] {
     };
     const add = rows.filter((r) => fresh(r.kind, r.id));
     // Binary attachments aren't in the JSON export. Never invent a file on restore.
-    for (const r of add) {
-      if (r.kind === "food") delete r.body.photo;
-      if (r.kind === "asset") r.body.files = [];
-      if (r.kind === "recipe") r.body.clip = "";
-      if (r.kind === "library" && r.body.demo?.startsWith("file:"))
-        r.body.demo = "";
-      if (r.kind === "plan")
-        for (const step of r.body.steps)
-          if (step.demo?.startsWith("file:")) step.demo = "";
-    }
+    if (page.portable !== true)
+      for (const r of add) {
+        if (r.kind === "food") delete r.body.photo;
+        if (r.kind === "asset") r.body.files = [];
+        if (r.kind === "recipe") r.body.clip = "";
+        if (r.kind === "library" && r.body.demo?.startsWith("file:"))
+          r.body.demo = "";
+        if (r.kind === "plan")
+          for (const step of r.body.steps)
+            if (step.demo?.startsWith("file:")) step.demo = "";
+      }
     const result = {
       rev: current.rev,
       added: names.length - known.size,

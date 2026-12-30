@@ -460,6 +460,7 @@ test("no request reaches the rows of another person, and none is without a case"
       "/google-return?",
       "/#google=",
       "/#google=cancel",
+      "/export?account=",
       "/?return=",
       "/.well-known/oauth-authorization-server",
       "/.well-known/oauth-protected-resource",

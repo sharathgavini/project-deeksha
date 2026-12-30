@@ -7,6 +7,7 @@ import type { Database, Query } from "./database.ts";
 import { today } from "./dates.ts";
 import { exportedShared, readHome } from "./household.ts";
 import { drained, reply } from "./http.ts";
+import { archiveParts } from "./portable.ts";
 import { entryText, recordText } from "./rows.ts";
 
 // An export keeps a connection for as long as it is downloaded. Two leave the
@@ -48,7 +49,7 @@ const small = `SELECT (SELECT COALESCE(json_object_agg(day,mode ORDER BY day),'{
 (SELECT COALESCE(json_object_agg(name,slots),'{}') FROM routine_templates WHERE owner=$1::int)::text AS templates`;
 
 // Parts of the file, in order.
-async function* written(query: Query, owner: string) {
+async function* written(query: Query, owner: string, archive: boolean) {
   // The database keeps its place in the rows, so none are sorted twice.
   async function* rows({ text: opened, kind, id, from, order }: Rows) {
     await query(
@@ -83,6 +84,32 @@ FROM (SELECT (${opened})::text AS row,${kind} AS kind,${id} AS id FROM ${from} O
     }
     await query("CLOSE exported");
   }
+  if (archive) {
+    yield* archiveParts(query, owner);
+    // Reuse the snapshot cursors. Split at row boundaries, including long rows.
+    for (const [label, source] of [
+      ["items", entries],
+      ["records", records],
+    ] as const) {
+      for await (const chunk of rows(source)) {
+        yield `{"${label}":[${chunk.replace(/^,/, "")}]}\n`;
+      }
+    }
+    const [{ modes, templates }] = await query<{
+      modes: string;
+      templates: string;
+    }>(small, [owner]);
+    yield `{"items":[],"modes":${modes},"templates":${templates}}\n`;
+    const [home] = await query<Home>(readHome, [owner, "0001-01-01", ""]);
+    if (home) {
+      const { shared: _, ...about } = home;
+      yield JSON.stringify({ household: about }) + "\n";
+      for await (const chunk of rows(exportedShared))
+        yield `{"shared":[${chunk.replace(/^,/, "")}]}\n`;
+    }
+    yield '{"complete":true}\n';
+    return;
+  }
   yield '{"version":1,"items":[';
   yield* rows(entries);
   const [{ modes, templates }] = await query<{
@@ -109,6 +136,7 @@ export function exportRoute(database: Database) {
     req: IncomingMessage,
     res: ServerResponse,
     expected: string,
+    archive = false,
   ) => {
     const owner = await signedIn(database, sessionOf(req));
     // The session grants access. The displayed account can only restrict it.
@@ -119,13 +147,15 @@ export function exportRoute(database: Database) {
     const limit = setTimeout(() => res.destroy(), exportMs);
     try {
       await database.snapshot(async (query) => {
-        for await (const text of written(query, owner)) {
+        for await (const text of written(query, owner, archive)) {
           // Nobody is waiting for the rest.
           if (res.destroyed) return;
           if (!res.headersSent)
             res.writeHead(200, {
-              "Content-Type": "application/json",
-              "Content-Disposition": `attachment; filename="deeksha-${today()}.json"`,
+              "Content-Type": archive
+                ? "application/x-ndjson"
+                : "application/json",
+              "Content-Disposition": `attachment; filename="deeksha-${today()}.${archive ? "jsonl" : "json"}"`,
             });
           // As bytes. Node counts a string in bytes before it is sent and in
           // characters after, and can then wait for a `drain` that never comes.

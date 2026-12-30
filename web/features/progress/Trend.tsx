@@ -1,5 +1,5 @@
 import type { Measure } from "../../../src/contracts/progress.ts";
-import { shift, shortDate } from "../../shared/dates.ts";
+import { shortDate } from "../../shared/dates.ts";
 import { format, metrics, type Report } from "./progressMetrics.ts";
 import { title } from "./progressText.ts";
 
@@ -7,7 +7,7 @@ import { title } from "./progressText.ts";
 export function Trend({
   r,
   k,
-  range = 8,
+  range = r.weeks.length,
   small = false,
 }: {
   r: Report;
@@ -43,7 +43,7 @@ export function Trend({
       role="img"
       aria-label={
         title(k) +
-        " weekly trend, " +
+        (r.monthly ? " monthly trend, " : " weekly trend, ") +
         series.map((n) => (n === null ? "missing" : format(k, n))).join(", ")
       }
     >
@@ -73,8 +73,7 @@ export function Trend({
         strokeLinejoin="round"
       />
       {series.map((v, i) => {
-        const date =
-          i === range - 1 ? r.end : shift(r.starts[8 - range + i], 6);
+        const date = r.ends[r.ends.length - range + i];
         return (
           <g key={i}>
             {v !== null && (
@@ -93,17 +92,24 @@ export function Trend({
                 </title>
               </circle>
             )}
-            {!small && (range === 4 || [0, 2, 4, 7].includes(i)) && (
-              <text
-                x={x(i)}
-                y="182"
-                textAnchor={
-                  i === 0 ? "start" : i === range - 1 ? "end" : "middle"
-                }
-              >
-                {shortDate(date).split(" ").slice(0, 2).join(" ")}
-              </text>
-            )}
+            {!small &&
+              (range === 4 ||
+                [
+                  0,
+                  Math.floor(range / 3),
+                  Math.floor((range * 2) / 3),
+                  range - 1,
+                ].includes(i)) && (
+                <text
+                  x={x(i)}
+                  y="182"
+                  textAnchor={
+                    i === 0 ? "start" : i === range - 1 ? "end" : "middle"
+                  }
+                >
+                  {shortDate(date).split(" ").slice(0, 2).join(" ")}
+                </text>
+              )}
           </g>
         );
       })}

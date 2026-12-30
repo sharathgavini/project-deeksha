@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: Learn F17/F31 built locally, browser validation pending. Owner review before Planner F23/F30/F34/F32. Read docs/HANDOFF.md and CHECKPOINT.md.
+Handoff: all 16 audit fixes committed locally (not pushed/deployed; 378/378 unit/integration passed; browser tests deferred). Previous pushed build 53a0d26. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

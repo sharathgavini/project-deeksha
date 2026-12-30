@@ -417,3 +417,7 @@ A signed-in purge needs the current account revision and a still-removed entry. 
 ## Access mobile UI, shared household activities, ScreenBoundary and fluid UI
 
 Plain-word plan review cards, Connected apps, collapsible manual access key card, shared household `event` syncing, `ScreenBoundary` (stale chunk reload recovery), and the GPU-only fluid UI pass (saving bar, `<Skeleton />` shimmer, view/drawer transitions, `:active` tap feel, `content-visibility: auto`, `prefers-reduced-motion`) brought the build to 720,067 bytes (257,824 gzip) and first load to 305,709 bytes (100,745 gzip). No new client dependencies. Raised ceilings in `scripts/bundle.ts` to 725,000 / 260,000 gzip and first load to 308,000 / 102,000 gzip; largest-screen limit stays 45,000.
+
+## Audit backlog fixes (F16, F17, F19, F21 to F23, F25, F29 to F34, AQ-15, AQ-21, AQ-22)
+
+Implementing all 16 deferred audit items in lazy-loaded screens brought total build size to 736,214 bytes (265,731 gzip), while first load stayed at 307,517 bytes (101,391 gzip) and largest screen dropped to 36,080 bytes. Raised total ceilings in `scripts/bundle.ts` to 740,000 / 268,000 gzip; first-load and largest-screen limits remain unchanged. No new client dependencies.

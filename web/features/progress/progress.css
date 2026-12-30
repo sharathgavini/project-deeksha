@@ -521,3 +521,11 @@ button.pg-row > :last-child,
     flex: 1 0 auto;
   }
 }
+
+.pg-heat[data-monthly="true"] > div {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.pg-strip label input {
+  width: auto;
+  margin-inline-start: 0.5rem;
+}
