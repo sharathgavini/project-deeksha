@@ -21,6 +21,7 @@ export default function TodayMeals({
   ...track
 }: Track & { date: string; week: () => void }) {
   const [opened, open] = useState<string>();
+  const [suppOpen, setSuppOpen] = useState(false);
   const [suppName, setSuppName] = useState("");
   const [suppQty, setSuppQty] = useState("1");
   const [suppUnit, setSuppUnit] =
@@ -35,10 +36,16 @@ export default function TodayMeals({
     "meal",
     date,
   );
-  const waterMl = onDay(track.records, "drink", date).reduce(
-    (sum, d) => sum + (d.body.ml ?? 0),
-    0,
+  const drinksToday = onDay(track.records, "drink", date);
+  const waterToday = drinksToday.filter(
+    (d) => d.body.title.trim().toLowerCase() === "water" && d.body.ml,
   );
+  const waterMl = drinksToday.reduce((sum, d) => sum + (d.body.ml ?? 0), 0);
+  const undoWater = () => {
+    const last = waterToday.at(-1);
+    if (!last) return;
+    void track.save([{ ...last, archived: true }]);
+  };
   const waterTarget = children(track.records, "intake")
     .filter((i) => i.body.from <= date && i.body.water !== null)
     .sort((a, b) => a.body.from.localeCompare(b.body.from))
@@ -92,10 +99,9 @@ export default function TodayMeals({
       },
     ]);
   };
-  const takenToday = new Set(
-    onDay(track.records, "supplement", date).map((s) =>
-      s.body.title.trim().toLowerCase(),
-    ),
+  const suppsToday = onDay(track.records, "supplement", date);
+  const takenMap = new Map(
+    suppsToday.map((s) => [s.body.title.trim().toLowerCase(), s]),
   );
   const recentSupps = [
     ...new Map(
@@ -106,7 +112,7 @@ export default function TodayMeals({
     ).values(),
   ]
     .reverse()
-    .slice(0, 6);
+    .slice(0, 12);
   const logSupp = (
     title: string,
     quantity: number | null = 1,
@@ -121,94 +127,122 @@ export default function TodayMeals({
         body: { day: date, time: "", title, quantity, unit, note: "" },
       },
     ]);
+  const toggleSupp = (s: (typeof recentSupps)[number]) => {
+    const existing = takenMap.get(s.body.title.trim().toLowerCase());
+    if (existing) return track.save([{ ...existing, archived: true }]);
+    return logSupp(s.body.title, s.body.quantity, s.body.unit);
+  };
   const supplements = date === day() && (
     <div className="uxBlock">
       <div className="uxHead">
-        <span className="uxLabel">Supplements &amp; meds</span>
+        <span className="uxLabel">
+          Supplements &amp; meds
+          {recentSupps.length > 0 &&
+            ` · ${recentSupps.filter((s) => takenMap.has(s.body.title.trim().toLowerCase())).length}/${recentSupps.length}`}
+        </span>
+        <button
+          type="button"
+          className="uxTextBtn"
+          aria-expanded={suppOpen}
+          onClick={() => setSuppOpen((v) => !v)}
+        >
+          {suppOpen ? "Done" : "+ Add"}
+        </button>
       </div>
-      {recentSupps.length > 0 && (
-        <div className="uxChips">
+      {recentSupps.length > 0 ? (
+        <ul className="uxSuppList">
           {recentSupps.map((s) => {
-            const done = takenToday.has(s.body.title.trim().toLowerCase());
+            const done = takenMap.has(s.body.title.trim().toLowerCase());
             return (
-              <button
-                key={s.id}
-                type="button"
-                className={done ? "uxChip done" : "uxChip"}
-                disabled={track.busy || done}
-                aria-pressed={done}
-                onClick={() =>
-                  void logSupp(s.body.title, s.body.quantity, s.body.unit)
-                }
-              >
-                {done ? "✓ " : "+ "}
-                {s.body.title}
-                {s.body.quantity !== null
-                  ? ` (${s.body.quantity} ${s.body.unit})`
-                  : ""}
-              </button>
+              <li key={s.id} className={done ? "done" : undefined}>
+                <label className="uxSuppRow">
+                  <input
+                    type="checkbox"
+                    checked={done}
+                    disabled={track.busy}
+                    onChange={() => void toggleSupp(s)}
+                  />
+                  <span className="uxSuppName">{s.body.title}</span>
+                  {s.body.quantity !== null && (
+                    <small className="uxSuppDose">
+                      {s.body.quantity} {s.body.unit}
+                    </small>
+                  )}
+                </label>
+              </li>
             );
           })}
-        </div>
-      )}
-      <form
-        className="uxSuppForm"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const name = suppName.trim();
-          if (!name || takenToday.has(name.toLowerCase())) {
-            setSuppName("");
-            return;
-          }
-          const parsedQty = Number(suppQty);
-          const qty =
-            suppQty.trim() && Number.isFinite(parsedQty) && parsedQty > 0
-              ? parsedQty
-              : 1;
-          void logSupp(name, qty, suppUnit).then((ok) => ok && setSuppName(""));
-        }}
-      >
-        <input
-          type="text"
-          maxLength={120}
-          placeholder="Add supplement or med"
-          aria-label="Add supplement or medicine"
-          value={suppName}
-          onChange={(e) => setSuppName(e.target.value)}
-        />
-        <div className="uxDoseRow">
-          <input
-            type="number"
-            min="0"
-            step="any"
-            aria-label="Dose quantity"
-            value={suppQty}
-            onChange={(e) => setSuppQty(e.target.value)}
-            className="doseQty"
-          />
-          <select
-            aria-label="Dose unit"
-            value={suppUnit}
-            onChange={(e) =>
-              setSuppUnit(e.target.value as (typeof doseUnits)[number])
+        </ul>
+      ) : !suppOpen ? (
+        <p className="uxEmpty">
+          Tap + Add to set up daily supplements or meds.
+        </p>
+      ) : null}
+      {suppOpen && (
+        <form
+          className="uxSuppForm"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const name = suppName.trim();
+            if (!name || takenMap.has(name.toLowerCase())) {
+              setSuppName("");
+              return;
             }
-            className="doseUnit"
-          >
-            {doseUnits.map((u) => (
-              <option key={u} value={u}>
-                {u}
-              </option>
-            ))}
-          </select>
-          <button
-            type="submit"
-            className="uxLogBtn"
-            disabled={track.busy || !suppName.trim()}
-          >
-            Log
-          </button>
-        </div>
-      </form>
+            const parsedQty = Number(suppQty);
+            const qty =
+              suppQty.trim() && Number.isFinite(parsedQty) && parsedQty > 0
+                ? parsedQty
+                : 1;
+            void logSupp(name, qty, suppUnit).then((ok) => {
+              if (!ok) return;
+              setSuppName("");
+              setSuppOpen(false);
+            });
+          }}
+        >
+          <input
+            type="text"
+            autoFocus
+            maxLength={120}
+            placeholder="Name (e.g. Creatine, Vitamin D)"
+            aria-label="Add supplement or medicine"
+            value={suppName}
+            onChange={(e) => setSuppName(e.target.value)}
+          />
+          <div className="uxDoseRow">
+            <input
+              type="number"
+              min="0"
+              step="any"
+              aria-label="Dose quantity"
+              value={suppQty}
+              onChange={(e) => setSuppQty(e.target.value)}
+              className="doseQty"
+            />
+            <select
+              aria-label="Dose unit"
+              value={suppUnit}
+              onChange={(e) =>
+                setSuppUnit(e.target.value as (typeof doseUnits)[number])
+              }
+              className="doseUnit"
+            >
+              {doseUnits.map((u) => (
+                <option key={u} value={u}>
+                  {u}
+                </option>
+              ))}
+            </select>
+            <button
+              type="submit"
+              className="uxLogBtn"
+              disabled={track.busy || !suppName.trim()}
+            >
+              Save
+            </button>
+          </div>
+        </form>
+      )}
     </div>
   );
   const hydration = date === day() && (
@@ -233,6 +267,17 @@ export default function TodayMeals({
               +{ml} ml
             </button>
           ))}
+          {waterToday.length > 0 && (
+            <button
+              type="button"
+              className="uxTextBtn"
+              aria-label="Undo last water"
+              disabled={track.busy}
+              onClick={undoWater}
+            >
+              Undo
+            </button>
+          )}
         </div>
       </div>
       {waterTarget && waterTarget > 0 ? (

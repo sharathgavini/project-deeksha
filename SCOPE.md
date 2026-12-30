@@ -353,3 +353,4 @@ Owner request, 29 December 2026: schedule for tomorrow (1) a full code review co
 - One-tap **Copy yesterday** button on **Meals > Week**: copies yesterday's shared dishes into today when empty.
 - In-app CSV export in **Progress**: downloads a spreadsheet-friendly CSV of loaded food, drink, supplement, ride, and check-in records.
 - Pinned **Don't forget** note on **Today**: editable device-local note (stored in `localStorage`) that stays visible until cleared.
+- Water undo and Supplements checklist polish: add an explicit **Undo** button for today's latest water entry, replace the cluttered inline supplement form on **Today** with a clean tappable daily checklist (tap to mark done, tap again to unmark/undo), and tuck add/edit/remove behind a compact collapsible **+ Add / manage** control.

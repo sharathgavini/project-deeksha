@@ -435,3 +435,5 @@ Adding the pantry banner, grocery frequency summary, Capture prefix chips, Sunda
 Adding the water target bar, supplement dose & unit editor, Copy yesterday button, in-app CSV export, and pinned Don't forget note brought total size to 746,820 bytes (269,511 gzip) and first load to 309,187 bytes (101,983 gzip). Raised `scripts/bundle.ts` ceilings to 748,000 / 270,500 / 310,000 while keeping first-load gzip (102,000) and largest screen (45,000) unchanged. No new client dependencies.
 
 Polishing the Today Water, Supplements & meds, and Quick log layout (`todayMeals.css` + `TodayMeals.tsx`) brought uncompressed total to 748,353 bytes (269,870 gzip). Raised `Everything` to 750,000; all compressed limits unchanged.
+
+Adding water undo and converting Supplements & meds into a collapsible daily checklist (`TodayMeals.tsx` + `todayMeals.css`) brought uncompressed total to 750,023 bytes (270,346 gzip). Raised `Everything` to 752,000; all compressed limits unchanged.

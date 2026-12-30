@@ -30,7 +30,7 @@ const sum = (list: typeof files, unit: "bytes" | "zipped") =>
   list.reduce((total, file) => total + file[unit], 0);
 
 const sizes = [
-  ["Everything", sum(files, "bytes"), 750_000],
+  ["Everything", sum(files, "bytes"), 752_000],
   ["Everything, compressed", sum(files, "zipped"), 270_500],
   ["Loaded first", sum(first, "bytes"), 310_000],
   ["Loaded first, compressed", sum(first, "zipped"), 102_000],

@@ -81,15 +81,33 @@ test("new daily UX controls work at 375px without sideways scroll", async (t) =>
   await mine.snapshot("ux-capture-375");
   await mine.tap("Close");
 
-  // Today: hydration counter + supplements/meds tracker + quick meal log strips photo ID.
+  // Today: hydration counter with Undo + clean Supplements & meds checklist + quick meal log strips photo ID.
   await mine.navigate("Today");
   await mine.page.getByLabel("Don't forget note").fill("Buy milk on way home");
   await mine.page.getByText("0 ml", { exact: true }).waitFor();
   await mine.tap("+250 ml");
   await mine.page.getByText("250 ml", { exact: true }).waitFor();
+  await mine.page.getByRole("button", { name: "Undo last water" }).click();
+  await mine.page.getByText("0 ml", { exact: true }).waitFor();
+  await mine.tap("+250 ml");
+  await mine.page.getByText("250 ml", { exact: true }).waitFor();
+  await mine.page.getByRole("button", { name: "+ Add", exact: true }).click();
   await mine.page.getByLabel("Add supplement or medicine").fill("Creatine");
-  await mine.page.getByRole("button", { name: "Log", exact: true }).click();
-  await mine.page.getByRole("button", { name: /✓ Creatine/ }).waitFor();
+  await mine.page.getByLabel("Dose quantity").fill("5");
+  await mine.page.getByLabel("Dose unit").selectOption("g");
+  await mine.page.getByRole("button", { name: "Save", exact: true }).click();
+  const creatineCheck = mine.page.getByRole("checkbox", {
+    name: /Creatine/,
+  });
+  await creatineCheck.waitFor();
+  assert.equal(await creatineCheck.isChecked(), true);
+  // Tap to uncheck (undo), then tap again to mark done.
+  await creatineCheck.click();
+  await mine.page.getByRole("status").getByText("Saved").waitFor();
+  assert.equal(await creatineCheck.isChecked(), false);
+  await creatineCheck.click();
+  await mine.page.getByRole("status").getByText("Saved").waitFor();
+  assert.equal(await creatineCheck.isChecked(), true);
   await mine.tap("Log Masala dosa");
   await mine.page.getByRole("status").getByText("Saved").waitFor();
   const logged = (await mine.recordsOf("food")).find(
@@ -97,7 +115,7 @@ test("new daily UX controls work at 375px without sideways scroll", async (t) =>
   );
   assert.ok(logged, "expected today Masala dosa log");
   assert.equal(logged.body.photo, undefined, "photo ID must not be copied");
-  await mine.snapshot("ux-today-batch3-375");
+  await mine.snapshot("ux-today-clean-375");
 
   // Planner: shared activity preset fills title, area, and checks Share with partner.
   await mine.navigate("Planner");

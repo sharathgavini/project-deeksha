@@ -20,18 +20,37 @@
   border-top: 1px solid var(--line);
 }
 .todayMeals .uxHead {
-  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
 }
 .todayMeals .uxLabel {
   color: var(--muted);
   font-size: 13px;
   font-weight: 500;
 }
+.todayMeals .uxTextBtn {
+  min-height: 44px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 500;
+}
+.todayMeals .uxEmpty {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
 .todayMeals .uxWaterRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 .todayMeals .uxWaterText {
   display: flex;
@@ -44,7 +63,46 @@
 }
 .todayMeals .uxWaterBtns {
   display: flex;
-  gap: 8px;
+  align-items: center;
+  gap: 6px;
+}
+.todayMeals .uxSuppList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.todayMeals .uxSuppList li + li {
+  border-top: 1px solid var(--line);
+}
+.todayMeals .uxSuppRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  cursor: pointer;
+}
+.todayMeals .uxSuppRow input {
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  margin: 0;
+  flex: none;
+  accent-color: var(--accent);
+}
+.todayMeals .uxSuppName {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 500;
+}
+.todayMeals .uxSuppList li.done .uxSuppName {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.todayMeals .uxSuppDose {
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
 }
 .todayMeals .uxChips {
   display: flex;
@@ -61,11 +119,6 @@
   font-size: 14px;
   font-weight: 500;
   white-space: nowrap;
-}
-.todayMeals .uxChip.done {
-  border-color: var(--accent);
-  color: var(--accent);
-  opacity: 0.9;
 }
 .todayMeals .uxSuppForm {
   display: grid;

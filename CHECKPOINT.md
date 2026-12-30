@@ -1,16 +1,15 @@
-# Daily UX batch 4 complete locally · 30 December 2026
+# Water undo and Supplements checklist complete locally · 30 December 2026
 
-Branch `claude/peaceful-ride-mzj0vh`. Previous pushed/built release is `cf921c0` (`D:\deeksha-release\cf921c0`). Batch 4 commit is local only, not pushed or deployed.
+Branch `claude/peaceful-ride-mzj0vh`. Previous pushed/built release is `364815e` (`D:\deeksha-release\364815e`). This commit is local only, not pushed or deployed.
 
-Implemented all 5 batch-4 enhancements:
-1. **Daily water target bar on Today** (`web/features/household/TodayMeals.tsx`, `web/features/household/todayMeals.css`): reads the latest active `intake.water` target, shows `Water · X / Y ml`, and renders a compact accessible progress bar.
-2. **Supplement/medicine dose & unit editor** (`web/features/household/TodayMeals.tsx`, `web/features/household/todayMeals.css`): inline quantity and unit selector (`doseUnits`) when logging a new supplement/med; saved chips show their dose (`(1 tablet)`, `(5 g)`, etc.) and reuse it on one-tap log.
-3. **One-tap Copy yesterday button** (`web/features/household/WeekMeals.tsx`): copies yesterday's shared dishes into today, skipping any meal slot/title already planned.
-4. **In-app CSV export** (`web/features/progress/Progress.tsx`): **Export CSV** downloads a properly quoted CSV (`date,kind,title,value,unit,note`) of loaded `food`, `drink`, `supplement`, `ride`, and `checkin` (`kg`, `dayType`) records using `downloadFile`.
-5. **Pinned Don't forget note on Today** (`web/app/Workspace.tsx`): editable device-local note stored in `localStorage` keyed by account name.
+Refined Today's **Water** and **Supplements & meds** UX (`web/features/household/TodayMeals.tsx`, `web/features/household/todayMeals.css`):
+- **Water Undo:** explicit **Undo** button right beside `+250 ml` and `+500 ml` that archives today's latest `Water` drink record.
+- **Clean Supplements & meds checklist:** replaced the always-open inline form with crisp tappable checklist rows (`checkbox`, name, dose/unit, ember checkmark + strikethrough when taken, `X/Y` counter). Tapping unchecked logs it for today; tapping checked undoes/archives today's entry.
+- **Collapsible `+ Add` form:** adding a new supplement/medicine with dose and unit is tucked behind **`+ Add`** so Today stays clean and calm.
+- Extended `tests/e2e/dailyUx.test.ts` to test water undo, `+ Add Creatine (5 g)`, uncheck (undo), and re-check.
 
-Adjusted `scripts/bundle.ts` ceilings (`748,000` / `270,500` gzip / `310,000` first load; `102,000` first-load gzip and `45,000` largest screen unchanged) and logged in `docs/DECISIONS.md`.
+Adjusted `Everything` uncompressed ceiling in `scripts/bundle.ts` from `750,000` to `752,000` (logged in `docs/DECISIONS.md`; all compressed limits unchanged).
 
-Verified locally: `npm run check` (`301 files, 0 structure problems`, `oxlint` 0 warnings on 475 files, `tsc --noEmit` clean), `npm run build`, `npm run check:bundle` (`746,820 / 748,000`; `269,511 / 270,500` gzip; first load `309,187 / 310,000`; gzip `101,983 / 102,000`; largest screen `36,084 / 45,000`), `npm test` (`379 passed, 0 failed, 3 skipped`), and `tests/e2e/dailyUx.test.ts` (`2/2` passed at 375 px, screenshot inspected).
+Verified locally: `npm run check` (`301 files, 0 structure problems`, `oxlint` 0 warnings on 475 files, `tsc --noEmit` clean), `npm run build`, `npm run check:bundle` (`750,023 / 752,000`; `270,346 / 270,500` gzip; first load `309,187 / 310,000`; gzip `101,982 / 102,000`; largest screen `36,084 / 45,000`), and `tests/e2e/dailyUx.test.ts` (`2/2` passed at 375 px, screenshot visually inspected).
 
-Remaining: push/build/deploy decision for batch 4 (`cf921c0` is already built in `D:\deeksha-release\cf921c0`), optional owner-key photo restore drill on NAS, parked NAS warning emails and Google Calendar.
+Remaining: push/build/deploy decision for this commit; device `.p12` certs generated for `my-ipad`, `wife-ipad`, `wife-iphone`, `brother-iphone`; optional owner-key photo restore drill; parked NAS warning emails and Google Calendar.
