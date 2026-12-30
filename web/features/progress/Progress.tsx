@@ -182,10 +182,13 @@ export default function Progress({
                 `- Further away: ${away.length}`,
                 `- Minimum days: ${r.minimum} · Recovery days: ${r.recovery}`,
               ].join("\n");
-              void navigator.clipboard?.writeText(md).then(() => {
-                setDigestCopied(true);
-                setTimeout(() => setDigestCopied(false), 1800);
-              });
+              void navigator.clipboard
+                ?.writeText(md)
+                .then(() => {
+                  setDigestCopied(true);
+                  setTimeout(() => setDigestCopied(false), 1800);
+                })
+                .catch(() => {});
             }}
           >
             {digestCopied ? "Copied digest" : "Copy digest"}

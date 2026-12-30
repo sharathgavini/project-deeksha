@@ -61,20 +61,22 @@ export default function TodayMeals({
         .map((f) => [f.body.title.toLowerCase(), f]),
     ).values(),
   ].slice(0, 3);
-  const quickLog = (food: (typeof recentFoods)[number]) =>
-    track.save([
+  const quickLog = (food: (typeof recentFoods)[number]) => {
+    const { photo: _, ...body } = food.body;
+    return track.save([
       {
         kind: "food",
         id: crypto.randomUUID(),
         parent: null,
         archived: false,
         body: {
-          ...food.body,
+          ...body,
           day: date,
           time: "",
         },
       },
     ]);
+  };
   const hydration = date === day() && (
     <div className="actions">
       <small>Water · {waterMl} ml</small>

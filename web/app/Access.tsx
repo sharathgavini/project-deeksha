@@ -30,9 +30,20 @@ export default function Access({
   const [scopes, pick] = useState<Permission[]>([]);
   const [lastSync, setLastSync] = useState<string>();
   useEffect(() => {
+    let open = true;
     request("garmin", { end: day() })
-      .then((res) => setLastSync(res.days[0]?.checked ?? ""))
+      .then((res) => {
+        if (!open) return;
+        const latest = res.days.reduce(
+          (best, d) => (d.checked > best ? d.checked : best),
+          "",
+        );
+        setLastSync(latest);
+      })
       .catch(() => {});
+    return () => {
+      open = false;
+    };
   }, []);
   async function send(body: AccessRequest) {
     setBusy(true);

@@ -41,17 +41,21 @@ export function Groceries({
         body: { when: { ...sharedWhen(home), [nameKey(name)]: next } },
       },
     ]);
+  const todo = lines.filter(
+    (l) =>
+      !got.includes(l) && whenOf(l.name, home, records, false) !== "pantry",
+  );
   const [copied, setCopied] = useState(false);
   const copyList = () => {
-    const todo = lines.filter(
-      (l) =>
-        !got.includes(l) && whenOf(l.name, home, records, false) !== "pantry",
-    );
+    if (!todo.length) return;
     const text = todo.map((l) => `- ${l.name} · ${needText(l)}`).join("\n");
-    void navigator.clipboard?.writeText(text).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
-    });
+    void navigator.clipboard
+      ?.writeText(text)
+      .then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1800);
+      })
+      .catch(() => {});
   };
   if (!lines.length)
     return <p>Plan meals for this week and their ingredients add up here.</p>;
@@ -61,7 +65,7 @@ export function Groceries({
         <p role="status">
           {got.length} of {lines.length} bought
         </p>
-        <button type="button" onClick={copyList}>
+        <button type="button" disabled={!todo.length} onClick={copyList}>
           {copied ? "Copied" : "Copy list"}
         </button>
       </div>
