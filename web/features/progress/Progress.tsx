@@ -65,6 +65,7 @@ export default function Progress({
   const [inspect, expand] = useState(false);
   const [checkDay, setCheckDay] = useState("");
   const [panel, open] = useState<Panel>();
+  const [digestCopied, setDigestCopied] = useState(false);
   const area = useRef<HTMLDivElement>(null);
   const strength = goalsIn(records).find((g) => g.body.metric === "strength");
   const older = useHasOlder();
@@ -159,17 +160,45 @@ export default function Progress({
           <small>
             {selected.length} of {measures.length} areas logged ·{" "}
             {improved.length} closer to goal · {away.length} further away ·{" "}
-            {r.minimum} minimum · {r.recovery} recovery
+            {r.minimum} minimum · {r.recovery} recovery ·{" "}
+            {
+              new Set(
+                children(records, "food")
+                  .filter((f) => f.body.day >= week && f.body.day <= end)
+                  .map((f) => f.body.day),
+              ).size
+            }{" "}
+            food days logged
           </small>
         )}
-        <button
-          onClick={() => {
-            setCheckDay(end);
-            open("checkin");
-          }}
-        >
-          + Daily check-in
-        </button>
+        <div className="actions">
+          <button
+            type="button"
+            onClick={() => {
+              const md = [
+                `# Deeksha week of ${shortDate(week)}`,
+                `- Areas logged: ${selected.length} of ${measures.length}`,
+                `- Closer to goal: ${improved.length}`,
+                `- Further away: ${away.length}`,
+                `- Minimum days: ${r.minimum} · Recovery days: ${r.recovery}`,
+              ].join("\n");
+              void navigator.clipboard?.writeText(md).then(() => {
+                setDigestCopied(true);
+                setTimeout(() => setDigestCopied(false), 1800);
+              });
+            }}
+          >
+            {digestCopied ? "Copied digest" : "Copy digest"}
+          </button>
+          <button
+            onClick={() => {
+              setCheckDay(end);
+              open("checkin");
+            }}
+          >
+            + Daily check-in
+          </button>
+        </div>
       </div>
       <Loaded {...loaded}>
         {tab === "Review" && (

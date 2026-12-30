@@ -330,3 +330,11 @@ Owner request, 29 December 2026: schedule for tomorrow (1) a full code review co
 - Quick repeat-last-workout prefill: surface last session's sets/reps/load directly in Gym blocks for fast logging.
 - Shared activity presets: one-tap **Gym together** and **Evening walk** presets on new entries when in a household.
 - More > Garmin sync status: compact read-only last sync time under **More > Access** (backup/cron email alerts remain parked).
+
+## Daily experience enhancements batch 2 (30 December 2026)
+- Groceries copy list: one-tap **Copy list** button in **Meals > Groceries** for WhatsApp or Notes (unchecked, non-pantry items).
+- Quick meal log on Today: one-tap logging of recent eaten meals right from **TodayMeals** without opening **Meals**.
+- Hydration quick counter on Today: `+250 ml` and `+500 ml` buttons logging directly into existing `food` drink records.
+- Gentle consistency summary in Progress: current-week completion counts and logging streak without punishing recovery days.
+- Copyable weekly digest in Progress: one-tap markdown summary of the current week for reflection or pasting into an assistant.
+- Subtle offline indicator: quiet banner when `navigator.onLine` is false so the user knows edits cannot save until connection returns.

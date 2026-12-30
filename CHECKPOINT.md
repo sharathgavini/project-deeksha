@@ -1,18 +1,17 @@
-# Daily experience enhancements committed locally · 30 December 2026
+# Daily experience enhancements batch 2 committed locally · 30 December 2026
 
-Branch `claude/peaceful-ride-mzj0vh`. Previous pushed/built release is `4ba5b78` (`D:\deeksha-release\4ba5b78`). This commit is local only, not pushed or deployed.
+Branch `claude/peaceful-ride-mzj0vh`. Previous pushed/built release is `4ba5b78` (`D:\deeksha-release\4ba5b78`). Local commits ahead: `d9f665f` (batch 1) + this commit (batch 2). Not pushed, not deployed.
 
-Implemented all 7 daily experience enhancements:
-1. **Groceries buy timing** (`web/features/household/Groceries.tsx`, `src/contracts/buying.ts`): compact `<select>` directly on each grocery line (`No reminder`, `That morning`, `Sunday before`, `Have at home`), writing the existing shared `buy` record.
-2. **Pantry / Have at home toggle** (`src/contracts/buying.ts`, `web/features/household/DishRows.tsx`, `web/features/household/Groceries.tsx`, `web/features/household/household.css`): added `"pantry"` to `whens` (no schema migration, excluded from `To buy`, dimmed in `Groceries`).
-3. **Weekly meal copy and swap** (`web/features/household/WeekMeals.tsx`): added a top-bar **Copy week** button opening the existing `Templates` / `Copy last week` drawer; `MealDrawer` already provides `Swap`.
-4. **Today recovery nudge** (`web/features/health/RecoveryNudge.tsx`, `web/app/Workspace.tsx`): lazy-loaded quiet one-line summary on Today from already-synced Garmin data (sleep, HRV, readiness; zero AI, no medical advice).
-5. **Quick repeat last workout** (`web/features/agenda/StepForm.tsx`): added one-tap **Use last session** button to prefill sets/reps/load/unit when no sets are logged yet.
-6. **Shared activity presets** (`web/features/planner/EntryEditor.tsx`): one-tap **Gym together** and **Evening walk** buttons on new entries in a household that prefill title, area and `shared: true`.
-7. **Garmin sync status under More > Access** (`web/app/Access.tsx`): compact read-only last sync timestamp (backup/cron email alerts remain parked).
+Implemented batch 2 (all requested except desktop keyboard shortcuts):
+1. **Copy grocery list** (`web/features/household/Groceries.tsx`): one-tap **Copy list** button copies unchecked, non-pantry items as plain text for WhatsApp or Notes.
+2. **Quick meal log on Today** (`web/features/household/TodayMeals.tsx`): one-tap buttons for the 3 most recently logged distinct meals (copies `title`, `items`, `slot`, `portions` for `date`).
+3. **Hydration quick counter on Today** (`web/features/household/TodayMeals.tsx`): shows today's logged `Water · X ml` with `+250 ml` and `+500 ml` buttons logging directly into `drink` records.
+4. **Gentle consistency summary in Progress** (`web/features/progress/Progress.tsx`): shows food days logged for the viewed week without punishing recovery days.
+5. **Copyable weekly digest in Progress** (`web/features/progress/Progress.tsx`): one-tap **Copy digest** button copying a markdown summary of the week.
+6. **Subtle offline indicator** (`web/app/Workspace.tsx`): quiet banner when `navigator.onLine` is false.
 
-Also added an animation-settle wait above `Previous week` / `Next week` in `tests/e2e/garmin.test.ts`.
+Adjusted uncompressed bundle ceilings in `scripts/bundle.ts` (`744,000` / `309,000`; compressed limits `268,000` / `102,000` and largest screen `45,000` unchanged) and documented in `docs/DECISIONS.md`.
 
-Verified locally: `npm run check` (`301 files, 0 structure problems`, `oxlint` 0 warnings on 474 files), `npm run build`, `npm run check:bundle` (`738,689 / 740,000`; `266,769 / 268,000` gzip; first-load `307,741 / 308,000`; largest screen `36,080 / 45,000`), `npm test` (`379 passed, 0 failed, 3 skipped`), affected e2e suites (`25/26` + `garmin.test.ts` rerun passed).
+Verified locally: `npm run check` (`301 files, 0 structure problems`, `oxlint` 0 warnings on 474 files), `npm run build`, `npm run check:bundle` (`740,973 / 744,000`; `267,452 / 268,000` gzip; first load `308,113 / 309,000`; gzip `101,571 / 102,000`; largest screen `36,085 / 45,000`), `npm test` (`379 passed, 0 failed, 3 skipped`), affected e2e suites (`30/30` passed).
 
 Remaining: push/build/deploy decision, optional owner-key photo restore drill on NAS, parked NAS warning emails and Google Calendar.

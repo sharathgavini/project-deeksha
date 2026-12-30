@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { buyingId, whens, type When } from "../../../src/contracts/buying.ts";
 import type { Home, Shared } from "../../../src/contracts/household.ts";
 import { looksMeaty, nameKey } from "../../shared/ingredients.ts";
@@ -40,13 +41,30 @@ export function Groceries({
         body: { when: { ...sharedWhen(home), [nameKey(name)]: next } },
       },
     ]);
+  const [copied, setCopied] = useState(false);
+  const copyList = () => {
+    const todo = lines.filter(
+      (l) =>
+        !got.includes(l) && whenOf(l.name, home, records, false) !== "pantry",
+    );
+    const text = todo.map((l) => `- ${l.name} · ${needText(l)}`).join("\n");
+    void navigator.clipboard?.writeText(text).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    });
+  };
   if (!lines.length)
     return <p>Plan meals for this week and their ingredients add up here.</p>;
   return (
     <section className="groceries" aria-label="Grocery list">
-      <p role="status">
-        {got.length} of {lines.length} bought
-      </p>
+      <div className="bar">
+        <p role="status">
+          {got.length} of {lines.length} bought
+        </p>
+        <button type="button" onClick={copyList}>
+          {copied ? "Copied" : "Copy list"}
+        </button>
+      </div>
       <ul>
         {lines.map((line) => {
           const id = tickId(week, line);

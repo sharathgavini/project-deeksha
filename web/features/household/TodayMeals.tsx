@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { mealOf } from "../../../src/contracts/meals.ts";
 import { mealsUsed } from "../../shared/meals.ts";
-import type { Track } from "../../shared/records.ts";
+import { children, type Track } from "../../shared/records.ts";
 import { day } from "../../shared/dates.ts";
 import { isVegDay } from "../../shared/vegDays.ts";
 import { portionText } from "../nutrition/FoodParts.tsx";
@@ -30,13 +30,95 @@ export default function TodayMeals({
     "meal",
     date,
   );
-  if (!meals.length) return null;
+  const waterMl = onDay(track.records, "drink", date).reduce(
+    (sum, d) => sum + (d.body.ml ?? 0),
+    0,
+  );
+  const addWater = (ml: number) =>
+    track.save([
+      {
+        kind: "drink",
+        id: crypto.randomUUID(),
+        parent: null,
+        archived: false,
+        body: {
+          day: date,
+          time: "",
+          title: "Water",
+          ml,
+          sodium: null,
+          potassium: null,
+          magnesium: null,
+          note: "",
+        },
+      },
+    ]);
+  const recentFoods = [
+    ...new Map(
+      children(track.records, "food")
+        .filter((f) => f.body.title.trim())
+        .sort((a, b) => b.body.day.localeCompare(a.body.day))
+        .map((f) => [f.body.title.toLowerCase(), f]),
+    ).values(),
+  ].slice(0, 3);
+  const quickLog = (food: (typeof recentFoods)[number]) =>
+    track.save([
+      {
+        kind: "food",
+        id: crypto.randomUUID(),
+        parent: null,
+        archived: false,
+        body: {
+          ...food.body,
+          day: date,
+          time: "",
+        },
+      },
+    ]);
+  const hydration = date === day() && (
+    <div className="actions">
+      <small>Water · {waterMl} ml</small>
+      {[250, 500].map((ml) => (
+        <button
+          key={ml}
+          type="button"
+          disabled={track.busy}
+          onClick={() => void addWater(ml)}
+        >
+          +{ml} ml
+        </button>
+      ))}
+    </div>
+  );
+  const quickMeals = date === day() && recentFoods.length > 0 && (
+    <div className="actions">
+      {recentFoods.map((f) => (
+        <button
+          key={f.id}
+          type="button"
+          disabled={track.busy}
+          onClick={() => void quickLog(f)}
+        >
+          Log {f.body.title}
+        </button>
+      ))}
+    </div>
+  );
+  if (!meals.length)
+    return date === day() ? (
+      <section className="todayMeals" aria-label="Meals">
+        {hydration}
+        {quickMeals}
+      </section>
+    ) : null;
   return (
     <section className="todayMeals" aria-label="Meals">
       <div className="heading">
         <h2>Meals</h2>
         <button onClick={week}>Week</button>
       </div>
+      {hydration}
+      {quickMeals}
       {isVegDay(track.home, date) && <p>Vegetarian day.</p>}
       {mealsUsed(
         track.home,

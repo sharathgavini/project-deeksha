@@ -134,6 +134,16 @@ function Screens({
   const [search, setSearch] = useState("");
   const [searchOpen, showSearch] = useState(false);
   const [entriesOpen, showEntries] = useState(false);
+  const [offline, setOffline] = useState(() => !navigator.onLine);
+  useEffect(() => {
+    const sync = () => setOffline(!navigator.onLine);
+    window.addEventListener("online", sync);
+    window.addEventListener("offline", sync);
+    return () => {
+      window.removeEventListener("online", sync);
+      window.removeEventListener("offline", sync);
+    };
+  }, []);
   const [opened, openDetails] = useState<Opened>();
   const [routinesOpen, showRoutines] = useState(false);
   const mode = data.modes[date] || "Normal";
@@ -755,6 +765,11 @@ function Screens({
       refreshAccount={session.look}
       download={session.exportAll}
     >
+      {offline && (
+        <p role="status" className="note">
+          Offline. Changes need a connection to save.
+        </p>
+      )}
       {captureOpen && (
         <div
           className="capturePanel"

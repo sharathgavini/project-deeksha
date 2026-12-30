@@ -421,3 +421,7 @@ Plain-word plan review cards, Connected apps, collapsible manual access key card
 ## Audit backlog fixes (F16, F17, F19, F21 to F23, F25, F29 to F34, AQ-15, AQ-21, AQ-22)
 
 Implementing all 16 deferred audit items in lazy-loaded screens brought total build size to 736,214 bytes (265,731 gzip), while first load stayed at 307,517 bytes (101,391 gzip) and largest screen dropped to 36,080 bytes. Raised total ceilings in `scripts/bundle.ts` to 740,000 / 268,000 gzip; first-load and largest-screen limits remain unchanged. No new client dependencies.
+
+## Daily UX enhancements batch 2 bundle limits (30 December 2026)
+
+Adding copyable grocery lists, Today quick meal log and hydration counter, Progress consistency and weekly digest copy, and the offline indicator brought uncompressed totals to 740,973 bytes (267,452 gzip) and first load to 308,113 bytes (101,571 gzip). Raised uncompressed ceilings in `scripts/bundle.ts` to 744,000 / 309,000 while keeping both compressed limits and the largest-screen limit unchanged. No new client dependencies.

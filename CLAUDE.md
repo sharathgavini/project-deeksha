@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: 7 daily experience enhancements committed locally (not pushed/deployed; 301 files, 0 structure problems; 379/379 npm test; affected e2e passed). Previous pushed build 4ba5b78. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
+Handoff: daily UX enhancements batch 1 (d9f665f) and batch 2 committed locally (not pushed/deployed; 379/379 npm test; 30/30 affected e2e). Previous pushed build 4ba5b78. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including
