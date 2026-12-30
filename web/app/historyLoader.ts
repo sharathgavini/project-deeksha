@@ -6,8 +6,8 @@ import type { EarlierWeek } from "../shared/history.ts";
 import { isStale, keyOf, type Held } from "./historyState.ts";
 
 // Answers that no screen shows any more are kept for a way back, up to this
-// many, and up to as many weeks of the household.
-const unused = 3;
+// many, and up to as many weeks of the household. Search opens two scopes.
+const unused = 5;
 const mostWeeks = 8;
 const isPaged = ({ view }: HistoryRequest) =>
   view === "period" ||

@@ -7,6 +7,7 @@ test("a planning grant can only propose and the owner reviews the full week once
   const { server, button, page, navigate, drawer, read, snapshot, itemsOf } =
     await openApp(t, { width: 390 });
   await navigate("Access");
+  await page.getByText("Create manual access key").click();
   await page.getByRole("checkbox", { name: "planning", exact: true }).check();
   await button("Create access key").click();
   const secret = await page.getByLabel(/Copy now/).inputValue();
@@ -103,9 +104,9 @@ test("an assistant cannot make a conflicting proposal approvable in the drawer",
   );
   await navigate("Access");
   await drawer.getByText("08:00 overlaps a meeting").waitFor();
-  await drawer.getByText("Shoulder press", { exact: true }).waitFor();
+  await drawer.getByText("Shoulder press · 3 x 10").waitFor();
   await drawer.getByText("Oats 50 g").waitFor();
-  assert.ok(await button("Approve week").isDisabled());
-  assert.ok(await button("Reject proposal").isEnabled());
+  assert.ok(await button("Approve plan").isDisabled());
+  assert.ok(await button("Reject").isEnabled());
   await snapshot("Weekly plan conflicts");
 });

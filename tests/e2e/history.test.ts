@@ -201,12 +201,15 @@ test("a search that failed never says that nothing matches", async (t) => {
   await button("Search").click();
   await page.route("**/history", (route) => route.abort());
   await page.getByRole("searchbox").fill("dentist");
-  const failed = page.getByRole("alert").getByText("Could not load this.");
+  const failed = page
+    .getByRole("alert")
+    .getByText("Could not load this.")
+    .first();
   await failed.waitFor();
   const none = page.getByText("No matching entries.");
   assert.equal(await none.count(), 0);
   await page.unroute("**/history");
-  await button("Retry").click();
+  await button("Retry").first().click();
   await page.getByText("Dentist visit").waitFor();
   await page.getByRole("searchbox").fill("plumber");
   await none.waitFor();

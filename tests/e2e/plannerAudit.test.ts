@@ -34,7 +34,7 @@ test("weekly copies stay independent when a pending week is bulk edited and undo
   await button("+ New entry").click();
   await page.getByLabel("Title", { exact: true }).fill("Water garden");
   await page.getByLabel("Date", { exact: true }).fill(on(7));
-  await page.getByLabel("Repeat", { exact: true }).selectOption("Weekly");
+  await page.getByLabel("Repeat").selectOption("Weekly");
   await page.getByLabel("Occurrences including this task").fill("3");
   await button("Save").click();
   await button("+ New entry").waitFor();
@@ -43,7 +43,7 @@ test("weekly copies stay independent when a pending week is bulk edited and undo
   await button("Plan week").click();
   await page.getByText("Bulk edit pending entries").click();
   await page.getByRole("checkbox", { name: /Water garden/ }).check();
-  await page.getByLabel("Change", { exact: true }).selectOption("Skip");
+  await page.getByLabel("Change").selectOption("Skip");
   page.once("dialog", (dialog) => dialog.accept());
   await button("Apply to selected (1)").click();
   await button("Undo week").waitFor();
