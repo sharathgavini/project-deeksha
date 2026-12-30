@@ -79,6 +79,7 @@ export function OverviewView({
           <div>
             {[
               [4, "1M"],
+              [8, "8W"],
               [3, "3M"],
               [6, "6M"],
               [12, "12M"],

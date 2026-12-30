@@ -26,6 +26,7 @@ test("a demonstration is suggested, changed, uploaded or left out", async (t) =>
     buffer,
   });
   // Gym: an alias, a changed mind, then no animation at all.
+  await button("Templates ▾").click();
   await button("Routines").click();
   await button("+ New item").click();
   const name = routines.getByLabel("Name", { exact: true });
@@ -106,6 +107,7 @@ test("a rehab plan shows its demonstrations and keeps them later", async (t) => 
   const category = routines.getByLabel("Category");
   const name = routines.getByLabel("Name", { exact: true });
   await navigate("Planner");
+  await button("Templates ▾").click();
   await button("Routines").click();
   const demos = routines.getByRole("group", { name: "Demonstration" });
   const choose = async (at: number, query: string, name: RegExp) => {
@@ -223,6 +225,7 @@ test("a rehab plan shows its demonstrations and keeps them later", async (t) => 
   // Rename one, change another and confirm the one left open. The plan
   // already saved keeps what it had. A new one gets the new choices.
   await navigate("Planner");
+  await button("Templates ▾").click();
   await button("Routines").click();
   await button("Edit item: Glute bridge").click();
   await name.fill("Evening lift");

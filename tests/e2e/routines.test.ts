@@ -11,6 +11,7 @@ test("a dated plan is logged from Today and outlives its routine", async (t) => 
   const save = button("Save");
   const routines = page.getByRole("dialog", { name: "Routines" });
   await navigate("Planner");
+  await button("Templates ▾").click();
   await button("Routines").click();
   await button("+ New routine").click();
   await routines.getByLabel("Routine name").fill("Upper body");
@@ -92,6 +93,7 @@ test("a dated plan is logged from Today and outlives its routine", async (t) => 
   // Change the source, then move the block. The dated copy stays.
   await page.reload();
   await navigate("Planner");
+  await button("Templates ▾").click();
   await button("Routines").click();
   await button("Edit item: Seated row").click();
   await routines.getByLabel("Instructions").fill("Rewritten later");

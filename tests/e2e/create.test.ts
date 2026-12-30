@@ -45,6 +45,11 @@ test("a late Add to today keeps an unrelated content draft", async (t) => {
   });
   const { button, navigate, agenda, drawer, page } = app;
   await navigate("Planner");
+  await page
+    .locator("details")
+    .filter({ hasText: "Unscheduled" })
+    .locator("summary")
+    .click();
   const move = await hold(app, "save");
   await button("Add to today: Undated").click();
   await move.held;
