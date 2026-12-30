@@ -623,34 +623,36 @@ function Screens({
         )}
         {today &&
           date === now &&
-          items.some(
-            (i) =>
-              isActive(i) &&
-              i.date === now &&
-              i.status === "Pending" &&
-              !i.shared,
-          ) && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                const tomorrow = shift(now, 1);
-                const moved = items
-                  .filter(
-                    (i) =>
-                      isActive(i) &&
-                      i.date === now &&
-                      i.status === "Pending" &&
-                      !i.shared,
+          (() => {
+            const pendingToday = items.filter(
+              (i) =>
+                isActive(i) &&
+                i.date === now &&
+                i.status === "Pending" &&
+                !i.shared,
+            );
+            if (!pendingToday.length) return null;
+            return (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  if (
+                    !window.confirm(
+                      `Move ${pendingToday.length} pending ${pendingToday.length === 1 ? "entry" : "entries"} from today to tomorrow?`,
+                    )
                   )
-                  .map((i) => ({ ...i, date: tomorrow }));
-                if (!moved.length) return;
-                void putAll(moved);
-              }}
-            >
-              Push unfinished to tomorrow
-            </button>
-          )}
+                    return;
+                  const tomorrow = shift(now, 1);
+                  void putAll(
+                    pendingToday.map((i) => ({ ...i, date: tomorrow })),
+                  );
+                }}
+              >
+                Push {pendingToday.length} pending to tomorrow
+              </button>
+            );
+          })()}
         {today &&
           date === now &&
           new Date(date + "T12:00:00Z").getUTCDay() === 0 && (

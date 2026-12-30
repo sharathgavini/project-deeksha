@@ -80,7 +80,7 @@ export default function TodayMeals({
   };
   const takenToday = new Set(
     onDay(track.records, "supplement", date).map((s) =>
-      s.body.title.toLowerCase(),
+      s.body.title.trim().toLowerCase(),
     ),
   );
   const recentSupps = [
@@ -132,7 +132,10 @@ export default function TodayMeals({
         onSubmit={(e) => {
           e.preventDefault();
           const name = suppName.trim();
-          if (!name) return;
+          if (!name || takenToday.has(name.toLowerCase())) {
+            setSuppName("");
+            return;
+          }
           void logSupp(name).then((ok) => ok && setSuppName(""));
         }}
       >
