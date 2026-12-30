@@ -87,6 +87,7 @@ export type HistoryViews = {
   };
   // Logged food that has a photo, the latest day first. A text looks through
   // the titles and the foods.
+  search: { request: { text: string } & Paged; response: Page };
   photos: { request: { meal?: string; text?: string } & Paged; response: Page };
   // Entries, the latest day first and the ones without a day last. A text looks
   // through all of them. An area leaves out those that come with the account.

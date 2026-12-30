@@ -138,3 +138,16 @@
     flex: 1 0 140px;
   }
 }
+
+.weekBulk label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+.weekBulk input {
+  flex: 0 0 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}

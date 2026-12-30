@@ -25,6 +25,7 @@ function postingBody(v: Values): Bodies["posting"] {
 }
 export function PostingForm({
   posting,
+  capture,
   busy,
   error,
   save,
@@ -32,6 +33,7 @@ export function PostingForm({
   cancel,
 }: Track & {
   posting?: Rec<"posting">;
+  capture?: { title: string; note: string };
   done: (id: string) => void;
   cancel: () => void;
 }) {
@@ -59,7 +61,12 @@ export function PostingForm({
         );
       }}
     >
-      <Text label="Role" name="role" value={b?.role} {...required} />
+      <Text
+        label="Role"
+        name="role"
+        value={b?.role ?? capture?.title}
+        {...required}
+      />
       <Text label="Company" name="company" value={b?.company} {...required} />
       <Text label="City" name="city" value={b?.city} />
       <Text label="Work arrangement" name="work" value={b?.work} />
@@ -74,7 +81,11 @@ export function PostingForm({
       />
       <Long label="Job description" name="description" value={b?.description} />
       <Long label="Skill gaps" name="gaps" value={b?.gaps} />
-      <Long label="Match notes" name="notes" value={b?.notes} />
+      <Long
+        label="Match notes"
+        name="notes"
+        value={b?.notes ?? capture?.note}
+      />
     </RecordForm>
   );
 }

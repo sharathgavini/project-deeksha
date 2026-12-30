@@ -9,6 +9,7 @@ import { total } from "./intake.ts";
 
 export function RecipeForm({
   record,
+  capture,
   media,
   upload,
   busy,
@@ -16,7 +17,7 @@ export function RecipeForm({
   save,
   done,
   cancel,
-}: FormProps<"recipe">) {
+}: FormProps<"recipe"> & { capture?: { title: string; note: string } }) {
   const b = record?.body;
   const [rows, set] = useState(() =>
     (b?.items ?? [undefined]).map((i) => ({
@@ -66,7 +67,7 @@ export function RecipeForm({
       <Text
         label="Recipe name"
         name="title"
-        value={b?.title}
+        value={b?.title ?? capture?.title}
         required
         pattern=".*\S.*"
       />
@@ -124,7 +125,11 @@ export function RecipeForm({
         </button>
       </div>
       <p role="status">Whole recipe: {totalText(total(items))}</p>
-      <Long label="Instructions" name="steps" value={b?.steps} />
+      <Long
+        label="Instructions"
+        name="steps"
+        value={b?.steps ?? capture?.note}
+      />
       <VegPick
         name="veg"
         value={shownVeg}

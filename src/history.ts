@@ -34,6 +34,7 @@ import {
   daysOf,
   entryRows,
   listRows,
+  searchRows,
   photoRows,
   studyPlanRows,
   topicRows,
@@ -108,6 +109,19 @@ export function historyRoutes(query: Query): Routes<"history"> {
         return [400];
       return page(["list", kind, before], after, listedRow, (k) =>
         listRows(owner, kind as Listed, before as string, k),
+      );
+    },
+    search: async (owner, b) => {
+      const { text, after } = b;
+      if (
+        !only(b, "view", "text", "after") ||
+        !storable(text) ||
+        !text.trim() ||
+        text.length > 200
+      )
+        return [400];
+      return page(["search", text], after, /^[0-8]\d{18}$/, (k) =>
+        searchRows(owner, text.trim(), k),
       );
     },
     photos: async (owner, b) => {

@@ -6,6 +6,7 @@ import { newId } from "../../shared/newId.ts";
 
 export function TopicForm({
   topic,
+  capture,
   draft,
   records,
   busy,
@@ -15,6 +16,7 @@ export function TopicForm({
   cancel,
 }: Omit<Track, "importJobs"> & {
   topic?: Rec<"topic">;
+  capture?: { title: string; note: string };
   // Starting values and origin for a mistake carried over from an interview.
   draft?: { round: string; title: string; mistakes: string };
   done: (id: string) => void;
@@ -78,11 +80,11 @@ export function TopicForm({
       <Text
         label="Term or topic"
         name="title"
-        value={b?.title ?? draft?.title}
+        value={b?.title ?? draft?.title ?? capture?.title}
         required
         pattern=".*\S.*"
       />
-      <Long label="Cue" name="cue" value={b?.cue} />
+      <Long label="Cue" name="cue" value={b?.cue ?? capture?.note} />
       {b?.answer !== undefined && (
         <>
           <Long label="Model answer" name="answer" value={b.answer} />
@@ -94,7 +96,7 @@ export function TopicForm({
         name="learned"
         type="date"
         max="9999-12-25"
-        value={b?.learned ?? day()}
+        value={b?.learned ?? (capture ? "" : day())}
       />
       <Text
         label="Planned minutes"

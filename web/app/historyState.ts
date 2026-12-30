@@ -400,7 +400,10 @@ export async function readPages(
 // Whether something was saved elsewhere since this was read. A list also has to
 // take in what was saved here, as its rows are the ones it names.
 export function isStale({ request, pages }: Scope, held: Held) {
-  const named = request.view === "list" || request.view === "entries";
+  const named =
+    request.view === "search" ||
+    request.view === "list" ||
+    request.view === "entries";
   const since = named ? held.account.rev : held.readAt;
   return !!pages && pages.some((p) => p.rev < since);
 }

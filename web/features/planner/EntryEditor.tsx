@@ -1,5 +1,11 @@
 import type { ReactNode } from "react";
-import { areas, states, type Item } from "../../../src/contracts/plan.ts";
+import {
+  areas,
+  titleLimit,
+  noteLimit,
+  states,
+  type Item,
+} from "../../../src/contracts/plan.ts";
 import { Field } from "../../ui/Controls.tsx";
 import { offToday } from "./schedule.ts";
 import { leave } from "../../ui/unsaved.ts";
@@ -28,6 +34,7 @@ export function EntryEditor({
   remove,
   suggestArea,
   canShare,
+  repeating,
   children,
 }: {
   entry: Item;
@@ -42,6 +49,7 @@ export function EntryEditor({
   // Only with a local model.
   suggestArea?: () => void;
   canShare?: boolean;
+  repeating?: boolean;
   // What goes in the block, from the feature that knows about it.
   children?: ReactNode;
 }) {
@@ -60,6 +68,7 @@ export function EntryEditor({
     >
       <Field label="Title">
         <input
+          maxLength={Math.max(titleLimit, saved?.title.length ?? 0)}
           autoFocus
           required
           pattern=".*\S.*"
@@ -227,6 +236,7 @@ export function EntryEditor({
       <label>
         Notes
         <textarea
+          maxLength={Math.max(noteLimit, saved?.note.length ?? 0)}
           rows={4}
           value={edit.note}
           onChange={(e) => change({ ...edit, note: e.target.value })}
@@ -237,7 +247,7 @@ export function EntryEditor({
           Save
         </button>
         {/* Saves what was typed too, with today as the day. */}
-        {offToday(edit) && (
+        {!repeating && offToday(edit) && (
           <button name="today" disabled={busy}>
             Add to today
           </button>

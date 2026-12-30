@@ -251,6 +251,29 @@ export function listRows(
   };
 }
 
+// Match scalar text, including nested ingredients and exercise steps. Use
+// sequence order for stable pagination across dates and undated records.
+export function searchRows(
+  owner: string,
+  text: string,
+  before?: string,
+): Selection {
+  return {
+    descending: true,
+    parts: [
+      `wanted AS (
+ SELECT lpad(seq::text,19,'0') AS k, kind,id,pg_column_size(body) AS size FROM records
+ WHERE owner=$1::int AND NOT archived ${before ? "AND seq<$3::bigint" : ""}
+ AND EXISTS (SELECT 1 FROM jsonb_path_query(body,'strict $.** ? (@.type() == "string")') AS v
+ WHERE strpos(lower(v #>> '{}'),lower($2))>0)
+ ORDER BY seq DESC LIMIT 31
+)`,
+    ],
+    places: 30,
+    args: before ? [owner, text, before] : [owner, text],
+  };
+}
+
 const photosOnPage = 30;
 // Food with a photo, from the latest day back, each with the plan it logs.
 export function photoRows(

@@ -1,0 +1,8 @@
+# Planner audit fixes
+
+- F23. Open an ordinary task, set its date, choose Weekly, Monthly or Yearly and enter 2–52 occurrences including the first. Save writes independent entries together. Each future copy is pending without logged minutes or focus credit. Month ends clamp to the last valid day and return to the original day when possible. A retry reuses the form’s IDs.
+- F30. Open a saved Inbox capture and choose Convert capture. Topic, Recipe and Job open their regular forms with the title and notes filled in. Save creates the record and moves the capture to Deleted entries in a single revision-checked write. Cancel returns to the capture. A new topic starts unscheduled unless a learning date is supplied.
+- F32. From block details, confirm Detach routine or Remove ride target. Archiving only the attachment preserves exercise history, the reusable routine and actual rides.
+- F34. Plan week offers bulk changes for saved, pending private entries after settling the draft. Move selected rows one day either way, mark done or skip. Undo week reverses the latest confirmed week or bulk change while Week Plan is open and the account revision still matches. It restores moved or edited rows, moves new rows to Deleted entries and archives added links. IDs remain reserved, so restore removed rows before reusing those slots. Leaving Week Plan, reloading or writing another change ends undo. A stale request fails the server revision check.
+
+Synthetic checks in tests/unit/plannerAudit.test.ts and tests/integration/plannerAudit.test.ts cover calendar anchors, retry IDs, conversion, conflict rejection, history retention and reversal. Browser validation is pending.

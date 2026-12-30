@@ -44,6 +44,7 @@ import { useEntryPages } from "./useEntryPages.ts";
 import { WorkspaceHeader } from "./WorkspaceHeader.tsx";
 
 // Each area loads when it is first opened.
+const RecordResults = lazy(() => import("./RecordResults.tsx"));
 const Progress = lazy(() => import("../features/progress/Progress.tsx"));
 const readGarmin = (end: string) => request("garmin", { end });
 const Health = lazy(() => import("../features/health/Health.tsx"));
@@ -203,7 +204,7 @@ function Screens({
             },
           }))
       : [];
-    saveEntries(
+    return saveEntries(
       [
         ...items.map((x) => ids.get(x.id) ?? x),
         ...list.filter((i) => !known.has(i.id)),
@@ -356,7 +357,7 @@ function Screens({
   const today = view === "Today" && !search;
   const planner = view === "Planner" && !search;
   const hasScreen = ownScreens.includes(view);
-  const screenVisible = hasScreen && !entriesOpen;
+  const screenVisible = hasScreen && !entriesOpen && !search;
   const own = account.data?.items;
   const local = useMemo(() => new Set(own?.map((i) => i.id)), [own]);
   const pages = useEntryPages({
@@ -445,7 +446,7 @@ function Screens({
         entry={edited}
         saved={items.find((i) => i.id === edited.id)}
         change={edit}
-        put={put}
+        putAll={putAll}
         addToday={(item, changes) => addToday(item, undefined, changes)}
         cancel={closeEditor}
         remove={() => takeOut([edited])}
@@ -484,13 +485,16 @@ function Screens({
         copied={copied}
         busy={busy}
         error={error}
-        confirm={(planned, changes) =>
-          saveWeek(planned, changes, () =>
+        shared={saving.home?.shared}
+        revision={account.rev}
+        confirm={(planned, changes, after) =>
+          saveWeek(planned, changes, (revision) => {
+            after(revision);
             // Changes made while this was saving stay in the draft.
             changeDrafts(({ [weekStart]: sent, ...rest }) =>
               sent === draft ? rest : { ...rest, [weekStart]: sent },
-            ),
-          )
+            );
+          })
         }
         open={actions.edit}
         close={() => showWeek(false)}
@@ -561,9 +565,14 @@ function Screens({
             <ToBuy key={date} {...track} date={date} />
           </Suspense>
         )}
-        {view === "Life" && (
+        {view === "Life" && !search && (
           <Suspense fallback={loading}>
             <Life {...track} uploadFile={(file) => uploadMedia(file, true)} />
+          </Suspense>
+        )}
+        {search.trim() && (
+          <Suspense fallback={null}>
+            <RecordResults text={search.trim()} />
           </Suspense>
         )}
         <EntryRows
@@ -775,7 +784,7 @@ function Screens({
         editing={!!edited}
         hasEntries={hasScreen && view !== "Meals"}
         entriesOpen={entriesOpen}
-        searchable={!screenVisible}
+        searchable
         searchOpen={searchOpen}
         toggleEntries={() => {
           showEntries(!entriesOpen);

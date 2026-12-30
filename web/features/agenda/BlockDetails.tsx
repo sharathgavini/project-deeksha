@@ -278,9 +278,32 @@ export default function BlockDetails({
             />
           </>
         )}
-        {ride && <Ride item={item} records={records} open={openForm} />}
+        {ride && (
+          <Ride
+            item={item}
+            records={records}
+            open={openForm}
+            busy={busy}
+            save={save}
+          />
+        )}
         {plan && item && (
-          <Plan {...track} plan={plan} day={item.date} log={setStep} />
+          <>
+            <Plan {...track} plan={plan} day={item.date} log={setStep} />
+            <button
+              disabled={busy}
+              onClick={() => {
+                if (
+                  window.confirm(
+                    "Detach this routine? Logged exercises stay in history.",
+                  )
+                )
+                  save([{ ...plan, archived: true }]);
+              }}
+            >
+              Detach routine
+            </button>
+          </>
         )}
         {plan && item && hasWorkout(item, plan) && (
           <div className="actions">

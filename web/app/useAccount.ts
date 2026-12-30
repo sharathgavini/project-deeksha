@@ -398,7 +398,7 @@ export function useSaving(session: Session, held: Held) {
     };
     const changed = changesIn(data, next);
     const refs = refsOf(changed.items, changes);
-    run(
+    return run(
       async () => {
         const saved = await request("save", {
           ...claimOf(held, refs),
@@ -423,7 +423,11 @@ export function useSaving(session: Session, held: Held) {
     );
   }
   // One write for the blocks and what goes in them.
-  function saveWeek(planned: Item[], changes: Rec[], after: () => void) {
+  function saveWeek(
+    planned: Item[],
+    changes: Rec[],
+    after: (revision: number) => void,
+  ) {
     const refs = refsOf(planned, changes);
     run(
       async () => {
@@ -435,7 +439,7 @@ export function useSaving(session: Session, held: Held) {
         change((now) =>
           afterSave(now, { items: planned, records: changes, ...saved }),
         );
-        after();
+        after(saved.rev);
       },
       true,
       undefined,
