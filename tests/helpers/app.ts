@@ -184,16 +184,30 @@ export async function openApp(t: TestContext, seed: Seed = {}) {
           path: process.env.UI_EVIDENCE + "/" + picture + ".png",
         });
     },
-    // A finger needs 44 pixels each way.
-    smallTargets: (selector: string) =>
-      page.locator(selector).evaluateAll((all) =>
+    // A finger needs 44 pixels each way. Wait for finite screen/tap transitions
+    // so mid-animation transforms do not distort measured button sizes.
+    smallTargets: async (selector: string) => {
+      await page.evaluate(() =>
+        Promise.all(
+          document
+            .getAnimations()
+            .filter(
+              (a) =>
+                a.effect?.getComputedTiming().iterations !==
+                Number.POSITIVE_INFINITY,
+            )
+            .map((a) => a.finished.catch(() => {})),
+        ),
+      );
+      return page.locator(selector).evaluateAll((all) =>
         all
           .filter((el) => {
             const { width, height } = el.getBoundingClientRect();
             return width > 0 && height > 0 && (width < 44 || height < 44);
           })
           .map((el) => el.getAttribute("aria-label") || el.textContent),
-      ),
+      );
+    },
   };
 }
 export type App = Awaited<ReturnType<typeof openApp>>;

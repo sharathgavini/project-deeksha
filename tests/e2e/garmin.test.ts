@@ -39,6 +39,18 @@ test("Recovery shows only imported summaries and can navigate to an empty week o
   await navigate("Health");
   const box = async (name: string) => (await button(name).boundingBox())!;
   await button("Recovery").waitFor();
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter(
+          (a) =>
+            a.effect?.getComputedTiming().iterations !==
+            Number.POSITIVE_INFINITY,
+        )
+        .map((a) => a.finished.catch(() => {})),
+    ),
+  );
   assert.equal((await box("Overview")).y, (await box("Recovery")).y);
   await button("Recovery").click();
   await page.getByText(/HRV 46/).waitFor();
