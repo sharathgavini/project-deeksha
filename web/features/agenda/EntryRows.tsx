@@ -1,7 +1,10 @@
+import { useState } from "react";
 import type { Item, Mode } from "../../../src/contracts/plan.ts";
+import { day } from "../../shared/dates.ts";
 import { plural } from "../../shared/plural.ts";
 import { AgendaRow } from "./Agenda.tsx";
 import { minimumDay, type EntryList } from "./entryList.ts";
+import { nextUp, timeNow } from "./nextUp.ts";
 
 export function EntryRows({
   list: { visible, fixed, progress, done, total, recalls },
@@ -28,7 +31,19 @@ export function EntryRows({
   toggle: (item: Item) => void;
   addToday: (item: Item) => void;
 }) {
+  const [showDone, setShowDone] = useState(false);
   const minimum = today && mode === "Minimum" ? minimumDay(visible) : undefined;
+  const nextId = today ? nextUp(visible, due, day(), timeNow())?.id : undefined;
+  const doneRows = today
+    ? visible.filter((i) => i.status === "Done" && !fixed.has(i.id))
+    : [];
+  const collapseDone =
+    today && visible.length >= 4 && doneRows.length >= 2 && !showDone;
+  const shown = visible.filter((i) => {
+    if (today && nextId && i.id === nextId && visible.length > 1) return false;
+    if (collapseDone && i.status === "Done" && !fixed.has(i.id)) return false;
+    return true;
+  });
   return (
     <section aria-label="Agenda">
       <div className="heading">
@@ -56,8 +71,10 @@ export function EntryRows({
         </button>
       )}
       {!visible.length && nothing && <p>{nothing}</p>}
-      {due && <AgendaRow item={due} showDate={false} fixed {...actions} />}
-      {visible.map((i) => (
+      {due && due.id !== nextId && (
+        <AgendaRow item={due} showDate={false} fixed {...actions} />
+      )}
+      {shown.map((i) => (
         <AgendaRow
           key={i.id}
           item={i}
@@ -67,6 +84,24 @@ export function EntryRows({
           {...actions}
         />
       ))}
+      {today && visible.length >= 4 && doneRows.length >= 2 && (
+        <div className="doneToggleRow">
+          <span className="doneToggleLabel">
+            <span className="doneDot" aria-hidden="true">
+              ✓
+            </span>
+            {doneRows.length} done
+          </span>
+          <button
+            type="button"
+            className="doneToggleBtn"
+            aria-expanded={showDone}
+            onClick={() => setShowDone((v) => !v)}
+          >
+            {showDone ? "Hide" : "Show"}
+          </button>
+        </div>
+      )}
     </section>
   );
 }

@@ -85,10 +85,18 @@ test("new daily UX controls work at 375px without sideways scroll", async (t) =>
   await mine.navigate("Today");
   await mine.page.getByLabel("Don't forget note").fill("Buy milk on way home");
   await mine.page.getByText("0 L", { exact: true }).waitFor();
+  assert.equal(
+    await mine.page.getByRole("button", { name: "Undo last water" }).count(),
+    0,
+  );
   await mine.tap("+200 ml");
   await mine.page.getByText("0.2 L", { exact: true }).waitFor();
   await mine.page.getByRole("button", { name: "Undo last water" }).click();
   await mine.page.getByText("0 L", { exact: true }).waitFor();
+  assert.equal(
+    await mine.page.getByRole("button", { name: "Undo last water" }).count(),
+    0,
+  );
   await mine.tap("+200 ml");
   await mine.page.getByText("0.2 L", { exact: true }).waitFor();
   await mine.page.getByRole("button", { name: "+ Add", exact: true }).click();
@@ -104,6 +112,9 @@ test("new daily UX controls work at 375px without sideways scroll", async (t) =>
   await mine.page.getByLabel("Dose quantity").fill("1");
   await mine.page.getByLabel("Dose unit").selectOption("sachet");
   await mine.page.getByRole("button", { name: "Save", exact: true }).click();
+  // All supplements & meds are done, so the list collapses to a single summary line.
+  await mine.page.getByText("Supplements & meds · 2/2").waitFor();
+  await mine.page.getByRole("button", { name: "Show", exact: true }).click();
   const creatineCheck = mine.page.getByRole("checkbox", {
     name: /Creatine/,
   });
@@ -116,7 +127,7 @@ test("new daily UX controls work at 375px without sideways scroll", async (t) =>
   await creatineCheck.click();
   await mine.page.getByRole("status").getByText("Saved").waitFor();
   assert.equal(await creatineCheck.isChecked(), true);
-  await mine.tap("Log Masala dosa");
+  await mine.tap("+ Masala dosa");
   await mine.page.getByRole("status").getByText("Saved").waitFor();
   const logged = (await mine.recordsOf("food")).find(
     (f) => f.body.day === today && f.body.title === "Masala dosa",

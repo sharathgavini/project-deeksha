@@ -144,6 +144,9 @@ export function NextAction({
               Start routine
             </button>
           )}
+          {next.id !== due?.id && (
+            <Toggle item={next} toggle={actions.toggle} />
+          )}
         </div>
       )}
     </section>

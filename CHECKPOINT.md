@@ -1,15 +1,15 @@
-# Water undo and Supplements checklist complete locally · 30 December 2026
+# Today layout redesign complete locally · 30 December 2026
 
 Branch `claude/peaceful-ride-mzj0vh`. Previous pushed/built release is `364815e` (`D:\deeksha-release\364815e`). This commit is local only, not pushed or deployed.
 
-Refined Today's **Water** and **Supplements & meds** UX (`web/features/household/TodayMeals.tsx`, `web/features/household/todayMeals.css`):
-- **Water Undo:** explicit **Undo** button right beside `+250 ml` and `+500 ml` that archives today's latest `Water` drink record.
-- **Clean Supplements & meds checklist:** replaced the always-open inline form with crisp tappable checklist rows (`checkbox`, name, dose/unit, ember checkmark + strikethrough when taken, `X/Y` counter). Tapping unchecked logs it for today; tapping checked undoes/archives today's entry.
-- **Collapsible `+ Add` form:** adding a new supplement/medicine with dose and unit is tucked behind **`+ Add`** so Today stays clean and calm.
-- Extended `tests/e2e/dailyUx.test.ts` to test water undo, `+ Add Creatine (5 g)`, uncheck (undo), and re-check.
+Implemented the approved Today redesign (`web/features/agenda/Agenda.tsx`, `web/features/agenda/EntryRows.tsx`, `web/style.css`, `web/features/household/TodayMeals.tsx`, `web/features/household/todayMeals.css`):
+- **Agenda & Next up:** deduplicated the `Next up` item from the Agenda list, added a flush-right toggle button inside `Next up`, muted completed checkboxes so orange is reserved for active actions, and collapsed completed rows into `X done · Show` when a day has 4+ entries and 2+ done.
+- **Daily card:** pulled **Water** and **Supplements & meds** out of `Meals` into a dedicated `Daily` card. Water shows a droplet icon, total in litres, only `+100 ml` and `+200 ml`, and transient `Undo` shown only right after tapping.
+- **Supplements & meds:** moved `+ Add` onto the `Supplements & meds` row (no ambiguity with Water) and kept active items crisp white with dose-form icons while auto-collapsing the list when all items are done (`X/Y · Show`).
+- **Meals:** strictly meals, keeping logged meals visible as quiet history (`Logged` tag), with a compact `Recent: + ...` quick-log row.
 
-Adjusted `Everything` uncompressed ceiling in `scripts/bundle.ts` from `750,000` to `752,000` (logged in `docs/DECISIONS.md`; all compressed limits unchanged).
+Updated `scripts/bundle.ts` (logged in `docs/DECISIONS.md`) to `757,000 / 273,000 gzip / 312,000 first / 102,500 first gzip / 45,000 screen` and updated `tests/e2e/dailyUx.test.ts` and `tests/e2e/today.test.ts`.
 
-Verified locally: `npm run check` (`301 files, 0 structure problems`, `oxlint` 0 warnings on 475 files, `tsc --noEmit` clean), `npm run build`, `npm run check:bundle` (`750,023 / 752,000`; `270,346 / 270,500` gzip; first load `309,187 / 310,000`; gzip `101,982 / 102,000`; largest screen `36,084 / 45,000`), and `tests/e2e/dailyUx.test.ts` (`2/2` passed at 375 px, screenshot visually inspected).
+Verified locally: `npm run check` (`301 files, 0 structure problems`, `oxlint` 0 warnings on 475 files, `tsc --noEmit` clean), `npm run build`, `npm run check:bundle` (`755,855 / 757,000`; `272,014 / 273,000` gzip; first load `310,469 / 312,000`; gzip `102,321 / 102,500`; largest screen `36,085 / 45,000`), `npm test` (`379 passed, 0 failed, 3 skipped`), and `tests/e2e/dailyUx.test.ts` + `tests/e2e/today.test.ts` (`5/5` passed; 375 px mobile and desktop screenshots visually inspected).
 
-Remaining: push/build/deploy decision for this commit; device `.p12` certs generated for `my-ipad`, `wife-ipad`, `wife-iphone`, `brother-iphone`; optional owner-key photo restore drill; parked NAS warning emails and Google Calendar.
+Remaining: push/build/deploy decision for local commits; device `.p12` certs; optional owner-key photo restore drill; parked NAS warning emails and Google Calendar.

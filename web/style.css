@@ -387,10 +387,16 @@ h1 span {
   border-radius: 50%;
   margin-right: 12px;
 }
-.next :has(> .primary) {
+.next > div:last-child {
   display: grid;
   justify-items: end;
-  gap: 14px;
+  gap: 8px;
+}
+.next .toggle {
+  width: auto;
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: end;
 }
 .next .primary {
   white-space: nowrap;
@@ -442,12 +448,45 @@ article time {
   line-height: 19px;
 }
 .toggle[aria-pressed="true"] span {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--wash);
+  border-color: var(--edge);
+  color: var(--muted);
 }
 .toggle[aria-pressed="true"] + button span {
   text-decoration: line-through;
   color: var(--muted);
+}
+.doneToggleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding: 4px 0;
+}
+.doneToggleLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.doneDot {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  background: var(--wash);
+  border: 1px solid var(--edge);
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+}
+.doneToggleBtn {
+  min-height: 44px;
+  padding: 0 4px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
 }
 .entry {
   flex: 1;
