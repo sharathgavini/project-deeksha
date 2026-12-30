@@ -346,3 +346,10 @@ Owner request, 29 December 2026: schedule for tomorrow (1) a full code review co
 - Quick **Capture** chips: one-tap `Buy `, `Ask `, and `Idea: ` prefixes inside **Quick capture**.
 - Sunday review prompt on **Today**: subtle button opening **Progress** on Sundays.
 - Daily **Supplements & medicines** checklist on **Today** alongside **Water**: one-tap logging of recent/saved items using existing `supplement` records (no medical advice).
+
+## Daily experience enhancements batch 4 (30 December 2026)
+- Daily water target bar on **Today**: shows `Water · X / Y ml` progress bar when an `intake.water` target exists.
+- Supplement/medicine dose editor on **Today**: set quantity and unit (`tablet`, `capsule`, `scoop`, `drop`, `g`, `mg`, `mcg`, `IU`, `ml`) when adding a new supplement or medicine so future one-tap logs reuse it.
+- One-tap **Copy yesterday** button on **Meals > Week**: copies yesterday's shared dishes into today when empty.
+- In-app CSV export in **Progress**: downloads a spreadsheet-friendly CSV of loaded food, drink, supplement, ride, and check-in records.
+- Pinned **Don't forget** note on **Today**: editable device-local note (stored in `localStorage`) that stays visible until cleared.

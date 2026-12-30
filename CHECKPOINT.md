@@ -1,17 +1,16 @@
-# Daily UX batch 3 complete locally · 30 December 2026
+# Daily UX batch 4 complete locally · 30 December 2026
 
-Branch `claude/peaceful-ride-mzj0vh`. Previous pushed/built release is `4ba5b78` (`D:\deeksha-release\4ba5b78`). Local commits ahead: `d9f665f` (batch 1), `c19277c` (batch 2), `637904b` (review fixes), `5ff456a` (375 px e2e), and this commit (batch 3). Not pushed, not deployed.
+Branch `claude/peaceful-ride-mzj0vh`. Previous pushed/built release is `cf921c0` (`D:\deeksha-release\cf921c0`). Batch 4 commit is local only, not pushed or deployed.
 
-Implemented batch 3 (all requested except Pomodoro timer):
-1. **Pantry banner** (`web/features/household/WeekMeals.tsx`): quiet `At home: ...` line listing `pantry` ingredients during meal planning.
-2. **Grocery frequency summary** (`web/features/household/Groceries.tsx`): collapsible `Frequently planned (N)` summary counted across loaded shared dishes.
-3. **Quick Capture prefix chips** (`web/ui/Controls.tsx`): one-tap `Buy`, `Ask`, and `Idea:` buttons inside **Quick capture**.
-4. **Push unfinished to tomorrow** (`web/app/Workspace.tsx`): explicit button on Today moving pending non-shared entries to tomorrow (never silent rollover).
-5. **Sunday weekly review prompt** (`web/app/Workspace.tsx`): quiet button on Sundays opening **Progress**.
-6. **Supplements & medicines tracker alongside Water on Today** (`web/features/household/TodayMeals.tsx`, `web/features/household/todayMeals.css`): one-tap chips for recent distinct `supplement` records (marking taken items `✓`) plus an inline input to add and log new supplements or medicines right on Today. Reuses existing `supplement` records (no schema migration).
+Implemented all 5 batch-4 enhancements:
+1. **Daily water target bar on Today** (`web/features/household/TodayMeals.tsx`, `web/features/household/todayMeals.css`): reads the latest active `intake.water` target, shows `Water · X / Y ml`, and renders a compact accessible progress bar.
+2. **Supplement/medicine dose & unit editor** (`web/features/household/TodayMeals.tsx`, `web/features/household/todayMeals.css`): inline quantity and unit selector (`doseUnits`) when logging a new supplement/med; saved chips show their dose (`(1 tablet)`, `(5 g)`, etc.) and reuse it on one-tap log.
+3. **One-tap Copy yesterday button** (`web/features/household/WeekMeals.tsx`): copies yesterday's shared dishes into today, skipping any meal slot/title already planned.
+4. **In-app CSV export** (`web/features/progress/Progress.tsx`): **Export CSV** downloads a properly quoted CSV (`date,kind,title,value,unit,note`) of loaded `food`, `drink`, `supplement`, `ride`, and `checkin` (`kg`, `dayType`) records using `downloadFile`.
+5. **Pinned Don't forget note on Today** (`web/app/Workspace.tsx`): editable device-local note stored in `localStorage` keyed by account name.
 
-Adjusted `Everything, compressed` ceiling in `scripts/bundle.ts` from `268,000` to `269,000` and documented in `docs/DECISIONS.md`.
+Adjusted `scripts/bundle.ts` ceilings (`748,000` / `270,500` gzip / `310,000` first load; `102,000` first-load gzip and `45,000` largest screen unchanged) and logged in `docs/DECISIONS.md`.
 
-Verified locally: `npm run check` (`301 files, 0 structure problems`, `oxlint` 0 warnings on 475 files), `npm run build`, `npm run check:bundle` (`743,775 / 744,000`; `268,413 / 269,000` gzip; first load `308,752 / 309,000`; gzip `101,802 / 102,000`; largest screen `36,085 / 45,000`), `npm test` (`379 passed, 0 failed, 3 skipped`), and `tests/e2e/dailyUx.test.ts` (`2/2` passed at 375 px, screenshot inspected).
+Verified locally: `npm run check` (`301 files, 0 structure problems`, `oxlint` 0 warnings on 475 files, `tsc --noEmit` clean), `npm run build`, `npm run check:bundle` (`746,820 / 748,000`; `269,511 / 270,500` gzip; first load `309,187 / 310,000`; gzip `101,983 / 102,000`; largest screen `36,084 / 45,000`), `npm test` (`379 passed, 0 failed, 3 skipped`), and `tests/e2e/dailyUx.test.ts` (`2/2` passed at 375 px, screenshot inspected).
 
-Remaining: push/build/deploy decision, optional owner-key photo restore drill on NAS, parked NAS warning emails and Google Calendar.
+Remaining: push/build/deploy decision for batch 4 (`cf921c0` is already built in `D:\deeksha-release\cf921c0`), optional owner-key photo restore drill on NAS, parked NAS warning emails and Google Calendar.

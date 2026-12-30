@@ -71,6 +71,32 @@ export function Week({
       "log" in opened &&
       f.id === opened.log,
   );
+  const todayDay = day();
+  const yesterdayDay = shift(todayDay, -1);
+  const yesterdayDishes = sharedOf(home, "dish").filter(
+    (d) => !d.archived && d.body.day === yesterdayDay,
+  );
+  const todaySlots = new Set(
+    sharedOf(home, "dish")
+      .filter((d) => !d.archived && d.body.day === todayDay)
+      .map((d) => mealOf(d.body) + "|" + d.body.title.trim().toLowerCase()),
+  );
+  const copyYesterday = () => {
+    const add = yesterdayDishes
+      .filter(
+        (d) =>
+          !todaySlots.has(
+            mealOf(d.body) + "|" + d.body.title.trim().toLowerCase(),
+          ),
+      )
+      .map((d) => ({
+        kind: "dish" as const,
+        id: crypto.randomUUID(),
+        archived: false,
+        body: { ...d.body, day: todayDay },
+      }));
+    if (add.length) track.share(add, () => {});
+  };
   const pantryItems = Object.entries(sharedWhen(home))
     .filter(([, w]) => w === "pantry")
     .map(([name]) => name);
@@ -81,6 +107,11 @@ export function Week({
         <button aria-haspopup="dialog" onClick={() => open("templates")}>
           Copy week
         </button>
+        {yesterdayDishes.length > 0 && (
+          <button type="button" disabled={track.busy} onClick={copyYesterday}>
+            Copy yesterday
+          </button>
+        )}
       </div>
       {pantryItems.length > 0 && (
         <p className="note">At home: {pantryItems.join(", ")}</p>

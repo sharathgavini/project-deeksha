@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { mealOf } from "../../../src/contracts/meals.ts";
+import { doseUnits } from "../../../src/contracts/nutrition.ts";
 import { mealsUsed } from "../../shared/meals.ts";
 import { children, type Track } from "../../shared/records.ts";
 import { day } from "../../shared/dates.ts";
@@ -21,6 +22,9 @@ export default function TodayMeals({
 }: Track & { date: string; week: () => void }) {
   const [opened, open] = useState<string>();
   const [suppName, setSuppName] = useState("");
+  const [suppQty, setSuppQty] = useState("1");
+  const [suppUnit, setSuppUnit] =
+    useState<(typeof doseUnits)[number]>("tablet");
   const shared = new Set(mealsFor(track.home, date).map((m) => m.id));
   const meals = onDay(
     [
@@ -35,6 +39,14 @@ export default function TodayMeals({
     (sum, d) => sum + (d.body.ml ?? 0),
     0,
   );
+  const waterTarget = children(track.records, "intake")
+    .filter((i) => i.body.from <= date && i.body.water !== null)
+    .sort((a, b) => a.body.from.localeCompare(b.body.from))
+    .at(-1)?.body.water;
+  const waterPct =
+    waterTarget && waterTarget > 0
+      ? Math.min(100, Math.round((waterMl / waterTarget) * 100))
+      : 0;
   const addWater = (ml: number) =>
     track.save([
       {
@@ -127,6 +139,9 @@ export default function TodayMeals({
             >
               {done ? "✓ " : "+ "}
               {s.body.title}
+              {s.body.quantity !== null
+                ? ` (${s.body.quantity} ${s.body.unit})`
+                : ""}
             </button>
           );
         })}
@@ -140,7 +155,12 @@ export default function TodayMeals({
             setSuppName("");
             return;
           }
-          void logSupp(name).then((ok) => ok && setSuppName(""));
+          const parsedQty = Number(suppQty);
+          const qty =
+            suppQty.trim() && Number.isFinite(parsedQty) && parsedQty > 0
+              ? parsedQty
+              : 1;
+          void logSupp(name, qty, suppUnit).then((ok) => ok && setSuppName(""));
         }}
       >
         <input
@@ -151,6 +171,29 @@ export default function TodayMeals({
           value={suppName}
           onChange={(e) => setSuppName(e.target.value)}
         />
+        <input
+          type="number"
+          min="0"
+          step="any"
+          aria-label="Dose quantity"
+          value={suppQty}
+          onChange={(e) => setSuppQty(e.target.value)}
+          className="doseQty"
+        />
+        <select
+          aria-label="Dose unit"
+          value={suppUnit}
+          onChange={(e) =>
+            setSuppUnit(e.target.value as (typeof doseUnits)[number])
+          }
+          className="doseUnit"
+        >
+          {doseUnits.map((u) => (
+            <option key={u} value={u}>
+              {u}
+            </option>
+          ))}
+        </select>
         <button type="submit" disabled={track.busy || !suppName.trim()}>
           Log
         </button>
@@ -158,18 +201,35 @@ export default function TodayMeals({
     </div>
   );
   const hydration = date === day() && (
-    <div className="actions">
-      <small>Water · {waterMl} ml</small>
-      {[250, 500].map((ml) => (
-        <button
-          key={ml}
-          type="button"
-          disabled={track.busy}
-          onClick={() => void addWater(ml)}
+    <div className="hydration">
+      <div className="actions">
+        <small>
+          Water · {waterMl}
+          {waterTarget ? ` / ${waterTarget}` : ""} ml
+        </small>
+        {[250, 500].map((ml) => (
+          <button
+            key={ml}
+            type="button"
+            disabled={track.busy}
+            onClick={() => void addWater(ml)}
+          >
+            +{ml} ml
+          </button>
+        ))}
+      </div>
+      {waterTarget && waterTarget > 0 ? (
+        <div
+          className="waterBar"
+          role="progressbar"
+          aria-label="Water progress"
+          aria-valuenow={waterMl}
+          aria-valuemin={0}
+          aria-valuemax={waterTarget}
         >
-          +{ml} ml
-        </button>
-      ))}
+          <span style={{ width: `${waterPct}%` }} />
+        </div>
+      ) : null}
     </div>
   );
   const quickMeals = date === day() && recentFoods.length > 0 && (

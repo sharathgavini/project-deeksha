@@ -2,6 +2,7 @@ import { lazy, useMemo, useRef, useState } from "react";
 import type { Data } from "../../../src/contracts/plan.ts";
 import { measures, type Measure } from "../../../src/contracts/progress.ts";
 import { day, monday, shift, shortDate } from "../../shared/dates.ts";
+import { downloadFile } from "../../shared/download.ts";
 import {
   period,
   together,
@@ -192,6 +193,86 @@ export default function Progress({
             }}
           >
             {digestCopied ? "Copied digest" : "Copy digest"}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const cell = (v: unknown) =>
+                `"${String(v ?? "").replaceAll('"', '""')}"`;
+              const rows: string[] = ["date,kind,title,value,unit,note"];
+              for (const f of children(records, "food"))
+                rows.push(
+                  [
+                    f.body.day,
+                    "food",
+                    f.body.title,
+                    f.body.portions ?? "",
+                    "portions",
+                    f.body.note,
+                  ]
+                    .map(cell)
+                    .join(","),
+                );
+              for (const d of children(records, "drink"))
+                rows.push(
+                  [
+                    d.body.day,
+                    "drink",
+                    d.body.title,
+                    d.body.ml ?? "",
+                    "ml",
+                    d.body.note,
+                  ]
+                    .map(cell)
+                    .join(","),
+                );
+              for (const s of children(records, "supplement"))
+                rows.push(
+                  [
+                    s.body.day,
+                    "supplement",
+                    s.body.title,
+                    s.body.quantity ?? "",
+                    s.body.unit,
+                    s.body.note,
+                  ]
+                    .map(cell)
+                    .join(","),
+                );
+              for (const ride of children(records, "ride"))
+                rows.push(
+                  [
+                    ride.body.day,
+                    "ride",
+                    "Ride",
+                    ride.body.km ?? "",
+                    "km",
+                    ride.body.note,
+                  ]
+                    .map(cell)
+                    .join(","),
+                );
+              for (const c of children(records, "checkin"))
+                rows.push(
+                  [
+                    c.body.day,
+                    "checkin",
+                    "Check-in",
+                    c.body.kg ?? "",
+                    "kg",
+                    c.body.dayType,
+                  ]
+                    .map(cell)
+                    .join(","),
+                );
+              downloadFile(
+                `deeksha-${week}.csv`,
+                rows.join("\n"),
+                "text/csv;charset=utf-8",
+              );
+            }}
+          >
+            Export CSV
           </button>
           <button
             onClick={() => {

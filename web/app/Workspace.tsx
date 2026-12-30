@@ -134,6 +134,21 @@ function Screens({
   const [search, setSearch] = useState("");
   const [searchOpen, showSearch] = useState(false);
   const [entriesOpen, showEntries] = useState(false);
+  const pinKey = "deeksha:pin:" + account.name;
+  const [pinnedNote, setPinnedNote] = useState(() => {
+    try {
+      return localStorage.getItem(pinKey) ?? "";
+    } catch {
+      return "";
+    }
+  });
+  const savePin = (text: string) => {
+    setPinnedNote(text);
+    try {
+      if (text) localStorage.setItem(pinKey, text);
+      else localStorage.removeItem(pinKey);
+    } catch {}
+  };
   const [offline, setOffline] = useState(() => !navigator.onLine);
   useEffect(() => {
     const sync = () => setOffline(!navigator.onLine);
@@ -564,6 +579,16 @@ function Screens({
         </div>
       )}
       <Loaded {...(today || planner ? chosen : pages)} keep={!!search}>
+        {today && date === now && (
+          <input
+            type="text"
+            maxLength={160}
+            aria-label="Don't forget note"
+            placeholder="Don't forget…"
+            value={pinnedNote}
+            onChange={(e) => savePin(e.target.value)}
+          />
+        )}
         {today && (
           <NextAction
             items={list.visible}

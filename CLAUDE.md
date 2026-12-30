@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: daily UX batches 1 to 3 (including Water + Supplements & meds on Today) verified and committed locally (not pushed/deployed; 379/379 npm test; dailyUx 2/2 at 375 px). Previous pushed build 4ba5b78. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
+Handoff: daily UX batch 4 (water target bar, supplement dose editor, Copy yesterday, CSV export, pinned note) verified and committed locally (not pushed/deployed; 379/379 npm test; dailyUx 2/2 at 375 px). Previous pushed build cf921c0. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

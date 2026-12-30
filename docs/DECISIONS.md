@@ -429,3 +429,7 @@ Adding copyable grocery lists, Today quick meal log and hydration counter, Progr
 ## Daily UX enhancements batch 3 bundle limits (30 December 2026)
 
 Adding the pantry banner, grocery frequency summary, Capture prefix chips, Sunday review prompt, Push unfinished to tomorrow, and Today Supplements & meds tracker brought compressed total to 268,413 bytes (uncompressed 743,775 / 744,000; first load 308,752 / 309,000; first load gzip 101,802 / 102,000; largest screen 36,085 / 45,000). Raised `Everything, compressed` in `scripts/bundle.ts` to 269,000. No new client dependencies.
+
+## Daily UX enhancements batch 4 bundle limits (30 December 2026)
+
+Adding the water target bar, supplement dose & unit editor, Copy yesterday button, in-app CSV export, and pinned Don't forget note brought total size to 746,820 bytes (269,511 gzip) and first load to 309,187 bytes (101,983 gzip). Raised `scripts/bundle.ts` ceilings to 748,000 / 270,500 / 310,000 while keeping first-load gzip (102,000) and largest screen (45,000) unchanged. No new client dependencies.
