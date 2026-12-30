@@ -483,9 +483,6 @@ export default function TodayMeals({
             meals.map((m) => m.body),
           ).map(({ id: type, name }) => {
             const dishes = meals.filter((m) => mealOf(m.body) === type);
-            const isLogged = dishes.every(
-              (d) => logsOf(track.records, d.id, d.body.day).length > 0,
-            );
             return (
               <article key={type}>
                 <time>{dishes[0].body.time || "Anytime"}</time>
@@ -503,17 +500,22 @@ export default function TodayMeals({
                         <VegDot veg={b.veg} />
                       </span>
                       <small>
-                        {[portionText(b.portions), shared.has(id) && "Shared"]
+                        {[
+                          portionText(b.portions),
+                          shared.has(id) && "Shared",
+                          logsOf(track.records, id, b.day).length
+                            ? "Logged"
+                            : "Not logged",
+                        ]
                           .filter(Boolean)
                           .join(" · ")}
                       </small>
                     </button>
                   ))}
-                  {date <= day() && !isLogged && (
+                  {date <= day() && (
                     <MealLog {...track} meals={dishes} name={name} picture />
                   )}
                 </div>
-                {isLogged && <span className="loggedTag">Logged</span>}
               </article>
             );
           })}

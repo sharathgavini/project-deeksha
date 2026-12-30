@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: Today redesign (Agenda dedupe + Next up toggle + done collapse, Daily card with Water/Supplements & meds, meals-only Meals) committed locally (not pushed/deployed; check/build/bundle/unit 379 pass, Today/dailyUx e2e 5/5 pass). Previous pushed build 364815e. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
+Handoff: Today redesign (Daily card with Water/Supplements & meds, muted checks, Agenda done collapse, Meals Recent quick log) reviewed, full e2e verified (193/196 + 13/13 refresh/session rerun), pushed and ready for NAS deploy. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

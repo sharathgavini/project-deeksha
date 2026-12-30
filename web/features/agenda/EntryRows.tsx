@@ -1,10 +1,8 @@
 import { useState } from "react";
 import type { Item, Mode } from "../../../src/contracts/plan.ts";
-import { day } from "../../shared/dates.ts";
 import { plural } from "../../shared/plural.ts";
 import { AgendaRow } from "./Agenda.tsx";
 import { minimumDay, type EntryList } from "./entryList.ts";
-import { nextUp, timeNow } from "./nextUp.ts";
 
 export function EntryRows({
   list: { visible, fixed, progress, done, total, recalls },
@@ -33,17 +31,14 @@ export function EntryRows({
 }) {
   const [showDone, setShowDone] = useState(false);
   const minimum = today && mode === "Minimum" ? minimumDay(visible) : undefined;
-  const nextId = today ? nextUp(visible, due, day(), timeNow())?.id : undefined;
   const doneRows = today
     ? visible.filter((i) => i.status === "Done" && !fixed.has(i.id))
     : [];
   const collapseDone =
     today && visible.length >= 4 && doneRows.length >= 2 && !showDone;
-  const shown = visible.filter((i) => {
-    if (today && nextId && i.id === nextId && visible.length > 1) return false;
-    if (collapseDone && i.status === "Done" && !fixed.has(i.id)) return false;
-    return true;
-  });
+  const shown = visible.filter(
+    (i) => !(collapseDone && i.status === "Done" && !fixed.has(i.id)),
+  );
   return (
     <section aria-label="Agenda">
       <div className="heading">
@@ -71,9 +66,7 @@ export function EntryRows({
         </button>
       )}
       {!visible.length && nothing && <p>{nothing}</p>}
-      {due && due.id !== nextId && (
-        <AgendaRow item={due} showDate={false} fixed {...actions} />
-      )}
+      {due && <AgendaRow item={due} showDate={false} fixed {...actions} />}
       {shown.map((i) => (
         <AgendaRow
           key={i.id}

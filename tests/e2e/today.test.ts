@@ -45,13 +45,13 @@ test("a workday keeps its mode and an edit survives a failed save", async (t) =>
   // At ten, the ride of 05:30 has passed and the gym of 09:00 is still on.
   await next.getByText("09:00").waitFor();
   await next.getByText("Gym with wife").waitFor();
-  await next.getByLabel("Toggle Gym with wife").click();
+  await agenda.getByLabel("Toggle Gym with wife").click();
   await next.getByText("17:30").waitFor();
   await page.getByRole("button", { name: "Capture", exact: true }).click();
   await page.getByRole("textbox", { name: "Quick capture" }).waitFor();
   await page.keyboard.press("Escape");
   await page.getByLabel("Day type").selectOption("Minimum");
-  await next.getByText("Study · 20 min", { exact: true }).waitFor();
+  await agenda.getByText("Study · 20 min", { exact: true }).waitFor();
   await agenda.getByText("Family time").click();
   await page.getByRole("button", { name: "Edit block" }).click();
   const title = "Late meeting " + "A".repeat(70);
@@ -77,7 +77,7 @@ test("a workday keeps its mode and an edit survives a failed save", async (t) =>
   await save.click();
   await agenda.getByText(title).waitFor();
   await page.reload();
-  await next.getByText("Study · 20 min", { exact: true }).waitFor();
+  await agenda.getByText("Study · 20 min", { exact: true }).waitFor();
   await agenda.locator("article").last().getByText(title).waitFor();
   await page.evaluate(() => window.scrollTo(0, 0));
   await snapshot("mobile");
