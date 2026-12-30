@@ -1,3 +1,4 @@
+import { dueOf } from "../../web/features/learn/schedule.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { sampleChanges, sampleJobs } from "../../scripts/sample.ts";
@@ -133,4 +134,41 @@ test("two applications to one posting keep separate stages and rounds", async ()
   } finally {
     await db.close();
   }
+});
+
+test("correcting practice preserves both log IDs and recalculates the next recall after reload", async (t) => {
+  const { db, records, save } = await database();
+  t.after(() => db.close());
+  const initial = sampleChanges("2026-03-01");
+  const attempt = initial.find(
+    (r) => r.kind === "log" && r.id === "two-pointers-1",
+  ) as Rec<"log">;
+  const recall: Rec<"log"> = {
+    ...attempt,
+    id: "late",
+    body: {
+      ...attempt.body,
+      day: "2026-04-10",
+      time: "10:45",
+      type: "Recall",
+      passed: false,
+      direction: "Cue to term",
+      minutes: null,
+    },
+  };
+  assert.equal(await save(0, [...initial, recall]), 1);
+  const corrected = [
+    { ...attempt, body: { ...attempt.body, minutes: 15, independent: false } },
+    { ...recall, body: { ...recall.body, passed: true } },
+  ];
+  assert.equal(await save(1, corrected), 1);
+  const loaded = await records();
+  const logs = loaded.filter(
+    (r) => r.kind === "log" && r.parent === "two-pointers",
+  );
+  assert.deepEqual(logs, corrected);
+  const topic = loaded.find(
+    (r) => r.kind === "topic" && r.id === "two-pointers",
+  ) as Rec<"topic">;
+  assert.equal(dueOf(loaded, topic), "2026-05-10");
 });

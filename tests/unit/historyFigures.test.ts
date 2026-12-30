@@ -182,7 +182,8 @@ test("Health, Food and Learn keep their figures", () => {
     { value: 1500, missing: 0 },
     2100,
   ]);
-  assert.deepEqual(recalls(), [660, 171]);
+  // F17 brings 396 previously finished topics back for maintenance.
+  assert.deepEqual(recalls(), [660, 567]);
   const steps = stepProgress(records);
   assert.deepEqual(
     [steps.size, count(steps, "0 of"), count(steps, "5 of 5")],

@@ -1,3 +1,4 @@
+import { directions } from "../../../src/contracts/learn.ts";
 import type { Bodies, Rec } from "../../../src/contracts/records.ts";
 import { day, shortDate } from "../../shared/dates.ts";
 import { topicRequest, useHistory } from "../../shared/history.ts";
@@ -16,7 +17,7 @@ import { Recall } from "./Recall.tsx";
 import { TopicForm } from "./TopicForm.tsx";
 import { dueOf, logsOf, practiceChanges } from "./schedule.ts";
 
-export type Mode = "details" | "edit" | "attempt" | "recall";
+export type Mode = "details" | "edit" | "attempt" | "recall" | Rec<"log">;
 export const dueText = (due: string) =>
   !due
     ? "Not scheduled"
@@ -55,36 +56,79 @@ export function TopicDetails({
     return (
       <Recall topic={topic} busy={busy} error={error} log={log} cancel={back} />
     );
-  if (mode === "attempt")
+  if (mode === "attempt" || typeof mode === "object") {
+    const entry = typeof mode === "object" ? mode : undefined;
+    const previous = entry?.body;
+    const recall = previous?.type === "Recall";
+    const results = recall ? ["Recalled", "Missed"] : ["Solved", "Not solved"];
+    const help = ["On my own", "With help"];
     return (
       <RecordForm
-        title="Log attempt"
+        title={previous ? "Edit " + previous.type.toLowerCase() : "Log attempt"}
         busy={busy}
         error={error}
         cancel={back}
-        submit={(v) =>
-          log({
+        submit={(v) => {
+          const patch = {
             day: v("day"),
-            passed: v("result") === "Solved",
-            independent: v("help") === "On my own",
+            passed: v("result") === results[0],
             minutes: numberOrNull(v("minutes")),
             note: v("note"),
-          })
-        }
+            ...(recall
+              ? {
+                  direction:
+                    directions.find((d) => d === v("direction")) ??
+                    previous.direction,
+                }
+              : { independent: v("help") === help[0] }),
+          };
+          if (entry)
+            save([{ ...entry, body: { ...entry.body, ...patch } }], back);
+          else log(patch);
+        }}
       >
-        <Text label="Date" name="day" type="date" value={day()} required />
+        <Text
+          label="Date"
+          name="day"
+          type="date"
+          value={previous?.day ?? day()}
+          required
+        />
         <Text
           label="Minutes spent"
           name="minutes"
           type="number"
           min="1"
           max="1440"
+          value={previous?.minutes}
         />
-        <Pick label="Result" name="result" options={["Solved", "Not solved"]} />
-        <Pick label="Help" name="help" options={["On my own", "With help"]} />
-        <Long label="Note" name="note" />
+        <Pick
+          label="Result"
+          name="result"
+          options={results}
+          value={results[previous?.passed === false ? 1 : 0]}
+        />
+        {recall ? (
+          <Pick
+            label="Direction"
+            name="direction"
+            options={
+              previous.direction ? directions : ["Unspecified", ...directions]
+            }
+            value={previous.direction || "Unspecified"}
+          />
+        ) : (
+          <Pick
+            label="Help"
+            name="help"
+            options={help}
+            value={help[previous?.independent === false ? 1 : 0]}
+          />
+        )}
+        <Long label="Note" name="note" value={previous?.note} />
       </RecordForm>
     );
+  }
   const describe = (l: Bodies["log"]) =>
     l.type === "Recall"
       ? (l.passed ? "Recalled" : "Missed") +
@@ -120,7 +164,8 @@ export function TopicDetails({
           {!b.learned && (
             <p>
               Your first logged attempt or recall starts reviews on days 1, 3,
-              7, 14 and 30.
+              7, 14 and 30. After that, each successful recall schedules another
+              in 30 days.
             </p>
           )}
         </>
@@ -170,6 +215,9 @@ export function TopicDetails({
               <time dateTime={l.body.day}>{shortDate(l.body.day)}</time>
               <b>{describe(l.body)}</b>
               {l.body.note && <p>{l.body.note}</p>}
+              <button disabled={busy} onClick={() => go(l)}>
+                Edit {l.body.type.toLowerCase()}
+              </button>
               <button
                 disabled={busy}
                 aria-label={"Archive entry: " + describe(l.body)}

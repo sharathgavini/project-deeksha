@@ -92,7 +92,10 @@ test("recall follows days 1, 3, 7, 14 and 30 and retries a miss next day", () =>
   assert.equal(due(log("2026-12-28", true)), "2027-01-01");
   assert.equal(due(log("2027-01-01", true)), "2027-01-08");
   assert.equal(due(log("2027-01-08", true)), "2027-01-24");
-  assert.equal(due(log("2027-01-24", true)), "");
+  assert.equal(due(log("2027-01-24", true)), "2027-02-23");
+  assert.equal(due(log("2027-02-23", true)), "2027-03-25");
+  assert.equal(due(log("2027-04-20", true)), "2027-05-20");
+  assert.equal(due(log("2027-04-20", false)), "2027-04-21");
   assert.equal(due(log("2026-12-28", false)), "2026-12-29");
   assert.equal(
     due(log("2026-12-28", false), log("2026-12-29", true)),

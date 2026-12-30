@@ -32,6 +32,16 @@ test("a missed recall comes back tomorrow, and an attempt adds its minutes", asy
   await topic.getByText("Not solved with help · 25 min").waitFor();
   await topic.getByText("25 logged · 30 planned").waitFor();
   await snapshot("topic");
+  await button("Edit attempt").click();
+  assert.equal(await topic.getByLabel("Minutes spent").inputValue(), "25");
+  await topic.getByLabel("Minutes spent").fill("15");
+  await button("Save").click();
+  await topic.getByText("15 logged · 30 planned").waitFor();
+  await button("Edit recall").click();
+  await topic.getByLabel("Result").selectOption("Recalled");
+  await button("Save").click();
+  await topic.getByText("Recalled · Cue to term").waitFor();
+  assert.equal(await topic.getByText("Missed · Cue to term").count(), 0);
   await page.reload();
   await navigate("Learn");
   await page.getByText("Nothing due today.").waitFor();

@@ -1,21 +1,9 @@
-# Current state · 29 December 2026
+# Learn audit fixes · F17 and F31 built locally
 
-New here? Read docs/HANDOFF.md first.
+Branch claude/peaceful-ride-mzj0vh. Latest pushed build 53a0d26. Owner requested 16 audit findings in five groups (SCOPE.md). Learn is the first review stop under AGENTS.md. Next after owner review: Planner F23, F30, F34, F32, then Search and Progress F22/F21/F19, Health and sharing F33/F25/F16, accounts and security F29/AQ-15/AQ-21/AQ-22.
 
-**Latest pushed release:** `53a0d26` on `origin/claude/peaceful-ride-mzj0vh` (`D:\deeksha-release\53a0d26` built).
+web/features/learn/{schedule.ts,TopicDetails.tsx} continue reviews 30 days after a successful recall on or after day 30. Misses retry tomorrow. Older topics may return as overdue. Topic History edits saved attempts and recalls in place. Correct the learning anchor separately in Edit topic. See docs/SYSTEM_DESIGN.md and docs/AUDIT_STATUS.md.
 
-**What shipped today:**
-- Built-in OAuth 2.1 for `/mcp` (no external provider): discovery, dynamic client registration, PKCE `S256`, 15-minute access tokens, rotating refresh tokens with reuse detection, revocation, global + socket rate limits (no spoofable headers), official ChatGPT/Claude callbacks only, cross-site `SameSite=Strict` **Continue** flow, `Referrer-Policy: same-origin` on consent page, `GET /mcp` returning `405`, and styled dark Ember consent screen.
-- Mobile **More > Access** polish: stacked vertical plan review cards, plain-word gym/meal/ride formatting, single-day titles (`Wed 30 Dec`) with **Approve plan** / **Reject** (or **Undo plan**), aligned `PLANS` / `Refresh` header, two-column **Connected apps** / **Active access** rows, collapsible **Create manual access key** card with clean 2-column checkboxes, and full-width **Sign out on all devices** button.
-- Shared household activities (`kind = 'event'` in `shared_records`): **Share with partner** toggle on entries, partner events merged into **Today** and **Planner** (logs stay private), and MCP draft auto-share for `shared: true`, `meal`, and `"gym with wife"`.
-- `ScreenBoundary` showing **Reload needed** instead of blank screen on stale chunks after deploys.
-- Lightweight fluid UI pass: 2 px top saving bar, `<Skeleton />` shimmer placeholders, GPU-only tab/drawer transitions, `:active` tap feedback, drawer overscroll containment, `content-visibility: auto`, and `prefers-reduced-motion`.
-- Instant zero-JS Ember-matched splash screen in `web/index.html` and `web/app/App.tsx`.
-- Garmin Recovery view trimmed to 6 metrics: Sleep, Sleep score, Overnight HRV, Resting HR, Average stress, Training readiness. Verified `garmin-mcp` now reports `training_readiness` (`number`) and `fill` pulls it into Deeksha.
+Two scheduling tests failed before the change. Seven targeted unit checks and a synthetic database correction and reload passed. Updated tests/unit/{sessions,recordRules,historyFigures}, tests/integration/{records,isolation} and tests/e2e/learn. Full run caught the new maintenance count and a previously uncovered OAuth return path. Added a public shell isolation assertion. Final npm run check, build, bundle and npm test passed (365 passed, 3 skipped, SHELL=/bin/sh). Browser use prohibited by owner, so the new UI scenario awaits validation. No hosted UI calls.
 
-**Tomorrow's todo (owner):**
-1. Full code review (`c2204fe` to `53a0d26`).
-2. Plan full repo restructuring following senior engineering practices (agree on layout before moving files).
-3. Parked: NAS warning emails and Google Calendar.
-
-**Still open:** confirm Garmin cron schedule and remaining historical `training_readiness` fills, two-account browser test for shared activities, real encrypted photo restore with owner-held key, and deferred `docs/AUDIT_STATUS.md` items.
+Previous work includes built-in MCP OAuth, mobile Access, shared activities, Ember loading states and six Recovery metrics. Keep code review c2204fe..53a0d26, repo restructure planning and deployment separate. Open: Garmin scheduling and historical readiness, two-account shared activity testing, encrypted photo restore and deferred audit findings. NAS email and Google Calendar parked.

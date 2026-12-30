@@ -121,8 +121,13 @@ test("reviews follow the existing steps, and only a due one is actionable", () =
   assert.deepEqual(at([recall("2026-03-10", false)], "2026-03-10"), [
     ...["03-11 Planned", "03-15 Planned", "03-31 Planned"],
   ]);
-  // Nothing after day 30, and nothing before it is learned.
-  assert.deepEqual(at([recall("2026-03-31", true)], "2026-04-10"), []);
+  // Only the next maintenance review is known until it is answered.
+  assert.deepEqual(at([recall("2026-03-31", true)], "2026-04-10"), [
+    "04-30 Planned",
+  ]);
+  assert.deepEqual(at([recall("2026-03-31", true)], "2026-05-01"), [
+    "04-30 Overdue",
+  ]);
   assert.deepEqual(reviewsOf([topic("a")], {}, "2026-03-10"), []);
 });
 

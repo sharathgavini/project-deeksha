@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: 53a0d26 pushed and release built (D:\deeksha-release\53a0d26). Tomorrow: code review (c2204fe..53a0d26), repo restructuring plan, NAS warning emails, Google Calendar. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
+Handoff: Learn F17/F31 built locally, browser validation pending. Owner review before Planner F23/F30/F34/F32. Read docs/HANDOFF.md and CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

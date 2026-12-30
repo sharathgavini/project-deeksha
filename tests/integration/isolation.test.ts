@@ -458,6 +458,7 @@ test("no request reaches the rows of another person, and none is without a case"
       "/google-return?",
       "/#google=",
       "/#google=cancel",
+      "/?return=",
       "/.well-known/oauth-authorization-server",
       "/.well-known/oauth-protected-resource",
       "/.well-known/oauth-protected-resource/mcp",
@@ -500,6 +501,14 @@ test("no request reaches the rows of another person, and none is without a case"
         "SELECT * FROM tick_order WHERE household=$1 ORDER BY id,client",
       ].map((sql) => rows(sql, home.id)),
     );
+  // OAuth return serves only the public shell, even with a session.
+  const shell = await fetch(server.origin + "/");
+  const resume = await fetch(server.origin + "/?return=%2Foauth%2Fauthorize", {
+    headers: { cookie: ann.cookie },
+    redirect: "manual",
+  });
+  assert.equal(resume.status, shell.status);
+  assert.equal(await resume.text(), await shell.text());
   const callback = await fetch(server.origin + "/google-return?error=denied", {
     redirect: "manual",
   });

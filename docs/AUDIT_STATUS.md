@@ -58,7 +58,7 @@ In priority order. The owner decides when these start. FIX-01 resolved F1 and F6
 | F14 | Medium | A second tick made while the first is saving is silently ignored | Confirmed defect | FIX-04, after ENG-03B | Resolved 28 December 2026. Ticks are queued in `web/app/useTicks.ts`. Same tests. |
 | F15 | Medium | An already planned day cannot be switched to another template such as Sick | Missing requirement | Skip in the block drawer: FIX-03. Template switch: later 02B refinement | Partly resolved 28 December 2026: Skip and Undo skip in the block drawer. The template switch stays with 02B. |
 | F16 | Medium | Either person can change or move a past shared meal, altering the other's history | Missing requirement | Later 04B refinement | Open |
-| F17 | Medium | Recall ends for good after day 30, or after one late recall | Missing requirement | Later Learn refinement | Open |
+| F17 | Medium | Recall ends for good after day 30, or after one late recall | Missing requirement | Later Learn refinement | Built locally, browser validation pending. See Learn in SYSTEM_DESIGN.md |
 | F18 | Medium | An expired session loses a form in progress | Confirmed defect | FIX-04, after ENG-03B | Resolved 28 December 2026. `web/app/Expired.tsx` signs in over the page. A failed load offers Retry. Tests: `tests/e2e/session.test.ts`. |
 | F19 | Medium | Export cannot be restored and is not complete | Planned functionality | 06 | Open |
 | F21 | Medium | No view beyond eight weeks | Missing requirement | Date jump: later Progress refinement. Aggregates: 06 | Open |
@@ -71,7 +71,7 @@ In priority order. The owner decides when these start. FIX-01 resolved F1 and F6
 | F28 | Low | Today does not pick up the partner's meal changes | Confirmed defect | FIX-04, with F13 | Resolved 28 December 2026. With F13. |
 | F29 | Low | No password change, session list or account removal | Planned functionality | 07 | Open |
 | F30 | Low | A capture cannot become a topic, recipe or job | Missing requirement | 05 | Open |
-| F31 | Low | A saved attempt or recall cannot be corrected | Missing requirement | Later Learn refinement, with F17 | Open |
+| F31 | Low | A saved attempt or recall cannot be corrected | Missing requirement | Later Learn refinement, with F17 | Built locally, browser validation pending. See Learn in SYSTEM_DESIGN.md |
 | F32 | Low | A routine cannot be detached and a ride target cannot be removed | Missing requirement | Later 02A refinement, with F6 | Open |
 | F33 | Low | A daily check-in cannot be archived | Missing requirement | 04C | Open |
 | F34 | Low | No undo for a whole confirmed week and no bulk changes | Optional improvement | Later 02B refinement, with F3 | Open |
