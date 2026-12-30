@@ -136,15 +136,19 @@ export const garminCyclingRange = `SELECT day,
   COUNT(*)::int AS count
 FROM garmin_activities
 WHERE owner=$1 AND day BETWEEN $2 AND $3
-  AND LOWER(summary->>'type') ~ '(cycl|biking|bike|ride)'
+  AND LOWER(summary->>'type') ~ $4
 GROUP BY day
 ORDER BY day ASC`;
 export function garminCyclingRoute(
   q: Query,
 ): Routes<"garminCycling">["garminCycling"] {
   return async (owner, b) => {
+    const keys = Object.keys(b);
+    const sport = b.sport ?? "cycling";
     if (
-      Object.keys(b).length !== 2 ||
+      keys.length < 2 ||
+      keys.length > 3 ||
+      (b.sport !== undefined && sport !== "cycling" && sport !== "strength") ||
       typeof b.start !== "string" ||
       typeof b.end !== "string" ||
       !day(b.start) ||
@@ -154,10 +158,15 @@ export function garminCyclingRoute(
       b.start < shift(b.end, -400)
     )
       return [400];
+    const pattern =
+      sport === "strength"
+        ? "(strength|gym|weight|lift|workout|training)"
+        : "(cycl|biking|bike|ride)";
     const rows = await q<GarminCyclingDay>(garminCyclingRange, [
       owner,
       b.start,
       b.end,
+      pattern,
     ]);
     return [
       200,

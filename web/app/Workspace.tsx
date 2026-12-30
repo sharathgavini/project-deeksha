@@ -50,8 +50,11 @@ const RecoveryNudge = lazy(
   () => import("../features/health/RecoveryNudge.tsx"),
 );
 const readGarmin = (end: string) => request("garmin", { end });
-const readGarminCycling = (start: string, end: string) =>
-  request("garminCycling", { start, end });
+const readGarminCycling = (
+  start: string,
+  end: string,
+  sport?: "cycling" | "strength",
+) => request("garminCycling", sport ? { start, end, sport } : { start, end });
 const Health = lazy(() => import("../features/health/Health.tsx"));
 const Meals = lazy(() => import("../features/food/Meals.tsx"));
 const Career = lazy(() => import("../features/career/Career.tsx"));
@@ -786,6 +789,7 @@ function Screens({
       ) : (
         <Health
           garmin={readGarmin}
+          garminActivities={readGarminCycling}
           {...track}
           items={items}
           meals={() => navigate("Meals")}

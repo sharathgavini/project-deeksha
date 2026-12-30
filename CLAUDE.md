@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: Planner card/title dedupe and Progress clickable points/Last recorded/Body tab overlap fix committed locally (not pushed/deployed; check/build/bundle/e2e 7/7 pass). Next: Garmin Gym/Rides in Health. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
+Handoff: Garmin Rides and Gym now appear automatically inside Health (manual rides/exercises stay source of truth). Verified locally (379 unit/integration pass, garmin/training e2e 4/4 pass). Ready to deploy. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

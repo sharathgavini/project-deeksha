@@ -75,7 +75,7 @@ export type Api = {
   purge: { request: { id: string; rev: number }; response: Revision };
   garmin: { request: { end: string }; response: GarminHistory };
   garminCycling: {
-    request: { start: string; end: string };
+    request: { start: string; end: string; sport?: "cycling" | "strength" };
     response: GarminCyclingHistory;
   };
   calendar: { request: CalendarRequest; response: CalendarResult };

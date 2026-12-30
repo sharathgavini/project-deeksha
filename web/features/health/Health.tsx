@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Item } from "../../../src/contracts/plan.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
-import { day, shortDate } from "../../shared/dates.ts";
+import { day, shift, shortDate } from "../../shared/dates.ts";
 import { completedTraining } from "./completedTraining.ts";
 import { children, type Track } from "../../shared/records.ts";
 import { Drawer } from "../../ui/Drawer.tsx";
@@ -21,7 +21,11 @@ import "../../ui/records.css";
 import "./health.css";
 
 import Recovery from "./Recovery.tsx";
-import type { GarminHistory } from "../../../src/contracts/garmin.ts";
+import type {
+  GarminCyclingDay,
+  GarminCyclingHistory,
+  GarminHistory,
+} from "../../../src/contracts/garmin.ts";
 const tabs = [
   "Overview",
   "Recovery",
@@ -35,15 +39,41 @@ export default function Health({
   items,
   meals,
   garmin,
+  garminActivities,
   ...track
 }: Track & {
   items: Item[];
   meals: () => void;
   garmin: (end: string) => Promise<GarminHistory>;
+  garminActivities?: (
+    start: string,
+    end: string,
+    sport?: "cycling" | "strength",
+  ) => Promise<GarminCyclingHistory>;
 }) {
   const { records, busy, save } = track;
   const [tab, go] = useState<(typeof tabs)[number]>("Overview");
   const [opened, open] = useState<Open>();
+  const [garminRides, setGarminRides] = useState<GarminCyclingDay[]>([]);
+  const [garminGym, setGarminGym] = useState<GarminCyclingDay[]>([]);
+  useEffect(() => {
+    if (!garminActivities) return;
+    if (tab !== "Rides" && tab !== "Gym") return;
+    let alive = true;
+    const end = day();
+    const start = shift(end, tab === "Rides" ? -365 : -90);
+    const sport = tab === "Rides" ? "cycling" : "strength";
+    void garminActivities(start, end, sport)
+      .then((res) => {
+        if (!alive) return;
+        if (tab === "Rides") setGarminRides(res.days);
+        else setGarminGym(res.days);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [garminActivities, tab]);
   const props = { ...track, items, open };
   const completed =
     tab === "Gym" || tab === "Rides"
@@ -100,8 +130,28 @@ export default function Health({
             </details>
           )}
           {tab === "Recovery" && <Recovery load={garmin} />}
-          {tab === "Rides" && <Rides {...props} />}
-          {tab === "Gym" && <Exercises {...props} category="Gym" />}
+          {tab === "Rides" && <Rides {...props} garminRides={garminRides} />}
+          {tab === "Gym" && (
+            <>
+              {garminGym.length > 0 && (
+                <details>
+                  <summary>Synced gym sessions ({garminGym.length})</summary>
+                  {[...garminGym].reverse().map((g) => {
+                    const loggedHere = completed.some((c) => c.date === g.day);
+                    return (
+                      <p key={g.day}>
+                        {shortDate(g.day)}
+                        {g.minutes ? ` · ${Math.round(g.minutes)} min` : ""}
+                        {g.count > 1 ? ` · ${g.count} sessions` : ""}
+                        {loggedHere ? " · Logged in Deeksha" : ""}
+                      </p>
+                    );
+                  })}
+                </details>
+              )}
+              <Exercises {...props} category="Gym" />
+            </>
+          )}
           {tab === "Rehab" && <Rehab {...props} />}
           {tab === "Sleep" && <Sleep {...props} />}
           {tab === "Food" && <Food {...track} meals={meals} />}
