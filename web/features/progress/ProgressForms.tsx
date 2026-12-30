@@ -40,7 +40,13 @@ export function MeasureRecords({
     .map((w, i) => (
       <section key={i}>
         <h3>
-          Week of {shortDate(r.starts[7 - i])} · {format(k, w[k].value)}
+          {range === 12
+            ? new Date(r.ends[r.ends.length - 1 - i]).toLocaleDateString(
+                "en-IN",
+                { month: "long", year: "numeric", timeZone: "UTC" },
+              )
+            : "Week of " + shortDate(r.starts[r.starts.length - 1 - i])}{" "}
+          · {format(k, w[k].value)}
         </h3>
         {!w[k].rows.length && <p>No records</p>}
         {w[k].rows.map((row, j) => (
@@ -147,6 +153,7 @@ export function CheckinForm({
       leave(fresh, form, () => setDate(shown.day));
     else show({ ...shown, day: date, typed: Object.fromEntries(typed) as {} });
   }, [loaded, date, shown, checks]);
+  const current = checks.find((c) => c.body.day === shown?.day);
   const values = shown && { ...fieldsOn(shown.day, checks), ...shown.typed };
   return (
     <>
@@ -165,99 +172,127 @@ export function CheckinForm({
       <Loaded {...saved} keep>
         {values && (
           <div ref={box} hidden={!loaded}>
-            <RecordForm
-              key={shown.form}
-              busy={busy}
-              error={error}
-              cancel={close}
-              heading={false}
-              title="Daily check-in"
-              submit={(v) =>
-                save(
-                  [
-                    {
-                      kind: "checkin",
-                      id: "checkin-" + date,
-                      parent: null,
-                      archived: false,
-                      body: {
-                        day: date,
-                        kg: numberOrNull(v("kg")),
-                        ...(sites.some((s) => v(s))
-                          ? {
-                              tape: {
-                                unit: v("unit") === "in" ? "in" : "cm",
-                                ...Object.fromEntries(
-                                  sites.map((s) => [s, numberOrNull(v(s))]),
-                                ),
-                              } as Tape,
-                            }
-                          : {}),
-                        life: numberOrNull(v("life")),
-                        foodComplete: v("food") === "Yes",
-                        dayType: v("type"),
+            {current?.archived ? (
+              <>
+                <p>
+                  This check-in is archived. Restore it to edit its readings.
+                </p>
+                <button
+                  disabled={busy}
+                  onClick={() => save([{ ...current, archived: false }], close)}
+                >
+                  Restore check-in
+                </button>
+                {error && <p role="alert">{error}</p>}
+              </>
+            ) : (
+              <RecordForm
+                key={shown.form}
+                busy={busy}
+                error={error}
+                cancel={close}
+                heading={false}
+                title="Daily check-in"
+                submit={(v) =>
+                  save(
+                    [
+                      {
+                        kind: "checkin",
+                        id: "checkin-" + date,
+                        parent: null,
+                        archived: false,
+                        body: {
+                          day: date,
+                          kg: numberOrNull(v("kg")),
+                          ...(sites.some((s) => v(s))
+                            ? {
+                                tape: {
+                                  unit: v("unit") === "in" ? "in" : "cm",
+                                  ...Object.fromEntries(
+                                    sites.map((s) => [s, numberOrNull(v(s))]),
+                                  ),
+                                } as Tape,
+                              }
+                            : {}),
+                          life: numberOrNull(v("life")),
+                          foodComplete: v("food") === "Yes",
+                          dayType: v("type"),
+                        },
                       },
-                    },
-                  ],
-                  close,
-                )
-              }
-            >
-              <Fragment key={shown.day}>
-                <Text
-                  label="Weight (kg)"
-                  name="kg"
-                  type="number"
-                  step="any"
-                  min="0.01"
-                  max="1000"
-                  value={values.kg}
-                />
-                <Choice
-                  label="Tape unit"
-                  name="unit"
-                  options={["cm", "in"]}
-                  value={values.unit}
-                />
-                {sites.map((s) => (
+                    ],
+                    close,
+                  )
+                }
+              >
+                <Fragment key={shown.day}>
                   <Text
-                    key={s}
-                    label={s[0].toUpperCase() + s.slice(1)}
-                    name={s}
+                    label="Weight (kg)"
+                    name="kg"
                     type="number"
-                    min="0.01"
-                    max="500"
                     step="any"
-                    value={values[s]}
+                    min="0.01"
+                    max="1000"
+                    value={values.kg}
                   />
-                ))}
-                <Text
-                  label="Personal project complete (%)"
-                  name="life"
-                  type="number"
-                  step="any"
-                  min="0"
-                  max="100"
-                  value={values.life}
-                />
-                <Choice
-                  label="Food fully logged"
-                  name="food"
-                  options={["No", "Yes"]}
-                  value={values.food}
-                />
-                <Choice
-                  label="Day type"
-                  name="type"
-                  options={["", ...templates]}
-                  value={values.type}
-                />
-              </Fragment>
-              <p>
-                Leave unknown readings blank. A complete food day needs a
-                protein target and protein for every logged food.
-              </p>
-            </RecordForm>
+                  <Choice
+                    label="Tape unit"
+                    name="unit"
+                    options={["cm", "in"]}
+                    value={values.unit}
+                  />
+                  {sites.map((s) => (
+                    <Text
+                      key={s}
+                      label={s[0].toUpperCase() + s.slice(1)}
+                      name={s}
+                      type="number"
+                      min="0.01"
+                      max="500"
+                      step="any"
+                      value={values[s]}
+                    />
+                  ))}
+                  <Text
+                    label="Personal project complete (%)"
+                    name="life"
+                    type="number"
+                    step="any"
+                    min="0"
+                    max="100"
+                    value={values.life}
+                  />
+                  <Choice
+                    label="Food fully logged"
+                    name="food"
+                    options={["No", "Yes"]}
+                    value={values.food}
+                  />
+                  <Choice
+                    label="Day type"
+                    name="type"
+                    options={["", ...templates]}
+                    value={values.type}
+                  />
+                </Fragment>
+                <p>
+                  Leave unknown readings blank. A complete food day needs a
+                  protein target and protein for every logged food.
+                </p>
+              </RecordForm>
+            )}
+            {current && !current.archived && shown.day === date && (
+              <button
+                disabled={busy}
+                onClick={() =>
+                  leave(
+                    () => void save([{ ...current, archived: true }], close),
+                    box.current ?? undefined,
+                  )
+                }
+              >
+                Archive check-in
+              </button>
+            )}
           </div>
         )}
       </Loaded>

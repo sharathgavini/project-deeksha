@@ -1,6 +1,8 @@
 import { useState } from "react";
 import type { Item } from "../../../src/contracts/plan.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
+import { day, shortDate } from "../../shared/dates.ts";
+import { completedTraining } from "./completedTraining.ts";
 import { children, type Track } from "../../shared/records.ts";
 import { Drawer } from "../../ui/Drawer.tsx";
 import Food from "../food/Food.tsx";
@@ -43,6 +45,13 @@ export default function Health({
   const [tab, go] = useState<(typeof tabs)[number]>("Overview");
   const [opened, open] = useState<Open>();
   const props = { ...track, items, open };
+  const completed =
+    tab === "Gym" || tab === "Rides"
+      ? completedTraining(items, records, day())[
+          tab === "Gym" ? "gym" : "rides"
+        ]
+      : [];
+
   const close = () => open(undefined);
   const record =
     opened?.id !== undefined
@@ -80,6 +89,16 @@ export default function Health({
         <Overview {...props} food={() => go("Food")} />
       ) : (
         <div className="career">
+          {completed.length > 0 && (
+            <details>
+              <summary>Completed blocks this week ({completed.length})</summary>
+              {completed.map((item) => (
+                <p key={item.id}>
+                  {shortDate(item.date)} · {item.title}
+                </p>
+              ))}
+            </details>
+          )}
           {tab === "Recovery" && <Recovery load={garmin} />}
           {tab === "Rides" && <Rides {...props} />}
           {tab === "Gym" && <Exercises {...props} category="Gym" />}

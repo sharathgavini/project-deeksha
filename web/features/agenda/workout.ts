@@ -11,7 +11,8 @@ import type { PlanStep } from "../../../src/contracts/routines.ts";
 import { newId } from "../../shared/newId.ts";
 import { active, children } from "../../shared/records.ts";
 import { exactDemo } from "../exercises/moves.ts";
-import { blockArea, fits, ridden, trainingDay } from "./purpose.ts";
+import { blockArea, fits, ridden } from "./purpose.ts";
+import { workoutKind } from "../planner/area.ts";
 import { planFrom, sameName } from "./routines.ts";
 import { logOf } from "./steps.ts";
 
@@ -52,16 +53,7 @@ const noTarget: Target = {
 const isSet = ({ unit: _, ...target }: Target) =>
   Object.values(target).some((v) => v !== null);
 
-// A chosen type goes before the title of the block.
-export function workoutKind(item: Item, plan?: Rec<"plan">): Category | "" {
-  if (plan?.body.category) return plan.body.category;
-  const named = trainingDay(item);
-  if (named) return named;
-  const kinds = new Set(
-    plan?.body.steps.map((s) => s.category).filter((kind) => !!kind),
-  );
-  return kinds.size === 1 ? ([...kinds][0] as Category) : "";
-}
+export { workoutKind };
 // Whether the plan of a block is a workout, and not a study routine.
 export const hasWorkout = (item: Item, plan?: Rec<"plan">) =>
   !!plan?.body.category || (blockArea(item) === "Health" && !ridden(item));

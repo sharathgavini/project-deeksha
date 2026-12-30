@@ -1,19 +1,7 @@
 import type { Item } from "../../../src/contracts/plan.ts";
-import { blockArea } from "../planner/area.ts";
+import { blockArea, ridden, trainingDay } from "../planner/area.ts";
 
-export { blockArea };
-export const ridden = (item: Item) =>
-  blockArea(item) === "Health" &&
-  /\b(rid(e|es|ing)|cycl\w*|bike)\b/i.test(item.title);
-
-export function trainingDay(item: Item) {
-  if (blockArea(item) !== "Health" || ridden(item)) return "";
-  return /\brehab\w*/i.test(item.title)
-    ? "Rehab"
-    : /\bgym\b/i.test(item.title)
-      ? "Gym"
-      : "";
-}
+export { blockArea, ridden, trainingDay };
 
 // The same rules apply to a manual attachment and a copied week.
 export function fits(
