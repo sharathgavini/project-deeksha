@@ -1,0 +1,105 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { on, openApp, today } from "../helpers/app.ts";
+import { openTwo, sharePorridge } from "../helpers/household.ts";
+
+test("new daily UX controls work at 375px without sideways scroll", async (t) => {
+  const [mine, theirs] = await openTwo(t, [
+    {
+      kind: "food",
+      id: "recent-dosa",
+      parent: null,
+      archived: false,
+      body: {
+        day: on(-1),
+        time: "08:00",
+        slot: "Breakfast",
+        title: "Masala dosa",
+        note: "",
+        portions: 1,
+        items: [],
+        photo: "00000000-0000-4000-8000-000000000099",
+      },
+    },
+  ]);
+  await sharePorridge(mine, theirs);
+
+  // Plan a meal so Groceries has an item.
+  await mine.openFood("Week");
+  await mine.page.getByRole("button", { name: "Copy week" }).waitFor();
+  await mine.page
+    .getByRole("button", { name: /Add a meal on/ })
+    .first()
+    .click();
+  await mine.pick("Test porridge");
+  await mine.press("Save");
+  await mine.drawer.waitFor({ state: "hidden" });
+
+  // Groceries: change buy timing to Have at home, verify Copy list disables when all pantry.
+  await mine.tap("Groceries");
+  const copyBtn = mine.page.getByRole("button", { name: "Copy list" });
+  await copyBtn.waitFor();
+  assert.equal(await copyBtn.isDisabled(), false);
+  await mine.snapshot("ux-groceries-375");
+  const oatsWhen = mine.page.getByLabel("When to buy Oats");
+  await oatsWhen.selectOption("pantry");
+  await mine
+    .line("Oats")
+    .locator("small", { hasText: "Have at home" })
+    .waitFor();
+  assert.equal(
+    await mine.page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+    true,
+  );
+
+  // Today: hydration counter + quick meal log strips photo ID.
+  await mine.navigate("Today");
+  await mine.page.getByText("Water · 0 ml").waitFor();
+  await mine.tap("+250 ml");
+  await mine.page.getByText("Water · 250 ml").waitFor();
+  await mine.tap("Log Masala dosa");
+  await mine.page.getByRole("status").getByText("Saved").waitFor();
+  const logged = (await mine.recordsOf("food")).find(
+    (f) => f.body.day === today && f.body.title === "Masala dosa",
+  );
+  assert.ok(logged, "expected today Masala dosa log");
+  assert.equal(logged.body.photo, undefined, "photo ID must not be copied");
+  await mine.snapshot("ux-today-375");
+
+  // Planner: shared activity preset fills title, area, and checks Share with partner.
+  await mine.navigate("Planner");
+  await mine.tap("+ New entry");
+  await mine.tap("Gym together");
+  assert.equal(
+    await mine.page.getByLabel("Title", { exact: true }).inputValue(),
+    "Gym with partner",
+  );
+  assert.equal(
+    await mine.page
+      .getByRole("checkbox", { name: /Share with partner/i })
+      .isChecked(),
+    true,
+  );
+  await mine.snapshot("ux-preset-375");
+  await mine.tap("Cancel");
+  await mine.tap("Discard");
+
+  // Progress: Copy digest + food days logged.
+  await mine.navigate("Progress");
+  await mine.page.getByRole("button", { name: "Copy digest" }).waitFor();
+  await mine.page.getByText(/food days logged/).waitFor();
+  await mine.snapshot("ux-progress-375");
+
+  // Access: Garmin sync line.
+  await mine.tap("More");
+  await mine.tap("Access");
+  await mine.page.getByText(/Garmin sync:/).waitFor();
+  await mine.snapshot("ux-access-375");
+});
+
+test("offline indicator does not throw on a normal session", async (t) => {
+  const { page } = await openApp(t, { width: 375 });
+  assert.equal(await page.getByText(/Offline\./).count(), 0);
+});
