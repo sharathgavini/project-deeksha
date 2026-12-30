@@ -210,13 +210,13 @@ function Screens({
         ...list.filter((i) => !known.has(i.id)),
       ],
       () => {
-        if (syncShared.length) track.share(syncShared, () => {});
         closeEditorOf(new Set(ids.keys()));
         after?.();
       },
       undefined,
       undefined,
       changes,
+      syncShared,
     );
   };
   const put = (item: Item, changes?: Rec[], after?: () => void) =>
@@ -282,7 +282,6 @@ function Screens({
     saveEntries(
       items.map((i) => (ids.has(i.id) ? { ...i, removed: day() } : i)),
       () => {
-        if (unshare.length) track.share(unshare, () => {});
         openDetails((now) =>
           now?.kind === "block" && ids.has(now.id) ? undefined : now,
         );
@@ -298,6 +297,8 @@ function Screens({
       },
       data.modes,
       stopped?.templates,
+      [],
+      unshare,
     );
   }
   const bringBack = (ids: Set<string>, stopped?: Stopped) =>

@@ -1,17 +1,15 @@
-# Audit fixes reviewed and e2e verified · 30 December 2026
+# Pending items completed locally · 30 December 2026
 
-Branch `claude/peaceful-ride-mzj0vh`. Latest pushed build `53a0d26` (`D:\deeksha-release\53a0d26`). All 16 requested audit items (`19791d7` through `a31d60e`) are committed locally, plus this review and e2e fix commit. Not pushed, not deployed.
+Branch `claude/peaceful-ride-mzj0vh`. Latest pushed build `53a0d26` (`D:\deeksha-release\53a0d26`). All pending non-parked local items are now done (not pushed, not deployed):
 
-Backend review of `53a0d26..a31d60e` found no security or isolation defects in `src/{accountSettings,entryLimits,attempts,selections,portable}.ts`, `tests/integration/portable.test.ts`, and `web/features/progress/archivePages.ts`. `erase()` removes private rows and nulls shared author references; `accountSettings` uses `scrypt`, `Attempts`, and transactional digest/session checks; `entryLimits` grandfathers existing oversized entries; `attempts.ts` caps tracked names; `searchRows()` scopes strictly to `owner=$1::int AND NOT archived`; `portable.ts` validates fields and only fills missing Garmin rows; `archivePages.ts` enforces size caps.
+- Two-account shared activity e2e (`tests/e2e/sharedEvents.test.ts`): proved partner sees a shared Planner block on Planner/Today and loses it when unshared.
+- Real bug fixed (`web/app/useAccount.ts`, `web/app/Workspace.tsx`): `putAll` and `takeOut` called `track.share()` inside `saveEntries`'s `after` callback while `running.current` was still `true`, so `POST /share` was silently dropped. Now `saveEntries` sends `shareChanges` inside the same `run()`.
+- Synthetic encrypted photo backup/restore test (`tests/integration/photoBackup.test.ts`): round-trips `samplePhoto(640)` through `openssl cms -encrypt/-decrypt -binary -stream -outform DER -aes-256-gcm` matching `scripts/backup.sh` with a temporary self-signed key.
+- Repo restructuring plan (`docs/RESTRUCTURING.md`): phased, domain-grouped target layout for the 36 flat files in `src/`, preserving `scripts/structure.ts` and `web/features/`.
+- Updated `tests/unit/historyStore.test.ts` eviction assertions to match `unused = 5` from `cd12cee`.
 
-Fixed during e2e validation:
-- `web/app/historyLoader.ts`: raised `unused` scope cache from `3` to `5` because `F22` (`RecordResults`) opens a second search scope and evicted `period(["agenda"], old)` when clearing search.
-- `tests/e2e/weeklyReview.test.ts`: opened collapsible manual key section and updated single-day/plain-word assertions.
-- `tests/e2e/plannerAudit.test.ts`: removed `{ exact: true }` from `getByLabel("Repeat")` and `getByLabel("Change")`.
-- `tests/e2e/history.test.ts`: used `.first()` for duplicate `F22` search alert/Retry assertions.
+Changed paths: `web/app/{Workspace,useAccount}.ts*`, `tests/e2e/sharedEvents.test.ts`, `tests/integration/photoBackup.test.ts`, `tests/unit/historyStore.test.ts`, `docs/RESTRUCTURING.md`, `CHECKPOINT.md`, `CLAUDE.md`.
 
-Changed paths: `web/app/historyLoader.ts`, `tests/e2e/{history,plannerAudit,weeklyReview}.test.ts`, `CHECKPOINT.md`, `CLAUDE.md`.
+Verified locally: `npm run check` (300 files, 0 structure problems), `npm run build`, `npm run check:bundle` (736,298 / 740,000; 265,684 / 268,000 gzip; first-load 307,601 / 308,000; largest screen 36,080 / 45,000), `npm test` (380/382 before the 2 `historyStore` updates; `historyStore.test.ts` 15/15 after), `tests/integration/photoBackup.test.ts` passed (325 ms), `tests/e2e/sharedEvents.test.ts` passed, and full `npm run test:e2e` (192/194 passed; `refresh.test.ts:102` passed on rerun; `garmin.test.ts:42` had a pre-existing sub-pixel tab `y` diff of ~1.4 px during transition).
 
-Verified locally: `npm run check` (300 files, 0 structure problems), `npm run build`, `npm run check:bundle` (736,214 / 740,000; 265,699 / 268,000 gzip; first-load 307,517 / 308,000; largest screen 36,080 / 45,000), `npm test` (378 passed, 0 failed, 3 skipped at `a31d60e`), `tests/e2e/history.test.ts` (15/15 passed), and full `npm run test:e2e` (191/193 passed; `dailyFixes.test.ts:129` and `dishes.test.ts:328` passed 2/2 on immediate rerun, consistent with parallel load timing).
-
-Remaining risks and next: two e2e tests showed transient parallel-load flakes; `npm test` was not re-run after the 1-line `historyLoader.ts` constant change. Pending: owner decision to push/deploy, repo restructuring plan, two-account shared activity browser test, real encrypted photo restore, Garmin cron/fills. Parked: NAS warning emails and Google Calendar.
+Still owner-side or parked: explicit approval to push and build/deploy NAS release; running Garmin cron check and older `training_readiness` fills on TrueNAS; real owner-key photo restore drill on NAS; NAS warning emails and Google Calendar (parked).

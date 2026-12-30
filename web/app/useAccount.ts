@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Account } from "../../src/contracts/api.ts";
 import type { Ref } from "../../src/contracts/history.ts";
-import type { Home } from "../../src/contracts/household.ts";
+import type { Home, SharedChange } from "../../src/contracts/household.ts";
 import type { Data, Item } from "../../src/contracts/plan.ts";
 import type { Rec } from "../../src/contracts/records.ts";
 import { markOff, useKeptLooks } from "../shared/saving.ts";
@@ -390,6 +390,8 @@ export function useSaving(session: Session, held: Held) {
     templates?: Data["templates"],
     // What goes in the blocks, saved together with them or not at all.
     changes: Rec[] = [],
+    // Shared event changes sent immediately after the entry save succeeds.
+    shareChanges: SharedChange[] = [],
   ) {
     const next: Data = {
       items,
@@ -413,6 +415,16 @@ export function useSaving(session: Session, held: Held) {
             ...saved,
           }),
         );
+        if (shareChanges.length && account.home) {
+          const savedShare = await request("share", {
+            home: account.home.id,
+            rev: sharedClaim(account.home, weeks, shareChanges),
+            changes: shareChanges,
+          });
+          change((now) =>
+            afterSharing(now, account.home!.id, shareChanges, savedShare.rev),
+          );
+        }
         after();
       },
       true,

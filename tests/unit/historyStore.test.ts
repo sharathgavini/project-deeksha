@@ -360,12 +360,12 @@ test("the same question from two places is asked once and answered for both", as
   closes[0]();
   assert.equal(merged(now()).records.length, 1);
   closes[1]();
-  // A look at three other things, and the first ones make room.
-  for (const text of ["a", "b", "c"]) loader.open(search(text))();
+  // A look at five other things, and the first ones make room.
+  for (const text of ["a", "b", "c", "d", "e"]) loader.open(search(text))();
   for (const { answer } of asked.slice(1)) await answer(page(5));
   assert.deepEqual(
     Object.keys(now().scopes),
-    ["a", "b", "c"].map((text) => keyOf(search(text))),
+    ["a", "b", "c", "d", "e"].map((text) => keyOf(search(text))),
   );
   assert.equal(merged(now()).records.length, 0);
 });
@@ -390,7 +390,7 @@ test("a longer time is read to its end, and an unwanted answer is dropped", asyn
 
   // Typed on before the first answer, which then comes last.
   loader.open(search("old"))();
-  for (const text of ["x", "y", "z"]) loader.open(search(text))();
+  for (const text of ["v", "w", "x", "y", "z"]) loader.open(search(text))();
   await asked[2].answer(page(5, { items: [item("late", "2025-01-01")] }));
   assert.deepEqual(ids(merged(now()).items), ["a", "b"]);
 });
