@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: Garmin Rides and Gym now appear automatically inside Health (manual rides/exercises stay source of truth). Verified locally (379 unit/integration pass, garmin/training e2e 4/4 pass). Ready to deploy. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
+Handoff: release 58a5f7b live on NAS (confirmed by owner); docs/HANDOFF.md refreshed and committed locally (not yet pushed). Next: Meals and Health Recovery polish, or parked emails/Calendar. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

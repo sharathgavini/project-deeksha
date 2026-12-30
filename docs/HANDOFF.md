@@ -34,12 +34,20 @@ A private planner for one household of two people: today's agenda, planning, car
 
 | Command | When |
 | --- | --- |
-| `npm run check` | Always: format, lint, types, structure |
-| `npm test` | Always: unit and integration tests, about 360 |
-| `npm run test:e2e` | After a change on screen, about 185 scenarios |
+| `npm run check` | Always: format, lint, types, structure (`scripts/structure.ts`) |
+| `npm test` | Always: unit and integration tests, about 380 |
+| `npm run test:e2e` | After a change on screen, 196 scenarios |
 | `npm run check:bundle` | After a build. Raise a limit only with the reason in [DECISIONS.md](DECISIONS.md) |
 
-Two browser scenarios fail on Linux in the cloud, with and without recent changes: "what is saved or fails is told without covering a control" (phoneUse) and "the tools of Planner share one line on a phone" (unsaved). Their state on Windows with Edge is not known. A single timeout under load is worth one run on its own before you call it a defect.
+On Windows, Playwright launches Microsoft Edge (`channel: "msedge"`). A single timeout under parallel load is worth one rerun on its own before calling it a defect.
+
+## Layout and recent architecture
+
+- Backend is grouped under `src/db`, `src/health`, `src/media`, `src/planning` (including `weekly/`), `src/auth`, `src/household`, `src/archive`, `src/mcp`, and `src/contracts`. `src/importGarmin.ts` stays at top-level `src/` because the NAS host job calls it directly. Structure rules are enforced by `scripts/structure.ts`.
+- **Today** splits into `Agenda` (muted completed checks, `X done · Show` collapse when 4+ entries and 2+ done), a dedicated **`Daily`** card (Water in litres with droplet icon, `+100 ml` / `+200 ml`, transient `Undo`; `Supplements & meds` with custom dose-form icons, `Supplement` / `Medicine` selector, row-level `+ Add`, auto-collapse when all done), and **`Meals`** (with quiet `Recent:` quick log).
+- **Shell & Planner:** `Inbox` hides `0` (pill badge only when `> 0`), crisp SVG `More` chevron, borderless `+ Quick capture`. `Planner` tucks templates/routines/`+ Office block` behind **`Templates ▾`**, shows a **`Work template`** hint only on empty days, and keeps `Unscheduled` collapsed.
+- **Create drawer:** opens immediately with full content details (no `Show everything` gate), pinning the active step once at the top when opened from Today.
+- **Garmin in Progress & Health:** `garminCycling` (read-only, up to 400 days, optional `sport: "cycling" | "strength"`) feeds **Progress → Cycling** (`1M · 8W · 3M · 6M · 12M`, clickable points, `Last recorded` fallback), **Health → Rides**, and **Health → Gym** (`Synced gym sessions`). Manual `ride` records and Deeksha-logged exercises stay the source of truth per day.
 
 ## Where things run
 
