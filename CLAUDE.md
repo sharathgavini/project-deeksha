@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: Shell, Planner, and Progress Garmin Cycling (1M/8W/3M/6M/12M) reviewed and fully verified locally (379 unit/integration pass, 196/196 e2e green after selector updates). Not pushed/deployed; previous release bundle 1e8cf82. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
+Handoff: ContentDetails drawer now shows full details immediately without Show everything (active step pinned once at top). Verified locally (check/build/bundle/create e2e 7/7 pass), pushed and bundled for NAS deploy. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

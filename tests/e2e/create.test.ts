@@ -54,7 +54,6 @@ test("a late Add to today keeps an unrelated content draft", async (t) => {
   await button("Add to today: Undated").click();
   await move.held;
   await agenda.getByRole("button", { name: /^Scripting · .*bread/ }).click();
-  await button("Show everything").click();
   await button("Edit content").click();
   const title = drawer.getByLabel("Title");
   await title.fill("Unsaved");
