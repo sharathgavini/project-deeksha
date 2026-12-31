@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: added hipAbduction animation, cleaned header icons, and moved drag-handle CSS into useRowDrag.css; local commits ready for push/NAS bundle approval. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
+Handoff: added Today button to WeekPlan (plus hipAbduction, header icons, useRowDrag.css); local commits ready for push/NAS bundle approval. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including
