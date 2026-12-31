@@ -71,15 +71,15 @@ test("Recovery shows only imported summaries and can navigate to an empty week o
   assert.deepEqual(
     facts.map((f) => f.text),
     [
+      "Training readiness: 72",
       "Sleep: 8 h 18 min",
-      "Sleep score: 60",
       "Overnight HRV: 46 ms",
+      "Sleep score: 60",
       "Resting HR: 52 bpm",
       "Average stress: 26",
-      "Training readiness: 72",
     ],
   );
-  assert.ok(facts.every((f, i) => f.stacked && f.x === facts[i % 2].x));
+  assert.ok(facts.every((f) => f.stacked));
   await page.getByText("Strength training").waitFor();
   await page.getByText("1 h 20 min · 94 bpm", { exact: true }).waitFor();
   assert.equal(

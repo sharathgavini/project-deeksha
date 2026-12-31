@@ -18,7 +18,8 @@ const labels = {
   readiness: "Training readiness",
 };
 type Metric = keyof typeof labels;
-const metrics = Object.keys(labels) as Metric[];
+const heroMetrics: Metric[] = ["readiness", "sleepMinutes", "hrv"];
+const detailMetrics: Metric[] = ["sleepScore", "restingHr", "stress"];
 const units: Partial<Record<Metric, string>> = {
   hrv: " ms",
   restingHr: " bpm",
@@ -57,7 +58,6 @@ export default function Recovery({
     next = shift(date, 7);
   return (
     <section aria-label="Garmin recovery">
-      <h2>Garmin recovery</h2>
       <WeekNav
         previous={
           date === first
@@ -81,6 +81,15 @@ export default function Recovery({
             }}
           />
         </label>
+        {date < day() && (
+          <button
+            type="button"
+            className="recoveryToday"
+            onClick={() => set(day())}
+          >
+            Today
+          </button>
+        )}
       </WeekNav>
       <Readings key={date} end={date} load={load} />
     </section>
@@ -117,32 +126,32 @@ function Readings({
   if (!result.days.length) return <p>No Garmin imports for this week.</p>;
   return (
     <>
-      <p className="note">Device summaries only. Manual logs are separate.</p>
       {result.days.map((d, i) => (
         <details key={d.day} open={!i}>
           <summary>{heading(d)}</summary>
           <DayReadings day={d} />
         </details>
       ))}
+      <p className="note">Device summaries only. Manual logs are separate.</p>
     </>
   );
 }
 function DayReadings({ day: d }: { day: RecoveryDay }) {
+  const cell = (k: Metric) => {
+    const value = d[k];
+    return (
+      <div key={k}>
+        <dt>{labels[k]}</dt>
+        <dd className={value === null ? "missing" : undefined}>
+          {value === null ? "Not recorded" : figure(k, value)}
+        </dd>
+      </div>
+    );
+  };
   return (
     <div className="recoveryDay">
-      <dl>
-        {metrics.map((k) => {
-          const value = d[k];
-          return (
-            <div key={k}>
-              <dt>{labels[k]}</dt>
-              <dd className={value === null ? "missing" : undefined}>
-                {value === null ? "Not recorded" : figure(k, value)}
-              </dd>
-            </div>
-          );
-        })}
-      </dl>
+      <dl className="recoveryHero">{heroMetrics.map(cell)}</dl>
+      <dl>{detailMetrics.map(cell)}</dl>
       {d.activities.length > 0 && (
         <ul aria-label="Activities">
           {d.activities.map((a, j) => (

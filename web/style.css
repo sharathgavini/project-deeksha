@@ -481,6 +481,34 @@ article time {
   text-decoration: line-through;
   color: var(--muted);
 }
+.pinNote {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0 6px;
+  color: var(--muted);
+}
+.pinNote svg {
+  flex: none;
+  opacity: 0.7;
+}
+.pinNote input {
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 14px;
+}
+.pinNote input:focus {
+  outline: none;
+}
+.pinNote input::placeholder {
+  color: var(--muted);
+  opacity: 0.75;
+}
 .doneToggleRow {
   display: flex;
   align-items: center;

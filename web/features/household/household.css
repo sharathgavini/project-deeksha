@@ -321,3 +321,13 @@
 .todayMeals h2 {
   margin-bottom: 12px;
 }
+
+.mealWeekActions .mealLink {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+}

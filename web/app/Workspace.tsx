@@ -584,14 +584,29 @@ function Screens({
       )}
       <Loaded {...(today || planner ? chosen : pages)} keep={!!search}>
         {today && date === now && (
-          <input
-            type="text"
-            maxLength={160}
-            aria-label="Don't forget note"
-            placeholder="Don't forget…"
-            value={pinnedNote}
-            onChange={(e) => savePin(e.target.value)}
-          />
+          <div className="pinNote">
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 17v5M9 3h6l1 7 2 2v2H6v-2l2-2 1-7z" />
+            </svg>
+            <input
+              type="text"
+              maxLength={160}
+              aria-label="Don't forget note"
+              placeholder="Don't forget…"
+              value={pinnedNote}
+              onChange={(e) => savePin(e.target.value)}
+            />
+          </div>
         )}
         {today && (
           <NextAction

@@ -102,13 +102,22 @@ export function Week({
     .map(([name]) => name);
   return (
     <>
-      <div className="actions">
+      <div className="actions mealWeekActions">
         <LogFood {...all} />
-        <button aria-haspopup="dialog" onClick={() => open("templates")}>
+        <button
+          className="mealLink"
+          aria-haspopup="dialog"
+          onClick={() => open("templates")}
+        >
           Copy week
         </button>
         {yesterdayDishes.length > 0 && (
-          <button type="button" disabled={track.busy} onClick={copyYesterday}>
+          <button
+            type="button"
+            className="mealLink"
+            disabled={track.busy}
+            onClick={copyYesterday}
+          >
             Copy yesterday
           </button>
         )}
