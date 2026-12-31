@@ -145,6 +145,13 @@ export function Plan({
     }
   };
 
+  const cancelDrag = () => {
+    if (!draggingKey) return;
+    draftRef.current = null;
+    setDraggingKey(null);
+    setDraftOrder(null);
+  };
+
   const endDrag = () => {
     if (!draggingKey) return;
     const finalOrder = draftRef.current;
@@ -190,7 +197,7 @@ export function Plan({
                   onPointerDown={(e) => startDrag(e, step.key)}
                   onPointerMove={(e) => moveDrag(e, step.key)}
                   onPointerUp={endDrag}
-                  onPointerCancel={endDrag}
+                  onPointerCancel={cancelDrag}
                   onKeyDown={(e) => {
                     if (e.key === "ArrowUp") {
                       e.preventDefault();

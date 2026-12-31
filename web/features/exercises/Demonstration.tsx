@@ -180,17 +180,6 @@ export function DemoLink({
     </div>
   );
 }
-export const LookUp = ({ title }: { title: string }) => (
-  <a
-    href={youtube(title)}
-    target="_blank"
-    rel="noreferrer"
-    aria-label={"Search YouTube: " + title}
-  >
-    Search YouTube
-  </a>
-);
-
 // Holds back a save while a file is on its way.
 export function usePendingUpload(upload: Track["upload"]) {
   const pending = useRef(0);
