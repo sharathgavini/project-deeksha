@@ -81,13 +81,20 @@ export function Plan({
   const [dragTo, setDragTo] = useState(-1);
   const [dragDeltaY, setDragDeltaY] = useState(0);
   const [dragHeight, setDragHeight] = useState(0);
+  const [pending, setPending] = useState<{
+    base: string;
+    order: PlanStep[];
+  } | null>(null);
   const listRef = useRef<HTMLOListElement>(null);
   const dragStartY = useRef(0);
   const rowRects = useRef<{ height: number; mid: number }[]>([]);
+  const stepsSig = steps.map((s) => s.key).join("|");
+  const activeSteps =
+    pending && pending.base === stepsSig ? pending.order : steps;
 
   const moving =
-    !useReducedMotion() && steps.some((s) => shownDemo(plan, s, records));
-  const summaryLines = steps
+    !useReducedMotion() && activeSteps.some((s) => shownDemo(plan, s, records));
+  const summaryLines = activeSteps
     .map((step) =>
       summaryLine(step.title, logOf(records, plan, step.key)?.body),
     )
@@ -104,16 +111,21 @@ export function Plan({
   };
 
   const commitOrder = (next: PlanStep[]) => {
-    const changed = next.some((s, i) => s.key !== steps[i]?.key);
+    const changed = next.some((s, i) => s.key !== activeSteps[i]?.key);
     if (changed && !busy) {
-      void save([{ ...plan, body: { ...plan.body, steps: next } }]);
+      setPending({ base: stepsSig, order: next });
+      void save([{ ...plan, body: { ...plan.body, steps: next } }]).then(
+        (ok) => {
+          if (!ok) setPending(null);
+        },
+      );
     }
   };
 
   const moveByKey = (index: number, delta: -1 | 1) => {
     const nextIdx = index + delta;
-    if (nextIdx < 0 || nextIdx >= steps.length || busy) return;
-    const next = [...steps];
+    if (nextIdx < 0 || nextIdx >= activeSteps.length || busy) return;
+    const next = [...activeSteps];
     [next[index], next[nextIdx]] = [next[nextIdx], next[index]];
     commitOrder(next);
   };
@@ -123,7 +135,7 @@ export function Plan({
     key: string,
     index: number,
   ) => {
-    if (busy || steps.length < 2 || !listRef.current) return;
+    if (busy || activeSteps.length < 2 || !listRef.current) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     const items = [...listRef.current.children] as HTMLLIElement[];
     rowRects.current = items.map((el) => {
@@ -174,7 +186,7 @@ export function Plan({
     const to = dragTo;
     cancelDrag();
     if (from >= 0 && to >= 0 && from !== to) {
-      const next = [...steps];
+      const next = [...activeSteps];
       const [moved] = next.splice(from, 1);
       next.splice(to, 0, moved);
       commitOrder(next);
@@ -217,9 +229,9 @@ export function Plan({
           )}
         </div>
       )}
-      {!steps.length && <p>No exercises yet.</p>}
+      {!activeSteps.length && <p>No exercises yet.</p>}
       <ol className="steps" ref={listRef}>
-        {steps.map((step, i) => {
+        {activeSteps.map((step, i) => {
           const entry = logOf(records, plan, step.key)?.body;
           const done = entry?.state === "Done";
           const isDragging = draggingKey === step.key;
@@ -229,7 +241,7 @@ export function Plan({
               className={isDragging ? "dragging" : undefined}
               style={rowStyle(i)}
             >
-              {steps.length > 1 && (
+              {activeSteps.length > 1 && (
                 <button
                   type="button"
                   className="dragHandle"
