@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: added full benches/machines to all 6 seated exercise animations; screenshot inspected, local commit ready for push/NAS bundle approval. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
+Handoff: split exercise kinematics math into web/features/exercises/kinematics.ts and pushed (no code behavior change from NAS release 46e88ce). New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including
