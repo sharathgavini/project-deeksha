@@ -1,63 +1,14 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import type { Rec } from "../../../src/contracts/records.ts";
 import type { PlanStep } from "../../../src/contracts/routines.ts";
 import { shortDate } from "../../shared/dates.ts";
 import type { Track } from "../../shared/records.ts";
+import { GripIcon, useRowDrag } from "../../ui/useRowDrag.tsx";
 import { DemoLink, useReducedMotion } from "../exercises/Demonstration.tsx";
 import { logText, stateText } from "../health/sessions.ts";
 import { shownDemo } from "./workout.ts";
 import { logDay, logOf, progress, size } from "./steps.ts";
-
-function summaryLine(
-  title: string,
-  entry: Rec<"progress">["body"] | undefined,
-): string | null {
-  if (!entry) return null;
-  const sets = entry.sets ?? [];
-  if (!sets.length) return entry.state === "Done" ? title : null;
-  const n = sets.length;
-  const first = sets[0];
-  const sameReps =
-    first.reps !== null && sets.every((s) => s.reps === first.reps);
-  const sameHold =
-    first.seconds !== null && sets.every((s) => s.seconds === first.seconds);
-  const sameLoad =
-    first.load !== null &&
-    sets.every((s) => s.load === first.load && s.unit === first.unit);
-  const head = sameReps
-    ? `${n}x${first.reps} `
-    : sameHold
-      ? `${n}x${first.seconds}s `
-      : sets.some((s) => s.reps !== null)
-        ? `${sets.map((s) => s.reps ?? "-").join("/")} `
-        : sets.some((s) => s.seconds !== null)
-          ? `${sets.map((s) => (s.seconds !== null ? s.seconds + "s" : "-")).join("/")} `
-          : `${n} sets `;
-  const tail =
-    sameLoad && first.load !== null && first.load > 0
-      ? ` ${first.load} ${first.unit || "kg"}`
-      : "";
-  return `${head}${title}${tail}`.trim();
-}
-
-function GripIcon() {
-  return (
-    <svg
-      width="12"
-      height="16"
-      viewBox="0 0 12 16"
-      fill="currentColor"
-      aria-hidden="true"
-    >
-      <circle cx="3.5" cy="3" r="1.25" />
-      <circle cx="8.5" cy="3" r="1.25" />
-      <circle cx="3.5" cy="8" r="1.25" />
-      <circle cx="8.5" cy="8" r="1.25" />
-      <circle cx="3.5" cy="13" r="1.25" />
-      <circle cx="8.5" cy="13" r="1.25" />
-    </svg>
-  );
-}
+import { summaryLine } from "./workoutSummary.ts";
 
 export function Plan({
   plan,
@@ -80,22 +31,22 @@ export function Plan({
     base: string;
     order: PlanStep[];
   } | null>(null);
-  const listRef = useRef<HTMLOListElement>(null);
-  // All drag motion updates DOM transforms directly via rAF (zero React re-renders per pixel).
-  const drag = useRef<{
-    key: string;
-    from: number;
-    to: number;
-    startY: number;
-    dy: number;
-    raf: number;
-    rects: { height: number; mid: number }[];
-    els: HTMLLIElement[];
-  } | null>(null);
 
   const stepsSig = steps.map((s) => s.key).join("|");
   const activeSteps =
     pending && pending.base === stepsSig ? pending.order : steps;
+
+  const { listRef, handleProps } = useRowDrag((from, to) => {
+    const next = [...activeSteps];
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved);
+    const changed = next.some((s, i) => s.key !== activeSteps[i]?.key);
+    if (!changed || busy) return;
+    setPending({ base: stepsSig, order: next });
+    void save([{ ...plan, body: { ...plan.body, steps: next } }]).then((ok) => {
+      if (!ok) setPending(null);
+    });
+  }, busy);
 
   const moving =
     !useReducedMotion() && activeSteps.some((s) => shownDemo(plan, s, records));
@@ -113,127 +64,6 @@ export function Plan({
         setTimeout(() => setCopied(false), 1800);
       })
       .catch(() => {});
-  };
-
-  const commitOrder = (next: PlanStep[]) => {
-    const changed = next.some((s, i) => s.key !== activeSteps[i]?.key);
-    if (changed && !busy) {
-      setPending({ base: stepsSig, order: next });
-      void save([{ ...plan, body: { ...plan.body, steps: next } }]).then(
-        (ok) => {
-          if (!ok) setPending(null);
-        },
-      );
-    }
-  };
-
-  const moveByKey = (index: number, delta: -1 | 1) => {
-    const nextIdx = index + delta;
-    if (nextIdx < 0 || nextIdx >= activeSteps.length || busy) return;
-    const next = [...activeSteps];
-    [next[index], next[nextIdx]] = [next[nextIdx], next[index]];
-    commitOrder(next);
-  };
-
-  const paintDrag = () => {
-    const d = drag.current;
-    if (!d) return;
-    d.raf = 0;
-    const draggedHeight = d.rects[d.from]?.height ?? 0;
-    for (let i = 0; i < d.els.length; i++) {
-      const el = d.els[i];
-      if (i === d.from) {
-        el.style.transform = `translate3d(0, ${d.dy}px, 0) scale(1.015)`;
-        el.style.zIndex = "2";
-      } else {
-        let shift = 0;
-        if (d.from < d.to && i > d.from && i <= d.to) shift = -draggedHeight;
-        else if (d.from > d.to && i >= d.to && i < d.from)
-          shift = draggedHeight;
-        el.style.transform = `translate3d(0, ${shift}px, 0)`;
-      }
-    }
-  };
-
-  const clearDragStyles = (els: HTMLLIElement[]) => {
-    for (const el of els) {
-      el.classList.remove("dragging");
-      el.style.transform = "";
-      el.style.transition = "";
-      el.style.zIndex = "";
-    }
-  };
-
-  const startDrag = (
-    e: React.PointerEvent<HTMLButtonElement>,
-    key: string,
-    index: number,
-  ) => {
-    if (busy || activeSteps.length < 2 || !listRef.current) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    const els = [...listRef.current.children] as HTMLLIElement[];
-    const rects = els.map((el) => {
-      const r = el.getBoundingClientRect();
-      return { height: r.height, mid: r.top + r.height / 2 };
-    });
-    for (let i = 0; i < els.length; i++) {
-      els[i].style.transition =
-        i === index ? "none" : "transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1)";
-    }
-    els[index]?.classList.add("dragging");
-    drag.current = {
-      key,
-      from: index,
-      to: index,
-      startY: e.clientY,
-      dy: 0,
-      raf: 0,
-      rects,
-      els,
-    };
-  };
-
-  const moveDrag = (e: React.PointerEvent<HTMLButtonElement>, key: string) => {
-    const d = drag.current;
-    if (!d || d.key !== key) return;
-    d.dy = e.clientY - d.startY;
-    const origin = d.rects[d.from];
-    if (origin) {
-      const liveMid = origin.mid + d.dy;
-      let nextTo = d.from;
-      for (let j = 0; j < d.rects.length; j++) {
-        if (j === d.from) continue;
-        const other = d.rects[j];
-        if (j < d.from && liveMid < other.mid) nextTo = Math.min(nextTo, j);
-        else if (j > d.from && liveMid > other.mid)
-          nextTo = Math.max(nextTo, j);
-      }
-      d.to = nextTo;
-    }
-    if (!d.raf) d.raf = requestAnimationFrame(paintDrag);
-  };
-
-  const cancelDrag = () => {
-    const d = drag.current;
-    if (!d) return;
-    if (d.raf) cancelAnimationFrame(d.raf);
-    clearDragStyles(d.els);
-    drag.current = null;
-  };
-
-  const endDrag = () => {
-    const d = drag.current;
-    if (!d) return;
-    if (d.raf) cancelAnimationFrame(d.raf);
-    const { from, to, els } = d;
-    clearDragStyles(els);
-    drag.current = null;
-    if (from >= 0 && to >= 0 && from !== to) {
-      const next = [...activeSteps];
-      const [moved] = next.splice(from, 1);
-      next.splice(to, 0, moved);
-      commitOrder(next);
-    }
   };
 
   return (
@@ -268,19 +98,7 @@ export function Plan({
                   aria-label={`Reorder ${step.title}`}
                   title="Drag to reorder (or press Up/Down arrows)"
                   disabled={busy}
-                  onPointerDown={(e) => startDrag(e, step.key, i)}
-                  onPointerMove={(e) => moveDrag(e, step.key)}
-                  onPointerUp={endDrag}
-                  onPointerCancel={cancelDrag}
-                  onKeyDown={(e) => {
-                    if (e.key === "ArrowUp") {
-                      e.preventDefault();
-                      moveByKey(i, -1);
-                    } else if (e.key === "ArrowDown") {
-                      e.preventDefault();
-                      moveByKey(i, 1);
-                    }
-                  }}
+                  {...handleProps(step.key, i, activeSteps.length)}
                 >
                   <GripIcon />
                 </button>
