@@ -74,6 +74,16 @@ export function Plan({
       })
       .catch(() => {});
   };
+  const moveStep = (index: number, delta: -1 | 1) => {
+    const nextIdx = index + delta;
+    if (nextIdx < 0 || nextIdx >= steps.length || busy) return;
+    const nextSteps = [...steps];
+    [nextSteps[index], nextSteps[nextIdx]] = [
+      nextSteps[nextIdx],
+      nextSteps[index],
+    ];
+    void save([{ ...plan, body: { ...plan.body, steps: nextSteps } }]);
+  };
   return (
     <section aria-label="Plan">
       <h3>{title}</h3>
@@ -94,7 +104,7 @@ export function Plan({
       )}
       {!steps.length && <p>No exercises yet.</p>}
       <ol className="steps">
-        {steps.map((step) => {
+        {steps.map((step, i) => {
           const entry = logOf(records, plan, step.key)?.body;
           const done = entry?.state === "Done";
           return (
@@ -138,6 +148,26 @@ export function Plan({
                   >
                     Log
                   </button>
+                  {steps.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={busy || i === 0}
+                        aria-label={`Move ${step.title} up`}
+                        onClick={() => moveStep(i, -1)}
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy || i === steps.length - 1}
+                        aria-label={`Move ${step.title} down`}
+                        onClick={() => moveStep(i, 1)}
+                      >
+                        ↓
+                      </button>
+                    </>
+                  )}
                   {step.link && (
                     <a href={step.link} target="_blank" rel="noreferrer">
                       Open resource

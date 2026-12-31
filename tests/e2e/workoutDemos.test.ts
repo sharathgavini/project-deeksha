@@ -35,9 +35,6 @@ test("an exercise added to a Gym block brings its animation along", async (t) =>
   await demo(2).getByText("Selected").waitFor();
   await add(3, "Sled shove");
   await demo(3).getByText("No match for this name").waitFor();
-  await exercise(3)
-    .getByRole("link", { name: "Search YouTube: Sled shove" })
-    .waitFor();
   await demo(3).getByRole("button", { name: "Choose" }).click();
   await demo(3).getByLabel("Search demonstrations").fill("carry");
   await demo(3)

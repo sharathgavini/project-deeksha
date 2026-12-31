@@ -451,3 +451,5 @@ Polishing the Today pinned note (borderless line with inline pin icon), Health R
 Adding `:focus-visible` outline and `44px` touch target on `.pinNote`, plus responsive `18px`/`22px` font sizing on `dl.recoveryHero dd`, brought total size to 762,014 bytes (273,670 gzip). Raised `Everything` in `scripts/bundle.ts` to 763,000; all compressed limits unchanged. No new client dependencies.
 
 Removing `Search YouTube` from the workout editor form (keeping it styled in Ember inside active workout `BlockPlan` only) and adding the copy-pasteable `Copy summary` button for logged workouts brought total size to 762,929 bytes (274,102 gzip). Raised `Everything, compressed` in `scripts/bundle.ts` to 275,000; first-load and largest-screen limits unchanged. No new client dependencies.
+
+Adding inline `↑`/`↓` reorder inside `BlockPlan`, making the animated demo card itself open YouTube search (removing the `Search YouTube` text link), and extending `moves.ts` aliases for all 24 requested exercises brought total size to 764,140 bytes (274,435 gzip). Raised `Everything` in `scripts/bundle.ts` to 766,000; all compressed limits unchanged. No new client dependencies.

@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: removed Search YouTube from workout editor (Ember-styled in active BlockPlan only) and added Copy summary for logged workouts (check/build/bundle + workout e2e 3/3 pass). Local only, live NAS release 58a5f7b. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
+Handoff: inline ↑/↓ reorder in active workouts, tappable demo cards opening YouTube (text link removed), and 24/24 exercise animations committed locally (not pushed/deployed; check/build/bundle + 7/7 workout/demo e2e pass). Live NAS release 58a5f7b. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

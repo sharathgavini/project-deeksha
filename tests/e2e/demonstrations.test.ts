@@ -166,8 +166,7 @@ test("a rehab plan shows its demonstrations and keeps them later", async (t) => 
   assert.equal(planned1.length, 3);
   await rehab.locator("li img").waitFor();
   await snapshot("rehab");
-  // The animation sits beside the title and plays here. Only the labelled
-  // control below it opens a search.
+  // The animation sits beside the title and tapping it opens YouTube search.
   const lookUp = rehab.getByRole("link", {
     name: "Search YouTube: Flamingo drill",
   });
@@ -175,8 +174,8 @@ test("a rehab plan shows its demonstrations and keeps them later", async (t) => 
     .getByRole("listitem")
     .filter({ hasText: "Flamingo drill" })
     .locator("[data-demo]");
-  assert.equal(await rehab.locator("a [data-demo]").count(), 0);
-  assert.equal(await lookUp.textContent(), "Search YouTube");
+  assert.equal(await rehab.locator("a [data-demo]").count(), 3);
+  assert.equal(await lookUp.textContent(), "");
   const beside = await thumbnail.boundingBox();
   const titled = await rehab.getByText("Flamingo drill").boundingBox();
   assert(Math.abs(beside!.y - titled!.y) < 40);

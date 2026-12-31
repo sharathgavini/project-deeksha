@@ -154,16 +154,29 @@ export function DemoLink({
   if (!demo && !search) return null;
   return (
     <div className="demoLink">
-      {demo && (
-        <span>
-          <DemoIcon
-            demo={demo}
-            media={media}
-            state={paused ? "paused" : "playing"}
-          />
-        </span>
-      )}
-      <LookUp title={title} />
+      <a
+        href={youtube(title)}
+        target="_blank"
+        rel="noreferrer"
+        aria-label={"Search YouTube: " + title}
+        title={"Search YouTube: " + title}
+      >
+        {demo ? (
+          <span>
+            <DemoIcon
+              demo={demo}
+              media={media}
+              state={paused ? "paused" : "playing"}
+            />
+          </span>
+        ) : (
+          <span className="demoPlay" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M8 5v14l11-7z" />
+            </svg>
+          </span>
+        )}
+      </a>
     </div>
   );
 }
