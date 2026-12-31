@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: Today borderless pin note, Health Recovery hero row + Today button, and Meals Week inline links committed locally (not pushed/deployed; check/build/bundle + 6/6 targeted e2e pass). Live NAS release 58a5f7b. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
+Handoff: review fixes for pin note (44px target + focus-visible) and Recovery hero responsive font committed locally (not pushed/deployed; check/build/bundle + garmin/today e2e 4/4 pass). Live NAS release 58a5f7b. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

@@ -19,9 +19,14 @@
     border-bottom: 1px solid var(--line);
   }
   dl.recoveryHero dd {
-    font-size: 22px;
+    font-size: 18px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
+  }
+  @media (min-width: 600px) {
+    dl.recoveryHero dd {
+      font-size: 22px;
+    }
   }
   dl {
     gap: 16px 18px;
