@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: inline ↑/↓ reorder in active workouts, tappable demo cards opening YouTube (text link removed), and 24/24 exercise animations committed locally (not pushed/deployed; check/build/bundle + 7/7 workout/demo e2e pass). Live NAS release 58a5f7b. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
+Handoff: replaced ↑/↓ buttons in active workouts with a smooth 6-dot touch+mouse drag handle (⋮⋮) + keyboard reorder (check/build/bundle + 7/7 workout/demo e2e pass). Local only, live NAS release 58a5f7b. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

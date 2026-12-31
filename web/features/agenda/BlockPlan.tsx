@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Rec } from "../../../src/contracts/records.ts";
 import type { PlanStep } from "../../../src/contracts/routines.ts";
 import { shortDate } from "../../shared/dates.ts";
@@ -40,6 +40,25 @@ function summaryLine(
   return `${head}${title}${tail}`.trim();
 }
 
+function GripIcon() {
+  return (
+    <svg
+      width="12"
+      height="16"
+      viewBox="0 0 12 16"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <circle cx="3.5" cy="3" r="1.25" />
+      <circle cx="8.5" cy="3" r="1.25" />
+      <circle cx="3.5" cy="8" r="1.25" />
+      <circle cx="8.5" cy="8" r="1.25" />
+      <circle cx="3.5" cy="13" r="1.25" />
+      <circle cx="8.5" cy="13" r="1.25" />
+    </svg>
+  );
+}
+
 export function Plan({
   plan,
   day,
@@ -57,9 +76,15 @@ export function Plan({
   const { title, objective, steps, day: saved } = plan.body;
   const [paused, pause] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [draftOrder, setDraftOrder] = useState<PlanStep[] | null>(null);
+  const [draggingKey, setDraggingKey] = useState<string | null>(null);
+  const listRef = useRef<HTMLOListElement>(null);
+  const draftRef = useRef<PlanStep[] | null>(null);
+
+  const activeSteps = draftOrder ?? steps;
   const moving =
-    !useReducedMotion() && steps.some((s) => shownDemo(plan, s, records));
-  const summaryLines = steps
+    !useReducedMotion() && activeSteps.some((s) => shownDemo(plan, s, records));
+  const summaryLines = activeSteps
     .map((step) =>
       summaryLine(step.title, logOf(records, plan, step.key)?.body),
     )
@@ -74,16 +99,61 @@ export function Plan({
       })
       .catch(() => {});
   };
-  const moveStep = (index: number, delta: -1 | 1) => {
+
+  const commitOrder = (next: PlanStep[]) => {
+    const changed = next.some((s, i) => s.key !== steps[i]?.key);
+    if (changed && !busy) {
+      void save([{ ...plan, body: { ...plan.body, steps: next } }]);
+    }
+  };
+
+  const moveByKey = (index: number, delta: -1 | 1) => {
     const nextIdx = index + delta;
     if (nextIdx < 0 || nextIdx >= steps.length || busy) return;
-    const nextSteps = [...steps];
-    [nextSteps[index], nextSteps[nextIdx]] = [
-      nextSteps[nextIdx],
-      nextSteps[index],
-    ];
-    void save([{ ...plan, body: { ...plan.body, steps: nextSteps } }]);
+    const next = [...steps];
+    [next[index], next[nextIdx]] = [next[nextIdx], next[index]];
+    commitOrder(next);
   };
+
+  const startDrag = (e: React.PointerEvent<HTMLButtonElement>, key: string) => {
+    if (busy || steps.length < 2) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    draftRef.current = [...steps];
+    setDraftOrder(draftRef.current);
+    setDraggingKey(key);
+  };
+
+  const moveDrag = (e: React.PointerEvent<HTMLButtonElement>, key: string) => {
+    if (draggingKey !== key || !draftRef.current || !listRef.current) return;
+    const items = [...listRef.current.children] as HTMLLIElement[];
+    const fromIdx = draftRef.current.findIndex((s) => s.key === key);
+    if (fromIdx < 0) return;
+    let targetIdx = fromIdx;
+    for (let j = 0; j < items.length; j++) {
+      const rect = items[j].getBoundingClientRect();
+      if (e.clientY >= rect.top && e.clientY <= rect.bottom) {
+        targetIdx = j;
+        break;
+      }
+    }
+    if (targetIdx !== fromIdx) {
+      const next = [...draftRef.current];
+      const [moved] = next.splice(fromIdx, 1);
+      next.splice(targetIdx, 0, moved);
+      draftRef.current = next;
+      setDraftOrder(next);
+    }
+  };
+
+  const endDrag = () => {
+    if (!draggingKey) return;
+    const finalOrder = draftRef.current;
+    draftRef.current = null;
+    setDraggingKey(null);
+    setDraftOrder(null);
+    if (finalOrder) commitOrder(finalOrder);
+  };
+
   return (
     <section aria-label="Plan">
       <h3>{title}</h3>
@@ -102,13 +172,38 @@ export function Plan({
           )}
         </div>
       )}
-      {!steps.length && <p>No exercises yet.</p>}
-      <ol className="steps">
-        {steps.map((step, i) => {
+      {!activeSteps.length && <p>No exercises yet.</p>}
+      <ol className="steps" ref={listRef}>
+        {activeSteps.map((step, i) => {
           const entry = logOf(records, plan, step.key)?.body;
           const done = entry?.state === "Done";
+          const isDragging = draggingKey === step.key;
           return (
-            <li key={step.key}>
+            <li key={step.key} className={isDragging ? "dragging" : undefined}>
+              {activeSteps.length > 1 && (
+                <button
+                  type="button"
+                  className="dragHandle"
+                  aria-label={`Reorder ${step.title}`}
+                  title="Drag to reorder (or press Up/Down arrows)"
+                  disabled={busy}
+                  onPointerDown={(e) => startDrag(e, step.key)}
+                  onPointerMove={(e) => moveDrag(e, step.key)}
+                  onPointerUp={endDrag}
+                  onPointerCancel={endDrag}
+                  onKeyDown={(e) => {
+                    if (e.key === "ArrowUp") {
+                      e.preventDefault();
+                      moveByKey(i, -1);
+                    } else if (e.key === "ArrowDown") {
+                      e.preventDefault();
+                      moveByKey(i, 1);
+                    }
+                  }}
+                >
+                  <GripIcon />
+                </button>
+              )}
               <button
                 className="toggle"
                 aria-label={"Step done: " + step.title}
@@ -148,26 +243,6 @@ export function Plan({
                   >
                     Log
                   </button>
-                  {steps.length > 1 && (
-                    <>
-                      <button
-                        type="button"
-                        disabled={busy || i === 0}
-                        aria-label={`Move ${step.title} up`}
-                        onClick={() => moveStep(i, -1)}
-                      >
-                        ↑
-                      </button>
-                      <button
-                        type="button"
-                        disabled={busy || i === steps.length - 1}
-                        aria-label={`Move ${step.title} down`}
-                        onClick={() => moveStep(i, 1)}
-                      >
-                        ↓
-                      </button>
-                    </>
-                  )}
                   {step.link && (
                     <a href={step.link} target="_blank" rel="noreferrer">
                       Open resource

@@ -330,9 +330,35 @@
   }
   .steps li {
     display: flex;
-    gap: 10px;
+    gap: 8px;
     padding: 14px 0 6px;
     border-top: 1px solid var(--line);
+  }
+  .steps li.dragging {
+    opacity: 0.72;
+    background: var(--wash);
+    border-radius: 10px;
+  }
+  .steps .dragHandle {
+    flex-shrink: 0;
+    align-self: center;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    min-width: 24px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    opacity: 0.55;
+    cursor: grab;
+    touch-action: none;
+  }
+  .steps .dragHandle:active {
+    cursor: grabbing;
+    color: var(--accent);
+    opacity: 1;
   }
   .steps li > div {
     flex: 1;
