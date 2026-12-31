@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: fixed light mode body background, pinNote 16px iOS zoom, NextAction alignment, and redesigned Today day bar; screenshots verified, ready for push/NAS bundle approval. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
+Handoff: added full benches/machines to all 6 seated exercise animations; screenshot inspected, local commit ready for push/NAS bundle approval. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

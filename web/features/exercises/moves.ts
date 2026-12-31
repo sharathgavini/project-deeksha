@@ -1134,26 +1134,57 @@ export const movements: Record<Move, Movement> = {
     names: /(seated )?hip adductions?$/,
     front: true,
     prop: [
+      // Seat cushion, pedestal to floor, and floor base.
       [
-        [10, 15.3],
-        [22, 15.3],
+        [9.5, 15.6],
+        [22.5, 15.6],
+      ],
+      [
+        [16, 15.6],
+        [16, 24],
+      ],
+      [
+        [10, 24],
+        [22, 24],
+      ],
+      // Backrest frame.
+      [
+        [12.5, 15.6],
+        [12.5, 7.6],
+        [19.5, 7.6],
+        [19.5, 15.6],
+      ],
+      // Left and right side handles.
+      [
+        [9.5, 15.6],
+        [9.5, 12.4],
+        [12, 12.4],
+      ],
+      [
+        [22.5, 15.6],
+        [22.5, 12.4],
+        [20, 12.4],
       ],
     ],
     from: {
-      hip: [16, 13.8],
+      hip: [16, 14.8],
       torso: -90,
-      arm: at(90, 80),
-      arm2: at(90, 100),
-      leg: at(25, 85),
-      leg2: at(155, 95),
+      arm: reach(10.5, 12.4, 1),
+      arm2: reach(21.5, 12.4, -1),
+      leg: at(10, 90),
+      leg2: at(170, 90),
+      toe: 0,
+      toe2: 180,
     },
     to: {
-      hip: [16, 13.8],
+      hip: [16, 14.8],
       torso: -90,
-      arm: at(90, 80),
-      arm2: at(90, 100),
-      leg: at(75, 90),
-      leg2: at(105, 90),
+      arm: reach(10.5, 12.4, 1),
+      arm2: reach(21.5, 12.4, -1),
+      leg: at(48, 92),
+      leg2: at(132, 88),
+      toe: 0,
+      toe2: 180,
     },
   },
   hipAbduction: {
@@ -1162,26 +1193,57 @@ export const movements: Record<Move, Movement> = {
     names: /(seated )?hip abductions?$/,
     front: true,
     prop: [
+      // Seat cushion, pedestal to floor, and floor base.
       [
-        [10, 15.3],
-        [22, 15.3],
+        [9.5, 15.6],
+        [22.5, 15.6],
+      ],
+      [
+        [16, 15.6],
+        [16, 24],
+      ],
+      [
+        [10, 24],
+        [22, 24],
+      ],
+      // Backrest frame.
+      [
+        [12.5, 15.6],
+        [12.5, 7.6],
+        [19.5, 7.6],
+        [19.5, 15.6],
+      ],
+      // Left and right side handles.
+      [
+        [9.5, 15.6],
+        [9.5, 12.4],
+        [12, 12.4],
+      ],
+      [
+        [22.5, 15.6],
+        [22.5, 12.4],
+        [20, 12.4],
       ],
     ],
     from: {
-      hip: [16, 13.8],
+      hip: [16, 14.8],
       torso: -90,
-      arm: at(90, 80),
-      arm2: at(90, 100),
-      leg: at(75, 90),
-      leg2: at(105, 90),
+      arm: reach(10.5, 12.4, 1),
+      arm2: reach(21.5, 12.4, -1),
+      leg: at(48, 92),
+      leg2: at(132, 88),
+      toe: 0,
+      toe2: 180,
     },
     to: {
-      hip: [16, 13.8],
+      hip: [16, 14.8],
       torso: -90,
-      arm: at(90, 80),
-      arm2: at(90, 100),
-      leg: at(25, 85),
-      leg2: at(155, 95),
+      arm: reach(10.5, 12.4, 1),
+      arm2: reach(21.5, 12.4, -1),
+      leg: at(10, 90),
+      leg2: at(170, 90),
+      toe: 0,
+      toe2: 180,
     },
   },
   pecDeckFly: {
@@ -1191,26 +1253,50 @@ export const movements: Record<Move, Movement> = {
     front: true,
     load: "hand",
     prop: [
+      // Seat cushion, pedestal to floor, and base.
       [
-        [11, 15.3],
-        [21, 15.3],
+        [10.5, 16],
+        [21.5, 16],
+      ],
+      [
+        [16, 16],
+        [16, 24],
+      ],
+      [
+        [10, 24],
+        [22, 24],
+      ],
+      // Tall backrest and overhead machine beam.
+      [
+        [13, 16],
+        [13, 4],
+        [19, 4],
+        [19, 16],
+      ],
+      [
+        [7, 4],
+        [25, 4],
       ],
     ],
     from: {
-      hip: [16, 13.8],
+      hip: [16, 15.2],
       torso: -90,
-      arm: at(-10, -70),
-      arm2: at(-170, -110),
-      leg: at(70, 90),
-      leg2: at(110, 90),
+      arm: at(-8, -72),
+      arm2: at(-172, -108),
+      leg: at(48, 92),
+      leg2: at(132, 88),
+      toe: 0,
+      toe2: 180,
     },
     to: {
-      hip: [16, 13.8],
+      hip: [16, 15.2],
       torso: -90,
-      arm: at(45, -15),
-      arm2: at(135, -165),
-      leg: at(70, 90),
-      leg2: at(110, 90),
+      arm: at(45, -18),
+      arm2: at(135, -162),
+      leg: at(48, 92),
+      leg2: at(132, 88),
+      toe: 0,
+      toe2: 180,
     },
   },
   reversePecDeck: {
@@ -1220,26 +1306,50 @@ export const movements: Record<Move, Movement> = {
     front: true,
     load: "hand",
     prop: [
+      // Seat cushion, pedestal to floor, and base.
       [
-        [11, 15.3],
-        [21, 15.3],
+        [10.5, 16],
+        [21.5, 16],
+      ],
+      [
+        [16, 16],
+        [16, 24],
+      ],
+      [
+        [10, 24],
+        [22, 24],
+      ],
+      // Chest pad post and overhead machine beam.
+      [
+        [13.5, 16],
+        [13.5, 4],
+        [18.5, 4],
+        [18.5, 16],
+      ],
+      [
+        [7, 4],
+        [25, 4],
       ],
     ],
     from: {
-      hip: [16, 13.8],
+      hip: [16, 15.2],
       torso: -90,
-      arm: at(45, -10),
-      arm2: at(135, -170),
-      leg: at(70, 90),
-      leg2: at(110, 90),
+      arm: at(45, -12),
+      arm2: at(135, -168),
+      leg: at(48, 92),
+      leg2: at(132, 88),
+      toe: 0,
+      toe2: 180,
     },
     to: {
-      hip: [16, 13.8],
+      hip: [16, 15.2],
       torso: -90,
-      arm: at(-5, -10),
-      arm2: at(-175, -170),
-      leg: at(70, 90),
-      leg2: at(110, 90),
+      arm: at(-6, -12),
+      arm2: at(-174, -168),
+      leg: at(48, 92),
+      leg2: at(132, 88),
+      toe: 0,
+      toe2: 180,
     },
   },
   cableLateralRaise: {
@@ -1266,9 +1376,18 @@ export const movements: Record<Move, Movement> = {
     names: /(dumbbell )?wrist curls?$/,
     load: "hand",
     prop: [
+      // Bench top and legs down to floor.
       [
         [7, 17],
         [17, 17],
+      ],
+      [
+        [8.5, 17],
+        [8.5, 24],
+      ],
+      [
+        [15.5, 17],
+        [15.5, 24],
       ],
     ],
     from: {
@@ -1290,9 +1409,18 @@ export const movements: Record<Move, Movement> = {
     names: /(dumbbell )?reverse wrist curls?$/,
     load: "hand",
     prop: [
+      // Bench top and legs down to floor.
       [
         [7, 17],
         [17, 17],
+      ],
+      [
+        [8.5, 17],
+        [8.5, 24],
+      ],
+      [
+        [15.5, 17],
+        [15.5, 24],
       ],
     ],
     from: {
