@@ -126,7 +126,7 @@ test("a rehab session is made, logged, reordered and cleared in its block", asyn
     .getByText(/Logged/)
     .waitFor();
   assert.equal(await button("Remove exercise 1").count(), 0);
-  await button("Move exercise 2 up").click();
+  await button("Reorder exercise 2").press("ArrowUp");
   await button("Save").click();
   await drawer.getByRole("listitem").first().getByText("Test bend").waitFor();
   await drawer.getByText(/1 of 2 steps/).waitFor();

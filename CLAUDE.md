@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: restructured BlockPlan into useRowDrag.tsx (with unmount cancelAnimationFrame cleanup) + workoutSummary.ts; local commit pending push/deploy approval. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
+Handoff: shared useRowDrag + GripIcon reused across BlockPlan, WorkoutFields and RoutineForm; pushed and building NAS release bundle. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

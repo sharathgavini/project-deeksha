@@ -4,6 +4,7 @@ import { categories, type Category } from "../../../src/contracts/exercises.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
 import type { Track } from "../../shared/records.ts";
 import { Field } from "../../ui/Controls.tsx";
+import { GripIcon, useRowDrag } from "../../ui/useRowDrag.tsx";
 import { DemoPick } from "../exercises/Demonstration.tsx";
 import { TargetFields } from "./TargetFields.tsx";
 import { size } from "./steps.ts";
@@ -53,11 +54,12 @@ export function WorkoutFields({
     draft && change({ ...draft, rows: next });
   const update = (key: string, patch: Partial<WorkoutRow>) =>
     setRows(rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));
-  function move(i: number, by: number) {
+  const { listRef, handleProps } = useRowDrag<HTMLDivElement>((from, to) => {
     const next = [...rows];
-    next.splice(i + by, 0, ...next.splice(i, 1));
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved);
     setRows(next);
-  }
+  });
   return (
     <div className="workout" role="group" aria-label="Workout">
       <Field label="Workout type">
@@ -119,149 +121,147 @@ export function WorkoutFields({
               </button>
             </div>
           )}
-          {rows.map((row, i) => {
-            const logged =
-              row.saved && plan && isLogged(records, plan, row.step!.key);
-            const name = `exercise ${i + 1}`;
-            return (
-              <div
-                className="workoutRow"
-                role="group"
-                aria-label={`Exercise ${i + 1}`}
-                key={row.key}
-              >
-                {logged ? (
-                  <p>
-                    {/* A new order counts as a change. */}
-                    <input type="hidden" value={row.key} />
-                    <b>{row.step!.title}</b>
-                    <br />
-                    <small>
-                      {[size(row.step!), "Logged, so it stays as it was."]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </small>
-                  </p>
-                ) : (
-                  <>
-                    <Field label="Exercise">
-                      <input
-                        required
-                        autoFocus={!row.step && !row.title}
-                        pattern=".*\S.*"
-                        title="A name needs more than spaces."
-                        maxLength={200}
-                        list="exercises"
-                        value={row.title}
-                        onChange={(e) =>
-                          update(row.key, {
-                            title: e.target.value,
-                            // It was chosen for the name before.
-                            demo: undefined,
-                          })
-                        }
-                        onBlur={() => {
-                          const usual = withUsual(row, library);
-                          if (usual !== row) update(row.key, usual);
-                        }}
-                      />
-                    </Field>
-                    {kind && row.title.trim() && (
-                      <div>
-                        {/* A new choice counts as a change. */}
-                        <input type="hidden" value={"" + row.demo} />
-                        <DemoPick
-                          title={row.title}
-                          saved={{
-                            demo: demoOf(row, library, kind) || undefined,
-                          }}
-                          picked={row.demo}
-                          pick={(demo) => update(row.key, { demo })}
-                          confirm
-                          media={media}
-                          upload={upload}
-                        />
-                      </div>
+          <div className="workoutRows" ref={listRef}>
+            {rows.map((row, i) => {
+              const logged =
+                row.saved && plan && isLogged(records, plan, row.step!.key);
+              const name = `exercise ${i + 1}`;
+              return (
+                <div
+                  className="workoutRow dragRow"
+                  role="group"
+                  aria-label={`Exercise ${i + 1}`}
+                  key={row.key}
+                >
+                  <div className="dragRowHead">
+                    {rows.length > 1 && (
+                      <button
+                        type="button"
+                        className="dragHandle"
+                        aria-label={`Reorder ${name}`}
+                        title="Drag to reorder (or press Up/Down arrows)"
+                        {...handleProps(row.key, i, rows.length)}
+                      >
+                        <GripIcon />
+                      </button>
                     )}
-                    <TargetFields
-                      target={row.target}
-                      change={(target) => update(row.key, { target })}
-                    />
-                    {/* Only where a routine or the library has them. */}
-                    {(row.amount || row.step?.amount) && (
-                      <Field label="Quantity">
+                    <small>{`Exercise ${i + 1}`}</small>
+                    {!logged && (
+                      <button
+                        type="button"
+                        aria-label={`Remove ${name}`}
+                        onClick={() =>
+                          setRows(rows.filter((r) => r.key !== row.key))
+                        }
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                  {logged ? (
+                    <p>
+                      {/* A new order counts as a change. */}
+                      <input type="hidden" value={row.key} />
+                      <b>{row.step!.title}</b>
+                      <br />
+                      <small>
+                        {[size(row.step!), "Logged, so it stays as it was."]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </small>
+                    </p>
+                  ) : (
+                    <>
+                      <Field label="Exercise">
                         <input
+                          required
+                          autoFocus={!row.step && !row.title}
+                          pattern=".*\S.*"
+                          title="A name needs more than spaces."
                           maxLength={200}
-                          value={row.amount}
+                          list="exercises"
+                          value={row.title}
                           onChange={(e) =>
-                            update(row.key, { amount: e.target.value })
+                            update(row.key, {
+                              title: e.target.value,
+                              // It was chosen for the name before.
+                              demo: undefined,
+                            })
                           }
+                          onBlur={() => {
+                            const usual = withUsual(row, library);
+                            if (usual !== row) update(row.key, usual);
+                          }}
                         />
                       </Field>
-                    )}
-                    {(row.minutes || row.step?.minutes) && (
-                      <Field label="Minutes">
-                        <input
-                          type="number"
-                          min="1"
-                          max="1440"
-                          value={row.minutes}
-                          onChange={(e) =>
-                            update(row.key, { minutes: e.target.value })
-                          }
-                        />
-                      </Field>
-                    )}
-                    <Field
-                      label={
-                        kind === "Rehab"
-                          ? "Prescribed instructions"
-                          : "Instructions"
-                      }
-                    >
-                      <textarea
-                        rows={2}
-                        maxLength={20000}
-                        value={row.instructions}
-                        onChange={(e) =>
-                          update(row.key, { instructions: e.target.value })
-                        }
+                      {kind && row.title.trim() && (
+                        <div>
+                          {/* A new choice counts as a change. */}
+                          <input type="hidden" value={"" + row.demo} />
+                          <DemoPick
+                            title={row.title}
+                            saved={{
+                              demo: demoOf(row, library, kind) || undefined,
+                            }}
+                            picked={row.demo}
+                            pick={(demo) => update(row.key, { demo })}
+                            confirm
+                            media={media}
+                            upload={upload}
+                          />
+                        </div>
+                      )}
+                      <TargetFields
+                        target={row.target}
+                        change={(target) => update(row.key, { target })}
                       />
-                    </Field>
-                  </>
-                )}
-                <div className="workoutActions">
-                  <button
-                    type="button"
-                    disabled={!i}
-                    aria-label={`Move ${name} up`}
-                    onClick={() => move(i, -1)}
-                  >
-                    Up
-                  </button>
-                  <button
-                    type="button"
-                    disabled={i === rows.length - 1}
-                    aria-label={`Move ${name} down`}
-                    onClick={() => move(i, 1)}
-                  >
-                    Down
-                  </button>
-                  {!logged && (
-                    <button
-                      type="button"
-                      aria-label={`Remove ${name}`}
-                      onClick={() =>
-                        setRows(rows.filter((r) => r.key !== row.key))
-                      }
-                    >
-                      Remove
-                    </button>
+                      {/* Only where a routine or the library has them. */}
+                      {(row.amount || row.step?.amount) && (
+                        <Field label="Quantity">
+                          <input
+                            maxLength={200}
+                            value={row.amount}
+                            onChange={(e) =>
+                              update(row.key, { amount: e.target.value })
+                            }
+                          />
+                        </Field>
+                      )}
+                      {(row.minutes || row.step?.minutes) && (
+                        <Field label="Minutes">
+                          <input
+                            type="number"
+                            min="1"
+                            max="1440"
+                            value={row.minutes}
+                            onChange={(e) =>
+                              update(row.key, { minutes: e.target.value })
+                            }
+                          />
+                        </Field>
+                      )}
+                      <Field
+                        label={
+                          kind === "Rehab"
+                            ? "Prescribed instructions"
+                            : "Instructions"
+                        }
+                      >
+                        <textarea
+                          rows={2}
+                          maxLength={20000}
+                          value={row.instructions}
+                          onChange={(e) =>
+                            update(row.key, { instructions: e.target.value })
+                          }
+                        />
+                      </Field>
+                    </>
                   )}
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
           <datalist id="exercises">
             {library.map((l) => (
               <option key={l.id} value={l.body.title} />

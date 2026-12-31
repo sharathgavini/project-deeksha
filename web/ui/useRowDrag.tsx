@@ -26,11 +26,11 @@ function clearDragStyles(els: HTMLElement[]) {
 }
 
 // Smooth 60fps pointer-events row drag reorder with zero React re-renders per pixel.
-export function useRowDrag(
+export function useRowDrag<T extends HTMLElement = HTMLOListElement>(
   onReorder: (from: number, to: number) => void,
   disabled = false,
 ) {
-  const listRef = useRef<HTMLOListElement>(null);
+  const listRef = useRef<T>(null);
   const drag = useRef<DragState | null>(null);
 
   useEffect(

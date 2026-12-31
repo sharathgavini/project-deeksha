@@ -16,6 +16,10 @@
   padding: 16px 0;
   margin-bottom: 16px;
 }
+.workout .workoutRows {
+  display: grid;
+  gap: 14px;
+}
 .workout .workoutRow {
   display: grid;
   gap: 12px;

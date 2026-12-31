@@ -336,13 +336,14 @@
     border-top: 1px solid var(--line);
     will-change: transform;
   }
-  .steps li.dragging {
+  .steps li.dragging,
+  .dragRow.dragging {
     opacity: 0.96;
     background: var(--surface, var(--wash));
     border-radius: 10px;
     box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
   }
-  .steps .dragHandle {
+  .dragHandle {
     flex-shrink: 0;
     align-self: center;
     display: grid;
@@ -358,10 +359,23 @@
     cursor: grab;
     touch-action: none;
   }
-  .steps .dragHandle:active {
+  .dragHandle:active {
     cursor: grabbing;
     color: var(--accent);
     opacity: 1;
+  }
+  .dragRow {
+    position: relative;
+    will-change: transform;
+  }
+  .dragRowHead {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .dragRowHead > :is(small, span) {
+    flex: 1;
+    min-width: 0;
   }
   .steps li > div {
     flex: 1;

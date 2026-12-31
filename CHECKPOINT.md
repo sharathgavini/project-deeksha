@@ -1,12 +1,12 @@
-# Extract useRowDrag hook and workoutSummary helper · 31 December 2026
+# Reuse useRowDrag across WorkoutFields and RoutineForm · 31 December 2026
 
-Branch `claude/peaceful-ride-mzj0vh`. Previous pushed/bundled release is `18edcf2`.
+Branch `claude/peaceful-ride-mzj0vh`. Previous pushed/bundled release was `18edcf2`.
 
-Reviewed `18edcf2` and restructured `web/features/agenda/BlockPlan.tsx`:
-- **Fixed unmount drag cleanup** (`web/ui/useRowDrag.tsx`): extracted reusable 60fps pointer-events `rAF` drag-and-drop hook plus `GripIcon` SVG with `cancelAnimationFrame` and inline style cleanup on unmount. Uses explicit `KeyboardEvent`/`PointerEvent` type imports.
-- **Extracted summary formatter** (`web/features/agenda/workoutSummary.ts`): moved `summaryLine` out of `BlockPlan.tsx`.
-- **Slimmed `BlockPlan.tsx`** (`web/features/agenda/BlockPlan.tsx`): reduced to a focused component (~167 lines) composing `useRowDrag`, `GripIcon`, and `summaryLine`.
+Completed:
+- **Shared `useRowDrag` hook** (`web/ui/useRowDrag.tsx`): made generic over container element (`<T extends HTMLElement = HTMLOListElement>`), with unmount `cancelAnimationFrame` and inline style cleanup.
+- **WorkoutFields and RoutineForm** (`web/features/agenda/WorkoutFields.tsx`, `web/features/agenda/RoutineForm.tsx`, `web/features/agenda/workout.css`, `web/ui/records.css`): replaced `Up`/`Down` buttons with the shared 6-dot `GripIcon` drag handle (pointer drag + `ArrowUp`/`ArrowDown` keyboard reorder). Generalized `.dragHandle`, `.dragRow`, `.dragRowHead`, and `.dragging` styles in `web/ui/records.css`.
+- **Tests and bundle limit** (`tests/e2e/workout.test.ts`, `scripts/bundle.ts`, `docs/DECISIONS.md`): updated workout reorder test to use `Reorder exercise 2` + `ArrowUp`. Raised `Everything, compressed` ceiling to `277,000`.
 
-Verified locally: `npm run check` clean (`prettier` clean, `oxlint` 0 warnings on 477 files, `tsc --noEmit` clean, `303 files, 0 structure problems`), `npm run build`, `npm run check:bundle` (`768,636 / 770,000`; `275,852 / 276,000` gzip; first load `311,855 / 312,000`; gzip `102,596 / 103,000`; largest screen `37,467 / 45,000`), and `workout`, `workoutDemos`, `demonstrations` e2e suites (`7/7` passed).
+Verified locally: `npm run check` clean (`prettier`, `oxlint` 0 warnings on 477 files, `tsc --noEmit`, `303 files, 0 structure problems`), `npm run build`, `npm run check:bundle` (`769,084 / 770,000`; `276,134 / 277,000` gzip; first load `311,855 / 312,000`; gzip `102,584 / 103,000`; largest screen `37,467 / 45,000`), and `workout`, `workoutDemos`, `demonstrations` e2e suites (`7/7` passed).
 
-Remaining: push and NAS deploy when requested; optional reuse of `useRowDrag` in `WorkoutFields`/`RoutineForm`; parked NAS warning emails and Google Calendar.
+Remaining: NAS deploy from release bundle; parked NAS warning emails and Google Calendar.
