@@ -59,7 +59,16 @@
     background: none;
     color: var(--muted);
   }
-  .utilities:has(select) > button:not(.searchButton) {
+  .utilities:has(select) > :is(.dayType.compact) {
+    flex: 0 0 auto;
+    margin-left: auto;
+  }
+  .utilities:has(select) > :is(.dayToday) {
+    flex: 0 0 auto;
+    order: 2;
+    padding-inline: 4px;
+  }
+  .utilities:has(select) > button:not(.searchButton, .dayToday) {
     flex: 1 0 100%;
     order: 1;
   }

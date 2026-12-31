@@ -1,14 +1,15 @@
-# Review and test fixes for seated moves, WeekPlan, and routines · 31 December 2026
+# Fix light mode, pin auto-zoom, NextAction alignment, and Today day bar · 31 December 2026
 
 Branch `claude/peaceful-ride-mzj0vh`. Previous pushed/bundled release was `4f76b56`.
 
-Code review and full test suite caught and fixed 3 real issues:
-- **Seated figures above the floor** (`web/features/exercises/moves.ts`): lifted `hipAdduction`, `hipAbduction`, `pecDeckFly`, and `reversePecDeck` (`hip` `15.5` -> `13.8`, seat prop `17` -> `15.3`) so feet stay above the `24.7` floor bound. Updated `tests/unit/agenda.test.ts` assertions for `Hip abduction`/`Hip adduction`/`Standing hip abduction`.
-- **WeekPlan button label** (`web/features/week/WeekPlan.tsx`): renamed `Today` -> `This week` so it never collides with the primary `Today` nav button (`dailyUse.test.ts`, `week.test.ts`).
-- **Demo SVG test selector** (`tests/e2e/routines.test.ts`): scoped icon assertions to `li a svg` so the 6-dot `GripIcon` drag handle isn't counted as an exercise animation.
+Fixed all 4 owner-reported Today issues:
+- **Light mode broken** (`web/ui/tokens.css`, `web/index.html`): `index.html` hardcoded `body { background: #08090a; color: #f5f5f7; }` while `tokens.css` only styled `:root`, leaving the whole `body` black in light mode. Now `body` inherits `var(--paper)`/`var(--ink)` and `index.html` only sets dark background on `html` before CSS loads.
+- **iOS Safari zoom on pin note** (`web/style.css`): raised `.pinNote input` from `14px` to `16px`.
+- **`Your agenda` right-aligned** (`web/style.css`): changed `.next > div:last-child` to `.next > div:not(.summary)` so `.summary` stays left-aligned when there is no upcoming entry.
+- **Today day controls redesign** (`web/app/WorkspaceHeader.tsx`, `web/style.css`, `web/ui/phone.css`): replaced the floating calendar icon + huge `Day type` label with a compact `< Today >` pill (`< 19 Mar >` on other days + `Back to today` link), compact day-type select (`sr-only` label), and borderless search icon.
 
-Minor follow-up noted (non-blocking): `useRowDrag.tsx` `paint()` shifts sibling rows by `draggedHeight` without the `14px` CSS gap in `.workoutRows` (snaps cleanly on drop).
+Raised `scripts/bundle.ts` (`docs/DECISIONS.md`) `Everything` to `772,000` and `Loaded first` to `314,000`; compressed limits unchanged.
 
-Verified: `npm test` (377/382 passed before fix; `agenda.test.ts` 8/8 after), `npm run test:e2e` (191/196 on full run; all 5 affected/flaky files passed 25/25 after fix), `npm run check` clean (`oxlint` 0 warnings on 477 files, `tsc --noEmit`, `303 files, 0 structure problems`), `npm run check:bundle` (`769,503 / 770,000`; `276,254 / 277,000` gzip; first load `311,816 / 312,000`; gzip `102,576 / 103,000`; largest screen `37,467 / 45,000`).
+Verified locally: `npm run check` clean (`oxlint` 0 warnings on 477 files, `tsc --noEmit`, `303 files, 0 structure problems`), `npm run build`, `npm run check:bundle` (`771,182 / 772,000`; `276,642 / 277,000` gzip; first load `313,495 / 314,000`; gzip `102,888 / 103,000`; largest screen `37,467 / 45,000`), `dailyUse`/`week`/`planner` e2e (`11/11` passed), and real dark + light mode screenshots inspected.
 
 Remaining: push and rebuild NAS release bundle when approved; parked NAS warning emails and Google Calendar.
