@@ -1135,12 +1135,12 @@ export const movements: Record<Move, Movement> = {
     front: true,
     prop: [
       [
-        [10, 17],
-        [22, 17],
+        [10, 15.3],
+        [22, 15.3],
       ],
     ],
     from: {
-      hip: [16, 15.5],
+      hip: [16, 13.8],
       torso: -90,
       arm: at(90, 80),
       arm2: at(90, 100),
@@ -1148,7 +1148,7 @@ export const movements: Record<Move, Movement> = {
       leg2: at(155, 95),
     },
     to: {
-      hip: [16, 15.5],
+      hip: [16, 13.8],
       torso: -90,
       arm: at(90, 80),
       arm2: at(90, 100),
@@ -1163,12 +1163,12 @@ export const movements: Record<Move, Movement> = {
     front: true,
     prop: [
       [
-        [10, 17],
-        [22, 17],
+        [10, 15.3],
+        [22, 15.3],
       ],
     ],
     from: {
-      hip: [16, 15.5],
+      hip: [16, 13.8],
       torso: -90,
       arm: at(90, 80),
       arm2: at(90, 100),
@@ -1176,7 +1176,7 @@ export const movements: Record<Move, Movement> = {
       leg2: at(105, 90),
     },
     to: {
-      hip: [16, 15.5],
+      hip: [16, 13.8],
       torso: -90,
       arm: at(90, 80),
       arm2: at(90, 100),
@@ -1192,12 +1192,12 @@ export const movements: Record<Move, Movement> = {
     load: "hand",
     prop: [
       [
-        [11, 17],
-        [21, 17],
+        [11, 15.3],
+        [21, 15.3],
       ],
     ],
     from: {
-      hip: [16, 15.5],
+      hip: [16, 13.8],
       torso: -90,
       arm: at(-10, -70),
       arm2: at(-170, -110),
@@ -1205,7 +1205,7 @@ export const movements: Record<Move, Movement> = {
       leg2: at(110, 90),
     },
     to: {
-      hip: [16, 15.5],
+      hip: [16, 13.8],
       torso: -90,
       arm: at(45, -15),
       arm2: at(135, -165),
@@ -1221,12 +1221,12 @@ export const movements: Record<Move, Movement> = {
     load: "hand",
     prop: [
       [
-        [11, 17],
-        [21, 17],
+        [11, 15.3],
+        [21, 15.3],
       ],
     ],
     from: {
-      hip: [16, 15.5],
+      hip: [16, 13.8],
       torso: -90,
       arm: at(45, -10),
       arm2: at(135, -170),
@@ -1234,7 +1234,7 @@ export const movements: Record<Move, Movement> = {
       leg2: at(110, 90),
     },
     to: {
-      hip: [16, 15.5],
+      hip: [16, 13.8],
       torso: -90,
       arm: at(-5, -10),
       arm2: at(-175, -170),

@@ -159,7 +159,7 @@ export function WeekPlan({
           <h2>{span(start)}</h2>
         </WeekNav>
         {start !== weekOf(today)[0] && (
-          <button onClick={() => go(weekOf(today)[0])}>Today</button>
+          <button onClick={() => go(weekOf(today)[0])}>This week</button>
         )}
         <button onClick={close}>All entries</button>
       </div>

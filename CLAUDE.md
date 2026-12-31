@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: added Today button to WeekPlan (plus hipAbduction, header icons, useRowDrag.css); local commits ready for push/NAS bundle approval. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
+Handoff: code review and full unit+e2e suite passed after fixing seated floor height, WeekPlan 'This week' label, and routines.test.ts SVG selector; ready for push/NAS bundle approval. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including
