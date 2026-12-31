@@ -26,6 +26,7 @@ test("a demonstration is suggested, changed, uploaded or left out", async (t) =>
     buffer,
   });
   // Gym: an alias, a changed mind, then no animation at all.
+  await button("Templates ▾").click();
   await button("Routines").click();
   await button("+ New item").click();
   const name = routines.getByLabel("Name", { exact: true });
@@ -106,6 +107,7 @@ test("a rehab plan shows its demonstrations and keeps them later", async (t) => 
   const category = routines.getByLabel("Category");
   const name = routines.getByLabel("Name", { exact: true });
   await navigate("Planner");
+  await button("Templates ▾").click();
   await button("Routines").click();
   const demos = routines.getByRole("group", { name: "Demonstration" });
   const choose = async (at: number, query: string, name: RegExp) => {
@@ -164,8 +166,7 @@ test("a rehab plan shows its demonstrations and keeps them later", async (t) => 
   assert.equal(planned1.length, 3);
   await rehab.locator("li img").waitFor();
   await snapshot("rehab");
-  // The animation sits beside the title and plays here. Only the labelled
-  // control below it opens a search.
+  // The animation sits beside the title and tapping it opens YouTube search.
   const lookUp = rehab.getByRole("link", {
     name: "Search YouTube: Flamingo drill",
   });
@@ -173,8 +174,8 @@ test("a rehab plan shows its demonstrations and keeps them later", async (t) => 
     .getByRole("listitem")
     .filter({ hasText: "Flamingo drill" })
     .locator("[data-demo]");
-  assert.equal(await rehab.locator("a [data-demo]").count(), 0);
-  assert.equal(await lookUp.textContent(), "Search YouTube");
+  assert.equal(await rehab.locator("a [data-demo]").count(), 3);
+  assert.equal(await lookUp.textContent(), "");
   const beside = await thumbnail.boundingBox();
   const titled = await rehab.getByText("Flamingo drill").boundingBox();
   assert(Math.abs(beside!.y - titled!.y) < 40);
@@ -211,7 +212,7 @@ test("a rehab plan shows its demonstrations and keeps them later", async (t) => 
   await settles("running");
   const view = page.viewportSize()!;
   await page.setViewportSize({ width: view.width, height: 320 });
-  await rehab.getByText("Change plan or links").scrollIntoViewIfNeeded();
+  await rehab.getByText("Change routine").scrollIntoViewIfNeeded();
   await settles("paused");
   await page.setViewportSize(view);
   await thumbnail.scrollIntoViewIfNeeded();
@@ -223,6 +224,7 @@ test("a rehab plan shows its demonstrations and keeps them later", async (t) => 
   // Rename one, change another and confirm the one left open. The plan
   // already saved keeps what it had. A new one gets the new choices.
   await navigate("Planner");
+  await button("Templates ▾").click();
   await button("Routines").click();
   await button("Edit item: Glute bridge").click();
   await name.fill("Evening lift");
@@ -244,7 +246,7 @@ test("a rehab plan shows its demonstrations and keeps them later", async (t) => 
     .click();
   await rehab.getByText("Glute bridge").waitFor();
   assert.deepEqual(await loops(rehab), planned1);
-  await rehab.getByText("Change plan or links").click();
+  await rehab.getByText("Change routine").click();
   await rehab.getByLabel("Routine").selectOption("Knee rehab");
   await button("Replace plan").click();
   await rehab

@@ -7,7 +7,7 @@ import {
   liteDatabase,
   openDatabase,
   type OwnDatabase,
-} from "../../src/database.ts";
+} from "../../src/db/database.ts";
 import { databaseSchema } from "../../src/schema.ts";
 
 // An in-memory database as the server creates it, with accounts 1, 2 and so on.

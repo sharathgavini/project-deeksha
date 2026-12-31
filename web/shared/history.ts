@@ -73,6 +73,8 @@ export const together = (...all: Status[]): Status => ({
 export const period = (lanes: Lane[], from: string, to = from) =>
   ({ view: "period", lanes, from, to }) as const;
 
+export const studyPlanRequest = (id: string) =>
+  ({ view: "studyPlan", id }) as const;
 export const topicRequest = (id: string) => ({ view: "topic", id }) as const;
 
 // Days from the first one of the account on are already here.

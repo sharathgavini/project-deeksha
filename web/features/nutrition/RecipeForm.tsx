@@ -1,12 +1,15 @@
 import { useState } from "react";
+import { looksMeaty } from "../../shared/ingredients.ts";
 import { Field } from "../../ui/Controls.tsx";
 import { Long, RecordForm, Text, numberOrNull } from "../../ui/RecordForm.tsx";
+import { VegPick, vegPart, vegText, type Veg } from "../../ui/VegPick.tsx";
 import { make, type FormProps } from "../../ui/recordForms.tsx";
 import { ItemFields, itemFrom, totalText, typed } from "./ItemFields.tsx";
 import { total } from "./intake.ts";
 
 export function RecipeForm({
   record,
+  capture,
   media,
   upload,
   busy,
@@ -14,7 +17,7 @@ export function RecipeForm({
   save,
   done,
   cancel,
-}: FormProps<"recipe">) {
+}: FormProps<"recipe"> & { capture?: { title: string; note: string } }) {
   const b = record?.body;
   const [rows, set] = useState(() =>
     (b?.items ?? [undefined]).map((i) => ({
@@ -26,6 +29,10 @@ export function RecipeForm({
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState("");
   const items = rows.map((r) => itemFrom(r.value));
+  const [veg, setVeg] = useState(vegText(b?.veg));
+  const [vegChosen, sure] = useState(false);
+  const shownVeg =
+    veg || (!vegChosen && items.some((i) => looksMeaty(i.name)) ? "no" : "");
   return (
     <RecordForm
       title={record ? "Edit recipe" : "New recipe"}
@@ -48,6 +55,7 @@ export function RecipeForm({
                 storage: v("storage"),
                 link: v("link"),
                 clip,
+                ...vegPart(v("veg")),
               },
               record,
             ),
@@ -59,7 +67,7 @@ export function RecipeForm({
       <Text
         label="Recipe name"
         name="title"
-        value={b?.title}
+        value={b?.title ?? capture?.title}
         required
         pattern=".*\S.*"
       />
@@ -117,7 +125,19 @@ export function RecipeForm({
         </button>
       </div>
       <p role="status">Whole recipe: {totalText(total(items))}</p>
-      <Long label="Instructions" name="steps" value={b?.steps} />
+      <Long
+        label="Instructions"
+        name="steps"
+        value={b?.steps ?? capture?.note}
+      />
+      <VegPick
+        name="veg"
+        value={shownVeg}
+        onChange={(e) => {
+          setVeg(e.target.value as Veg);
+          sure(true);
+        }}
+      />
       <Text label="Dietary preferences" name="diet" value={b?.diet} />
       <Long label="Storage" name="storage" value={b?.storage} />
       <Text

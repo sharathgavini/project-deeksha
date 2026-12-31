@@ -5,7 +5,9 @@ import { active, children } from "../../shared/records.ts";
 import { startPractice } from "./practice.ts";
 import { newId } from "../../shared/newId.ts";
 
-// Blank when the topic is not scheduled or the last step is complete.
+// Days after learning on which a topic is reviewed.
+export const reviewSteps = [1, 3, 7, 14, 30];
+// After the initial steps, anchor the next review to actual recall, even if late.
 export function nextRecall(learned: string, logs: Bodies["log"][]) {
   if (!learned) return "";
   const recalls = logs.filter((l) => l.type === "Recall");
@@ -19,7 +21,8 @@ export function nextRecall(learned: string, logs: Bodies["log"][]) {
     if ([...latest.values()].includes(false)) return shift(last, 1);
   }
   return (
-    [1, 3, 7, 14, 30].map((n) => shift(learned, n)).find((d) => d > last) ?? ""
+    reviewSteps.map((n) => shift(learned, n)).find((d) => d > last) ??
+    shift(last, 30)
   );
 }
 

@@ -40,7 +40,7 @@ export function DayTotals({
             "Drinks",
             [
               target && target.water !== null ? ml(target.water) : "Not set",
-              "–",
+              "None",
               <Known sum={food.water} text={ml} />,
             ],
           ],

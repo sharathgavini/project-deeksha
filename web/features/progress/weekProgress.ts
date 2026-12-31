@@ -133,6 +133,27 @@ export function weekProgress(
           " days recorded. Each day contributes one reading."
         : undefined,
   };
+  const weeklyTarget = children(records, "weeklyTarget").find(
+    (t) => t.body.day === week && !t.archived,
+  );
+  const targets = measures.flatMap((metric) => {
+    const target = weeklyTarget?.body.targets[metric];
+    if (target === undefined) return [];
+    const point = r.now[metric];
+    const matching =
+      metric !== "strength" || weeklyTarget?.body.exercise === r.lift?.item;
+    return [
+      {
+        metric,
+        target,
+        actual: matching ? point.value : null,
+        unit: metrics[metric].unit,
+        coverage: matching ? point.coverage : "Select the saved exercise",
+        exercise:
+          metric === "strength" ? weeklyTarget?.body.exercise : undefined,
+      },
+    ];
+  });
   // What Export week saves.
   const weeklyNote = {
     week,
@@ -140,6 +161,7 @@ export function weekProgress(
     minimum: r.minimum,
     recovery: r.recovery,
     metrics: r.now,
+    targets,
     previous: r.previous,
     goals: goals.map((g) => ({ ...g.body, actual: point(g) })),
     agenda: entries.map(({ title, status, date, timing }) => ({
@@ -184,6 +206,7 @@ export function weekProgress(
     improved,
     away,
     weeklyNote,
+    weeklyTarget,
     heat,
   };
 }

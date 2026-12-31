@@ -1,4 +1,5 @@
 import type { Data, Item } from "../../../src/contracts/plan.ts";
+import type { GarminCyclingDay } from "../../../src/contracts/garmin.ts";
 import { measures, type Measure } from "../../../src/contracts/progress.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
 import { day, monday, shift } from "../../shared/dates.ts";
@@ -9,7 +10,7 @@ import {
   rehabSessions,
   summaries,
 } from "../health/sessions.ts";
-import { targetOn, total } from "../nutrition/intake.ts";
+import { targetOn, totalOf } from "../nutrition/intake.ts";
 
 // How each measure is shown.
 type Metric = {
@@ -106,7 +107,7 @@ export const fraction = (start: number, target: number, value: number) =>
     ? null
     : Math.floor((100 * (value - start)) / (target - start) + 1e-8);
 export function format(key: Measure, n: number | null) {
-  if (n === null) return "—";
+  if (n === null) return "No data";
   if (key === "sleep")
     return Math.floor(n / 60) + "h " + Math.round(n % 60) + "m";
   const unit = metrics[key].unit;
@@ -125,7 +126,13 @@ export type Lift = { item: string; title: string };
 export const liftsFrom = (list: (Lift & { loaded: boolean })[]): Lift[] =>
   list.filter((e) => e.loaded).map(({ item, title }) => ({ item, title }));
 
-// The records have to hold everything of the eight weeks up to `end`. The lifts
+export function monthStart(end: string, offset: number) {
+  const date = new Date(end.slice(0, 7) + "-01T00:00:00Z");
+  date.setUTCMonth(date.getUTCMonth() + offset);
+  return date.toISOString().slice(0, 10);
+}
+
+// Load the selected eight weeks or twelve months ending on `end`. The lifts
 // are of all the years, so they are given when the records do not go that far.
 export function report(
   records: Rec[],
@@ -134,9 +141,11 @@ export function report(
   end: string,
   exercise?: string,
   lifts = liftsFrom(summaries(records, "Gym")),
+  monthly = false,
+  garminRides: GarminCyclingDay[] = [],
 ) {
   const start = monday(end),
-    earliest = shift(start, -49);
+    earliest = monthly ? monthStart(end, -11) : shift(start, -49);
   const lines = Object.fromEntries(
     measures.map((k) => [k, []]),
   ) as unknown as Record<Measure, Row[]>;
@@ -144,13 +153,25 @@ export function report(
     if (d >= earliest && d <= end) lines[k].push({ day: d, v, text });
   }
   const live = records.filter(active);
-  for (const { body: b } of children(live, "ride"))
+  const manualRideDays = new Set<string>();
+  for (const { body: b } of children(live, "ride")) {
+    manualRideDays.add(b.day);
     add(
       "cycling",
       b.day,
       b.km,
       b.km === null ? "Distance missing" : b.km + " km",
     );
+  }
+  for (const g of garminRides) {
+    if (manualRideDays.has(g.day)) continue;
+    add(
+      "cycling",
+      g.day,
+      g.km,
+      g.km === null ? "Distance missing" : g.km + " km",
+    );
+  }
   for (const { body: b } of children(live, "sleep"))
     add("sleep", b.day, b.minutes, format("sleep", b.minutes));
   for (const { body: b } of children(live, "log"))
@@ -216,8 +237,8 @@ export function report(
     if (b.kg !== null) add("weight", b.day, b.kg, b.kg + " kg");
     if (b.life !== null) add("life", b.day, b.life, b.life + "%");
     if (b.foodComplete) {
-      const sum = total(
-        foods.filter((f) => f.body.day === b.day).flatMap((f) => f.body.items),
+      const sum = totalOf(
+        foods.filter((f) => f.body.day === b.day).map((f) => f.body),
       ).protein;
       const goal = targetOn(live, b.day)?.body.protein;
       const ok = sum.value !== null && !sum.missing && goal != null;
@@ -310,10 +331,13 @@ export function report(
       }),
     ) as Week;
   }
-  const starts = Array.from({ length: 8 }, (_, i) => shift(start, 7 * (i - 7)));
-  const weeks = starts.map((d) =>
-    aggregate(d, d === start ? end : shift(d, 6)),
+  const starts = monthly
+    ? Array.from({ length: 12 }, (_, i) => monthStart(end, i - 11))
+    : Array.from({ length: 8 }, (_, i) => shift(start, 7 * (i - 7)));
+  const ends = starts.map((_, i) =>
+    starts[i + 1] ? shift(starts[i + 1], -1) : end,
   );
+  const weeks = starts.map((d, i) => aggregate(d, ends[i]));
   const count = (mode: string) =>
     Object.entries(modes).filter(
       ([d, m]) => d >= start && d <= end && m === mode,
@@ -323,7 +347,9 @@ export function report(
     end,
     starts,
     weeks,
-    now: weeks[7],
+    ends,
+    monthly,
+    now: monthly ? aggregate(start, end) : weeks[7],
     previous: aggregate(shift(start, -7), shift(end, -7)),
     minimum: count("Minimum"),
     recovery: count("Recovery"),

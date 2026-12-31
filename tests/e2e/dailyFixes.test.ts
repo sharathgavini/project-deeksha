@@ -179,6 +179,7 @@ test("Earlier entries reaches an interview older than every entry", async (t) =>
 test("Enter in a library form never assigns a suggested animation", async (t) => {
   const { page, button, navigate, recordsOf } = await openApp(t);
   await navigate("Planner");
+  await button("Templates ▾").click();
   await button("Routines").click();
   await button("+ New item").click();
   const form = page.getByRole("form", { name: "New library item" });
@@ -216,6 +217,7 @@ test("saving waits for an upload, and a late one changes nothing", async (t) => 
     await button("Upload your own").waitFor();
   };
   await navigate("Planner");
+  await button("Templates ▾").click();
   await button("Routines").click();
   await button("+ New routine").click();
   const form = page.getByRole("form", { name: "New routine" });

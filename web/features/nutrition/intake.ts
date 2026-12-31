@@ -37,6 +37,15 @@ export const total = (items: FoodItem[]) =>
   Object.fromEntries(
     nutrients.map((n) => [n, sum(items.map((i) => i[n]))]),
   ) as Total;
+// What several meals or logs hold together. One without any food listed has
+// unknown figures, so the sum is never complete with it.
+const unknown = Object.fromEntries(nutrients.map((n) => [n, null]));
+export const totalOf = (list: { items: Eaten[] }[]) =>
+  total(
+    list.flatMap(({ items }) =>
+      items.length ? items : [unknown as unknown as FoodItem],
+    ),
+  );
 export const valueText = (nutrient: Nutrient, value: number | null) =>
   value === null
     ? "Unknown"
@@ -81,7 +90,7 @@ export function dayFood(records: Rec[], day: string, shared: Rec[] = []) {
   const drunk = (key: "ml" | "sodium" | "potassium" | "magnesium") =>
     sum(drinks.map((d) => d.body[key]));
   const all = (list: { body: { items: Eaten[] } }[]) =>
-    total(list.flatMap((r) => r.body.items));
+    totalOf(list.map((r) => r.body));
   return {
     meals,
     foods,

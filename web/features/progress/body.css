@@ -1,0 +1,66 @@
+.pg-tabs {
+  flex-wrap: wrap;
+}
+.body-view {
+  max-width: 48rem;
+  margin: auto;
+}
+.body-view details {
+  padding: 1rem 0;
+  border-block: 1px solid var(--line);
+}
+.body-view summary,
+.body-dates button[aria-pressed="true"] {
+  color: var(--accent);
+  cursor: pointer;
+}
+.body-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
+  gap: 12px;
+  margin: 14px 0;
+}
+.body-grid input,
+.body-view input[type="range"] {
+  width: 100%;
+  min-width: 0;
+  display: block;
+  accent-color: var(--accent);
+}
+.body-grid label {
+  min-width: 0;
+}
+.body-view table {
+  width: 100%;
+  font-size: clamp(12px, 3.2vw, 15px);
+  border-collapse: collapse;
+  margin-bottom: 24px;
+  font-variant-numeric: tabular-nums;
+}
+.body-view :is(td, th) {
+  text-align: right;
+  padding: 12px 2px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 400;
+}
+.body-view th:first-child {
+  text-align: left;
+  text-transform: capitalize;
+}
+.body-view thead {
+  color: var(--muted);
+}
+.body-view svg {
+  display: block;
+  width: min(100%, 340px);
+  margin: auto;
+}
+.body-dates {
+  display: flex;
+  overflow: auto;
+  gap: 10px;
+}
+.body-dates button {
+  white-space: nowrap;
+  flex: none;
+}

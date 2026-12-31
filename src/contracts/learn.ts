@@ -1,5 +1,6 @@
 // Topics, practice and the agenda blocks they are studied in.
 import {
+  type Check,
   type Checks,
   withOptional,
   named,
@@ -43,8 +44,19 @@ export type LearnBodies = {
     note: string;
   };
   // Links from an agenda block to a topic or an interview round.
-  study: { entry: string };
+  // `material` is there when the block was planned in Learn: the questions,
+  // exercises or resources of that session.
+  study: { entry: string; material?: string };
+  // Sessions in the order of the plan, by the ID of their entries. `away` holds
+  // the ones that archiving the plan took out, for restoring it.
+  studyPlan: { title: string; sessions: string[]; away: string[] };
 };
+export const maxSessions = 200;
+const sessions: Check = (v) =>
+  Array.isArray(v) &&
+  v.length <= maxSessions &&
+  v.every(entry) &&
+  new Set(v).size === v.length;
 export const learnChecks: Checks<LearnBodies> = {
   topic: withOptional<LearnBodies["topic"]>(
     {
@@ -72,5 +84,9 @@ export const learnChecks: Checks<LearnBodies> = {
     },
     { time: clock },
   ),
-  study: shape<LearnBodies["study"]>({ entry }),
+  study: withOptional<LearnBodies["study"]>({ entry }, { material: long }),
+  studyPlan: (v) =>
+    shape<LearnBodies["studyPlan"]>({ title: named, sessions, away: sessions })(
+      v,
+    ) && v.away.every((id: string) => v.sessions.includes(id)),
 };

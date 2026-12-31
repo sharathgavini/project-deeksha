@@ -32,7 +32,10 @@ test("signing in, and the theme that stays after a reload", async (t) => {
   assert.equal(await theme(), "dark");
   await snapshot("empty");
   await page.getByRole("button", { name: "More" }).click();
-  await page.getByRole("dialog").getByText("Inbox 0").waitFor();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Inbox", exact: true })
+    .waitFor();
   await page.keyboard.press("Escape");
 });
 

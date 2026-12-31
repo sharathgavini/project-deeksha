@@ -39,7 +39,6 @@ export function ContentDetails({
 }: Track & { content: Rec<"content">; plan?: Planned; close: () => void }) {
   const { records, busy, error, save } = track;
   const [form, open] = useState<Form>();
-  const [whole, showWhole] = useState(!from);
   const { body: b } = content;
   const sessions = children(records, "session", content.id);
   const posts = children(records, "post", content.id);
@@ -107,6 +106,16 @@ export function ContentDetails({
           </a>
         </p>
       )}
+      {p.kind === "post" && p.body.published && (
+        <>
+          <p>
+            Views {p.body.views ?? "not recorded"} · Likes{" "}
+            {p.body.likes ?? "not recorded"} · Comments{" "}
+            {p.body.comments ?? "not recorded"}
+          </p>
+          {p.body.lessons && <p className="note">{p.body.lessons}</p>}
+        </>
+      )}
       {p.body.note && <p className="note">{p.body.note}</p>}
     </>
   );
@@ -152,26 +161,7 @@ export function ContentDetails({
   const notes = (...names: string[]) => (
     <Notes items={names.map((name) => texts[name])} />
   );
-  // What is needed for the work of this session or post.
-  function needed(p: Planned) {
-    if (p.kind === "post") return notes("caption");
-    if (p.body.type === "Shoot")
-      return (
-        <>
-          {notes("location", "gear")}
-          {shots}
-          {notes("script")}
-        </>
-      );
-    if (p.body.type === "Edit")
-      return (
-        <>
-          {notes("script")}
-          {shots}
-        </>
-      );
-    return notes("concept", "script", "references");
-  }
+  // Build the view showing the full content details, keeping the clicked step at the top when opened from a day.
 
   function shown() {
     const shared = { content, busy, error, save, back };
@@ -187,22 +177,12 @@ export function ContentDetails({
           platforms={platformsOf(records)}
         />
       );
-    if (!whole && plan && active(plan))
-      return (
-        <>
-          {error && <p role="alert">{error}</p>}
-          <div className="focused">{about(plan)}</div>
-          {buttons(plan, true)}
-          {needed(plan)}
-          <button onClick={() => showWhole(true)}>Show everything</button>
-        </>
-      );
     const list = (title: string, all: Planned[], none: string) => (
       <section aria-label={title}>
         <h3>{title}</h3>
-        {!all.some(active) && <p>{none}</p>}
+        {!all.some((p) => active(p) && p.id !== plan?.id) && <p>{none}</p>}
         {all
-          .filter(active)
+          .filter((p) => active(p) && p.id !== plan?.id)
           .sort((x, y) =>
             (x.body.day + x.body.time).localeCompare(y.body.day + y.body.time),
           )
@@ -223,6 +203,12 @@ export function ContentDetails({
     return (
       <>
         {error && <p role="alert">{error}</p>}
+        {plan && active(plan) && (
+          <div className="focused">
+            {about(plan)}
+            {buttons(plan, true)}
+          </div>
+        )}
         <div className="actions">
           <button className="primary" onClick={() => open({ name: "content" })}>
             Edit content

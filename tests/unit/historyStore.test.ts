@@ -193,6 +193,27 @@ test("a save says which rows this page never saw, and how old the others are", (
   assert.deepEqual(claimOf(own, [ref("seen")]), { rev: 6 });
 });
 
+test("even equal revisions cannot combine two accounts during sign-in", async () => {
+  await assert.rejects(
+    readPages(async (after) =>
+      after ? { ...account(5), id: 2 } : account(5, { next: "more" }),
+    ),
+    /account/i,
+  );
+});
+
+test("a revision retry still belongs to the first account", async () => {
+  const pages = [
+    account(5, { next: "more" }),
+    account(6),
+    { ...account(6), id: 2 },
+  ];
+  await assert.rejects(
+    readPages(async () => pages.shift()!),
+    /account/i,
+  );
+});
+
 test("an account in pages starts again when it changes between them", async () => {
   const reads: (string | undefined)[] = [];
   const revs = [1, 2, 2, 2];
@@ -339,12 +360,12 @@ test("the same question from two places is asked once and answered for both", as
   closes[0]();
   assert.equal(merged(now()).records.length, 1);
   closes[1]();
-  // A look at three other things, and the first ones make room.
-  for (const text of ["a", "b", "c"]) loader.open(search(text))();
+  // A look at five other things, and the first ones make room.
+  for (const text of ["a", "b", "c", "d", "e"]) loader.open(search(text))();
   for (const { answer } of asked.slice(1)) await answer(page(5));
   assert.deepEqual(
     Object.keys(now().scopes),
-    ["a", "b", "c"].map((text) => keyOf(search(text))),
+    ["a", "b", "c", "d", "e"].map((text) => keyOf(search(text))),
   );
   assert.equal(merged(now()).records.length, 0);
 });
@@ -369,7 +390,7 @@ test("a longer time is read to its end, and an unwanted answer is dropped", asyn
 
   // Typed on before the first answer, which then comes last.
   loader.open(search("old"))();
-  for (const text of ["x", "y", "z"]) loader.open(search(text))();
+  for (const text of ["v", "w", "x", "y", "z"]) loader.open(search(text))();
   await asked[2].answer(page(5, { items: [item("late", "2025-01-01")] }));
   assert.deepEqual(ids(merged(now()).items), ["a", "b"]);
 });
@@ -480,7 +501,7 @@ test("a meal of an earlier week is as old as that week", () => {
     sharedClaim(
       home,
       weeks,
-      names.map((id) => ({ id })),
+      names.map((id) => ({ kind: "dish", id })),
     );
   assert.deepEqual(
     [claim("now"), claim("new"), claim("now", "old")],

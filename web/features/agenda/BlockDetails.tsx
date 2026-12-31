@@ -14,11 +14,15 @@ import { logText, stateText } from "../health/sessions.ts";
 import { symptomText } from "../health/symptoms.ts";
 import { Recall } from "../learn/Recall.tsx";
 import { practiceChanges } from "../learn/schedule.ts";
+import { SessionForm } from "../learn/SessionForm.tsx";
+import { planOf, plannedLink, unscheduled } from "../learn/sessions.ts";
 import { AddToday } from "../planner/AddToday.tsx";
 import { endTime } from "../planner/schedule.ts";
 import { Attach } from "./Attach.tsx";
 import { Plan } from "./BlockPlan.tsx";
-import { Ride, ridden } from "./BlockRide.tsx";
+import { blockArea, ridden } from "./purpose.ts";
+import { Ride } from "./BlockRide.tsx";
+import { WorkoutForm } from "./WorkoutForm.tsx";
 import { DueCards, StudyTopic } from "./BlockTopics.tsx";
 import { RoundPrep } from "./RoundPrep.tsx";
 import { Run } from "./RoutineRun.tsx";
@@ -26,6 +30,7 @@ import { StepForm } from "./StepForm.tsx";
 import type { Form, Opened } from "./opened.ts";
 import { stepProgress } from "./routines.ts";
 import { logOf, size } from "./steps.ts";
+import { hasWorkout } from "./workout.ts";
 import "../../ui/records.css";
 
 export default function BlockDetails({
@@ -44,9 +49,10 @@ export default function BlockDetails({
   opened: Opened;
   // Also the removed ones, so that a form in here outlives a removal elsewhere.
   items: Item[];
-  edit: (item: Item) => void;
+  // Without it, as in Learn, only study sessions are edited here.
+  edit?: (item: Item) => void;
   toggle: (item: Item) => void;
-  change: (item: Item) => void;
+  change: (item: Item, changes?: Rec[], after?: () => void) => void;
   addToday: (item: Item) => void;
   remove: (item: Item) => void;
   // Removes this block and every later one of its routine.
@@ -121,11 +127,22 @@ export default function BlockDetails({
       );
     if (form && item) {
       const back = () => openForm(undefined);
+      if (form.name === "session")
+        return (
+          <SessionForm
+            {...{ records, item, busy, error }}
+            put={([next], changes, after) => change(next, changes, after)}
+            done={back}
+            cancel={back}
+          />
+        );
       const shared = { ...track, entry: item, done: back, cancel: back };
       return form.name === "ride" ? (
         <RideForm {...shared} record={form.record} />
       ) : form.name === "target" ? (
         <TargetForm {...shared} record={form.record} />
+      ) : form.name === "workout" ? (
+        <WorkoutForm {...track} item={item} plan={plan} back={back} />
       ) : (
         <SymptomForm {...shared} />
       );
@@ -180,6 +197,8 @@ export default function BlockDetails({
             (r.kind === "ride" || r.kind === "rideTarget") &&
             r.body.entry === item.id,
         ));
+    const session = item && plannedLink(records, item.id);
+    const studyPlan = item && planOf(records, item.id);
     const symptoms = children(records, "symptom").filter(
       (r) => item && active(r) && r.body.entry === item.id,
     );
@@ -205,7 +224,21 @@ export default function BlockDetails({
                   ? "Mark block pending"
                   : "Mark block done"}
               </button>
-              <button onClick={() => edit(item)}>Edit block</button>
+              {session || !edit ? (
+                <button onClick={() => openForm({ name: "session" })}>
+                  Edit session
+                </button>
+              ) : (
+                <button onClick={() => edit(item)}>Edit block</button>
+              )}
+              {session && item.date && item.status === "Pending" && (
+                <button
+                  disabled={busy}
+                  onClick={() => change(unscheduled(item))}
+                >
+                  Unschedule
+                </button>
+              )}
               <AddToday item={item} busy={busy} add={addToday} />
               {item.status !== "Done" && (
                 <button
@@ -233,12 +266,51 @@ export default function BlockDetails({
               {item.status}
               {plan && " · " + stepProgress(records).get(item.id)}
             </p>
-            <Notes items={[["Notes", item.note]]} />
+            <Notes
+              items={[
+                ["Study plan", studyPlan?.body.title ?? ""],
+                [session ? "Objective" : "Notes", item.note],
+                [
+                  "Questions, exercises or resources",
+                  session?.body.material ?? "",
+                ],
+              ]}
+            />
           </>
         )}
-        {ride && <Ride item={item} records={records} open={openForm} />}
+        {ride && (
+          <Ride
+            item={item}
+            records={records}
+            open={openForm}
+            busy={busy}
+            save={save}
+          />
+        )}
         {plan && item && (
-          <Plan {...track} plan={plan} day={item.date} log={setStep} />
+          <>
+            <Plan {...track} plan={plan} day={item.date} log={setStep} />
+            <button
+              disabled={busy}
+              onClick={() => {
+                if (
+                  window.confirm(
+                    "Detach this routine? Logged exercises stay in history.",
+                  )
+                )
+                  save([{ ...plan, archived: true }]);
+              }}
+            >
+              Detach routine
+            </button>
+          </>
+        )}
+        {plan && item && hasWorkout(item, plan) && (
+          <div className="actions">
+            <button onClick={() => openForm({ name: "workout" })}>
+              Edit workout
+            </button>
+          </div>
         )}
         {symptoms.length > 0 && (
           <section aria-label="Symptoms">
@@ -248,16 +320,11 @@ export default function BlockDetails({
             ))}
           </section>
         )}
-        {item?.area === "Health" && (
+        {item && blockArea(item) === "Health" && !ridden(item) && (
           <div className="actions">
             <button onClick={() => openForm({ name: "symptom" })}>
               Log symptom
             </button>
-            {!ride && (
-              <button onClick={() => openForm({ name: "target" })}>
-                Add ride target
-              </button>
-            )}
           </div>
         )}
         {linksOf("prep").map((r) => {
@@ -292,10 +359,17 @@ export default function BlockDetails({
             <button onClick={() => go("Career")}>Open Career</button>
           </>
         )}
-        {(opened.kind === "recalls" || item?.area === "Learn") && (
+        {(opened.kind === "recalls" ||
+          (item && blockArea(item) === "Learn")) && (
           <DueCards records={records} open={setRecall} />
         )}
-        {item && <Attach {...track} item={item} />}
+        {item && (
+          <Attach
+            {...track}
+            item={item}
+            create={() => openForm({ name: "workout" })}
+          />
+        )}
         {plans.some((p) => !active(p)) && (
           <details>
             <summary>

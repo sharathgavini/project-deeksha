@@ -6,7 +6,7 @@ import { test } from "node:test";
 import type { Item } from "../../src/contracts/plan.ts";
 import type { Account } from "../../src/contracts/api.ts";
 import type { SharedChange } from "../../src/contracts/household.ts";
-import type { Database } from "../../src/database.ts";
+import type { Database } from "../../src/db/database.ts";
 import { createApp } from "../../src/app.ts";
 import { drained } from "../../src/http.ts";
 import { defaults } from "../../web/features/planner/schedule.ts";
@@ -43,7 +43,20 @@ test("an export holds the complete account and nothing of anyone else", async (t
   );
   assert.equal(shared.status, 200);
   const get = (cookie: string, method = "GET") =>
-    fetch(origin + "/export", { method, headers: { cookie } });
+    fetch(origin + "/export?account=" + (cookie === ben ? 2 : 1), {
+      method,
+      headers: { cookie },
+    });
+  // Another tab changed the cookie after Ann requested a download.
+  const switched = await fetch(origin + "/export?account=1", {
+    headers: { cookie: ben },
+  });
+  assert.equal(switched.status, 401);
+  assert.equal(switched.headers.has("content-disposition"), false);
+  assert.equal(
+    (await fetch(origin + "/export", { headers: { cookie: ben } })).status,
+    403,
+  );
   const answer = await get(ann);
   assert.equal(answer.status, 200);
   assert.equal(
@@ -54,6 +67,7 @@ test("an export holds the complete account and nothing of anyone else", async (t
   const file = await answer.json();
   const all: Account = await read(ann);
   assert.deepEqual(file, {
+    version: 1,
     ...all.data,
     records: all.records,
     home: all.home,
@@ -62,7 +76,7 @@ test("an export holds the complete account and nothing of anyone else", async (t
   assert.equal(all.home!.shared.length, 2);
   // Someone without anything still gets a file.
   assert.deepEqual(await (await get(ben)).json(), {
-    ...{ items: [], modes: {}, templates: {}, records: [] },
+    ...{ version: 1, items: [], modes: {}, templates: {}, records: [] },
   });
   assert.equal((await get("")).status, 401);
   assert.equal((await get(ann, "POST")).status, 403);
@@ -116,7 +130,7 @@ test("an export is read bit by bit, once at a time, and ends with its reader", a
   const { port } = server.address() as { port: number };
   const start = async () => {
     const request = http.get({
-      ...{ port, host: "127.0.0.1", path: "/export", agent: false },
+      ...{ port, host: "127.0.0.1", path: "/export?account=1", agent: false },
     });
     request.on("error", () => {});
     const [answer] = (await once(request, "response")) as [
@@ -188,7 +202,7 @@ test("an export never holds many long rows at once", async (t) => {
   await once(server, "listening");
   t.after(() => server.close());
   const { port } = server.address() as { port: number };
-  const answer = await fetch(`http://127.0.0.1:${port}/export`);
+  const answer = await fetch(`http://127.0.0.1:${port}/export?account=1`);
   const { items: exported } = (await answer.json()) as { items: Item[] };
   assert.deepEqual(exported, items);
   assert(most < 150_000, `${most} characters came at once`);
@@ -225,7 +239,7 @@ test("an export in another script goes on after its reader was slow", async (t) 
   t.after(() => server.close());
   const { port } = server.address() as { port: number };
   const request = http.get({
-    ...{ port, host: "127.0.0.1", path: "/export", agent: false },
+    ...{ port, host: "127.0.0.1", path: "/export?account=1", agent: false },
   });
   const [answer] = (await once(request, "response")) as [http.IncomingMessage];
   answer.pause();

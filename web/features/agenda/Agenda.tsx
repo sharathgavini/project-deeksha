@@ -64,7 +64,11 @@ export function AgendaRow({
               : ""}
           {item.area}
           {!fixed && " · " + item.status}
-          {progress && " · " + progress}
+          {progress &&
+            " · " +
+              (progress.startsWith(item.title + " · ")
+                ? progress.slice(item.title.length + 3)
+                : progress)}
           {!item.time && item.timing && " · " + item.timing.minutes + " min"}
         </small>
       </button>
@@ -90,8 +94,14 @@ export function NextAction({
   // The time goes on while the page stays open.
   const [, pass] = useState(timeNow);
   useEffect(() => {
-    const timer = setInterval(() => pass(timeNow()), 30000);
-    return () => clearInterval(timer);
+    // Background tabs can suspend timers. Refresh independently of data requests.
+    const refresh = () => pass(timeNow());
+    const timer = setInterval(refresh, 30000);
+    window.addEventListener("focus", refresh);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+    };
   }, []);
   const next = nextUp(items, due, day(), timeNow());
   const passed = !next && items.some((i) => i.status === "Pending");
@@ -107,19 +117,10 @@ export function NextAction({
         </small>
         {next ? (
           <>
-            <button
-              id="next-title"
-              className="nextTitle"
-              onClick={() => actions.edit(next)}
-            >
+            <button className="nextTitle" onClick={() => actions.edit(next)}>
               {next.title}
             </button>
             <div className="area">{next.area}</div>
-            {planned(next) && (
-              <button className="primary" onClick={() => start(next)}>
-                Start routine
-              </button>
-            )}
           </>
         ) : (
           <h2>
@@ -131,16 +132,24 @@ export function NextAction({
           </h2>
         )}
       </div>
-      {next &&
-        (next.time ? (
-          <time dateTime={next.time}>
-            {next.time.split(":")[0]}
-            <span>:</span>
-            {next.time.split(":")[1]}
-          </time>
-        ) : (
-          <small>Anytime</small>
-        ))}
+      {next && (
+        <div>
+          {next.time ? (
+            <time dateTime={next.time}>
+              {next.time.split(":")[0]}
+              <span>:</span>
+              {next.time.split(":")[1]}
+            </time>
+          ) : (
+            <small>Anytime</small>
+          )}
+          {planned(next) && (
+            <button className="primary" onClick={() => start(next)}>
+              Start routine
+            </button>
+          )}
+        </div>
+      )}
     </section>
   );
 }

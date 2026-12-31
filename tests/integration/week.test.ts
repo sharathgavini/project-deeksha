@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { sampleRoutine } from "../../scripts/sample.ts";
 import type { Item } from "../../src/contracts/plan.ts";
 import type { Rec } from "../../src/contracts/records.ts";
-import { writeBoth } from "../../src/records.ts";
+import { writeBoth } from "../../src/planning/records.ts";
 import { planFrom } from "../../web/features/agenda/routines.ts";
 import {
   attachments,

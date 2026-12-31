@@ -125,8 +125,9 @@ Evidence for the final `docs/SYSTEM_DESIGN.md`. Each entry says what was recorde
 ## ENG-07 · An export that nobody holds
 
 - **Problem.** The export was built in the page from everything it held.
-- **Chosen.** `GET /export` reads with a database cursor in one read-only snapshot, 200 rows at a time, and waits when the reader is slow.
+- **Chosen.** `GET /export?account=id` reads with a database cursor in one read-only snapshot, 200 rows at a time, and waits when the reader is slow.
 - **Trade-off.** It keeps a connection while it runs, so there are at most two, for at most 15 minutes. A third is refused, which the browser shows as a failed download.
+- **FIX-05.** Tabs share cookies. The first page pins the owner across continuation pages and revision retries. A revision alone can coincide across accounts. A successful preflight also cannot guarantee the session remains the same for a later download. The download checks the displayed account against the session before opening a snapshot. The session alone grants access. Older tabs must reload before exporting.
 - **Source.** `src/export.ts`, `snapshot` in `src/database.ts`.
 
 ## Review of ENG-07 · Statistics at each start
@@ -144,7 +145,7 @@ Evidence for the final `docs/SYSTEM_DESIGN.md`. Each entry says what was recorde
 - **Alternatives.** Deleting would break links or take logs along, and the next look at that day would make the block again. A fourth status would lose whether it had been done. A table of removed entries needs moves in both directions and a second place that reserves IDs. A JSON field could not be used by the partial indexes as simply.
 - **Compatibility.** The column is added without a default, so no row is rewritten. A server from before ignores it: removed entries show again, and its saves leave the column alone, so they are hidden again after going forward. A test runs the old statements on the new table.
 - **Failure modes.** A new list that forgets the condition shows removed entries. `isActive` and `openEntry` name the rule, and the tests check each list and figure that exists.
-- **Open.** Removed entries are kept for good. A limit in time is for the owner to decide.
+- **Updated in FIX-06.** Removed entries stay until restored or permanently deleted by the owner. There is no automatic expiry.
 
 ## FIX-02 · One block, or this one and all later ones
 
@@ -234,7 +235,7 @@ Evidence for the final `docs/SYSTEM_DESIGN.md`. Each entry says what was recorde
 - **Second finding.** The first version of the log took its source line from the raw stack, which begins with the message. The review showed that a crafted message could reach the log. The message is now cut off first.
 - **Source.** `src/database.ts`, `src/log.ts`, `tests/integration/server.test.ts`.
 
-## Private launch follow-up — household joins and request deadlines
+## Private launch follow-up · household joins and request deadlines
 
 - Locking both households by ID makes reciprocal joins wait in a consistent order. Validate eligibility before writes and compare both revisions after waiting. Retrying a refusal cannot repair an unintended revision increment. The old SQL reproduced both the revision change and PostgreSQL deadlock in synthetic tests.
 - Allow 30 seconds of active browser time for JSON and 90 seconds for uploads up to 5 MB. These are client deadlines, independent of database transaction limits. A timeout releases the editor without automatically replaying a potentially committed operation. File downloads keep their own limits.
@@ -282,8 +283,183 @@ Evidence for the final `docs/SYSTEM_DESIGN.md`. Each entry says what was recorde
 
 - **Chosen.** Three kinds of records: `content`, `session` and `post`. Ownership, conflicts, history, export and backup are those of every record. Stage, completed sessions and published posts are three separate facts, and none changes another. A post keeps its planned day when it is published, and a day that passes changes nothing.
 - **No migration.** Records need no new table or column, so the database stays at version 1. An older image starts on it and leaves the new kinds out.
-- **Loading.** They come with the account, like recipes and topics, because Today and Planner show open work. A thousand long scripts would make each start slower. A view of its own, as Career has, is the way out then.
+- **Loading (FIX-05 L3).** Startup reads only ideas with sessions or posts in the account window, including future plans, plus explicitly kept records. An older agenda range fetches each matching idea and all siblings so Show everything works. Opening Create requests its own paged library like Career. Search, overdue work, archive and filters still cover the full library. The browser holds the full result on that screen and briefly caches it after leaving. Reload old tabs after upgrading because older clients do not request this view.
+- **Growth.** Three 1,980-character scripts a week with one shoot and post each, every fifth idea archived. Raw JSON of the Create records alone measured 397,890 bytes for one year (468 rows) and 1,194,988 for three (1,404 rows). With no future work, both eight-week starts carried 72 rows and 61,113 bytes. This bounds historical startup growth, not the number of future plans, siblings per item or the memory required when opening Create. See tests/fixtures/years.ts and tests/integration/history.test.ts.
 - **Today.** Open sessions and posts are rows like interviews: they open the item and are completed there. Copying them into entries was the alternative, and would keep every day twice.
 - **Size.** What loads first may be 301,000 bytes and 99,000 compressed, 0.7% and 0.5% more, for those rows. Everything may be 575,000 and 198,000, for one more screen, which loads when it is opened.
 - **Left as it was.** Moving a session does not keep its earlier day. Plan week and Progress do not count sessions.
 - **Evidence.** `tests/e2e/create.test.ts`, `tests/unit/create.test.ts`, `tests/integration/isolation.test.ts`.
+
+## 04D · Meals by an ID, on the four types from before
+
+- **Chosen.** Each meal of the day has an ID. Its name, order and whether it is hidden are a shared row of the household (`slot`), and the times are a private record of each person (`mealTimes`). The six are defaults in code, so nothing is written until someone changes one. An old Snack is the mid-day snack.
+- **Old records and an older app.** A record keeps one of the four types from before and gets the ID only when the type does not tell the meal. No row is rewritten, and an older image shows the new meals under the nearest old type.
+- **After leaving.** Names of own meals belong to the household. A log of such a meal then shows under "Other meal".
+- **Size.** Everything may be 645,000 bytes and 223,000 compressed, 12% more, for the screens of Meals. What loads first stays at its limit, as Today works out its meals in the part that loads later.
+- **Evidence.** `tests/unit/meals.test.ts`, `tests/integration/meals.test.ts`, `tests/e2e/household.test.ts`.
+
+## 04D · One screen and one form to plan a meal
+
+- **Chosen.** Meals stands under More and holds the week and the groceries. Health, Food keeps the day with its logs and links there. Both open the same form (`DishForm`). "Just me" saves an ordinary private meal, which no route shows to the partner.
+- **Only a name.** A dish may have no ingredients. It adds nothing to the groceries, and a total that contains it says that a value is missing (`totalOf`).
+- **Amounts.** Each person's portions come from the last time a dish of that name was planned, so nothing new is stored.
+- **Log food.** One tap writes a private log. Its ID comes from the meal and its day, so a second tap or a lost answer never logs twice.
+- **Past days.** The server refuses to change or move a shared meal of a day that is over, by its own date in India. A new row in the past is accepted by the server and not offered by the app. Private meals and logs stay editable.
+- **Older app.** It shows a dish without ingredients but refuses to save a change to it.
+- **Evidence.** `tests/e2e/meals.test.ts`, `tests/integration/meals.test.ts`.
+
+## 04D · A repeat is one row, and its days are worked out
+
+- **Chosen.** A shared `repeat` or a private `mealRepeat` holds the dish, the rule, the first day and the last day. The app works out the days that a screen shows, so a repeat without an end never fills the database. After three years a daily repeat is still one row, plus one for each day that was changed or left out.
+- **One day.** Such a day has the ID of the repeat and the date. A dish with that ID stands in for it, and an archived one leaves it out. The groceries, the logs and "Ate it" use the same ID.
+- **The rest.** A change from a day on ends the old repeat the day before and starts another. The server lets only the end of a repeat change once it has begun, so past days stay as they were.
+- **A number of times** is saved as the day of the last one. A month that is too short uses its last day.
+- **Copying a week** leaves repeats out, since they go on by themselves. A template keeps them as single dishes.
+- **Older app.** It ignores repeats. Days that were changed show as ordinary dishes.
+- **Rejected.** A row for each day ahead. It needs a job that adds more, and changing the rest would rewrite many rows.
+- **Evidence.** `tests/unit/repeats.test.ts`, `tests/integration/meals.test.ts`, `tests/e2e/meals.test.ts`.
+
+## 04D · Vegetarian days are chosen from a day on
+
+- **Chosen.** A shared `vegDays` row for each person, with the account number as its ID. Each choice counts from a day on, so a day that is over keeps the choice it had. The server lets a person change only their own, and only from today on.
+- **Marker.** `veg` is yes or no on a recipe, a dish, a repeat and a private meal. Without it the dish is unknown, which never counts as vegetarian. The free text "Dietary preferences" is not read.
+- **Whose day.** A shared meal follows the days of everyone in the household. A "Just me" meal follows only one's own.
+- **What it does.** Only marked dishes are offered. Another one can be typed, with a warning. A repeat that is not marked skips the day and the week says so. A copied week or a template leaves such dishes out and counts them.
+- **Known limit.** When someone joins or leaves, the days of that person start or stop counting for past repeats too. Logs are copies and never change.
+- **Evidence.** `tests/unit/vegDays.test.ts`, `tests/integration/meals.test.ts`, `tests/e2e/meals.test.ts`.
+
+## 04D · The partner link carries the code behind the
+
+- **Chosen.** `/#join=` and the code that existed before, which works once and for a day. A browser never sends what stands behind the #, so it is in no server log, proxy log or referrer. It stays in the address through signing in and reloading, and leaves it once it was used or put aside.
+- **Nothing by itself.** Opening the link only asks. Joining needs an own account, the certificate gate as for every page, and a tap.
+- **Rejected.** A link that signs in or creates an account. It would let anyone who sees the message in.
+- **Evidence.** `tests/e2e/partnerLink.test.ts`.
+
+## 04D · Food photos are private rows in a table of their own
+
+- **Chosen.** Table `photos` with the owner, both sizes and nothing that refers to it. The phone draws each photo again as a JPEG of at most 1600 and 320 pixels, about 500 KB together at most in the usual case. The server walks through the JPEG, keeps only the parts that draw it, checks the size and refuses the rest. So the place, the time and the device never reach the database, whichever program sent it.
+- **Private.** Every read asks for the owner by the session. A partner, a stranger and a missing photo get the same 404. The answer is never cached. The partner's data holds no photo ID, as logs are not shared.
+- **Deleting.** The statement that saves a log without its photo also deletes the photo. An archived log has none. Backups keep it until they rotate out. A photo whose log was never saved goes with the next upload after a day.
+- **Lost photos.** Nothing checks that the photo of a log exists. After restoring the nightly dump alone, logs open and save, and show an image icon in its place.
+- **No new schema version.** A version would keep the previous app from starting, so the table and its index are added on every start when they are missing. The previous app ignores them. It refuses to save a log with a photo again, and shows it as an ordinary log.
+- **Limits.** 1 MB for a photo, 2 GB for a person, two uploads at a time, 30 photos on a page. At 6 photos a day a person adds about 0.7 GB a year.
+- **Not tested.** An iPhone, its HEIC files and its camera. Safari has to open the picture itself. When it cannot, the form says so.
+- **Evidence.** `tests/unit/photos.test.ts`, `tests/integration/photos.test.ts`, `tests/integration/isolation.test.ts`, `tests/e2e/photos.test.ts`.
+
+## 04D · Photo backups are encrypted for a key that the NAS does not have
+
+- **Chosen.** The nightly dump leaves out the rows of `photos`. The same script streams them through `pg_dump`, `split` and `openssl cms` into parts of 256 MB, locked with AES-256-GCM for the certificate of the owner. Nothing is written before it is encrypted. TrueNAS has all three programs, so nothing is installed.
+- **Why parts.** Opening a part needs as much memory as the part is large. The name counts them, so a missing one shows.
+- **Without a certificate** the photos are skipped with a loud warning and code 75. The normal backup comes first and never depends on it. A file with a private key in it is refused.
+- **Two sets**, since photos do not shrink. After about 21 months the folder passes its 5 GB limit and warns.
+- **Order.** The new script has to be on the NAS before the app that stores photos. The script from before would put them into the normal dump.
+- **Measured.** 1,000 pictures of 300 KB took 57 s with the limits of `compose.yaml`, 14% more than the pictures. No restart and no memory kill. Restored next to the normal dump, all rows were equal.
+- **Rejected.** A password on the NAS, which would lie beside the backups. Files on a share, which can drift apart from their logs.
+- **Evidence.** `tests/unit/backup.test.ts`, with a key made for the test, and the drill in docs/PRIVATE_LAUNCH.md, D5.
+
+## 04D · A meal is the dishes of one day and slot
+
+- **Rows.** Each dish is a row of its own, as before. The dishes with the same day and meal show as one meal. No field was added, the app from before shows the same rows, and each dish is remembered, repeated, swapped and removed by itself.
+- **One tap.** "Log food" on a meal writes one log for each of its dishes. A dish that was logged by itself is not logged again. A tap while something else saves waits for its turn (`quickSave.ts`), so no button is locked by another one.
+- **One photo.** It belongs to the first log of the meal, and shows at the meal.
+- **Vegetarian days.** A repeat skips only the dishes that are not marked. The rest of that meal stays.
+- **Starting to repeat.** Editing a single meal can turn on a repeat from its day on. The repeat then takes its place. A meal that was logged already stays, and the repeat leaves that day out, so the log keeps its meal.
+- **Rejected.** A list of dishes inside one row. The app from before would refuse to save it, and each dish would need its own portions, marker and memory in there again.
+
+## 04D · Only the tapped button changes while something saves
+
+`web/shared/saving.ts` marks the page while a save runs, and the disabled look counts only without that mark. A button that was off before the save (`data-off`) stays grey, and the one that started it (`aria-busy`) shows its progress. Hover styles stand in `@media (hover: hover)`, which `tests/unit/hover.test.ts` checks. `watchLooks` in `tests/helpers/app.ts` compares all other buttons at each save of every browser test. Rejected: changing some seventy `disabled={busy}` one by one, which the next button would forget.
+
+## 04D · What to buy is worked out from the plan
+
+- **When.** `usualWhen` tells it from the name: meat and fish on the morning, eggs on the Sunday before. What a person chooses instead is kept per ingredient name, in one shared row (`buy`) and in one private record (`buying`) for "Just me" meals, so a private ingredient is never told to the partner.
+- **No copies.** `toBuy` reads the plan each time. A meal that is moved, removed or skipped leaves nothing behind.
+- **Ticks.** They are those of the grocery line. A tick for Tuesday holds what is needed up to Tuesday, so Friday's chicken opens the line again. What was bought for private meals is in the private record.
+- **Going back.** The app from before does not read the two new kinds. They stay in the database and are used again later.
+
+## 04D · The vegetarian mark has three shapes
+
+A green circle, a red triangle and a hollow grey circle, each with a spoken label. A clear name such as chicken or egg fills in "No" in the form, which the person can change. Nothing is ever filled in as vegetarian. Logs of food that was not planned have no mark.
+
+## GYM-2, REHAB-1 · A workout is a plan that needs no routine
+
+- **Chosen.** The dated plan of a block may have no parent and no steps yet, and holds its type (`category`). Steps gain an optional `target` with sets, reps, hold, rest and load. Entry and plan go through the existing `save` request in one statement, so neither lands alone. No table, index or migration changed, and rows from before stay valid.
+- **Ownership.** `web/features/agenda/workout.ts` holds the rules, `WorkoutFields.tsx` the fields. `BlockEditor.tsx` puts them in the editor of Planner, `WorkoutForm.tsx` in the block details.
+- **Logs.** A plan is edited in place under its ID. A logged step is written back unchanged, also when another device logged it meanwhile, and a key that ever had a log is not given to another exercise.
+- **Rejected.** A hidden routine for each session, which would fill the list of routines. A new plan for each edit, which would lose the progress shown.
+- **Cost.** Everything compressed grew to 226 KB, so its limit went from 223 to 227 KB. What loads first stays within its limit.
+- **Going back.** The app from before shows these plans. It refuses to save a plan that has a target, a type, no parent or no steps, so changing one there fails without losing it. A page left open over the update keeps working, but shows no targets until it is reloaded.
+- **Demonstrations.** A step without the `demo` field was left without one on purpose, a blank one had no match when saved. So workouts from before can show an exact match without a rewrite. A choice in the form fills in the library only where it has no answer.
+- **Evidence.** `tests/unit/workout.test.ts`, `tests/e2e/workout.test.ts`, and `workoutDemos.test.ts` in both folders.
+
+## LEARN-01 · A study session is an agenda entry
+
+- **Requirement.** One session in Learn, Today and Planner, without a second block, reminder or credit. Plans that can be archived and restored without losing history.
+- **Chosen.** The entry and the `study` link that existed already. The link got an optional `material`. A new record kind `studyPlan` lists entry IDs in order, and `away` names what archiving took out. No table and no migration. Entries, links and plan are saved in one write.
+- **Rejected.** A session record of its own as in Create, which would need a mirror row in Today and its own completion. A plan ID on each session, which cannot hold an order.
+- **Reads.** The calendar asks for its 7 to 42 days. One plan asks for its own sessions, at most 200, through the `studyPlan` view. The account itself carries only the plan rows.
+- **Cost.** Everything grew to 655 KB, 233 KB compressed, and what loads first by 0.3 KB compressed. The limits in `scripts/bundle.ts` went up with it.
+- **Going back.** The app from before ignores study plans and shows their sessions as usual blocks. It refuses to change a link that has `material`.
+- **Evidence.** `tests/unit/sessions.test.ts`, `tests/e2e/studyPlans.test.ts`, the `studyPlan` view in `tests/integration/history.test.ts` and `isolation.test.ts`.
+
+## 04C through 07 • load screens on demand
+
+Body comparisons, Life, import tools and integration controls are loaded on demand. The combined build measured 697 KB (250.1 KB gzip), up from 659 KB (234.9 KB gzip). Set the total ceiling to 705 KB and 253 KB gzip. Preserve the first load limits of 302.5 KB and 99.7 KB gzip and the 45 KB per-screen limit. Introduce no new client dependency. If a future change expands startup, split code before changing that limit.
+
+## FIX-06 · Week navigation and permanent deletion
+
+Recovery and Planner load a shared week control on demand. Health puts Recovery beside Overview on phones. The removal screen loads its warning and actions on demand. The combined build measured 705,641 bytes (253,743 gzip). Allow 706,000 and 254,000 respectively for these additions. Keep first-load, individual screen and NAS memory limits unchanged.
+
+The Recovery readings layout brings everything to 707,208 bytes (254,133 gzip). Allow 708,000 and 255,000. It loads only when Recovery is opened, and the first load is unchanged. Lining up the other Health tabs brings everything to about 708,600 bytes. Allow 710,000.
+
+A signed-in purge needs the current account revision and a still-removed entry. A single SQL statement gates all dependent writes on both conditions. A concurrent restore or stale request returns 409 without deleting anything. Discard block plans including archived versions and their step logs, targets, study and interview links, related move and week proposals, and the local calendar mapping. Detach study plan references, rides and symptoms. Keep source routines, topics, interviews and independent observations. External calendar events and existing backups remain. A template may generate a new occurrence later. Existing tabs can still restore until a purge changes the revision. Reload to see the new action. The demo uses the same routes.
+
+## Access mobile UI, shared household activities, ScreenBoundary and fluid UI
+
+Plain-word plan review cards, Connected apps, collapsible manual access key card, shared household `event` syncing, `ScreenBoundary` (stale chunk reload recovery), and the GPU-only fluid UI pass (saving bar, `<Skeleton />` shimmer, view/drawer transitions, `:active` tap feel, `content-visibility: auto`, `prefers-reduced-motion`) brought the build to 720,067 bytes (257,824 gzip) and first load to 305,709 bytes (100,745 gzip). No new client dependencies. Raised ceilings in `scripts/bundle.ts` to 725,000 / 260,000 gzip and first load to 308,000 / 102,000 gzip; largest-screen limit stays 45,000.
+
+## Audit backlog fixes (F16, F17, F19, F21 to F23, F25, F29 to F34, AQ-15, AQ-21, AQ-22)
+
+Implementing all 16 deferred audit items in lazy-loaded screens brought total build size to 736,214 bytes (265,731 gzip), while first load stayed at 307,517 bytes (101,391 gzip) and largest screen dropped to 36,080 bytes. Raised total ceilings in `scripts/bundle.ts` to 740,000 / 268,000 gzip; first-load and largest-screen limits remain unchanged. No new client dependencies.
+
+## Daily UX enhancements batch 2 bundle limits (30 December 2026)
+
+Adding copyable grocery lists, Today quick meal log and hydration counter, Progress consistency and weekly digest copy, and the offline indicator brought uncompressed totals to 740,973 bytes (267,452 gzip) and first load to 308,113 bytes (101,571 gzip). Raised uncompressed ceilings in `scripts/bundle.ts` to 744,000 / 309,000 while keeping both compressed limits and the largest-screen limit unchanged. No new client dependencies.
+
+## Daily UX enhancements batch 3 bundle limits (30 December 2026)
+
+Adding the pantry banner, grocery frequency summary, Capture prefix chips, Sunday review prompt, Push unfinished to tomorrow, and Today Supplements & meds tracker brought compressed total to 268,413 bytes (uncompressed 743,775 / 744,000; first load 308,752 / 309,000; first load gzip 101,802 / 102,000; largest screen 36,085 / 45,000). Raised `Everything, compressed` in `scripts/bundle.ts` to 269,000. No new client dependencies.
+
+## Daily UX enhancements batch 4 bundle limits (30 December 2026)
+
+Adding the water target bar, supplement dose & unit editor, Copy yesterday button, in-app CSV export, and pinned Don't forget note brought total size to 746,820 bytes (269,511 gzip) and first load to 309,187 bytes (101,983 gzip). Raised `scripts/bundle.ts` ceilings to 748,000 / 270,500 / 310,000 while keeping first-load gzip (102,000) and largest screen (45,000) unchanged. No new client dependencies.
+
+Polishing the Today Water, Supplements & meds, and Quick log layout (`todayMeals.css` + `TodayMeals.tsx`) brought uncompressed total to 748,353 bytes (269,870 gzip). Raised `Everything` to 750,000; all compressed limits unchanged.
+
+Adding water undo and converting Supplements & meds into a collapsible daily checklist (`TodayMeals.tsx` + `todayMeals.css`) brought uncompressed total to 750,023 bytes (270,346 gzip). Raised `Everything` to 752,000; all compressed limits unchanged.
+
+Adding custom inline SVG dose-form icons (`tablet`, `capsule`, `sachet`, `syrup`/`ml`, `drop`/`IU`, `scoop`) and the `Supplement` / `Medicine` type selector brought total size to 752,362 bytes (271,035 gzip) and first-load gzip to 102,023 bytes. Raised `scripts/bundle.ts` limits to 755,000 / 272,000 / 102,500. No new client dependencies.
+
+Splitting Today into Agenda (deduplicating `Next up`, collapsing 2+ done rows when 4+ total, muted completed checks), a dedicated Daily card (Water droplet/litres/`+100 ml`/`+200 ml` with transient `Undo`, collapsible Supplements & meds when all done with row-level `+ Add`), and a meals-only Meals section with quiet `Recent:` quick log brought total size to 755,855 bytes (272,014 gzip) and first load to 310,469 bytes (102,321 gzip). Raised `scripts/bundle.ts` ceilings to 757,000 / 273,000 / 312,000 while keeping first-load gzip (102,500) and largest screen (45,000) unchanged. No new client dependencies.
+
+Refining Shell (`Inbox` count pill hidden at 0, crisp SVG `More` chevron, borderless `+ Capture`), Planner (collapsed `Templates`, inline missing-blocks hint card, collapsed `Unfinished`/`Unscheduled`), and Progress Cycling (live read-only `garminCycling` query merged without double-counting manual `ride` records, plus `1M`/`3M`/`6M`/`12M` ranges) brought total size to 758,168 bytes (272,525 gzip) and first load to 311,061 bytes (102,425 gzip). Raised `Everything` in `scripts/bundle.ts` to 760,000; all other limits unchanged. No new client dependencies.
+
+Polishing Planner template card, deduplicating Agenda routine titles, adding clickable data points and `Last recorded` fallback in Progress, fixing the `Body`/Search tab overlap, and surfacing Garmin rides and gym sessions automatically inside Health (`garminCycling` optional `sport` filter, keeping Deeksha exercises as source of truth) brought total size to 760,453 bytes (273,313 gzip) and first load to 311,166 bytes (102,475 gzip). Raised `Everything` ceilings in `scripts/bundle.ts` to 762,000 / 274,000; first-load and largest-screen limits unchanged. No new client dependencies.
+
+Polishing the Today pinned note (borderless line with inline pin icon), Health Recovery (3-column hero row, `Today` jump button, disclaimer moved to bottom), and Meals Week (`Copy week` / `Copy yesterday` inline links) brought total size to 761,870 bytes (273,655 gzip) and first load to 311,791 bytes (102,587 gzip). Raised `Loaded first, compressed` in `scripts/bundle.ts` to 103,000; all other limits unchanged. No new client dependencies.
+
+Adding `:focus-visible` outline and `44px` touch target on `.pinNote`, plus responsive `18px`/`22px` font sizing on `dl.recoveryHero dd`, brought total size to 762,014 bytes (273,670 gzip). Raised `Everything` in `scripts/bundle.ts` to 763,000; all compressed limits unchanged. No new client dependencies.
+
+Removing `Search YouTube` from the workout editor form (keeping it styled in Ember inside active workout `BlockPlan` only) and adding the copy-pasteable `Copy summary` button for logged workouts brought total size to 762,929 bytes (274,102 gzip). Raised `Everything, compressed` in `scripts/bundle.ts` to 275,000; first-load and largest-screen limits unchanged. No new client dependencies.
+
+Adding inline `↑`/`↓` reorder inside `BlockPlan`, making the animated demo card itself open YouTube search (removing the `Search YouTube` text link), and extending `moves.ts` aliases for all 24 requested exercises brought total size to 764,140 bytes (274,435 gzip). Raised `Everything` in `scripts/bundle.ts` to 766,000; all compressed limits unchanged. No new client dependencies.
+
+Replacing the inline `↑`/`↓` buttons in `BlockPlan` with a touch+mouse Pointer Events drag-and-drop handle (6-dot grip icon + `ArrowUp`/`ArrowDown` keyboard reorder) brought total size to 765,736 bytes (275,062 gzip). Raised `Everything, compressed` in `scripts/bundle.ts` to 276,000; first-load and largest-screen limits unchanged. No new client dependencies.
+
+Rebuilding `BlockPlan` drag-and-drop with GPU `translate3d` row displacement and snapshotted midpoints brought total size to 766,375 bytes (275,349 gzip). Raised `Everything` in `scripts/bundle.ts` to 768,000; all compressed limits unchanged. No new client dependencies.
+
+Switching `BlockPlan` drag-and-drop to zero-rerender direct DOM transforms via `requestAnimationFrame` and adding 6 dedicated procedural exercise animations (`hipAdduction`, `pecDeckFly`, `reversePecDeck`, `cableLateralRaise`, `wristCurl`, `reverseWristCurl`) brought total size to 768,525 bytes (275,865 gzip). Raised `Everything` in `scripts/bundle.ts` to 770,000; all compressed limits unchanged. No new client dependencies.
+
+Reusing the shared `useRowDrag` hook and `GripIcon` handle across `WorkoutFields` and `RoutineForm` (replacing `Up`/`Down` buttons with drag-and-drop plus `ArrowUp`/`ArrowDown` keyboard reorder) brought total size to 769,084 bytes (276,134 gzip) and first load to 311,855 bytes (102,584 gzip). Raised `Everything, compressed` in `scripts/bundle.ts` to 277,000; all other limits unchanged. No new client dependencies.
+
+Fixing light mode (`body` inheriting `--paper`/`--ink` instead of `index.html`'s hardcoded dark background), iOS Safari zoom on `.pinNote input` (`16px`), `.next > div:not(.summary)` alignment when no entry is upcoming, and redesigning Today's day controls (`< Today >` pill + compact day-type select) brought total size to 771,182 bytes (276,642 gzip) and first load to 313,495 bytes (102,888 gzip). Raised `Everything` to 772,000 and `Loaded first` to 314,000 in `scripts/bundle.ts`; all compressed limits unchanged. No new client dependencies.

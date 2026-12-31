@@ -1,0 +1,28 @@
+:root {
+  --veg: #5cc26b;
+  --meat: #ff7b6e;
+}
+:root[data-theme="light"] {
+  --veg: #1c7a31;
+  --meat: #b3261e;
+}
+.vegDot {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 11px;
+  height: 11px;
+  margin-inline: 7px;
+  border-radius: 100%;
+  vertical-align: baseline;
+}
+.vegDot[data-veg="yes"] {
+  background: var(--veg);
+}
+.vegDot[data-veg="no"] {
+  border-radius: 0;
+  background: var(--meat);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.vegDot[data-veg="unknown"] {
+  border: 1.5px solid var(--edge);
+}

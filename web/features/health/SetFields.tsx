@@ -6,7 +6,7 @@ import { Field } from "../../ui/Controls.tsx";
 import { Loaded } from "../../ui/Loaded.tsx";
 import { numberOrNull } from "../../ui/RecordForm.tsx";
 import { Score } from "./Score.tsx";
-import { changeText, plannedSets, sessionText } from "./sessions.ts";
+import { changeText, sessionText, type Planned } from "./sessions.ts";
 import "./training.css";
 
 // Sets as they are typed. Blank stays blank until something is entered.
@@ -22,10 +22,10 @@ const row = (s?: Partial<SetLog>): SetRow => ({
   load: String(s?.load ?? ""),
   seconds: String(s?.seconds ?? ""),
 });
-export const setRows = (saved: SetLog[] | undefined, amount: string) =>
+export const setRows = (saved: SetLog[] | undefined, plan: Planned | null) =>
   saved?.length
     ? saved.map(row)
-    : Array.from({ length: plannedSets(amount)?.sets ?? 1 }, () => row());
+    : Array.from({ length: plan?.sets ?? 1 }, () => row());
 export const setsFrom = (rows: SetRow[], unit: SetLog["unit"]): SetLog[] =>
   rows
     .map((r) => ({
@@ -41,7 +41,7 @@ export function SetFields({
   change,
   unit,
   pickUnit,
-  amount,
+  plan,
   last,
   looking,
   discomfort,
@@ -50,13 +50,12 @@ export function SetFields({
   change: (rows: SetRow[]) => void;
   unit: SetLog["unit"];
   pickUnit: (unit: SetLog["unit"]) => void;
-  amount: string;
+  plan: Planned | null;
   last?: Bodies["progress"];
   // How far the search for the last time is. Sets can be typed meanwhile.
   looking: Status;
   discomfort?: number | null;
 }) {
-  const plan = plannedSets(amount);
   const columns = [
     ["reps", "Reps", "1000", "1"],
     ["load", `Load (${unit})`, "2000", "any"],
@@ -95,7 +94,10 @@ export function SetFields({
                 step={step}
                 aria-label={`Set ${i + 1} ${label}`}
                 placeholder={
-                  key !== "load" && plan?.[key] ? String(plan[key]) : ""
+                  // A planned load only makes sense in its own unit.
+                  plan?.[key] && (key !== "load" || plan.unit === unit)
+                    ? String(plan[key])
+                    : ""
                 }
                 value={r[key]}
                 onChange={(e) =>
@@ -138,15 +140,17 @@ export function SetFields({
           {plan && (
             <button
               type="button"
-              onClick={() =>
+              onClick={() => {
                 change(
                   Array.from({ length: plan.sets }, (_, i) => ({
                     ...(rows[i] ?? row()),
+                    ...(plan.load != null && { load: String(plan.load) }),
                     reps: String(plan.reps ?? ""),
                     seconds: String(plan.seconds ?? ""),
                   })),
-                )
-              }
+                );
+                if (plan.load != null && plan.unit) pickUnit(plan.unit);
+              }}
             >
               Fill as planned
             </button>

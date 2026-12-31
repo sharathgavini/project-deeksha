@@ -14,6 +14,19 @@
   justify-content: space-between;
   gap: 12px;
 }
+.editor .share-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.editor .share-toggle input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+}
 @media (max-width: 850px) {
   .editor .buttons .primary {
     flex: 1 0 auto;

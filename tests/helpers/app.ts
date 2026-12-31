@@ -26,8 +26,69 @@ after(() =>
   ]),
 );
 
+const otherLook = "Another button changed: ";
+// In every test, on every screen: a tap that saves something changes the look of
+// no other button. Compares each with what it was at the tap.
+function watchLooks(report: string) {
+  const lookOf = (el: Element) => {
+    const s = getComputedStyle(el);
+    return [
+      ...[s.color, s.backgroundColor, s.borderColor, s.opacity],
+      ...[s.textDecorationLine, s.paddingLeft, s.paddingRight],
+    ].join(" ");
+  };
+  // What an element says about itself. When that changed, so may its look.
+  const stateOf = (el: Element) =>
+    el.className +
+    ["pressed", "expanded", "current", "checked", "selected"]
+      .map((name) => el.getAttribute("aria-" + name))
+      .join();
+  let looks = new Map<Element, [look: string, state: string]>();
+  let tapped: Element | null = null;
+  const note = (e: Event) => {
+    if (document.body.hasAttribute("data-saving")) return;
+    const at = e.target as Element;
+    tapped =
+      (e as SubmitEvent).submitter ??
+      at.closest?.("button, label") ??
+      at.closest?.("form")?.querySelector("button.primary") ??
+      at;
+    looks = new Map(
+      [...document.querySelectorAll("button, label.addPhoto")]
+        .filter((el) => !el.matches(":hover"))
+        .map((el) => [el, [lookOf(el), stateOf(el)]]),
+    );
+  };
+  for (const type of ["pointerdown", "keydown", "click", "submit", "change"])
+    addEventListener(type, note, true);
+  const check = () => {
+    if (!document.body?.hasAttribute("data-saving")) return;
+    for (const [el, [look, state]] of looks)
+      if (
+        el.isConnected &&
+        el !== tapped &&
+        !el.matches(":hover") &&
+        stateOf(el) === state &&
+        lookOf(el) !== look
+      ) {
+        looks.delete(el);
+        const nameOf = (it: Element | null) =>
+          it?.getAttribute("aria-label") || it?.textContent;
+        console.log(
+          `${report}${nameOf(el)}, after ${nameOf(tapped)}: ${look} > ${lookOf(el)}`,
+        );
+      }
+  };
+  new MutationObserver(check).observe(document, {
+    ...{ subtree: true, childList: true, attributes: true },
+    attributeFilter: ["disabled", "data-saving"],
+  });
+}
+
 type Seed = {
   width?: number;
+  // A phone: fingers only, nothing that hovers.
+  touch?: boolean;
   // Leaves the sign-in form open.
   signedOut?: boolean;
   // Saved before the page opens.
@@ -57,6 +118,7 @@ export async function openApp(t: TestContext, seed: Seed = {}) {
 
   const context = await browser.newContext({
     viewport: { width: seed.width ?? 1320, height: 900 },
+    ...(seed.touch && { hasTouch: true, isMobile: true }),
   });
   const [key, value] = cookie.split("=");
   if (!seed.signedOut)
@@ -66,6 +128,10 @@ export async function openApp(t: TestContext, seed: Seed = {}) {
   await page.clock.setFixedTime(new Date(today + "T10:00:00+05:30"));
   const problems: string[] = [];
   page.on("pageerror", (error) => problems.push(String(error)));
+  page.on("console", (line) => {
+    if (line.text().startsWith(otherLook)) problems.push(line.text());
+  });
+  await page.addInitScript(watchLooks, otherLook);
   t.after(async () => {
     await context.close();
     assert.deepEqual(problems, []);
@@ -118,16 +184,30 @@ export async function openApp(t: TestContext, seed: Seed = {}) {
           path: process.env.UI_EVIDENCE + "/" + picture + ".png",
         });
     },
-    // A finger needs 44 pixels each way.
-    smallTargets: (selector: string) =>
-      page.locator(selector).evaluateAll((all) =>
+    // A finger needs 44 pixels each way. Wait for finite screen/tap transitions
+    // so mid-animation transforms do not distort measured button sizes.
+    smallTargets: async (selector: string) => {
+      await page.evaluate(() =>
+        Promise.all(
+          document
+            .getAnimations()
+            .filter(
+              (a) =>
+                a.effect?.getComputedTiming().iterations !==
+                Number.POSITIVE_INFINITY,
+            )
+            .map((a) => a.finished.catch(() => {})),
+        ),
+      );
+      return page.locator(selector).evaluateAll((all) =>
         all
           .filter((el) => {
             const { width, height } = el.getBoundingClientRect();
             return width > 0 && height > 0 && (width < 44 || height < 44);
           })
           .map((el) => el.getAttribute("aria-label") || el.textContent),
-      ),
+      );
+    },
   };
 }
 export type App = Awaited<ReturnType<typeof openApp>>;

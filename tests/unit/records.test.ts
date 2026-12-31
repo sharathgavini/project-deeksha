@@ -14,7 +14,22 @@ const file = "file:00000000-0000-4000-8000-000000000001" as const;
 // Every field of every kind, the optional ones too. The compiler asks for a
 // kind or a field that is missing here.
 const full: { [K in Kind]: Required<Bodies[K]> } = {
-  checkin: { day, kg: 70, life: null, foodComplete: true, dayType: "Workday" },
+  checkin: {
+    day,
+    kg: 70,
+    tape: {
+      unit: "cm",
+      waist: 80,
+      hip: null,
+      chest: null,
+      arm: null,
+      thigh: null,
+    },
+    life: null,
+    foodComplete: true,
+    dayType: "Workday",
+  },
+  weeklyTarget: { day: "2026-01-05", targets: { cycling: 75 }, exercise: "" },
   reflection: { day, note: "Calm" },
   milestone: {
     metric: "strength",
@@ -65,7 +80,48 @@ const full: { [K in Kind]: Required<Bodies[K]> } = {
     ...{ type: "Shoot", day, time: "05:45", minutes: 60, done: false },
     note: "",
   },
+  asset: {
+    title: "Wheel",
+    tag: "Bike",
+    owner: "Me",
+    serial: "",
+    location: "",
+    condition: "",
+    purchase: day,
+    price: "",
+    warranty: "",
+    retired: "",
+    moves: [],
+    files: [],
+    meter: null,
+    unit: "km",
+  },
+  service: { title: "Lube", day, usage: 10, next: "", at: 40, note: "" },
+  decision: {
+    title: "Buy",
+    tag: "",
+    day,
+    options: "",
+    reason: "",
+    expected: "",
+    actual: "",
+    review: "",
+    asset: "",
+    milestone: "",
+  },
+  project: {
+    title: "Trip",
+    day,
+    type: "Travel",
+    tag: "",
+    details: "",
+    done: false,
+  },
   post: {
+    views: 0,
+    likes: 2,
+    comments: null,
+    lessons: "",
     ...{ platform: "YouTube", day: "", time: "", published: day },
     ...{ link: "https://video.example/1", note: "" },
   },
@@ -108,7 +164,8 @@ const full: { [K in Kind]: Required<Bodies[K]> } = {
     minutes: null,
     note: "",
   },
-  study: { entry: "block" },
+  study: { entry: "block", material: "" },
+  studyPlan: { title: "Node.js", sessions: ["block", "b2"], away: ["b2"] },
   prep: { entry: "block" },
   library: {
     title: "Squat",
@@ -131,6 +188,7 @@ const full: { [K in Kind]: Required<Bodies[K]> } = {
     day,
     title: "Legs",
     objective: "",
+    category: "Gym",
     steps: [
       {
         key: "0",
@@ -192,6 +250,17 @@ const full: { [K in Kind]: Required<Bodies[K]> } = {
     entry: "",
     note: "",
   },
+  mealRepeat: {
+    ...{ time: "", slot: "Snack", meal: "midday", title: "Nuts", portions: 1 },
+    ...{ items: [], note: "", steps: "", origin: "typed", veg: true },
+    ...{ from: day, every: "week", n: 2, days: [0, 6] },
+    ...{ until: "2027-01-31", skip: ["2026-12-28"] },
+  },
+  mealTimes: { times: { breakfast: "07:30", "a-1": "" } },
+  buying: {
+    when: { chicken: "day" },
+    got: { "2026-03-16|g|eggs": { quantity: 6, unknown: 0 } },
+  },
   recipe: {
     title: "Porridge",
     servings: 2,
@@ -203,11 +272,14 @@ const full: { [K in Kind]: Required<Bodies[K]> } = {
     storage: "",
     link: "",
     clip: file,
+    veg: true,
   },
   meal: {
+    veg: false,
     day,
     time: "08:00",
-    slot: "Breakfast",
+    slot: "Snack",
+    meal: "preworkout",
     title: "Porridge",
     portions: 1,
     items: [
@@ -225,9 +297,11 @@ const full: { [K in Kind]: Required<Bodies[K]> } = {
     origin: "recipe",
   },
   food: {
+    photo: "00000000-0000-4000-8000-000000000001",
     day,
     time: "08:00",
-    slot: "Breakfast",
+    slot: "Snack",
+    meal: "preworkout",
     title: "Porridge",
     portions: 1,
     items: [
@@ -260,6 +334,7 @@ const full: { [K in Kind]: Required<Bodies[K]> } = {
     title: "Creatine",
     quantity: 5,
     unit: "g",
+    kind: "supplement",
     note: "",
   },
   intake: { ...nutrition, from: day, water: 2500, note: "" },
@@ -267,8 +342,11 @@ const full: { [K in Kind]: Required<Bodies[K]> } = {
 // Some kinds have an ID that follows from what they hold.
 const ids: Partial<Record<Kind, string>> = {
   checkin: "checkin-" + day,
+  weeklyTarget: "weeklyTarget-2026-01-05",
   reflection: "reflection-" + day,
   sleep: "sleep-" + day,
+  mealTimes: "meal-times",
+  buying: "buying",
   progress: "parent-0",
 };
 

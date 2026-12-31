@@ -3,6 +3,11 @@
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
+import { accessSchema } from "../../src/auth/access.ts";
+import { garminSchema } from "../../src/health/garmin.ts";
+import { calendarSchema } from "../../src/planning/calendar.ts";
+import { oauthSchema } from "../../src/auth/oauth.ts";
+import { photoSchema } from "../../src/media/photos.ts";
 import { databaseSchema, updateSchema } from "../../src/schema.ts";
 import { sampleChanges } from "../../scripts/sample.ts";
 import {
@@ -55,8 +60,16 @@ test("a fresh database gets its tables and version, and a second start changes n
   );
   assert.deepEqual(await versions(db), first);
   assert.deepEqual(await tables(db), before);
-  // The lock, the table of versions and the question for the version.
-  assert.equal(sent.length, 3);
+  // The lock, the table of versions and the question for the version. The rest
+  // adds what the app from before does not know, so that it can still start.
+  assert(sent.slice(3).every((sql) => / IF NOT EXISTS /.test(sql)));
+  assert.deepEqual(sent.slice(3), [
+    ...photoSchema,
+    ...accessSchema,
+    ...oauthSchema,
+    ...calendarSchema,
+    ...garminSchema,
+  ]);
 });
 
 test("a database from before versions is taken over with everything in it", async (t) => {

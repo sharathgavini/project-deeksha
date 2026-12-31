@@ -4,7 +4,7 @@ How the code is arranged today and the rules that keep it that way. Reasons are 
 
 ## The whole picture
 
-One Node process serves the built React app and a small JSON API. In memory it keeps only recent attempts to sign in or join a household, and whether an upload is running. PostgreSQL holds everything, uploads included.
+One Node process serves the built React app and a small JSON API. In memory it keeps only recent attempts to sign in or join a household, and how many uploads are running. PostgreSQL holds everything, uploads included.
 
 ```mermaid
 flowchart TD
@@ -14,14 +14,16 @@ flowchart TD
   App -->|owner| Records["/track, /import · records.ts"]
   App -->|"owner, then membership"| Household["/home, /share, /tick · household.ts"]
   App -->|request| Media["/media · media.ts, checks the session"]
+  App -->|request| Photos["/photo · photos.ts, checks the session"]
   App --> Accounts["/join, /login, /logout · accounts.ts"]
   Planner --> DB[(PostgreSQL)]
   Records --> DB
   Household --> DB
   Media --> DB
+  Photos --> DB
   Accounts --> DB
   App -->|"/read, /history"| History["account.ts, history.ts, exerciseHistory.ts"]
-  App -->|"GET /export"| Export["export.ts"]
+  App -->|"GET /export?account=id"| Export["export.ts"]
   History --> DB
   Export --> DB
   App -->|"rows and figures"| Account
@@ -62,20 +64,27 @@ The order of the features: week, agenda, create, career, progress, health, food,
 | Log a portion of a shared meal  | The account, as a private record that points to the meal                 | Moving or changing the meal leaves the log alone.                                                                                    |
 | Upload a file                   | The account's limit                                                      | Private to its owner. Someone else's file looks like a missing one.                                                                  |
 
+Four rules of Meals (04D) hold on the server, whichever program asks:
+
+- A planned day that is over stays as it was (`findLocked` in `src/household.ts`). A repeat is one row, and its days are worked out in `web/shared/repeats.ts`. A day that was changed is a dish with the ID of the repeat and the date.
+- Only the person themself sets their vegetarian days, from today on.
+- A photo of food opens only for the person who logged it. A partner gets the same 404 as for one that does not exist. The photo goes for good with its log.
+- When to buy an ingredient is shared (`buy`), except for the meals of one person only (`buying`, a private record). What to buy is worked out in `web/features/household/buying.ts` and never stored.
+
 ## What the page holds
 
 The page never holds the whole history. It starts with what is in use, and a screen asks for the rest when it needs it.
 
-| Data                                                                                                   | Comes                                      | Why                                                               |
-| ------------------------------------------------------------------------------------------------------ | ------------------------------------------ | ----------------------------------------------------------------- |
-| Entries, logs and day modes of the last eight weeks and all that is ahead                              | At the start                               | Every screen opens here, and Progress shows eight weeks           |
-| Pending tasks and goals of any day that were not removed, scheduled interviews                         | At the start                               | They must not disappear because they are old                      |
-| Topics, recipes, content with its sessions and posts, exercises, templates, targets, goals, milestones | At the start                               | In use, not of a day. Topics grow with use, see below             |
-| Earlier days                                                                                           | `period`, by area and up to 400 days       | Whole days with everything that belongs to them                   |
-| Rides, nights, symptoms, entries of an area, search                                                    | `list` and `entries`, in pages             | Lists that can go back for years. Removed entries are one of them |
-| Every log of a topic, all jobs, sessions of an exercise                                                | `topic`, `career`, `exercises`, `exercise` | One subject over all years                                        |
-| Earlier weeks of the household, dishes planned before                                                  | `/home` with `weeks` or `dishes`           | A change by one person sends the other only recent weeks          |
-| Everything                                                                                             | `GET /export`                              | Written while it is read, never held                              |
+| Data                                                                                                   | Comes                                                | Why                                                               |
+| ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------- | ----------------------------------------------------------------- |
+| Entries, logs and day modes of the last eight weeks and all that is ahead                              | At the start                                         | Every screen opens here, and Progress shows eight weeks           |
+| Pending tasks and goals of any day that were not removed, scheduled interviews                         | At the start                                         | They must not disappear because they are old                      |
+| Topics, recipes, content with its sessions and posts, exercises, templates, targets, goals, milestones | At the start                                         | In use, not of a day. Topics grow with use, see below             |
+| Earlier days                                                                                           | `period`, by area and up to 400 days                 | Whole days with everything that belongs to them                   |
+| Rides, nights, symptoms, entries of an area, search                                                    | `list` and `entries`, in pages                       | Lists that can go back for years. Removed entries are one of them |
+| Every log of a topic, all jobs, Create library, sessions of an exercise                                | `topic`, `career`, `create`, `exercises`, `exercise` | One subject over all years                                        |
+| Earlier weeks of the household, dishes planned before                                                  | `/home` with `weeks` or `dishes`                     | A change by one person sends the other only recent weeks          |
+| Everything                                                                                             | `GET /export?account=id`                             | Written while it is read, never held                              |
 
 Rules for a change here:
 
@@ -89,6 +98,8 @@ Rules for a change here:
 `useAccount` keeps the account, the rows of screens that are open, those of the last three that were closed and up to eight weeks of the household.
 
 ## Removed entries
+
+Permanent deletion is a separate, confirmed action. See FIX-06 in DECISIONS.md for the revision gate, linked records and backups. The following rules apply until then.
 
 `Item.removed` holds the day on which an entry was removed. It is not a status: a done entry that is removed is still done, and restoring it brings that back.
 
@@ -114,5 +125,6 @@ Stored names stay. This maps them to what people see.
 | Goal     | A planner entry of kind `goal`, a training goal (`goal` record), a Progress goal (`milestone` record)          |
 | Progress | The screen, and the record of one logged exercise step (`progress`)                                            |
 | Plan     | The dated copy of a routine on a block (`plan`). A planned meal is `meal` when private and `dish` when shared. |
+| Meal     | A planned private meal (`meal` record), or which meal of the day (`meal` field, `slot` for the first four)     |
 | Template | A day of blocks in the planner, or a day or week of shared meals                                               |
 | `logsOf` | Recall logs in `learn`, food logs in `nutrition`                                                               |

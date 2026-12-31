@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { waitForDatabase } from "../../src/database.ts";
+import { waitForDatabase } from "../../src/db/database.ts";
 
 test("startup waits for Docker DNS and PostgreSQL without replaying writes", async () => {
   const errors = ["ENOTFOUND", "ECONNREFUSED", "57P03"];

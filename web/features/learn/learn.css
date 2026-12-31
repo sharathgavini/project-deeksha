@@ -1,0 +1,53 @@
+.learn {
+  > section > h2 {
+    font-size: 22px;
+    margin: 28px 0 8px;
+  }
+  > section > h2 span {
+    margin-left: 8px;
+    color: var(--muted);
+    font-size: 15px;
+    font-weight: 400;
+    letter-spacing: 0;
+  }
+  > .bar {
+    margin-top: 32px;
+  }
+  > .studyFilters {
+    margin-block: 8px 12px;
+  }
+}
+.recordForm .sessions {
+  display: grid;
+  gap: 14px;
+}
+.recordForm .sessions > button {
+  justify-self: start;
+}
+.career .recordForm .sessions fieldset {
+  padding-top: 4px;
+}
+.career .recordForm .sessions fieldset > * {
+  min-width: 0;
+}
+.career .recordForm :is(.wide, .sessions label:has(textarea)) {
+  grid-column: 1/-1;
+}
+.sessionList {
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 851px) {
+  .learn .filters label:last-child select {
+    width: 190px;
+  }
+}
+@media (max-width: 850px) {
+  .learn .filters {
+    flex-wrap: wrap;
+  }
+  .learn .filters label:first-child {
+    flex: 1 0 100%;
+  }
+}

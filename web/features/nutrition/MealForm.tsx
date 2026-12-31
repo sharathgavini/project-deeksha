@@ -1,11 +1,18 @@
 import { useState } from "react";
-import { slots, type Eaten } from "../../../src/contracts/nutrition.ts";
-import type { Bodies, Rec } from "../../../src/contracts/records.ts";
-import { clockNow, slotNow } from "../../shared/clock.ts";
+import { mealOf, placed } from "../../../src/contracts/meals.ts";
+import type { Eaten } from "../../../src/contracts/nutrition.ts";
+import type { Repeating } from "../../../src/contracts/repeats.ts";
+import type { Rec } from "../../../src/contracts/records.ts";
+import { clockNow } from "../../shared/clock.ts";
 import { day } from "../../shared/dates.ts";
+import { mealName, suggestedMeal } from "../../shared/meals.ts";
+import { fallsOn, partsOf } from "../../shared/repeats.ts";
 import { active, children } from "../../shared/records.ts";
 import { Field } from "../../ui/Controls.tsx";
-import { Long, Pick, RecordForm, Text } from "../../ui/RecordForm.tsx";
+import { RepeatFields, repeatingOf, ruleOf } from "../../ui/RepeatFields.tsx";
+import { VegPick, vegPart, vegText, type Veg } from "../../ui/VegPick.tsx";
+import { MealPick } from "../../ui/MealPick.tsx";
+import { Long, RecordForm, Text } from "../../ui/RecordForm.tsx";
 import { LogDate, make, type FormProps } from "../../ui/recordForms.tsx";
 import {
   ItemFields,
@@ -14,8 +21,10 @@ import {
   typed,
   type Typed,
 } from "./ItemFields.tsx";
-import { total } from "./intake.ts";
+import { PhotoField } from "./PhotoField.tsx";
+import { logsOf, total } from "./intake.ts";
 import { amountText, followsPortions, originOf, scale } from "./portions.ts";
+import type { Photo } from "./shrinkPhoto.ts";
 
 type Row = { key: string; focus?: boolean } & (
   { base: Eaten; typed?: undefined } | { typed: Typed; base?: undefined }
@@ -39,6 +48,8 @@ export function MealForm({
   dish,
   date,
   records,
+  home,
+  sendPhoto,
   busy,
   error,
   save,
@@ -55,6 +66,7 @@ export function MealForm({
   date: string;
 }) {
   const [picked, pick] = useState(source);
+  const [suggested] = useState(() => suggestedMeal(home, records));
   // Rows from a recipe or plan follow the portions. Typed ones do not.
   const rowsOf = (from?: Rec): Row[] => {
     if (from?.kind === "recipe") return from.body.items.map(baseRow);
@@ -101,6 +113,54 @@ export function MealForm({
   const b = record?.body ?? picked?.body;
   const dated = record?.body ?? (picked?.kind === "meal" && picked.body);
   const planning = kind === "meal";
+  const [saved, keep] = useState(
+    record?.kind === "food" ? record.body.photo : undefined,
+  );
+  const [veg, setVeg] = useState(
+    vegText(planning && b && "veg" in b ? b.veg : undefined),
+  );
+  const [rule, setRule] = useState(() => ruleOf());
+  // One day of a repeat, which is changed as a whole somewhere else.
+  const partOf = record && !!partsOf(record.id);
+  const [photo, choose] = useState<Photo>();
+  const [sending, send] = useState(false);
+  const [problem, setProblem] = useState("");
+  const photoOf = photo?.id ?? saved;
+  // The meal, the repeat that takes its place, or both.
+  const planned = (
+    body: Omit<Rec<"food">["body"], "photo" | "dish">,
+    again: Repeating | false | undefined,
+    apart: boolean,
+    left: boolean,
+  ): Rec[] => {
+    const { day, ...rest } = body;
+    const meal = {
+      ...rest,
+      ...vegPart(veg),
+      // A plan is never made from another plan.
+      origin: origin === "recipe" ? ("recipe" as const) : ("typed" as const),
+      steps:
+        record?.kind === "meal"
+          ? record.body.steps
+          : (picked?.body.steps ?? ""),
+    };
+    const old = left ? undefined : (record as Rec<"meal"> | undefined);
+    const one = make(
+      "meal",
+      { ...meal, day },
+      old,
+      picked?.kind === "recipe" ? picked.id : null,
+    );
+    if (!again) return [one];
+    return [
+      ...(apart ? [one] : old ? [{ ...old, archived: true }] : []),
+      make("mealRepeat", {
+        ...meal,
+        ...again,
+        ...(apart && fallsOn(again, day) && { skip: [day] }),
+      }),
+    ];
+  };
   return (
     <RecordForm
       title={
@@ -112,51 +172,70 @@ export function MealForm({
             ? "Edit food"
             : "Log food"
       }
-      busy={busy}
-      error={error}
+      busy={busy || sending}
+      error={problem || error}
       cancel={cancel}
       submit={(v) => {
+        if (!v("title") && !items.length && !photoOf)
+          throw Error("Give it a title or a food.");
         const body = {
           day: v("day"),
           time: v("time"),
-          slot: v("slot") as Bodies["food"]["slot"],
+          ...placed(v("meal")),
           title:
             v("title") ||
             items
               .map((i) => i.name)
               .join(", ")
-              .slice(0, 200),
+              .slice(0, 200) ||
+            mealName(home, placed(v("meal"))),
           portions: Number(portions),
           items,
           note: v("note"),
           origin,
         };
-        save(
-          [
-            planning
-              ? make(
-                  "meal",
+        // A day of a repeat that moves leaves its own day empty.
+        const left =
+          planning && record && partsOf(record.id)?.[1] === record.body.day
+            ? record.body.day !== body.day
+            : false;
+        const again = planning && repeatingOf(rule, body.day, []);
+        // Starting to repeat puts the first day of the repeat in its place,
+        // unless it was logged already or no day of it is that one.
+        const apart =
+          !!again &&
+          !!record &&
+          (!fallsOn(again, body.day) ||
+            logsOf(records, record.id, record.body.day).length > 0);
+        const changes = [
+          ...(left ? [{ ...record!, archived: true }] : []),
+          ...(planning
+            ? planned(body, again, apart, left)
+            : [
+                make(
+                  "food",
                   {
                     ...body,
-                    // A plan is never made from another plan.
-                    origin: origin === "recipe" ? "recipe" : "typed",
-                    steps:
-                      record?.kind === "meal"
-                        ? record.body.steps
-                        : (picked?.body.steps ?? ""),
+                    ...(shared && { dish: shared }),
+                    ...(photoOf && { photo: photoOf }),
                   },
-                  record as Rec<"meal"> | undefined,
-                  picked?.kind === "recipe" ? picked.id : null,
-                )
-              : make(
-                  "food",
-                  { ...body, ...(shared && { dish: shared }) },
                   record as Rec<"food"> | undefined,
                   picked?.kind === "meal" && !shared ? picked.id : null,
                 ),
-          ],
-          done,
-        );
+              ]),
+        ];
+        if (!photo) {
+          void save(changes, done);
+          return;
+        }
+        setProblem("");
+        send(true);
+        sendPhoto(photo)
+          .then(
+            () => save(changes, done),
+            (reason) => setProblem(reason.message),
+          )
+          .finally(() => send(false));
       }}
     >
       {!record && !source && recipes.length > 0 && (
@@ -179,12 +258,23 @@ export function MealForm({
           </select>
         </Field>
       )}
-      <Pick
-        label="Meal"
-        name="slot"
-        value={dated ? dated.slot : slotNow()}
-        options={slots}
-      />
+      {!planning && (
+        <PhotoField
+          saved={saved}
+          title={b?.title ?? "food"}
+          chosen={photo}
+          choose={(next) => {
+            choose(next);
+            // A photo is enough, without the name of a food.
+            set(rows.filter((r) => !r.typed || r.typed.name.trim()));
+          }}
+          remove={() => {
+            choose(undefined);
+            keep(undefined);
+          }}
+        />
+      )}
+      <MealPick home={home} value={dated ? mealOf(dated) : suggested} />
       {planning ? (
         <Text
           label="Date"
@@ -255,7 +345,6 @@ export function MealForm({
               </button>
               <button
                 type="button"
-                disabled={rows.length === 1}
                 aria-label={"Leave out " + r.base.name}
                 onClick={() => set(rows.filter((x) => x.key !== r.key))}
               >
@@ -274,11 +363,7 @@ export function MealForm({
             focus={r.focus}
             value={r.typed}
             change={(next) => update(r.key, { typed: next })}
-            remove={
-              rows.length > 1
-                ? () => set(rows.filter((x) => x.key !== r.key))
-                : undefined
-            }
+            remove={() => set(rows.filter((x) => x.key !== r.key))}
           />
         ),
       )}
@@ -299,6 +384,18 @@ export function MealForm({
         </p>
       )}
       <p role="status">{totalText(total(items))}</p>
+      {planning && (
+        <VegPick value={veg} onChange={(e) => setVeg(e.target.value as Veg)} />
+      )}
+      {planning &&
+        (partOf ? (
+          <p>
+            This changes one day of a repeat. To change the others, go back and
+            choose “Change from this day on”.
+          </p>
+        ) : (
+          <RepeatFields rule={rule} change={setRule} />
+        ))}
       <Long label="Note" name="note" value={record?.body.note} />
     </RecordForm>
   );

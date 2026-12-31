@@ -1,0 +1,5 @@
+scripts/backup.sh text eol=lf
+scripts/nas/deploy.sh text eol=lf
+scripts/nas/garmin.sh text eol=lf
+scripts/nas/garmin-status.sh text eol=lf
+scripts/nas/garmin.mjs text eol=lf

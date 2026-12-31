@@ -11,6 +11,7 @@ test("a dated plan is logged from Today and outlives its routine", async (t) => 
   const save = button("Save");
   const routines = page.getByRole("dialog", { name: "Routines" });
   await navigate("Planner");
+  await button("Templates ▾").click();
   await button("Routines").click();
   await button("+ New routine").click();
   await routines.getByLabel("Routine name").fill("Upper body");
@@ -59,7 +60,7 @@ test("a dated plan is logged from Today and outlives its routine", async (t) => 
   await button("Save").click();
   await gym.getByText("Partly done · 2 of 3 sets").waitFor();
   // A small loop follows the exercise title. Other steps have none.
-  const icon = gym.locator("li svg");
+  const icon = gym.locator("li a svg");
   const rowStep = gym.getByRole("listitem").filter({ hasText: "Seated row" });
   const motion = () =>
     icon.evaluate(
@@ -71,7 +72,7 @@ test("a dated plan is logged from Today and outlives its routine", async (t) => 
     );
   assert.equal(await icon.count(), 1);
   const heading = (await rowStep.locator("b").boundingBox())!;
-  const drawn = (await rowStep.locator("svg").boundingBox())!;
+  const drawn = (await rowStep.locator("a svg").boundingBox())!;
   const plain = (await gym
     .getByRole("listitem")
     .filter({ hasText: "Warm up" })
@@ -92,6 +93,7 @@ test("a dated plan is logged from Today and outlives its routine", async (t) => 
   // Change the source, then move the block. The dated copy stays.
   await page.reload();
   await navigate("Planner");
+  await button("Templates ▾").click();
   await button("Routines").click();
   await button("Edit item: Seated row").click();
   await routines.getByLabel("Instructions").fill("Rewritten later");

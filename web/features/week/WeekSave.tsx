@@ -1,5 +1,6 @@
 import type { Item } from "../../../src/contracts/plan.ts";
 import { plural } from "../../shared/plural.ts";
+import { useTapped } from "../../shared/saving.ts";
 
 // What Confirm week would save. A swap whose blocks changed elsewhere has to be
 // answered first.
@@ -26,6 +27,7 @@ export function WeekSave({
   confirm: () => void;
   discard: () => void;
 }) {
+  const [tapped, tap] = useTapped(busy);
   const count = counts.reduce((sum, [n]) => sum + n, 0);
   return (
     <div className="weekSave">
@@ -73,9 +75,13 @@ export function WeekSave({
         <button
           className="primary"
           disabled={busy || !count || waiting.length > 0}
-          onClick={confirm}
+          aria-busy={tapped === "confirm"}
+          onClick={() => {
+            tap("confirm");
+            confirm();
+          }}
         >
-          {busy ? "Saving…" : "Confirm week"}
+          {tapped === "confirm" ? "Saving…" : "Confirm week"}
         </button>
         {(count > 0 || waiting.length > 0) && (
           <button disabled={busy} onClick={discard}>

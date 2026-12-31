@@ -331,7 +331,7 @@ test("New Year falls into one week of the plan, the list and the figures", async
   await navigate("Progress");
   await figure(page, "Cycling").filter({ hasText: "25 km" }).waitFor();
   // The end of November is four weeks before.
-  for (const km of ["—", "—", "—", "7 km"]) {
+  for (const km of ["No data", "No data", "No data", "7 km"]) {
     await button("Previous progress week").click();
     await figure(page, "Cycling").filter({ hasText: km }).waitFor();
   }

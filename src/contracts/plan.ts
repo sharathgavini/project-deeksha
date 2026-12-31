@@ -1,3 +1,7 @@
+export const titleLimit = 200;
+export const noteLimit = 20000;
+export const entryIdLimit = 500;
+
 export const areas = [
   "Inbox",
   "Planner",
@@ -38,6 +42,8 @@ export type Item = {
   time: string;
   status: (typeof states)[number];
   note: string;
+  // Shared schedule details with household partner (logs remain private).
+  shared?: boolean;
   kind?: "routine" | "custom" | "block" | "goal";
   timing?: {
     actual?: number;
@@ -47,7 +53,7 @@ export type Item = {
     optional?: boolean;
   };
   // The day it was removed on. Not a state: a removed entry keeps the one it
-  // had, and gets it back when it is restored. Nothing is ever deleted, and its
+  // had, and gets it back when it is restored. Until permanent deletion its
   // ID stays taken, so that a template does not plan it again.
   removed?: string;
 };
@@ -95,6 +101,7 @@ function validItem(i: Item) {
     (!i.time || time(i.time)) &&
     states.includes(i.status) &&
     text(i.note) &&
+    (i.shared === undefined || typeof i.shared === "boolean") &&
     (i.removed === undefined || (text(i.removed) && date(i.removed))) &&
     (i.kind === undefined ||
       ["routine", "custom", "block", "goal"].includes(i.kind)) &&
@@ -112,7 +119,15 @@ function validItem(i: Item) {
           typeof i.timing.optional === "boolean")))
   );
 }
-export function validMutation(input: unknown): input is Mutation {
+export const withinLimits = (item: Item) =>
+  item.id.length <= entryIdLimit &&
+  item.title.length <= titleLimit &&
+  item.note.length <= noteLimit;
+
+export function validMutation(
+  input: unknown,
+  allowLegacy = false,
+): input is Mutation {
   if (
     !record(input) ||
     !Number.isSafeInteger(input.rev) ||
@@ -124,6 +139,7 @@ export function validMutation(input: unknown): input is Mutation {
   return (
     Array.isArray(items) &&
     items.every(validItem) &&
+    (allowLegacy || items.every(withinLimits)) &&
     new Set(items.map((i) => i.id)).size === items.length &&
     record(changes) &&
     Object.entries(changes).every(
@@ -138,6 +154,7 @@ export function validMutation(input: unknown): input is Mutation {
             slots.length > 0 &&
             slots.length <= 64 &&
             slots.every(validSlot) &&
+            (allowLegacy || slots.every((s) => s.title.length <= titleLimit)) &&
             new Set(slots.map((s) => s.key)).size === slots.length,
         )))
   );

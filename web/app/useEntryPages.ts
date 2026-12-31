@@ -11,7 +11,7 @@ import {
 } from "../shared/history.ts";
 
 // The text once nobody has typed for a moment.
-function useSettled(text: string, wait = 250) {
+export function useSettled(text: string, wait = 250) {
   const [settled, settle] = useState(text);
   useEffect(() => {
     const timer = setTimeout(() => settle(text), wait);

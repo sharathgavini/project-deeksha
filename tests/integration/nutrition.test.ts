@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { refsOf, validChanges, type Rec } from "../../src/contracts/records.ts";
-import { missingRefs, writeRecords } from "../../src/records.ts";
+import { missingRefs, writeRecords } from "../../src/planning/records.ts";
 import { portionsOf } from "../../web/features/nutrition/portions.ts";
 import {
   drink,

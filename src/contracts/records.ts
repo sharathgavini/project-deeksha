@@ -1,5 +1,8 @@
 // Everything a person tracks is a record: a kind, an ID, perhaps a parent, and a
 // body in the shape its kind asks for. Each area describes its own kinds.
+import { lifeChecks, type LifeBodies } from "./life.ts";
+import { reportingChecks, type ReportingBodies } from "./reporting.ts";
+import { buyingId } from "./buying.ts";
 import { type CareerBodies, careerChecks } from "./career.ts";
 import { type Check, plain, id } from "./checks.ts";
 import { type CreateBodies, createChecks } from "./create.ts";
@@ -8,9 +11,12 @@ import { type HealthBodies, healthChecks } from "./health.ts";
 import { type LearnBodies, learnChecks } from "./learn.ts";
 import { type NutritionBodies, nutritionChecks } from "./nutrition.ts";
 import { type ProgressBodies, progressChecks } from "./progress.ts";
+import { repeatId } from "./repeats.ts";
 import { type RoutineBodies, routineChecks } from "./routines.ts";
 
-export type Bodies = ProgressBodies &
+export type Bodies = LifeBodies &
+  ProgressBodies &
+  ReportingBodies &
   CareerBodies &
   LearnBodies &
   CreateBodies &
@@ -19,6 +25,8 @@ export type Bodies = ProgressBodies &
   NutritionBodies;
 const bodies: Record<Kind, Check> = {
   ...progressChecks,
+  ...reportingChecks,
+  ...lifeChecks,
   ...careerChecks,
   ...learnChecks,
   ...createChecks,
@@ -39,6 +47,7 @@ export type Rec<K extends Kind = Kind> = {
 export type Change = Rec;
 export const parents: Record<Kind, Kind | null> = {
   checkin: null,
+  weeklyTarget: null,
   reflection: null,
   milestone: null,
   posting: null,
@@ -53,6 +62,7 @@ export const parents: Record<Kind, Kind | null> = {
   plan: "routine",
   progress: "plan",
   study: "topic",
+  studyPlan: null,
   prep: "round",
   ride: null,
   rideTarget: null,
@@ -66,12 +76,19 @@ export const parents: Record<Kind, Kind | null> = {
   drink: null,
   supplement: null,
   intake: null,
+  mealTimes: null,
+  buying: null,
+  mealRepeat: null,
+  asset: null,
+  service: "asset",
+  decision: null,
+  project: null,
   content: null,
   session: "content",
   post: "content",
 };
 // Kinds whose parent can be left out.
-const loose: Kind[] = ["topic", "meal", "food"];
+const loose: Kind[] = ["topic", "meal", "food", "plan"];
 function validChange(c: unknown): c is Change {
   if (!plain(c) || typeof c.kind !== "string" || !Object.hasOwn(bodies, c.kind))
     return false;
@@ -83,11 +100,20 @@ function validChange(c: unknown): c is Change {
       ? parents[kind] === null || loose.includes(kind)
       : parents[kind] !== null && id(c.parent)) &&
     bodies[kind](c.body) &&
-    (!(kind === "checkin" || kind === "reflection") ||
+    (!(
+      kind === "checkin" ||
+      kind === "weeklyTarget" ||
+      kind === "reflection"
+    ) ||
       c.id === kind + "-" + (c.body as Bodies["checkin"]).day) &&
     // One progress record per step, whichever device logs it.
     (kind !== "progress" ||
       c.id === c.parent + "-" + (c.body as Bodies["progress"]).step) &&
+    (kind !== "mealTimes" || c.id === "meal-times") &&
+    (kind !== "buying" || c.id === buyingId) &&
+    (kind !== "mealRepeat" || repeatId(c.id)) &&
+    // Its photo goes with it.
+    !(kind === "food" && c.archived && "photo" in (c.body as Bodies["food"])) &&
     // One record per night, so a correction never counts twice.
     (kind !== "sleep" || c.id === "sleep-" + (c.body as Bodies["sleep"]).day)
   );
@@ -99,23 +125,37 @@ export function refsOf(changes: Change[]) {
     demo?.startsWith("file:") ? [{ kind: "media", id: demo.slice(5) }] : [];
   return changes
     .flatMap((c) =>
-      c.kind === "library"
-        ? upload(c.body.demo)
-        : c.kind === "recipe"
-          ? upload(c.body.clip)
-          : c.kind === "routine"
-            ? c.body.steps.map((s) => ({ kind: "library", id: s.item }))
-            : c.kind === "plan"
-              ? [
-                  { kind: "entry", id: c.body.entry },
-                  ...c.body.steps.flatMap((s) => [
-                    { kind: "library", id: s.item },
-                    ...upload(s.demo),
-                  ]),
-                ]
-              : "entry" in c.body && c.body.entry
-                ? [{ kind: "entry", id: c.body.entry }]
-                : [],
+      c.kind === "asset"
+        ? [
+            ...c.body.moves
+              .filter((m) => m.parent)
+              .map((m) => ({ kind: "asset", id: m.parent })),
+            ...c.body.files.map((f) => ({ kind: "media", id: f.id })),
+          ]
+        : c.kind === "decision"
+          ? [
+              { kind: "asset", id: c.body.asset },
+              { kind: "milestone", id: c.body.milestone },
+            ].filter((r) => r.id)
+          : c.kind === "library"
+            ? upload(c.body.demo)
+            : c.kind === "recipe"
+              ? upload(c.body.clip)
+              : c.kind === "routine"
+                ? c.body.steps.map((s) => ({ kind: "library", id: s.item }))
+                : c.kind === "plan"
+                  ? [
+                      { kind: "entry", id: c.body.entry },
+                      ...c.body.steps.flatMap((s) => [
+                        { kind: "library", id: s.item },
+                        ...upload(s.demo),
+                      ]),
+                    ]
+                  : c.kind === "studyPlan"
+                    ? c.body.sessions.map((id) => ({ kind: "entry", id }))
+                    : "entry" in c.body && c.body.entry
+                      ? [{ kind: "entry", id: c.body.entry }]
+                      : [],
     )
     .filter((r) => !own.has(r.kind + "/" + r.id));
 }

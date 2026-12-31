@@ -1,6 +1,7 @@
 // Fills a synthetic account through the normal API, as a page would.
 //   node scripts/fill.ts learn --accounts /path/accounts.json --name NAME
 //   node scripts/fill.ts content --accounts /path/accounts.json --name NAME
+//   node scripts/fill.ts meals --accounts /path/accounts.json --name NAME
 // `learn` adds the systems interview lessons of the app that are missing, and
 // puts the next ones into the Study blocks of today and the 13 days after it,
 // one in each. It logs, rates and finishes nothing. Running it again adds
@@ -9,6 +10,10 @@
 // today and the days after it that have no Study block. Entries that are there
 // stay as they are.
 // `content` adds a dozen invented items to Create, in every state.
+// `meals` adds made-up meals to the household of the account, and starts one if
+// there is none. It adds a few private meals, logs with a placeholder as photo, and
+// Monday and Saturday as vegetarian days if none are chosen. With --remove,
+// shared days that are over stay as they were.
 // The accounts file lists the synthetic accounts, each with `name` (or
 // `username`) and `password`, or as {"NAME": "PASSWORD"}. Any other account is refused. Nothing secret is
 // ever printed.
@@ -20,6 +25,13 @@ import type { Rec } from "../src/contracts/records.ts";
 import { missingLessons } from "../web/features/learn/interview.ts";
 import { routine } from "../web/features/planner/schedule.ts";
 import { sampleContent } from "./sampleContent.ts";
+import {
+  privateMeals,
+  privateMealsRemoval,
+  sharedMeals,
+  sharedMealsRemoval,
+} from "./sampleMeals.ts";
+import { samplePhoto } from "./samplePhoto.ts";
 
 type Login = { name: string; password: string };
 // Every object in the file that names an account and its password.
@@ -194,11 +206,63 @@ export async function connect(url: string, origin: string, login: Login) {
       state.items.push(...(page.data?.items ?? []));
       state.records.push(...page.records);
       Object.assign(state.modes, page.data?.modes);
-      if (!page.next) return { rev, state };
+      if (!page.next) break;
       page = await call("read", { from, after: page.next });
     }
+    // Include undated and archived ideas so a repeat fill cannot duplicate them.
+    const seen = new Set(state.records.map((r) => r.kind + "/" + r.id));
+    for (let after: string | null | undefined; after !== null;) {
+      const library = await call("history", { view: "create", after });
+      if (!("records" in library) || library.rev !== rev)
+        throw Error("Account changed. Run fill again.");
+      state.records.push(
+        ...library.records.filter((r) => !seen.has(r.kind + "/" + r.id)),
+      );
+      after = library.next;
+    }
+    return { rev, state, home: page.home };
   };
-  return { call, read };
+  const sendPhoto = async (id: string) => {
+    const small = samplePhoto(320);
+    const answer = await fetch(`${url}/photo?id=${id}&small=${small.length}`, {
+      method: "POST",
+      headers: { origin, "Content-Type": "application/octet-stream", cookie },
+      body: new Uint8Array(Buffer.concat([small, samplePhoto(1200)])),
+    });
+    if (!answer.ok) throw Error("photo failed with " + answer.status);
+  };
+  return { call, read, sendPhoto };
+}
+
+type Connection = Awaited<ReturnType<typeof connect>>;
+// Adds or takes out the made-up meals, and says how many rows changed.
+export async function fillMeals(
+  { call, read, sendPhoto }: Connection,
+  today: string,
+  remove: boolean,
+) {
+  const { rev, state, home: found } = await read(plus(today, -60));
+  const from = plus(today, -28);
+  const home =
+    found || remove
+      ? found
+      : (await call("home", { action: "start", from })).home;
+  const shared = !home
+    ? []
+    : remove
+      ? sharedMealsRemoval(home, today)
+      : sharedMeals(home, today);
+  if (home && shared.length)
+    await call("share", { home: home.id, rev: home.rev, changes: shared });
+  const changes = remove
+    ? privateMealsRemoval(state.records)
+    : privateMeals(state.records, today, () => crypto.randomUUID());
+  const photos = changes.flatMap((c) =>
+    c.kind === "food" && c.body.photo ? [c.body.photo] : [],
+  );
+  for (const id of photos) await sendPhoto(id);
+  if (changes.length) await call("track", { rev, changes });
+  return { shared: shared.length, own: changes.length, photos: photos.length };
 }
 
 async function main() {
@@ -211,7 +275,7 @@ async function main() {
   const name = option("name") ?? process.env.FILL_NAME;
   const days = Number(option("days") ?? 0);
   if (
-    !["learn", "content"].includes(what) ||
+    !["learn", "content", "meals"].includes(what) ||
     !file ||
     !name ||
     !Number.isInteger(days) ||
@@ -219,7 +283,7 @@ async function main() {
     days > 14
   )
     throw Error(
-      "Use: fill.ts learn|content --accounts FILE --name NAME [--days 1 to 14] [--remove]",
+      "Use: fill.ts learn|content|meals --accounts FILE --name NAME [--days 1 to 14] [--remove]",
     );
   // "-" reads it from the standard input.
   let listed: Login[];
@@ -234,8 +298,18 @@ async function main() {
   const login = listed.find((a) => a.name === name);
   if (!login) throw Error(name + " is not listed as a synthetic account.");
   const url = process.env.FILL_URL ?? "http://127.0.0.1:3000";
-  const { call, read } = await connect(url, process.env.ORIGIN ?? url, login);
+  const connection = await connect(url, process.env.ORIGIN ?? url, login);
+  const { call, read } = connection;
   const today = indiaToday();
+  if (what === "meals") {
+    const remove = rest.includes("--remove");
+    const done = await fillMeals(connection, today, remove);
+    await call("logout", {});
+    console.log(
+      `${remove ? "Took out" : "Added"} ${done.shared} shared and ${done.own} private rows, with ${done.photos} new pictures.`,
+    );
+    return;
+  }
   const { rev, state } = await read(plus(today, -60));
   const remove = rest.includes("--remove");
   const learn = what === "learn";

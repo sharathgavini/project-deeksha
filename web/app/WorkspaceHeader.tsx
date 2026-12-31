@@ -1,9 +1,10 @@
 import { modes, type Mode } from "../../src/contracts/plan.ts";
-import { day } from "../shared/dates.ts";
+import { day, shift, shortDate } from "../shared/dates.ts";
 import { Icon } from "../ui/Icon.tsx";
 
 // What the way back from a screen's entries is called.
 const overviewNames: Record<string, string> = {
+  Create: "Content calendar",
   Career: "Applications",
   Learn: "Topics",
   Progress: "Progress overview",
@@ -82,28 +83,67 @@ export function WorkspaceHeader({
           )}
           {(today || (planner && !weekOpen)) && (
             <>
-              {date !== day() && (
+              {!today && date !== day() && (
                 <button onClick={() => pickDate(day())}>Back to today</button>
               )}
-              <label
-                className={planner ? "plannerDate" : "datePicker"}
-                title="Choose day (IST)"
-              >
-                {planner ? "Day" : <Icon name="Planner" />}
-                <input
-                  type="date"
-                  max="9999-12-25"
-                  aria-label="Day"
-                  value={date}
-                  onChange={(e) =>
-                    e.target.validity.valid &&
-                    e.target.value &&
-                    pickDate(e.target.value)
-                  }
-                />
-              </label>
-              <label className="dayType">
-                Day type
+              {today ? (
+                <div className="dayNav" role="group" aria-label="Choose day">
+                  <button
+                    className="dayStep"
+                    aria-label="Previous day"
+                    onClick={() => pickDate(shift(date, -1))}
+                  >
+                    ‹
+                  </button>
+                  <label
+                    className="datePicker dayChip"
+                    title="Choose day (IST)"
+                  >
+                    <Icon name="Planner" />
+                    <span>{date === day() ? "Today" : shortDate(date)}</span>
+                    <input
+                      type="date"
+                      max="9999-12-25"
+                      aria-label="Day"
+                      value={date}
+                      onChange={(e) =>
+                        e.target.validity.valid &&
+                        e.target.value &&
+                        pickDate(e.target.value)
+                      }
+                    />
+                  </label>
+                  <button
+                    className="dayStep"
+                    aria-label="Next day"
+                    onClick={() => pickDate(shift(date, 1))}
+                  >
+                    ›
+                  </button>
+                </div>
+              ) : (
+                <label className="plannerDate" title="Choose day (IST)">
+                  Day
+                  <input
+                    type="date"
+                    max="9999-12-25"
+                    aria-label="Day"
+                    value={date}
+                    onChange={(e) =>
+                      e.target.validity.valid &&
+                      e.target.value &&
+                      pickDate(e.target.value)
+                    }
+                  />
+                </label>
+              )}
+              {today && date !== day() && (
+                <button className="dayToday" onClick={() => pickDate(day())}>
+                  Back to today
+                </button>
+              )}
+              <label className={today ? "dayType compact" : "dayType"}>
+                <span className={today ? "sr-only" : undefined}>Day type</span>
                 <select
                   disabled={busy}
                   value={mode}

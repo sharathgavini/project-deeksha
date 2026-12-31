@@ -1,5 +1,6 @@
 import type {
   Home,
+  PlannedKind,
   Shared,
   SharedBodies,
 } from "../../src/contracts/household.ts";
@@ -11,15 +12,18 @@ export type Track = {
   // Uploaded demonstrations by name and type. The files load when shown.
   media: Media[];
   upload: (file: File) => Promise<Media>;
+  // Both sizes of a photo of food. The log that names it is saved after it.
+  sendPhoto: (photo: { id: string; small: Blob; large: Blob }) => Promise<void>;
   busy: boolean;
   error: string;
-  save: (changes: Rec[], after?: () => void) => void;
+  // Tells whether it was saved, or nothing when another save was running.
+  save: (changes: Rec[], after?: () => void) => Promise<boolean | undefined>;
   // The household, or null when the account is not in one.
   home: Home | null;
   // A form passes what it was opened with, since a refresh can land under it.
   // On a conflict that moves on to the latest version, for saving again.
   share: (
-    changes: Shared<"dish" | "template">[],
+    changes: Shared<PlannedKind>[],
     after?: () => void,
     opened?: { current: Shared[] },
   ) => void;

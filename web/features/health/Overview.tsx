@@ -3,6 +3,7 @@ import { day, shift } from "../../shared/dates.ts";
 import { plural } from "../../shared/plural.ts";
 import { active, children } from "../../shared/records.ts";
 import { FoodToday } from "../food/FoodToday.tsx";
+import { completedTraining } from "./completedTraining.ts";
 import { Goals } from "./Goals.tsx";
 import { trend } from "./averages.ts";
 import { goalProgress } from "./goalProgress.ts";
@@ -10,7 +11,13 @@ import type { Props } from "./healthView.ts";
 import { hours } from "./rideFigures.ts";
 import { adherence } from "./sessions.ts";
 
-function DistanceTrend({ records }: { records: Rec[] }) {
+function DistanceTrend({
+  records,
+  completed,
+}: {
+  records: Rec[];
+  completed: Set<string>;
+}) {
   const days = trend(records, day());
   const known = days.filter((d) => d.km !== null);
   const maximum = Math.max(1, ...known.map((d) => d.km!));
@@ -24,14 +31,16 @@ function DistanceTrend({ records }: { records: Rec[] }) {
             {sum} <span>km</span>
           </>
         ) : (
-          "–"
+          "No data"
         )}
       </p>
       <small>
         Last 7 days ·{" "}
         {known.length
           ? plural(known.length, "day") + " recorded"
-          : "nothing recorded"}
+          : completed.size
+            ? "distance missing"
+            : "nothing recorded"}
       </small>
       <ol className="trend">
         {days.map(({ day: date, km, rides }) => (
@@ -45,7 +54,13 @@ function DistanceTrend({ records }: { records: Rec[] }) {
                   })}
             </time>
             <span>
-              {km !== null ? km + " km" : rides ? "No distance" : "Not logged"}
+              {km !== null
+                ? km + " km"
+                : rides
+                  ? "No distance"
+                  : completed.has(date)
+                    ? "Done"
+                    : "Not logged"}
             </span>
             <svg
               aria-hidden="true"
@@ -97,27 +112,41 @@ export function Overview(props: Props & { food: () => void }) {
   const [km, time, rides, gym, ftp] = (
     ["Ride distance", "Ride time", "Rides", "Gym sessions", "FTP"] as const
   ).map(now);
+  const completed = completedTraining(items, records, day());
+  const summary = (count: number, logs: string) =>
+    count
+      ? [plural(count, "block") + " done", logs].filter(Boolean).join(" · ")
+      : logs || "Not logged";
   const rehab = adherence(records, items, shift(day(), -6), day());
   const rows: [string, string][] = [
     [
       "Cycling this week",
-      rides === null
-        ? "Not logged"
-        : [
-            km !== null && km + " km",
-            time !== null && hours(time),
-            plural(rides, "ride"),
-          ]
-            .filter(Boolean)
-            .join(" · "),
+      summary(
+        completed.rides.length,
+        rides === null
+          ? ""
+          : [
+              km !== null && km + " km",
+              time !== null && hours(time),
+              plural(rides, "ride"),
+            ]
+              .filter(Boolean)
+              .join(" · "),
+      ),
     ],
     ["Sleep last night", night ? hours(night.body.minutes) : "Not logged"],
-    ["Gym this week", gym === null ? "Not logged" : plural(gym, "session")],
     [
-      "Rehab exercises, last 7 days",
+      "Gym this week",
+      summary(
+        completed.gym.length,
+        gym === null ? "" : plural(gym, "session") + " logged",
+      ),
+    ],
+    [
+      "Rehab, last 7 days",
       rehab.prescribed
         ? `${rehab.done} of ${rehab.prescribed} done` +
-          (rehab.partial ? `, ${rehab.partial} partly done` : "")
+          (rehab.partial ? `, ${rehab.partial} partly` : "")
         : "Nothing prescribed",
     ],
     ["FTP", ftp === null ? "Not logged" : ftp + " W"],
@@ -136,7 +165,7 @@ export function Overview(props: Props & { food: () => void }) {
             ))}
           </dl>
         </section>
-        <DistanceTrend records={records} />
+        <DistanceTrend records={records} completed={completed.rideDays} />
       </div>
       <Goals {...props} />
       <FoodToday records={records} home={props.home} open={food} />

@@ -1,5 +1,5 @@
 # Resume protocol for any model
-Run npm run checkpoint. Read CHECKPOINT.md, then just the matching numbered section of SCOPE.md and the relevant files. Treat the scope as the agreement. The check-in is the unit of work. Do not send private data, credentials, notes, dumps or logs to models. No account credentials belong in Git.
+New to this repo? Read docs/HANDOFF.md first. Run npm run checkpoint. Read CHECKPOINT.md, then just the matching numbered section of SCOPE.md and the relevant files. Treat the scope as the agreement. The check-in is the unit of work. Do not send private data, credentials, notes, dumps or logs to models. No account credentials belong in Git.
 
 1. Work on the first unfinished slice in docs/BUILD.md board order unless the user directs otherwise. Lettered slices are separate review stops. Use the scope sections listed in the row. Preserve unrelated edits. Avoid dependency churn and broad rewrites. No AI calls in tests or background jobs. Use synthetic records.
 2. Write or extend the acceptance test, implement, run targeted tests, then npm run check, npm run build and npm test. Browser changes also require npm run test:e2e. docs/TESTING.md has the test rules. A generic note field does not satisfy structured tracking.

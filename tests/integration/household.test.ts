@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Shared } from "../../src/contracts/household.ts";
-import { householdRoutes } from "../../src/household.ts";
+import { householdRoutes } from "../../src/household/household.ts";
 import { dish, milk, oats, week } from "../fixtures/household.ts";
 import {
   createDatabase,
@@ -12,7 +12,7 @@ import {
 
 test("two accounts share a household and a third sees nothing", async () => {
   const db = await createDatabase(["a", "b", "c"]);
-  const routes = householdRoutes(queryOf(db));
+  const routes = householdRoutes(queryOf(db), () => week);
   const call = async (
     owner: number,
     path: "home" | "share" | "tick",

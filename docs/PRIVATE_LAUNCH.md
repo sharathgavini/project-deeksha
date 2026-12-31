@@ -2,34 +2,40 @@
 
 A runbook for putting Deeksha on the TrueNAS host for two people. It needs no earlier experience with servers. Do the steps in order. Each ends with a check. **Go** means continue. **Stop** means do not continue before it is solved.
 
-**State on 28 December 2026: synthetic rehearsal only.** The NAS runs 60ec645. At the owner's request Claude reviewed it in place of Codex, and it is merged into `main`. The synthetic NAS stack listens on loopback only. A tunnel address leads to it behind [the certificate gate](#the-certificate-gate). Until every item under [Still blocking](#still-blocking) is done, use only made-up records. [NAS.md](NAS.md) explains the limits and how to compare with Immich.
+**State on 28 December 2026: synthetic rehearsal only.** The NAS runs FIX-05 (91574f2). The synthetic NAS stack listens on loopback only. A tunnel address leads to it behind [the certificate gate](#the-certificate-gate). Until every item under [Still blocking](#still-blocking) is done, use only made-up records. [NAS.md](NAS.md) explains the limits and how to compare with Immich.
 
-| I want to | Go to |
-| --- | --- |
-| Install for the first time | [Part A](#part-a-first-installation) |
-| Install a newer version | [Part B](#part-b-update) |
-| Go back to the version before | [Part C](#part-c-rollback) |
-| Back up, or test a backup | [Part D](#part-d-backup) |
-| Bring everything back after a loss | [Part E](#part-e-disaster-recovery) |
+| I want to                                            | Go to                                        |
+| ---------------------------------------------------- | -------------------------------------------- |
+| Install for the first time                           | [Part A](#part-a-first-installation)         |
+| Install a newer version                              | [Part B](#part-b-update)                     |
+| Go back to the version before                        | [Part C](#part-c-rollback)                   |
+| Back up, or test a backup                            | [Part D](#part-d-backup)                     |
+| Bring everything back after a loss                   | [Part E](#part-e-disaster-recovery)          |
 | Reset a password, begin again with an empty database | [Part F](#part-f-password-and-starting-over) |
-| Find out what an error means | [Part G](#part-g-when-something-is-wrong) |
+| Find out what an error means                         | [Part G](#part-g-when-something-is-wrong)    |
 
 ## What was tried, and where
 
-| Mark | Meaning |
-| --- | --- |
-| No mark | The command ran on 27 December 2026 on a Linux cloud machine: Docker 29, PostgreSQL 17, the real image, the limits of `compose.yaml`, made-up data |
-| **[never ran]** | Written from documentation. Read it twice, and expect to adapt it |
+| Mark            | Meaning                                                                                                                                            |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No mark         | The command ran on 27 December 2026 on a Linux cloud machine: Docker 29, PostgreSQL 17, the real image, the limits of `compose.yaml`, made-up data |
+| **[never ran]** | Written from documentation. Read it twice, and expect to adapt it                                                                                  |
 
 Windows Docker Desktop rehearsal passed on f59b72c with two synthetic accounts, restart, container replacement, rollback, backup and restored sign-in. The synthetic NAS deployment passed restart, invitation and local restore checks. The certificate gate was checked from the PC, and the owner reports that one iPhone works. The full iPhone list (A8) is open. In the cloud a small test proxy with a test certificate stood in for the real one. Sign-in, saving, a 5 MB upload and an export worked through it in Chromium.
 
+### FIX-05 deployment evidence
+
+On 28 December 2026 the versioned image matched the PC checksum. Only the app was recreated after checking the host mount and unchanged Compose. The previous image is tagged deeksha:before-91574f2, with compose.before-91574f2.yaml and backups/before-91574f2-7BVJYG. Use these specific names for rollback. The dump restored into a separate database with matching totals of 3 accounts, 104 entries and 95 records. On that copy the deployed code passed two-account Create privacy, session mismatch rejection and JSON export checks. The temporary database was removed. Live counts stayed unchanged.
+
+The hostname served the new bundle and returned 200 with the Windows certificate and 403 without one. No restart or OOM observed. App and database used about 47 and 48 MiB after checks. Immich containers healthy. Confirm the enabled nightly job actually writes a new archive after 03:30 IST on 29 December.
+
 ## Still blocking
 
-1. Done on 28 December 2026: image 5a91b20 with the phone fixes UX-1 to UX-7 runs on the NAS, and the owner checked it on an iPhone.
+1. FIX-05 deployed. Reload all earlier tabs to use the new export and Create contracts.
 2. Keep real records out until the three synthetic accounts are retired. The NAS rehearsal verified a third invitation, private entries, restart and a separate restore.
-3. The certificate gate on the other devices (A6). It is on again since 28 December 2026: a request without a certificate got `403`. The owner is deciding whether to pause it during development. It must be on before real records.
-4. The first scheduled nightly backup (D1). The job is set up and a restore passed (D3), but no scheduled run has been seen yet.
-5. Immich during a photo import (A9). The other checks there passed.
+3. The certificate gate on the other devices (A6). It is on again since 28 December 2026: a request without a certificate got `403`. Windows certificate access returned 200. It must be on before real records.
+4. Configure the administrator alert recipient and Gmail OAuth. Verify test delivery. Confirm encrypted photo recovery separately with the owner-held key.
+5. Optional per owner. Immich during a photo import (A9) is outside the expected workload. The other checks there passed.
 6. The iPhone list (A8). The owner confirmed that the sign-in page no longer scrolls.
 
 ## Before you start
@@ -38,16 +44,16 @@ Windows Docker Desktop rehearsal passed on f59b72c with two synthetic accounts, 
 
 Commands contain these words in capital letters. Replace the whole word, also inside quotes. Everything else is typed as shown.
 
-| Word | What it is | Example |
-| --- | --- | --- |
-| `NASUSER` | Your user name on the NAS | `truenas_admin` |
-| `NASNAME` | Name or address of the NAS in your network | `192.168.1.20` |
-| `FOLDER` | Folder for Deeksha on the NAS, on a data pool | `/mnt/tank/deeksha` |
-| `ADDRESS` | What you will type in the browser, without `https://` and without a slash. Small letters. With the port if it is not 443 | `deeksha.example.com` or `deeksha.example.com:8443` |
-| `COMMIT` | The version you install, from step A1 | `7dbc6dd` |
-| `PREVIOUS` | The version that ran before, from step B1 | `41a8c9d` |
-| `BACKUPDAY` | The day in the name of a backup file | `2026-12-27` |
-| `PROXY` | Name of the container of your HTTPS proxy, if it is one | `nginx-proxy-manager` |
+| Word        | What it is                                                                                                               | Example                                             |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------- |
+| `NASUSER`   | Your user name on the NAS                                                                                                | `truenas_admin`                                     |
+| `NASNAME`   | Name or address of the NAS in your network                                                                               | `192.168.1.20`                                      |
+| `FOLDER`    | Folder for Deeksha on the NAS, on a data pool                                                                            | `/mnt/tank/deeksha`                                 |
+| `ADDRESS`   | What you will type in the browser, without `https://` and without a slash. Small letters. With the port if it is not 443 | `deeksha.example.com` or `deeksha.example.com:8443` |
+| `COMMIT`    | The version you install, from step A1                                                                                    | `7dbc6dd`                                           |
+| `PREVIOUS`  | The version that ran before, from step B1                                                                                | `41a8c9d`                                           |
+| `BACKUPDAY` | The day in the name of a backup file                                                                                     | `2026-12-27`                                        |
+| `PROXY`     | Name of the container of your HTTPS proxy, if it is one                                                                  | `nginx-proxy-manager`                               |
 
 ### Two windows
 
@@ -360,14 +366,14 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST -H 'Origin: https://ADDRESS' -H
 head -c 5242880 /dev/zero | curl -s -o /dev/null -w '%{http_code}\n' -H 'Origin: https://ADDRESS' -H 'Content-Type: application/octet-stream' --data-binary @- 'https://ADDRESS/media?name=check'
 ```
 
-| Answers | Meaning |
-| --- | --- |
-| `200`, `400`, `401` | **Go.** The proxy works, the address matches, and 5 MB get through. Nothing was stored |
-| `000` | No connection, or the certificate is not trusted. Run the first line with `-v` instead of `-s` to see why |
-| `502` or `504` | The proxy does not reach the app. Check the target, and `docker compose ps` |
-| `403` on every line | The certificate gate refused you. Add the certificate |
-| `403` on the second line only | `ORIGIN` in `.env` is not this address, or the proxy changes the `Origin` header |
-| `413` on the third line | The proxy allows less than 5 MB |
+| Answers                       | Meaning                                                                                                   |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `200`, `400`, `401`           | **Go.** The proxy works, the address matches, and 5 MB get through. Nothing was stored                    |
+| `000`                         | No connection, or the certificate is not trusted. Run the first line with `-v` instead of `-s` to see why |
+| `502` or `504`                | The proxy does not reach the app. Check the target, and `docker compose ps`                               |
+| `403` on every line           | The certificate gate refused you. Add the certificate                                                     |
+| `403` on the second line only | `ORIGIN` in `.env` is not this address, or the proxy changes the `Origin` header                          |
+| `413` on the third line       | The proxy allows less than 5 MB                                                                           |
 
 Then open `https://ADDRESS` on the PC and on both phones. **Stop** at any certificate warning. Do not click it away.
 
@@ -375,7 +381,7 @@ Then open `https://ADDRESS` on the PC and on both phones. **Stop** at any certif
 
 1. Show the invitation: `grep ^INVITE= .env` on the NAS.
 2. On two devices choose Use invitation. Enter a name of two or more letters or digits, a password of 12 or more characters, and the invitation. After six tries for one name in a minute the app refuses for up to a minute.
-3. One person opens Food and chooses Start a household, then Invite your partner. The code works once, for one day. The other enters it in the same place under I have a code.
+3. One person opens More, Meals and chooses Start a household, then Invite your partner. Send the link in a private message. It works once, for one day. The other opens it on a device that has the certificate, signs in with their own account and chooses Join. Typing the code under I have a code does the same.
 4. **Apart.** Each writes a task, a food log and a symptom with a word that nobody else uses, and removes one task. Each searches for the other's words and looks at Removed entries, Health and Progress. Each uses Export week in Progress and searches the file. Only shared meals and groceries of the other may appear.
 5. **Together.** A shared meal and a grocery tick show for both within about ten seconds.
 6. **Signed out.** Sign out on one device. Back shows no private data after a reload.
@@ -445,11 +451,22 @@ docker inspect -f '{{.Name}} restarts={{.RestartCount}} out-of-memory={{.State.O
    ```
 
 6. Run the backup once more and restore it once more.
-7. Keep the previous way of planning for a week beside Deeksha. Import older history only after that.
+7. Only now remove the backups with made-up data: the first synthetic dump, and every daily, weekly and `before-` file from before step 2. List them with `ls -l backups`, compare the dates, and delete them by name. This cannot be undone. The script never deletes the synthetic dump by itself. From here on, a rollback needs a copy made after step 2.
+8. Keep the previous way of planning for a week beside Deeksha. Import older history only after that.
 
 ## Part B: Update
 
 Data, accounts, `.env` and the folder stay. Pages that are open have to be reloaded afterwards.
+
+**The update to 04D (Meals with photos) has an order.** The nightly script from before would write the photos into the normal dump, where anyone who opens the file can see them.
+
+1. Check the scheduled run of 29 December, 03:30 IST, first (D1). Do not change the script before that.
+2. Do [D5](#d5-photos-of-food), steps 1 to 3: the key, the certificate and the new script. The new script also works with the app from before.
+3. Then update the app with B1 to B4.
+
+### How requests reach a new release
+
+The PC builds a versioned Linux image and transfers the archive to the NAS. Docker loads it and Compose runs the app tagged deeksha:local. Cloudflare routes the public hostname to a tunnel. Its connector forwards to the configured local HTTP endpoint (A6). Docker resolves service names on a shared network. The image tag selects what runs, while the endpoint determines where traffic goes. Keep the route stable across upgrades and verify the deployed image and public asset version separately.
 
 ### B1. Note what runs now
 
@@ -469,26 +486,58 @@ cp -p compose.yaml compose.previous.yaml
 
 ### B2. Back up
 
-Run the backup and check it as in D1, and copy it to the PC as in D2. **Stop** if this fails. An update without a backup has no way back from damage.
+Pause edits until B4 passes. In FOLDER on the NAS, outside the nightly backup window, run the installed D1 script. Keep a separate NAS-only rollback file because another run replaces today's daily dump. The following shell block stops on error and prints the verified path only on success.
+
+```sh
+(
+  set -eu
+  umask 077
+  # 75 means a good backup in a folder that is over its size limit.
+  sh backup.sh || [ $? -eq 75 ]
+  daily="backups/deeksha-$(date +%F).dump"
+  test -s "$daily"
+  rollback=$(mktemp "backups/before-COMMIT-$(date +%Y%m%d-%H%M%S)-XXXXXX")
+  cp "$daily" "$rollback"
+  docker compose exec -T db pg_restore -f /dev/null < "$rollback"
+  printf 'Verified rollback file %s\n' "$rollback"
+)
+```
+
+**Stop** on any error or missing confirmation. Record the printed path for Part C. Keep the name as it is: `COMMIT` is the short commit in small letters, 7 characters or more. The nightly run keeps the newest two readable copies, so this one and the one before.
 
 ### B3. Build and copy
 
 Do A1 and A2 on the PC with the new version. Then copy, PC **[never ran]**:
 
 ```powershell
-scp deeksha-image.tar compose.yaml NASUSER@NASNAME:FOLDER/
+scp deeksha-image.tar NASUSER@NASNAME:FOLDER/
+scp compose.yaml NASUSER@NASNAME:FOLDER/compose.candidate.yaml
 ```
 
-Compare the SHA256 values as in A3. Do not copy `.env.example` over `.env`.
+Compare the SHA256 values as in A3. Keep the existing `.env`, overrides and live `compose.yaml`. The candidate is for comparison only. On the NAS run:
+
+```sh
+diff -u compose.yaml compose.candidate.yaml
+```
+
+Differences are expected. Apply only required service changes to the live file by hand. Keep the project name, loopback port, resource limits and host directory binding. Stop if unsure.
 
 ### B4. Start the new version
 
 NAS:
 
 ```sh
-diff compose.previous.yaml compose.yaml
-docker load -i deeksha-image.tar
+diff -u compose.previous.yaml compose.yaml
 docker compose config --quiet
+docker compose config --format json | python3 -c 'import json,sys; c=json.load(sys.stdin); print(c["name"], c["volumes"]["records"], c["services"]["db"]["volumes"])'
+docker volume inspect deeksha_records --format '{{.Options}}'
+docker inspect deeksha-db-1 --format '{{range .Mounts}}{{.Name}} {{.Destination}}{{end}}'
+```
+
+**Stop before starting** on errors, unexplained differences or missing settings. Confirm project `deeksha`, volume `deeksha_records`, the same database mount destination and the same bind device `FOLDER/postgres` in both the resolved configuration and the existing volume. Never recreate the volume to clear a mismatch. Only then run:
+
+```sh
+docker load -i deeksha-image.tar
 docker compose up -d --no-build
 sleep 20
 docker compose ps
@@ -501,15 +550,24 @@ docker compose exec -T db psql -U deeksha -c "SELECT (SELECT count(*) FROM users
 - **Go**: reload the page. You are still signed in and see yesterday's entries.
 - **Stop**: anything else. Go to [Part C](#part-c-rollback).
 
+After **Go**, remove the rollback copies of older versions. The first line only lists them:
+
+```sh
+sh backup.sh --dry-run
+sh backup.sh --rotate-only
+```
+
 The app extends its tables at each start. There is no separate command. If it is interrupted, by a power cut for instance, start it again. It continues without loss or duplicates.
 
-| From | What changes in the database |
-| --- | --- |
-| ENG-07 | One empty column, `entries.removed`, and one index. No row is rewritten |
-| Before ENG-07 | Eight more indexes. Under a second for five years of data in the cloud |
+| From                       | What changes in the database                                                                                |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| ENG-07                     | One empty column, `entries.removed`, and one index. No row is rewritten                                     |
+| Before ENG-07              | Eight more indexes. Under a second for five years of data in the cloud                                      |
 | The first planner versions | Entries move to a table of their own. Those versions cannot read the result, so going back needs the backup |
 
 ## Part C: Rollback
+
+For any database rollback use the exact verified B2 file in place of `backups/deeksha-BACKUPDAY.dump` in D3. A newer daily file may already contain the new schema. Stop if the rollback copy cannot be verified.
 
 **To the version before.** Nothing is restored and nothing is lost. NAS:
 
@@ -543,44 +601,47 @@ If the data is damaged but the version is fine, leave out the two lines with `PR
 
 ## Part D: Backup
 
-A backup holds both accounts, the household and uploaded files. It is not encrypted. It does not hold `.env`, which is not needed for a restore. TrueNAS snapshots of a running database are an extra, not a replacement.
+A backup holds both accounts, the household and uploaded exercise files. It is not encrypted. Photos of food are not in it. They have encrypted files of their own, see [D5](#d5-photos-of-food). It does not hold `.env`, which is not needed for a restore. TrueNAS snapshots of a running database are an extra, not a replacement.
 
 ### D1. Every night, on the NAS
 
-This writes the script. It keeps seven daily and four weekly backups. Paste it as one block:
+The script is [scripts/backup.sh](../scripts/backup.sh). It keeps seven daily backups, four Sunday backups and the newest two rollback copies from B2. With the owner's approval, the version from 775ce98 was installed on the NAS on 28 December 2026 at 16:22 IST. `--rotate-only` ran there and deleted the six older rollback copies. The newest two, the daily backup of that day and the synthetic copy remain. The script from before is beside it as `backup.old.sh`. The steps below are for the next version.
+
+Put the file into FOLDER on the NAS as `backup.new.sh`, with Unix line endings. Compare `sha256sum backup.new.sh` with the value from the PC. Then, in FOLDER:
 
 ```sh
-cat > backup.sh <<'END'
-#!/bin/sh
-# Writes one backup and removes the oldest. An error leaves the older ones alone.
-set -eu
-umask 077
-cd "$(dirname "$0")"
-mkdir -p backups
-new=backups/unfinished
-docker compose exec -T db pg_dump -U deeksha -Fc deeksha < /dev/null > "$new"
-# Reads the whole file, so a damaged one is noticed today.
-docker compose exec -T db pg_restore -f /dev/null < "$new"
-day=$(date +%F)
-if [ "$(date +%u)" = 7 ]; then cp "$new" "backups/weekly-$day.dump"; fi
-mv "$new" "backups/deeksha-$day.dump"
-ls backups/deeksha-*.dump | sort -r | tail -n +8 | xargs -r rm --
-ls backups/weekly-*.dump 2> /dev/null | sort -r | tail -n +5 | xargs -r rm --
-chown -R --reference=. backups
-echo "Backup written: deeksha-$day.dump"
-END
+sh backup.new.sh --dry-run
+```
+
+- You see: every file that a rotation would delete now, or nothing. **Stop** if a name on the list should stay.
+
+```sh
+if [ -f backup.sh ]; then cp -p backup.sh backup.previous.sh; fi
+mv backup.new.sh backup.sh
 sh backup.sh
 ls -l backups
 ```
 
-- You see: `Backup written: deeksha-BACKUPDAY.dump` and a file that is not empty. A second run on the same day replaces the first.
-- **Stop**: any other message. There is no new backup then.
+| Files in `backups`                                           | Kept                                                                            |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| `deeksha-DATE.dump`                                          | The newest 7 by date in the name                                                |
+| `weekly-DATE.dump`                                           | The newest 4 by date in the name                                                |
+| `before-COMMIT`, with or without a suffix and `.dump`        | The newest 2 readable ones by modification time, and everything newer than them |
+| `photos-DATE.NUMBER-of-TOTAL.cms`                            | The newest 2 dates, each with all its parts                                     |
+| Anything else: `synthetic-*`, restored files, folders, links | Never touched. They count towards the size                                      |
 
-**Every night.** Set up on 28 December 2026 for 03:30. The script worked when run by hand. The first scheduled run has not been seen yet. In the TrueNAS web page: System, Advanced Settings, Cron Jobs, Add. Command `sh FOLDER/backup.sh`, user `root`, a time outside the photo import. Leave standard output visible for the first days, so that you get a mail. Look at `ls -l backups` the next morning, and once a week after that. Nothing in Deeksha warns you when backups stop.
+A new backup that fails or cannot be read deletes nothing. If fewer than two rollback copies are readable, none of them is deleted. Above 5 GB (5,000,000,000 bytes) for all files together, the script prints a warning with the largest files and ends with code 75. The backup itself is kept then. The same code and `PHOTOS ARE NOT BACKED UP` mean that only the photos are missing.
+
+- You see: `Backup written: deeksha-BACKUPDAY.dump` and a file that is not empty. A second run on the same day replaces the first.
+- **Stop**: `Backup written` is missing. There is no new backup then. With that line, read the warnings.
+
+**Every night.** Set up on 28 December 2026 for 03:30. Job 1 reported success on 29 December 2026 at 03:30:01 IST. The job hides standard output but not errors, and no mail can leave until the mail setup below is done. In the TrueNAS web page: System, Advanced Settings, Cron Jobs, Add. Command `sh FOLDER/backup.sh`, user `root`, a time outside the photo import. Leave **Hide Standard Output** and **Hide Standard Error** both unticked: TrueNAS [mails only what is not hidden](https://www.truenas.com/docs/scale/25.10/scaletutorials/systemsettings/advanced/managecronjobsscale/), to the account that runs the job. That account needs a mail address and TrueNAS needs a working mail setup, so send a test mail once. All warnings go to standard error. If the nightly mail becomes a nuisance, hide standard output only. Look at `ls -l backups` the next morning, and once a week after that. Nothing in Deeksha warns you when backups stop, and no mail comes when the job does not run at all.
 
 ### D2. NAS-local retention
 
-Keep the database in the persistent records volume and the nightly dumps in FOLDER/backups on the NAS. Check the mounted volume and backup dates before continuing. Store dumps outside both containers and outside the database directory. No off-host copy is planned. A pool loss can destroy both data and backups.
+**OPS-01 check, 29 December 2026.** Installed script matches the photo-capable script in b7f1f44. The folder held 744 KiB. Dry run retained the latest two deployment backups and selected three older ones for future rotation. No files were deleted. Verify delivery of warnings after mail setup.
+
+Keep the database in the persistent records volume and the nightly dumps in FOLDER/backups on the NAS. Check the mounted volume and backup dates before continuing. Store dumps outside both containers and outside the database directory. No off-host copy is planned. These backups help against deletion, a damaged database and a failed update. They do not cover the loss of the pool, which takes the data and all backups with it.
 
 ### D3. Restore drill
 
@@ -604,7 +665,7 @@ docker compose exec -T db psql -U deeksha -d deeksha -c "SELECT (SELECT count(*)
   docker compose exec -T db rm /tmp/restore.dump
   ```
 
-Last drill on the NAS: 28 December 2026, the restored copy matched.
+On 29 December 2026 the daily dump (replaced at 13:34 IST) and before-b7f1f44.dump restored separately with 3 users, 106 entries and 125 records each, matching live. Both temporary databases were removed. The original 03:30 file was no longer available. Photo contents require D5.
 
 The local restore drill ends here. Part E only applies if the backup and deployment files survived the incident.
 
@@ -622,6 +683,57 @@ docker compose exec -T db rm /tmp/restore.dump
 - **Go**: the page shows the state of that day. Passwords are those of that day too.
 - **Stop**: `is being accessed by other users`: a backup is running. Wait and repeat.
 - Keep `damaged` until all is checked, a week at least. Then `docker compose exec -T db dropdb -U deeksha damaged`.
+
+### D5. Photos of food
+
+Every night the photos are written to `backups/photos-DATE.NUMBER-of-TOTAL.cms`, encrypted. The NAS has a certificate that can only lock them. Your key opens them, and only you have it. **If you lose the key or its passphrase, nobody can open these backups.** The photos in the app itself do not need it.
+
+Tried on 28 December 2026 on the PC with a throwaway key and 1,000 random pictures of 300 KB in the real PostgreSQL image: written in 57 seconds as two files of 342 MB together, opened, and restored without a difference. The NAS itself **[never ran]**.
+
+**1. Make the key.** PC, in a private folder outside this repository. It asks twice for a passphrase. Make up a new one:
+
+```powershell
+& "C:\Program Files\Git\usr\bin\openssl.exe" req -x509 -newkey rsa:4096 -days 36500 -subj "/CN=Deeksha photos" -keyout photo-key.pem -out photo-backup.crt
+```
+
+- You see two files. `photo-key.pem` starts with `BEGIN ENCRYPTED PRIVATE KEY`. It stays with you: a copy on a USB stick at home and the passphrase in your password manager. Never on the NAS, in Git, in a chat or in a mail.
+- `photo-backup.crt` starts with `BEGIN CERTIFICATE`. It is no secret.
+
+**2. Copy only the certificate** to the NAS, beside `compose.yaml`:
+
+```powershell
+scp photo-backup.crt NASUSER@NASNAME:FOLDER/
+```
+
+**3. Install the new script** as in D1, after the scheduled run of 29 December was checked. On the NAS `openssl version` must answer with 3 or higher. Nothing has to be installed.
+
+- After the first photo was logged, `sh backup.sh` says `Photos written`.
+- **Without the certificate** the normal backup still works. The script then warns `PHOTOS ARE NOT BACKED UP` and ends with code 75, every night.
+
+**4. Open them, once now and then every three months.** Copy the parts of one day to the private folder on the PC. It asks for the passphrase for each part:
+
+```powershell
+$openssl = "C:\Program Files\Git\usr\bin\openssl.exe"
+Get-ChildItem photos-BACKUPDAY.*.cms | Sort-Object Name | ForEach-Object { & $openssl cms -decrypt -binary -inform DER -in $_.Name -inkey photo-key.pem -out ($_.Name + ".open"); if ($LASTEXITCODE) { Write-Error $_.Name } }
+cmd /c "copy /b photos-BACKUPDAY.*.open photos.dump"
+```
+
+- **Stop** on any error. A part that was changed or is not complete does not open. All parts that the name counts have to be there.
+
+**5. Restore them.** First the normal backup, as in D3, D4 or E2. It works alone: logs then show an image icon instead of the photo. Copy `photos.dump` to FOLDER on the NAS and add the photos. `restored` is the database from D3. Write `deeksha` after D4 or E2:
+
+```sh
+docker compose cp photos.dump db:/tmp/photos.dump
+docker compose exec -T db pg_restore -U deeksha -d restored --data-only --exit-on-error /tmp/photos.dump
+docker compose exec -T db psql -U deeksha -d restored -c "SELECT count(*) FROM photos"
+docker compose exec -T db rm /tmp/photos.dump
+rm photos.dump
+```
+
+- `duplicate key`: the photos are there already, and nothing was changed.
+- Then delete `photos.dump` and the files that end in `.open` on the PC too. They are not encrypted.
+
+A photo that you delete stays in these files until two newer sets were written.
 
 ## Part E: Disaster recovery
 
@@ -741,20 +853,20 @@ df -h FOLDER
 
 The log of the app never contains what someone wrote. The log of the database can quote it. Do not send that one to anybody.
 
-| You see | Meaning | What to do |
-| --- | --- | --- |
-| `required variable ... is missing a value` | A line in `.env` is empty, or you are in the wrong folder | A4 |
-| `INVITE needs 16 characters or more` | The invitation is too short | A10, step 5 |
-| `Require HTTPS through your reverse proxy`, `ORIGIN must be the address alone` | The address in `.env` is not in the form that browsers send | Correct `ORIGIN`, then `docker compose up -d --no-build` |
-| `password authentication failed for user` | `DB_PASSWORD` is not the one of the first start | Put the old one back. If it is lost, see below |
-| `Invalid URL` | `DB_PASSWORD` has characters other than letters and digits | Same |
-| `ECONNREFUSED`, `ENOTFOUND db`, `database connection` | The database is not there, or was restarting | The app tries again by itself within a minute. If not, read the log of `db` |
-| `No space left on device` | The disk is full. Saving fails, reading may still work, or the database stops | Make room, outside `deeksha_records`. Then `docker compose up -d --no-build` |
-| `pull access denied for deeksha`, `No such image` | The image is not loaded | `docker load -i deeksha-image.tar` |
-| `port is already allocated` | Another program has 8787 | Find it with `docker ps`. Do not stop what you do not know |
-| Page opens, but signing in says "Could not complete request" | Wrong name, password or invitation, or `ORIGIN` does not match | The second check in A6 |
-| "Wait one minute and retry" | Six tries for this name in a minute | Wait |
-| Sign-in page although you were signed in | Seven days are over, or the database is not there | Sign in. If that fails, look at `ps` |
+| You see                                                                        | Meaning                                                                       | What to do                                                                   |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `required variable ... is missing a value`                                     | A line in `.env` is empty, or you are in the wrong folder                     | A4                                                                           |
+| `INVITE needs 16 characters or more`                                           | The invitation is too short                                                   | A10, step 5                                                                  |
+| `Require HTTPS through your reverse proxy`, `ORIGIN must be the address alone` | The address in `.env` is not in the form that browsers send                   | Correct `ORIGIN`, then `docker compose up -d --no-build`                     |
+| `password authentication failed for user`                                      | `DB_PASSWORD` is not the one of the first start                               | Put the old one back. If it is lost, see below                               |
+| `Invalid URL`                                                                  | `DB_PASSWORD` has characters other than letters and digits                    | Same                                                                         |
+| `ECONNREFUSED`, `ENOTFOUND db`, `database connection`                          | The database is not there, or was restarting                                  | The app tries again by itself within a minute. If not, read the log of `db`  |
+| `No space left on device`                                                      | The disk is full. Saving fails, reading may still work, or the database stops | Make room, outside `deeksha_records`. Then `docker compose up -d --no-build` |
+| `pull access denied for deeksha`, `No such image`                              | The image is not loaded                                                       | `docker load -i deeksha-image.tar`                                           |
+| `port is already allocated`                                                    | Another program has 8787                                                      | Find it with `docker ps`. Do not stop what you do not know                   |
+| Page opens, but signing in says "Could not complete request"                   | Wrong name, password or invitation, or `ORIGIN` does not match                | The second check in A6                                                       |
+| "Wait one minute and retry"                                                    | Six tries for this name in a minute                                           | Wait                                                                         |
+| Sign-in page although you were signed in                                       | Seven days are over, or the database is not there                             | Sign in. If that fails, look at `ps`                                         |
 
 **`DB_PASSWORD` is lost.** The database container itself needs none. This gives PostgreSQL the one that is in `.env` now. If the last line is missing, `.env` has other characters than letters and digits:
 
@@ -778,4 +890,5 @@ A power cut or a killed container needs nothing special. Start with `docker comp
 - All topics are loaded at the start and grow with use.
 - An export that breaks off while it downloads shows only in the browser. It cannot be restored (F19).
 - No notifications, no offline use, no monthly recurrence. No warning when a backup fails, except the mail of TrueNAS.
+- Photos of food cannot be exported from the app. A photo opens one at a time (04D).
 - Uploads for exercises are still there, although the plan is to replace them (02A).

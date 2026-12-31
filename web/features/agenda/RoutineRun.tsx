@@ -1,3 +1,4 @@
+import { blockArea, ridden } from "./purpose.ts";
 import { useEffect, useState } from "react";
 import type { Item } from "../../../src/contracts/plan.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
@@ -7,6 +8,7 @@ import { leave } from "../../ui/unsaved.ts";
 import { DemoIcon, useReducedMotion } from "../exercises/Demonstration.tsx";
 import { preview } from "../exercises/StepIcon.tsx";
 import { RestTimer } from "../health/RestTimer.tsx";
+import { shownDemo } from "./workout.ts";
 import { isExercise } from "../health/sessions.ts";
 import { StepForm } from "./StepForm.tsx";
 import { logOf, size } from "./steps.ts";
@@ -69,15 +71,17 @@ export function Run({
               Mark block done
             </button>
           )}
-          <button onClick={symptom}>Log symptom</button>
+          {blockArea(item) === "Health" && !ridden(item) && (
+            <button onClick={symptom}>Log symptom</button>
+          )}
           <button onClick={() => go(steps.length - 1)}>Previous step</button>
           <button onClick={back}>Back to details</button>
         </div>
       </section>
     );
-  const demo = step.demo;
+  const demo = shownDemo(plan, step, records);
   const shown =
-    demo?.startsWith("move:") || media.some((m) => "file:" + m.id === demo);
+    demo.startsWith("move:") || media.some((m) => "file:" + m.id === demo);
   return (
     <section aria-label="Routine">
       <div className="runHead">

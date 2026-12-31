@@ -12,7 +12,7 @@ import {
 } from "../../scripts/sample.ts";
 import { moves } from "../../src/contracts/exercises.ts";
 import { validChanges, type Rec } from "../../src/contracts/records.ts";
-import { inspect } from "../../src/mediaInspect.ts";
+import { inspect } from "../../src/media/mediaInspect.ts";
 import { planFrom, stepsFrom } from "../../web/features/agenda/routines.ts";
 import { appointments } from "../../web/features/career/applications.ts";
 import {
@@ -37,11 +37,17 @@ test("agenda records are validated and interviews appear on their local day", ()
     body: { step: "1", state: "Done", actual: "", note: "", day: date },
   };
   assert(validChanges([routine, plan, progress]));
+  // A workout made in its block has no routine, and can wait for exercises.
+  assert(
+    validChanges([
+      { ...plan, parent: null, body: { ...plan.body, steps: [] } },
+    ]),
+  );
   const steps = plan.body.steps;
   for (const bad of [
     { ...routine, body: { ...routine.body, steps: [] } },
     { ...routine, body: { ...routine.body, area: "Elsewhere" } },
-    { ...plan, parent: null },
+    { ...plan, body: { ...plan.body, category: "Ride" } },
     { ...plan, body: { ...plan.body, entry: "" } },
     { ...plan, body: { ...plan.body, steps: [steps[0], steps[0]] } },
     {
@@ -210,7 +216,9 @@ test("a matching name is only a suggestion until someone confirms it", () => {
     ["Chin-ups", "pullUp"],
     ["Clams", "clamshell"],
     ["Banded side-lying leg raise", "sideLyingLegRaise"],
-    ["Hip abduction", "sideLegRaise"],
+    ["Standing hip abduction", "sideLegRaise"],
+    ["Hip abduction", "hipAbduction"],
+    ["Hip adduction", "hipAdduction"],
     ["Resistance band seated row", "row"],
     ["Sit-to-stand", "sitToStand"],
     ["Wall push-ups", "wallPushUp"],

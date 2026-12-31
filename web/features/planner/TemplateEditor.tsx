@@ -132,7 +132,7 @@ export function TemplateEditor({
         </button>
         <div className="templateSave">
           {error && <p role="alert">{error}</p>}
-          <button className="primary" disabled={busy}>
+          <button className="primary" disabled={busy} aria-busy={busy}>
             {busy ? "Saving…" : "Save template"}
           </button>
         </div>

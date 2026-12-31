@@ -1,30 +1,10 @@
-# Deeksha handoff - 05A content calendar done, approved by the owner
+# Split kinematics math out of moves.ts · 31 December 2026
 
-Branch claude/peaceful-ride-mzj0vh. Phone use (UX-1 to UX-7) is done and on GitHub main. So is 05A, approved on 28 December 2026. Synthetic data only.
+Branch `claude/peaceful-ride-mzj0vh`. Previous pushed/bundled release is `46e88ce` (`D:\deeksha-release\46e88ce`, SHA-256 `f7cf720ef37147ae6f14722e086bc3610d5b0328b12ee089f6896514fdbce84e`).
 
-All steps of 05A (SCOPE.md §6) are done: records, Create, rows in Today and Planner, sample content. 5901af2 runs on the NAS and the owner checked it there.
+Completed:
+- **Split `web/features/exercises/moves.ts`** into **`kinematics.ts`** (types `Point`, `Limb`, `Pose`, `Movement`, `Joint`; `size`; `frames`; `bandFrames`; `extent`; private joint/interpolation helpers) and `moves.ts` (pose definitions, `suggest`, `exactNames`, `exactDemo`, `search`, re-exporting kinematics symbols so all imports remain unchanged). Strictly acyclic DAG.
 
-**Choices the scope leaves open, simplest reading taken:**
+Verified: `tests/unit/agenda.test.ts` (`8/8` passed), `npm run check` clean (`prettier`, `oxlint` 0 warnings on 478 files, `tsc --noEmit`, `304 files, 0 structure problems`), `npm run build`, and `npm run check:bundle` (`771,925 / 772,000`; `276,768 / 277,000` gzip; first load `313,495 / 314,000`; gzip `102,908 / 103,000`; largest screen `37,467 / 45,000`).
 
-- One caption for each item. Each platform has its own post, link and planned day.
-- Stage only changes by hand, also when all posts are published.
-- A moved session or post keeps only its new day. Publishing keeps the planned day.
-- Removing archives, with Restore. Create searches its own items, the header search stays for entries.
-- Open sessions and posts show in Today and Planner like interviews, not in Plan week or Progress.
-- No new table: these are records, so the database stays at version 1 and an older image still starts.
-
-**Standing rule:** AGENTS.md step 3. Update this file with every finished item.
-
-**Lessons:** scripts/fill.ts puts the 40 agreed ones into Study blocks. No invented topics.
-
-**Not reviewed by Codex:** 5d5613b..404dacd, ENG-07, FIX-02, a78be3e..5a5dc1b (docs/AUDIT_STATUS.md), phone use 1bd3e4a..5a91b20 and later.
-
-**Checks for 05A on Windows:** check, build, check:bundle, 265 unit and integration passed, 2 skipped. All 135 Edge tests passed, one after its outdated step was corrected. Not tested in Safari. Image tried on PostgreSQL 17.
-
-**Questions for the owner:** a calendar view for Learn, learning topics that are missing, one caption for each platform, when to remove the test accounts.
-
-**Open:** R4, R5, R8 to R10, R13 to R19, AQ-22, dated goals, template switch, "Still blocking" in docs/PRIVATE_LAUNCH.md. Hold 04C and the rest of 05.
-
-**Access:** the certificate rule is still on and must be on before real data. HTTP/3 off. No addresses, keys or credentials in Git. Never overwrite the NAS compose.yaml blindly.
-
-Preserve Ember, NAS limits and zero hosted UI allowance.
+Remaining: optional later split of `web/style.css` into shell/today files; parked NAS warning emails and Google Calendar.

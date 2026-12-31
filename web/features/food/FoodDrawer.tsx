@@ -1,10 +1,14 @@
 import { useState } from "react";
 import type { Rec } from "../../../src/contracts/records.ts";
 import { day, shortDate } from "../../shared/dates.ts";
+import { mealName } from "../../shared/meals.ts";
 import { children, type Track } from "../../shared/records.ts";
 import { Drawer } from "../../ui/Drawer.tsx";
 import { Removed } from "../../ui/RecordForm.tsx";
+import { DishForm } from "../household/DishForm.tsx";
+import { LogForm } from "../household/LogFood.tsx";
 import { MealDrawer } from "../household/MealDrawer.tsx";
+import { ateIt } from "../nutrition/ateIt.ts";
 import type { Open } from "../nutrition/foodPanel.ts";
 import { logsOf } from "../nutrition/intake.ts";
 import {
@@ -84,7 +88,11 @@ export function FoodDrawer({
       }
       subtitle={
         meal
-          ? [meal.body.slot, shortDate(meal.body.day), meal.body.time]
+          ? [
+              mealName(track.home, meal.body),
+              shortDate(meal.body.day),
+              meal.body.time,
+            ]
               .filter(Boolean)
               .join(" · ")
           : "Food"
@@ -120,6 +128,7 @@ export function FoodDrawer({
           meal={meal}
           logs={logsOf(records, meal.id, meal.body.day)}
           open={into}
+          ate={() => save([ateIt(meal, records)], close)}
         />
       ) : opened.name === "recipeForm" ? (
         <RecipeForm
@@ -128,6 +137,17 @@ export function FoodDrawer({
           done={from ? leave : () => open({ name: "recipes" })}
           cancel={from ? leave : () => open({ name: "recipes" })}
         />
+      ) : opened.name === "plan" && !opened.record ? (
+        <DishForm
+          {...track}
+          date={date}
+          source={opened.source}
+          chosen={opened.portions}
+          done={close}
+          cancel={from ? leave : close}
+        />
+      ) : opened.name === "food" && !opened.record && !opened.source ? (
+        <LogForm {...track} date={date} done={close} cancel={close} />
       ) : opened.name === "plan" || opened.name === "food" ? (
         <MealForm
           {...form}
@@ -189,6 +209,9 @@ export function FoodDrawer({
           }
         >
           Archive {record.kind === "meal" ? "planned meal" : record.kind}
+          {record.kind === "food" &&
+            record.body.photo &&
+            " and delete its photo for good"}
         </button>
       )}
       {opened.name === "intake" && target && (

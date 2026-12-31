@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test, type TestContext } from "node:test";
 import ts from "typescript";
+import { samplePhoto } from "../../scripts/samplePhoto.ts";
 import { sampleGif, sampleJobs } from "../../scripts/sample.ts";
 import type { Api } from "../../src/contracts/api.ts";
 import type { Item } from "../../src/contracts/plan.ts";
@@ -109,6 +110,7 @@ const marked = <T>(value: T, mark: string): T =>
 // Ann shares a home with Ben. Cem was in it before, and Eve never was. Ann, Ben
 // and Cem have rows with the same IDs, so a mix-up shows in the words. Some rows
 // only Ann has.
+const annPhoto = "00000000-0000-4000-8000-0000000000aa";
 async function open(t: TestContext) {
   const server = await startServer();
   t.after(server.stop);
@@ -144,11 +146,36 @@ async function open(t: TestContext) {
     ],
     [
       {
+        kind: "project",
+        id: "ann-trip",
+        parent: null,
+        archived: false,
+        body: {
+          title: "ann-private journey",
+          day: "2024-01-03",
+          type: "Travel",
+          tag: "",
+          details: "",
+          done: false,
+        },
+      },
+      {
+        ...{ kind: "studyPlan", id: "ann-plan", parent: null, archived: false },
+        body: { title: "ann-private plan", sessions: ["ann-only"], away: [] },
+      },
+      {
         ...{ kind: "topic", id: "ann-topic", parent: null, archived: false },
         body: {
           ...{ subject: "SQL", title: "Joins", cue: "", learned: "" },
           ...{ minutes: null, confidence: null, notebook: "", link: "" },
           mistakes: "",
+        },
+      },
+      {
+        ...{ kind: "food", id: "ann-food", parent: null, archived: false },
+        body: {
+          ...{ day: "2025-03-03", time: "", slot: "Lunch", title: "Plate" },
+          ...{ portions: 1, items: [], note: "", photo: annPhoto },
         },
       },
       {
@@ -189,7 +216,10 @@ async function open(t: TestContext) {
     await who.ok("share", {
       ...{ home: home.id, rev: home.rev },
       changes: [
-        dish("of-" + who.name, week, [oats], { title: "Meal in-the-home" }),
+        dish("of-" + who.name, "2026-03-20", [oats], {
+          title: "Meal in-the-home",
+          portions: { [ann.id]: 1, [who.id]: 1 },
+        }),
       ],
     });
     if (who === cem) await cem.ok("home", { action: "leave" });
@@ -203,6 +233,11 @@ async function open(t: TestContext) {
     return ((await answer.json()) as { id: string }).id;
   };
   const media = await upload(ann);
+  const picture = [samplePhoto(320), samplePhoto(800)] as const;
+  assert.equal(
+    (await server.photo(annPhoto, ...picture, ann.cookie)).status,
+    200,
+  );
   // The others bring the same jobs in later, which are new for them.
   await ann.ok("import", { rev: 1, jobs: sampleJobs.jobs });
   await ann.ok("save", {
@@ -262,6 +297,8 @@ async function casesOf(world: World): Promise<Record<string, Case>> {
     "history period again": own(
       await next("history", { view: "period", lanes, from, to: "2026-02-01" }),
     ),
+    "history search": own({ view: "search", text: "plate" }),
+    "history photos": own({ view: "photos", text: "plate" }),
     "history list": own({ view: "list", kind: "sleep", before: week }),
     "history entries text": own({ view: "entries", text: "ann-private" }),
     "history entries text again": own(
@@ -272,7 +309,45 @@ async function casesOf(world: World): Promise<Record<string, Case>> {
     }),
     "history entries removed": own({ view: "entries", removed: true }),
     "history topic": own({ view: "topic", id: "ann-topic" }),
+    "history studyPlan": own({ view: "studyPlan", id: "ann-plan" }),
     "history career": own({ view: "career" }),
+    purge: {
+      body: { id: "ann-only", rev: 1 },
+      hides: "",
+      partner: 409,
+      outsider: 409,
+    },
+    garmin: { body: { end: "2026-03-18" }, hides: "" },
+    garminCycling: {
+      body: { start: "2026-02-01", end: "2026-03-18" },
+      hides: "",
+    },
+    access: { body: { action: "list" }, hides: "" },
+    calendar: { body: { action: "status" }, hides: "" },
+    "history life": own({ view: "life" }),
+    restore: {
+      hides: "",
+      body: {
+        rev: 1,
+        apply: false,
+        page: {
+          items: [
+            {
+              id: "ann-only",
+              title: "Test",
+              note: "",
+              area: "Planner",
+              status: "Pending",
+              date: "",
+              time: "",
+            },
+          ],
+          modes: {},
+          records: [],
+        },
+      },
+    },
+    "history create": own({ view: "create" }),
     "history weeks": {
       body: { view: "weeks", before: "2024-02-01" },
       hides: "2024-01-01",
@@ -333,7 +408,9 @@ async function casesOf(world: World): Promise<Record<string, Case>> {
     share: {
       body: {
         ...{ home: home.id, rev: home.rev },
-        changes: [dish("of-ben", week, [oats], { title: "New in-the-home" })],
+        changes: [
+          dish("of-ben", "2026-03-20", [oats], { title: "New in-the-home" }),
+        ],
       },
       ...elsewhere,
     },
@@ -382,8 +459,23 @@ test("no request reaches the rows of another person, and none is without a case"
     paths,
     [
       "/",
-      "/export",
+      String.raw`/^\/export\?account=([1-9]\d*)$/`,
       "/media?",
+      "/google-return?",
+      "/#google=",
+      "/#google=cancel",
+      "/export?account=",
+      "/?return=",
+      "/.well-known/oauth-authorization-server",
+      "/.well-known/oauth-protected-resource",
+      "/.well-known/oauth-protected-resource/mcp",
+      "/mcp",
+      "/oauth/authorize",
+      "/oauth/register",
+      "/oauth/revoke",
+      "/oauth/token",
+      "/photo?",
+      String.raw`/^\/photo\/([a-f0-9-]{36})(\/small)?$/`,
       String.raw`/^\/assets\/[\w.-]+\.(js|css)$/`,
       String.raw`/^\/media\/([a-f0-9-]{36})$/`,
     ].sort(),
@@ -400,6 +492,7 @@ test("no request reaches the rows of another person, and none is without a case"
         "SELECT * FROM records WHERE owner=$1 ORDER BY seq",
         "SELECT * FROM day_modes WHERE owner=$1 ORDER BY day",
         "SELECT * FROM routine_templates WHERE owner=$1 ORDER BY name",
+        "SELECT owner,id,size,md5(small),md5(bytes) FROM photos WHERE owner=$1 ORDER BY id",
         "SELECT owner,id,digest,name FROM media WHERE owner=$1 ORDER BY id",
         "SELECT * FROM users WHERE id=$1",
         "SELECT * FROM sessions WHERE owner=$1 ORDER BY token",
@@ -415,6 +508,43 @@ test("no request reaches the rows of another person, and none is without a case"
         "SELECT * FROM tick_order WHERE household=$1 ORDER BY id,client",
       ].map((sql) => rows(sql, home.id)),
     );
+  // OAuth return serves only the public shell, even with a session.
+  const shell = await fetch(server.origin + "/");
+  const resume = await fetch(server.origin + "/?return=%2Foauth%2Fauthorize", {
+    headers: { cookie: ann.cookie },
+    redirect: "manual",
+  });
+  assert.equal(resume.status, shell.status);
+  assert.equal(await resume.text(), await shell.text());
+  const callback = await fetch(server.origin + "/google-return?error=denied", {
+    redirect: "manual",
+  });
+  assert.equal(callback.headers.get("location"), "/#google=cancel");
+  assert.equal(
+    (await fetch(server.origin + "/.well-known/oauth-protected-resource/mcp"))
+      .status,
+    200,
+  );
+  assert.equal(
+    (await fetch(server.origin + "/.well-known/oauth-authorization-server"))
+      .status,
+    200,
+  );
+  assert.equal(
+    (
+      await fetch(
+        server.origin +
+          "/oauth/authorize?redirect_uri=https://claude.ai/api/mcp/auth_callback",
+      )
+    ).status,
+    400,
+  );
+  const untrusted = await fetch(server.origin + "/mcp", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: "{}",
+  });
+  assert.equal(untrusted.status, 401);
   const before = { own: await ownRows(), home: await homeRows() };
 
   // A case proves something only when Ann herself is shown what it looks for.
@@ -434,15 +564,20 @@ test("no request reaches the rows of another person, and none is without a case"
       const answer = await who.get("/media/" + media, headers);
       assert.deepEqual([answer.status, await answer.text()], [404, "{}"]);
     }
+    for (const path of [annPhoto, annPhoto + "/small"]) {
+      const answer = await who.get("/photo/" + path);
+      assert.deepEqual([answer.status, await answer.text()], [404, "{}"]);
+    }
     // The same file is a new one for everybody else.
     assert.notEqual(await upload(who), media);
-    const file = await who.get("/export");
+    const file = await who.get("/export?account=" + who.id);
     assert.equal(file.status, 200);
     const text = await file.text();
     assert(!text.includes(ann.mark), who.name + " exports what is not theirs");
     assert.equal(text.includes("in-the-home"), who === ben, who.name);
   };
   assert.equal((await ann.get("/media/" + media)).status, 200);
+  assert.equal((await ann.get("/photo/" + annPhoto)).status, 200);
   // Whoever is not in the home first, so that its rows still have to be as they were.
   for (const who of [eve, cem, ben]) {
     const partner = who === ben;
@@ -450,7 +585,9 @@ test("no request reaches the rows of another person, and none is without a case"
     for (const [name, one] of Object.entries(cases)) {
       const { status, text } = await who.post(name.split(" ")[0], {
         ...one.body,
-        ...(name === "import" && { rev: who === eve ? 0 : 1 }),
+        ...((name === "import" || name === "restore") && {
+          rev: who === eve ? 0 : 1,
+        }),
       });
       const place = `${name} by ${who.name}`;
       const wanted = (partner ? one.partner : one.outsider) ?? 200;
@@ -475,7 +612,8 @@ test("no request reaches the rows of another person, and none is without a case"
       if (!["login", "join", "logout"].includes(name))
         assert.equal((await who.post(name.split(" ")[0], body)).status, 401);
     assert.equal((await who.get("/media/" + media)).status, 404);
-    assert.equal((await who.get("/export")).status, 401);
+    assert.equal((await who.get("/photo/" + annPhoto)).status, 404);
+    assert.equal((await who.get("/export?account=" + who.id)).status, 401);
   }
   assert.deepEqual(await ownRows(), before.own);
   // Ann still has the home, with the meal that Ben changed in it.

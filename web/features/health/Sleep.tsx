@@ -12,7 +12,8 @@ export function Sleep({ records, busy, save, open }: Props) {
   const { rows: logged, ...past } = usePast(records, "sleep");
   return (
     <>
-      <div className="trainingBar">
+      <div className="bar sectionBar">
+        <h2>Sleep</h2>
         <button aria-haspopup="dialog" onClick={() => open({ kind: "sleep" })}>
           + Log sleep
         </button>
@@ -22,7 +23,6 @@ export function Sleep({ records, busy, save, open }: Props) {
           ? "No nights recorded in the last 7 days."
           : `Average ${hours(minutes)} over ${nights} of the last 7 nights.`}
       </p>
-      <Turns what="nights" {...past} />
       <Loaded {...past}>
         <Table
           name="Sleep"
@@ -38,7 +38,9 @@ export function Sleep({ records, busy, save, open }: Props) {
               r.body.bed || r.body.wake
                 ? (r.body.bed || "?") + " – " + (r.body.wake || "?")
                 : "Times not given",
-              r.body.quality === null ? "Not rated" : r.body.quality + " of 5",
+              r.body.quality === null
+                ? "Not rated"
+                : "Quality " + r.body.quality + " of 5",
             ],
           }))}
         />
@@ -49,6 +51,7 @@ export function Sleep({ records, busy, save, open }: Props) {
           restore={(r) => save([r])}
         />
       </Loaded>
+      <Turns what="nights" {...past} />
     </>
   );
 }

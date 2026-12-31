@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useJoinCode } from "../shared/joinLink.ts";
 import { ThemeToggle } from "../ui/ThemeToggle.tsx";
 import "./signIn.css";
 
@@ -12,6 +13,7 @@ export function SignIn({
   enter: (kind: "login" | "join", fields: Record<string, string>) => void;
 }) {
   const [join, choose] = useState(false);
+  const invited = useJoinCode();
   return (
     <main className="auth">
       <ThemeToggle />
@@ -48,6 +50,7 @@ export function SignIn({
             <input name="invite" type="password" required />
           </label>
         )}
+        {invited && <p>Sign in to join your partner’s household.</p>}
         {error && <p role="alert">{error}</p>}
         <div className="buttons">
           <button disabled={busy} className="primary">

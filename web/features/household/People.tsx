@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Home } from "../../../src/contracts/household.ts";
 import type { Track } from "../../shared/records.ts";
+import { dropJoinCode, joinLink, useJoinCode } from "../../shared/joinLink.ts";
 import { Field } from "../../ui/Controls.tsx";
 
 export function JoinForm({
@@ -32,11 +33,92 @@ export function JoinForm({
       <button disabled={busy}>Join household</button>
       {alone && (
         <p>
-          Joining brings the meals and templates you planned here along, and
-          your partner will see them.
+          Joining brings the meals, templates and shared Life lists you created
+          here along, and your partner will see them.
         </p>
       )}
     </form>
+  );
+}
+
+// Someone opened the link of their partner. Nothing happens before they agree.
+export function Invitation({ home, household, busy }: Track) {
+  const code = useJoinCode();
+  if (!code) return null;
+  const other = home?.members.find((m) => m.id !== home.me);
+  return (
+    <section className="people" aria-label="Invitation">
+      <h3>Join your partner?</h3>
+      {other ? (
+        <p>
+          You already share a household with {other.name}. Leave it first to
+          join another one.
+        </p>
+      ) : (
+        <p>
+          You will both see and change one meal plan, one grocery list and
+          shared Life lists.
+          {home &&
+            " The meals, templates and shared Life lists you created here come along, and your partner will see them."}{" "}
+          Targets, logs, private meals and recipes stay private.
+        </p>
+      )}
+      <div className="actions">
+        {!other && (
+          <button
+            className="primary"
+            disabled={busy}
+            onClick={() => household("join", code, dropJoinCode)}
+          >
+            Join
+          </button>
+        )}
+        <button onClick={dropJoinCode}>{other ? "Close" : "Not now"}</button>
+      </div>
+    </section>
+  );
+}
+
+// A link to send, and its code for someone who cannot open links.
+function Link({ code }: { code: string }) {
+  const [copied, setCopied] = useState(false);
+  const link = joinLink(code);
+  return (
+    <>
+      <Field label="Link for your partner">
+        <input
+          readOnly
+          value={link}
+          onFocus={(e) => e.currentTarget.select()}
+        />
+      </Field>
+      <div className="actions">
+        {"share" in navigator && (
+          <button
+            // Closing the share sheet is no failure.
+            onClick={() => void navigator.share({ url: link }).catch(() => {})}
+          >
+            Share link
+          </button>
+        )}
+        {navigator.clipboard && (
+          <button
+            onClick={() =>
+              void navigator.clipboard.writeText(link).then(
+                () => setCopied(true),
+                () => setCopied(false),
+              )
+            }
+          >
+            {copied ? "Copied" : "Copy link"}
+          </button>
+        )}
+      </div>
+      <p role="status">
+        Your partner signs in with their own account and agrees. They can also
+        type this code: <b className="code">{code}</b>
+      </p>
+    </>
   );
 }
 
@@ -51,14 +133,15 @@ export function People({ home, ...track }: Track & { home: Home }) {
       {other ? (
         <>
           <p>
-            You share this plan and the grocery list with {other.name}. Targets,
-            logs, private meals and recipes are not shared.
+            You share this plan and the grocery and Life lists with {other.name}
+            . Targets, logs, private meals and recipes are not shared.
           </p>
           {leaving ? (
             <>
               <p>
-                You lose this plan and list, and {other.name} keeps them. What
-                you logged stays yours. Coming back takes a new code.
+                You lose this plan, the grocery list and shared Life lists, and{" "}
+                {other.name} keeps them. What you logged stays yours. Coming
+                back takes a new link.
               </p>
               <div className="actions">
                 <button disabled={busy} onClick={() => household("leave")}>
@@ -75,13 +158,11 @@ export function People({ home, ...track }: Track & { home: Home }) {
         </>
       ) : (
         <>
-          <p>Only you so far. A code works once, for one day.</p>
+          <p>Only you so far. A link works once, for one day.</p>
           {code ? (
-            <p role="status">
-              Give your partner this code: <b className="code">{code}</b>
-            </p>
+            <Link code={code} />
           ) : (
-            home.inviting && <p>A code is waiting to be used.</p>
+            home.inviting && <p>A link is waiting to be used.</p>
           )}
           <div className="actions">
             <button
@@ -89,7 +170,7 @@ export function People({ home, ...track }: Track & { home: Home }) {
               onClick={() => household("invite", undefined, setCode)}
             >
               {code || home.inviting
-                ? "Make a new code"
+                ? "Make a new link"
                 : "Invite your partner"}
             </button>
           </div>

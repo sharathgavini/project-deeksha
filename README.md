@@ -11,12 +11,12 @@ Use Node 24 and npm. In the extracted repo run npm ci, npm run build and npm tes
 | `web` | React app: `app`, `features`, `shared`, `ui` |
 | `tests` | `unit`, `integration`, `e2e`, with fixtures and helpers |
 | `scripts` | Demo, checkpoint, quality checks and NAS measurements |
-| `docs` | [Architecture](docs/ARCHITECTURE.md), [system design](docs/SYSTEM_DESIGN.md), [standards](docs/ENGINEERING.md), [tests](docs/TESTING.md), [audit status](docs/AUDIT_STATUS.md), [NAS](docs/NAS.md) |
+| `docs` | [Handoff](docs/HANDOFF.md), [architecture](docs/ARCHITECTURE.md), [system design](docs/SYSTEM_DESIGN.md), [standards](docs/ENGINEERING.md), [tests](docs/TESTING.md), [audit status](docs/AUDIT_STATUS.md), [NAS](docs/NAS.md) |
 
 ## Switch coding models
 Open the same folder with a local or hosted coding assistant. Paste this once:
 
-> Read AGENTS.md and run npm run checkpoint. Finish only the active ID in docs/BUILD.md. Respect the manual UI development budget. Never switch to a paid model automatically. Verify, update CHECKPOINT.md and commit before stopping. Report remaining gaps.
+> Read docs/HANDOFF.md and AGENTS.md and run npm run checkpoint. Finish only the active ID in docs/BUILD.md. Respect the manual UI development budget. Never switch to a paid model automatically. Verify, update CHECKPOINT.md and commit before stopping. Report remaining gaps.
 
 No AI is needed to build, run, test or checkpoint. A model switch transfers files and test evidence, never hidden model state. To experiment with an optional local model, configure LOCAL_MODEL_URL as a trusted local OpenAI-compatible base URL ending in /v1 and LOCAL_MODEL as its model ID. Docker localhost points inside the app container. Use a reachable private LAN endpoint. Only an explicit title suggestion makes a request. Inspect the suggested category and save manually. No automatic provider fallback.
 

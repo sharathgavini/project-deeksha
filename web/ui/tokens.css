@@ -24,6 +24,10 @@
   color: var(--ink);
   background: var(--paper);
 }
+body {
+  background: var(--paper);
+  color: var(--ink);
+}
 :root[data-theme="light"] {
   color-scheme: light;
   --paper: #fff;

@@ -44,7 +44,7 @@ test("four views, a goal, a reflection and the export", async (t) => {
     page.locator("button.pg-row", { hasText: name }).innerText();
   assert.match(await row("Body weight"), /78\.4 kg\s+−1 kg/);
   assert.match(await row("Cycling"), /20 km\s+−10 km/);
-  assert.match(await row("Sleep"), /—/);
+  assert.match(await row("Sleep"), /No data/);
 
   // A goal counts from its start, also when lower is better.
   const save = async () => {
@@ -138,7 +138,7 @@ test("a check-in, a goal and a reflection stay after a reload", async (t) => {
   }
   await page.setViewportSize({ width: 375, height: 820 });
   await page.locator("button.pg-row").first().click();
-  await button("4W").click();
+  await button("1M").click();
   await button("View records ↗").click();
   await drawer
     .getByText(/78.4 kg/)

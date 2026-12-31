@@ -1,15 +1,16 @@
+import "./removed.css";
 import type { Item } from "../../../src/contracts/plan.ts";
 import { shortDate } from "../../shared/dates.ts";
 
-// Removed entries with the way back. They stay until there is a rule for
-// deleting them, which there is not.
 export function RemovedEntries({
   items,
   busy,
+  purge,
   restore,
 }: {
   items: Item[];
   busy: boolean;
+  purge: (id: string) => void;
   restore: (item: Item) => void;
 }) {
   return (
@@ -32,13 +33,33 @@ export function RemovedEntries({
               ].join(" · ")}
             </small>
           </span>
-          <button
-            disabled={busy}
-            aria-label={"Restore " + item.title}
-            onClick={() => restore(item)}
-          >
-            Restore
-          </button>
+          <div className="removedActions">
+            <button
+              disabled={busy}
+              aria-label={"Restore " + item.title}
+              onClick={() => restore(item)}
+            >
+              Restore
+            </button>
+            <button
+              disabled={busy}
+              aria-label={"Delete permanently " + item.title}
+              onClick={() => {
+                if (
+                  window.confirm(
+                    "Permanently delete “" +
+                      item.title +
+                      "”" +
+                      (item.date ? " (" + shortDate(item.date) + ")" : "") +
+                      "?\n\nThis also deletes its plans, exercise logs, ride targets and related planning requests. Separate rides, symptoms and reusable routines stay. This cannot be undone.",
+                  )
+                )
+                  purge(item.id);
+              }}
+            >
+              Delete permanently
+            </button>
+          </div>
         </article>
       ))}
     </section>

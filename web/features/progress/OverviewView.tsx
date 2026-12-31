@@ -44,7 +44,7 @@ export function OverviewView({
       <div className="pg-table">
         <div className="pg-row pg-head">
           <span>Area</span>
-          <span>8 weeks</span>
+          <span>{r.monthly ? "12 months" : "8 weeks"}</span>
           <span>Current</span>
           <span>Change</span>
         </div>
@@ -66,8 +66,8 @@ export function OverviewView({
           </button>
         ))}
         <small>
-          Change compares the same weekdays. A dash means missing data. *
-          Partial coverage.
+          Change compares the same weekdays. An empty change means missing data.
+          * Partial coverage.
         </small>
       </div>
       <div ref={detail} tabIndex={-1} className="pg-lens">
@@ -77,13 +77,19 @@ export function OverviewView({
         <div className="pg-flex">
           <h2>{title(k)}</h2>
           <div>
-            {[4, 8].map((n) => (
+            {[
+              [4, "1M"],
+              [8, "8W"],
+              [3, "3M"],
+              [6, "6M"],
+              [12, "12M"],
+            ].map(([n, label]) => (
               <button
                 key={n}
                 aria-pressed={range === n}
-                onClick={() => zoom(n)}
+                onClick={() => zoom(n as number)}
               >
-                {n}W
+                {label}
               </button>
             ))}
           </div>
@@ -104,12 +110,36 @@ export function OverviewView({
           <small>{metrics[k].measure}</small>
         )}
         <div className="pg-num">
-          {format(k, current.value)}{" "}
-          <small>
-            {delta(r, k) === "—"
-              ? "Not enough data"
-              : delta(r, k) + " vs last week"}
-          </small>
+          {(() => {
+            if (current.value !== null) {
+              return (
+                <>
+                  {format(k, current.value)}{" "}
+                  <small>
+                    {delta(r, k)
+                      ? delta(r, k) + " vs last week"
+                      : "Not enough data"}
+                  </small>
+                </>
+              );
+            }
+            const visible = r.weeks.slice(-range);
+            const lastIdx = visible.findLastIndex((w) => w[k].value !== null);
+            if (lastIdx >= 0) {
+              const lastDate = r.ends[r.ends.length - visible.length + lastIdx];
+              return (
+                <>
+                  {format(k, visible[lastIdx][k].value)}{" "}
+                  <small>Last recorded · {shortDate(lastDate)}</small>
+                </>
+              );
+            }
+            return (
+              <>
+                {format(k, null)} <small>Not enough data</small>
+              </>
+            );
+          })()}
         </div>
         <Trend r={r} k={k} range={range} />
         <small>

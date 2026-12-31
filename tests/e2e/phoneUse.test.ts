@@ -72,6 +72,11 @@ test("every open entry can come to today from where it is shown", async (t) => {
   assert.equal(await button("Add to today: Yesterday").count(), 0);
 
   await navigate("Planner");
+  await page
+    .locator("details")
+    .filter({ hasText: "Unscheduled" })
+    .locator("summary")
+    .click();
   await add("Undated");
   await told("Undated");
   await add("Tomorrow");
@@ -122,6 +127,11 @@ test("a new entry starts with the day on screen", async (t) => {
   await date.fill("");
   await page.getByLabel("Title").fill("Someday");
   await button("Save").click();
+  await page
+    .locator("details")
+    .filter({ hasText: "Unscheduled" })
+    .locator("summary")
+    .click();
   await button("Add to today: Someday").waitFor();
 });
 
@@ -234,6 +244,11 @@ test("what is saved or fails is told without covering a control", async (t) => {
   await page.getByRole("status").getByText("Saved").waitFor();
   await look("saved");
   await navigate("Planner");
+  await page
+    .locator("details")
+    .filter({ hasText: "Unscheduled" })
+    .locator("summary")
+    .click();
   await button("Add to today: " + long).click();
   await button("Undo").waitFor();
   await look("undo");

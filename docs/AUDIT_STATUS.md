@@ -58,7 +58,7 @@ In priority order. The owner decides when these start. FIX-01 resolved F1 and F6
 | F14 | Medium | A second tick made while the first is saving is silently ignored | Confirmed defect | FIX-04, after ENG-03B | Resolved 28 December 2026. Ticks are queued in `web/app/useTicks.ts`. Same tests. |
 | F15 | Medium | An already planned day cannot be switched to another template such as Sick | Missing requirement | Skip in the block drawer: FIX-03. Template switch: later 02B refinement | Partly resolved 28 December 2026: Skip and Undo skip in the block drawer. The template switch stays with 02B. |
 | F16 | Medium | Either person can change or move a past shared meal, altering the other's history | Missing requirement | Later 04B refinement | Open |
-| F17 | Medium | Recall ends for good after day 30, or after one late recall | Missing requirement | Later Learn refinement | Open |
+| F17 | Medium | Recall ends for good after day 30, or after one late recall | Missing requirement | Later Learn refinement | Built locally, browser validation pending. See Learn in SYSTEM_DESIGN.md |
 | F18 | Medium | An expired session loses a form in progress | Confirmed defect | FIX-04, after ENG-03B | Resolved 28 December 2026. `web/app/Expired.tsx` signs in over the page. A failed load offers Retry. Tests: `tests/e2e/session.test.ts`. |
 | F19 | Medium | Export cannot be restored and is not complete | Planned functionality | 06 | Open |
 | F21 | Medium | No view beyond eight weeks | Missing requirement | Date jump: later Progress refinement. Aggregates: 06 | Open |
@@ -71,7 +71,7 @@ In priority order. The owner decides when these start. FIX-01 resolved F1 and F6
 | F28 | Low | Today does not pick up the partner's meal changes | Confirmed defect | FIX-04, with F13 | Resolved 28 December 2026. With F13. |
 | F29 | Low | No password change, session list or account removal | Planned functionality | 07 | Open |
 | F30 | Low | A capture cannot become a topic, recipe or job | Missing requirement | 05 | Open |
-| F31 | Low | A saved attempt or recall cannot be corrected | Missing requirement | Later Learn refinement, with F17 | Open |
+| F31 | Low | A saved attempt or recall cannot be corrected | Missing requirement | Later Learn refinement, with F17 | Built locally, browser validation pending. See Learn in SYSTEM_DESIGN.md |
 | F32 | Low | A routine cannot be detached and a ride target cannot be removed | Missing requirement | Later 02A refinement, with F6 | Open |
 | F33 | Low | A daily check-in cannot be archived | Missing requirement | 04C | Open |
 | F34 | Low | No undo for a whole confirmed week and no bulk changes | Optional improvement | Later 02B refinement, with F3 | Open |
@@ -155,3 +155,67 @@ A second round by five reviewers and testers, each with an area of their own, on
 Existing defects noticed during the engineering milestones. Recorded, not fixed.
 
 None. Two test weaknesses from before the split were noted and fixed in ENG-05: the width check could not see inside an open drawer, and the server kept running when no browser could start.
+
+## Private launch review through 7545856, 28 December 2026
+
+Hold real data. Launch-focused review of ENG-07, FIX-02, subsequent fixes, phone use, certificate handoff and 05A. No application changes. Temporary probes used synthetic records. Add permanent regressions before fixing.
+
+### Standards
+
+- L1 High, owner isolation (ENGINEERING.md line 54). web/app/historyState.ts:368 compares only revisions. A synthetic readPages call with two account IDs at revision 4 returned both records under the first ID. During startup web/app/useAccount.ts:83 sets the account header only after all pages arrive. Reject changed owners before combining pages. The probe tested the merge, not an actual session change.
+- L2 High, same rule, code inspection. web/app/useAccount.ts:323 checks history before web/shared/download.ts:16 starts a separate download. src/app.ts:138 and src/export.ts:109 use the current cookie alone. A different sign-in in the same browser between requests can download the wrong account. Verify the expected account on the download itself and still authorize from the session.
+- L3 Growth (ENGINEERING.md line 43). src/selections.ts loads all Create history including scripts. Add one- and three-year estimates and include these records in tests/fixtures/years.ts. Earlier measurements exclude them.
+- Historical contract split between 634d402 and its consumers was corrected. Possible cleanup only: duplicate household date window in src/household.ts and web/app/useAccount.ts, partial validRefs guard in src/contracts/history.ts followed by separate validation in src/rows.ts.
+
+### Spec
+
+- L4 High, 05A. Delay /track, save idea A and type B. When A succeeds, web/features/create/Create.tsx:109-136 clears B. Reproduced in Edge. Also test a lost response followed by a changed title and retry since the same ID may update A.
+- L5 High, UX-6 and F9. Delay /save for Add to today from Planner. Open a scripting session, Show everything, Edit content and change the title. Release the response. web/app/Workspace.tsx:244 closes the new drawer without confirmation. Reproduced in Edge.
+- L6 F9. Full Edge runs twice failed tests/e2e/unsaved.test.ts:70 after seven Escape presses. The New topic form intercepted Keep editing. All five cases passed isolated. Determine timing cause before changing the test.
+- L7 F2. Only Pending appeared with three undated Planner rows (Pending, Done, Skipped) on initial load. See src/planner.ts:6 and web/app/useEntryPages.ts:46. L8 05A. Create entries has an unnamed return button (web/app/WorkspaceHeader.tsx:6). Both reproduced in Edge.
+- L9 Before updating, reconcile PRIVATE_LAUNCH.md B2-B4 with A and D2. B3 overwrites host Compose, B2 asks for a PC copy despite NAS-only retention. Require a separate dated pre-update backup because D1 replaces the same day's dump. Preserve the host bind and verify it before startup.
+
+### Launch evidence
+
+Live code and dependency checksum matched local 5901af2. Pool online, zero reported disk or scan errors, database host bind confirmed, loopback app, 0 restarts or OOM kills, correct limits. App 69-71 MiB, database 43 MiB idle. Anonymous 403, Windows certificate 200. Three accounts. Daily dump readable via pg_restore to null, not a fresh restore. Enabled 03:30 job, script timestamp 11:04 and latest dump 14:09. Confirm a scheduled run before the next manual backup. A6 other devices, A8 PC and phone scenarios, A9 Immich import and A10 cutover remain. A pool loss can take both data and backups.
+
+Windows checks, build and bundle passed. Standard 265 passed, PostgreSQL and Linux shutdown skipped. Edge 134/135 twice. Disposable local PostgreSQL 17 integration 100 passed, PGlite-only and Windows shutdown skipped. Shutdown passed separately in Linux Docker.
+
+## FIX-05 local changes, 28 December 2026
+
+The L1-L9 findings above describe the reviewed build. These corrections await owner review before deployment.
+
+- L1 and L2. Initial reads pin the first owner across pagination and retries. Export checks the displayed owner on the download itself against the authenticated session. Stale tabs must reload. See historyStore, export and isolation tests.
+- L3. Create loads its library in pages on demand. Dated plans still bring their family into the agenda. The one- and three-year fixtures both returned 61,113 bytes of Create records on startup. Opening the full library still uses memory proportional to its size. See DECISIONS.md and integration/history.
+- L4 and L5. Only clear an unchanged submitted idea, preserve a changed draft across uncertain saves and close only the original details drawer. Edge regression scenarios delayed the responses and dropped an acknowledgement.
+- L6. Handle Escape on the changed drawer and confirmation separately. The repeated Escape test now checks four bursts. A separate stress run passed ten bursts.
+- L7 and L8. Keep undated Planner rows across statuses on reload and give the Create return control a name. Covered by removal and Create browser tests.
+- L9. Part B stages Compose separately, requires a bind comparison and makes a unique NAS-only rollback file. Two same-second copies survived a daily file replacement in a disposable Linux shell simulation with a stubbed archive check. No live update or rollback was attempted.
+- Test reliability. The first Edge run counted a previous page's late history request in the startup measurement. Wait for the original page to settle before observing the reload. The exact expected request list remains unchanged.
+- Final verification. Next up relied on a timer or incidental render after focus. Explicitly refreshing on focus passed the existing afternoon test. npm run verify passed with 269 standard and 140 Edge passes. The two Windows skips were covered separately by PostgreSQL 17 integration (102 passed, PGlite-specific and shutdown cases skipped) and Linux shutdown (passed).
+
+## BLOCK-01 calendar and attachment review
+
+Create has a week and month selector, undated idea list and per-platform posts. Its scheduled open work appears in Today and Planner as a reference that opens Create details. It must not inherit generic task attachments. Learn shows topics and due recalls. Study blocks live in Today and Planner. Recall intervals follow days 1, 3, 7, 14 and 30 with a next-day retry after a miss. There is no dedicated Learn calendar. The owner requested LEARN-01 for this gap. Requirements are in SCOPE.md section 3. Implementation and validation remain pending.
+
+New options use the saved area and clear activity names on default Planner entries. Legacy links remain visible for removal. Weekly copying checks the destination again, including routine exercise categories. An older test required copying a topic to Gym, now explicitly excluded. Attached routine titles identify the chosen gym day without inventing a rotation. Custom names with no recognizable purpose need the appropriate area. No stored data migration.
+
+## GYM-2 iPhone follow-up, 29 December 2026
+
+Built together with REHAB-1, awaiting review and an iPhone check. The original finding follows.
+
+Open on 86205b3. The owner opened “Gym with wife” and expanded “Choose gym day”. The only instruction was to create a routine elsewhere. Edit block also lacked a workout choice. Verify with an account that has no routines before testing saved workouts. Adding a sample routine alone would hide the issue. See SCOPE.md, Gym blocks (04).
+
+## REHAB-1 follow-up to GYM-2
+
+Owner request, built and awaiting review. Verify direct Rehab setup from Today and Planner with an empty exercise library and no routines. The user must be able to save and run a one-off session without creating a Planner routine. See SCOPE.md, Rehab blocks (04).
+
+## Local integration after 6a08ca0
+
+Owner confirmed Gym and Rehab animations. The remote branch and live frontend previously matched 6a08ca0. Targeted review covered exercise selection, dated study sessions, household meal choices and the existing one-command NAS receiver. Its archive checksum verifies contents. The transfer is unencrypted and remains suitable only for a trusted LAN. No live deployment performed here.
+
+During 04C–07 integration the initial test pass found a failing calendar fixture, missing account isolation cases, a stale count of startup SQL statements and household disclosure text that broke three browser flows. The suite now checks each expected idempotent statement, the new routes, Life data ownership and missing MCP authorization. The household disclosure names both shared lists. Focused reruns passed. See BODY.md, LIFE.md, REPORTING.md and INTEGRATIONS.md for scope and limitations.
+
+## 07A weekly planning
+
+A stale approval button must not authorize removal if a plan has since been applied and an assistant has proposed undo. Separate decision names and state checks reject the stale action. The weekly MCP integration test covers this transition, owner isolation, conflict refusal, revision changes, request replacement, retries and revocation. The native plan test verifies one approval and undo across domains. Edge covers the mobile review and conflict controls. No hosted client or live access tested.

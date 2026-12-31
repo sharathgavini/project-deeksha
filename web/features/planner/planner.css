@@ -1,20 +1,71 @@
 .planner {
-  border-block: 1px solid var(--line);
-  padding: 20px 0;
-  margin-bottom: 24px;
+  border-top: 1px solid var(--line);
+  padding: 6px 0 10px;
+  margin-bottom: 12px;
+}
+.plannerActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.plannerLink,
+.plannerAccent {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.plannerLink {
+  color: var(--muted);
+}
+.plannerAccent {
+  color: var(--accent);
+}
+.plannerHint {
+  margin-top: 8px;
+  background: var(--surface, var(--wash));
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: 12px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.plannerHint b {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+}
+.plannerHint span {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 1px;
+}
+.plannerDrawer {
+  border-top: 1px solid var(--line);
+  margin-top: 6px;
+  padding-top: 14px;
 }
 .templateBar {
   display: flex;
-  gap: 12px;
+  gap: 14px;
   align-items: end;
   flex-wrap: wrap;
 }
 .templateBar:last-of-type {
   align-items: center;
-  margin-top: 14px;
+  margin-top: 10px;
 }
 .planner p {
   color: var(--muted);
+  font-size: 13px;
   overflow-wrap: anywhere;
 }
 .planner label:has(input[type="checkbox"]),
@@ -67,7 +118,6 @@
 .templateForm input {
   scroll-margin-bottom: 100px;
 }
-
 .templateForm legend {
   padding-left: 4px;
 }

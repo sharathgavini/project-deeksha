@@ -42,6 +42,7 @@ export function Planner({
 }) {
   const [name, choose] = useState<Template>("Work");
   const [editing, edit] = useState(false);
+  const [open, setOpen] = useState(false);
   const [repeat, setRepeat] = useState(false);
   const slots = data.templates?.[name] ?? defaults(name);
   const loggedGym = data.items.find(
@@ -66,60 +67,102 @@ export function Planner({
     data.items,
   );
   const count = next.length - data.items.length;
+  const dayEmpty = !data.items.some((i) => !i.removed && i.date === date);
+  const enabledTitles = slots.filter((s) => s.enabled).map((s) => s.title);
+  const preview =
+    enabledTitles.length > 4
+      ? `${enabledTitles.slice(0, 4).join(" · ")} · +${enabledTitles.length - 4}`
+      : enabledTitles.join(" · ");
   return (
     <section className="planner" aria-label="Plan routines">
-      <div className="templateBar">
-        <Field label="Day template">
-          <select
-            value={name}
-            onChange={(e) => choose(e.target.value as Template)}
-          >
-            {templates.map((t) => (
-              <option key={t}>{t}</option>
-            ))}
-          </select>
-        </Field>
-        <button onClick={() => edit(true)}>Edit template</button>
+      <div className="plannerActions">
+        <button className="plannerLink" onClick={week}>
+          Plan week
+        </button>
         <button
-          disabled={chosen.state !== "ready"}
-          onClick={() => office(officeStart)}
+          className="plannerLink"
+          aria-expanded={open}
+          onClick={() => setOpen((v) => !v)}
         >
-          + Office block
+          Templates {open ? "▴" : "▾"}
         </button>
-        <button aria-haspopup="dialog" onClick={routines}>
-          Routines
-        </button>
-        <button onClick={week}>Plan week</button>
       </div>
-      <p>
-        {slots
-          .filter((s) => s.enabled)
-          .map((s) => s.title)
-          .join(" · ") || "No routines enabled"}
-      </p>
-      <label>
-        <input
-          type="checkbox"
-          checked={repeat}
-          onChange={(e) => setRepeat(e.target.checked)}
-        />{" "}
-        Repeat for 7 days
-      </label>
-      {chosen.state === "ready" && (
-        <div className="templateBar">
+      {chosen.state === "ready" && dayEmpty && count > 0 && !open && (
+        <div className="plannerHint">
+          <div>
+            <b>{name} template</b>
+            <span>{preview}</span>
+          </div>
           <button
-            className="primary"
-            disabled={busy || !count}
+            className="plannerAccent"
+            disabled={busy}
             onClick={() => save(next)}
           >
-            Apply template
+            + Add
           </button>
-          <small role="status">
-            {shortDate(dates[0])}
-            {repeat ? " – " + shortDate(dates[6]) : ""} ·{" "}
-            {count ? count + " new entries" : "No missing entries"}. Existing
-            entries stay in place.
-          </small>
+        </div>
+      )}
+      {open && (
+        <div className="plannerDrawer">
+          <div className="templateBar">
+            <Field label="Day template">
+              <select
+                value={name}
+                onChange={(e) => choose(e.target.value as Template)}
+              >
+                {templates.map((t) => (
+                  <option key={t}>{t}</option>
+                ))}
+              </select>
+            </Field>
+            <button className="plannerLink" onClick={() => edit(true)}>
+              Edit template
+            </button>
+            <button
+              className="plannerLink"
+              disabled={chosen.state !== "ready"}
+              onClick={() => office(officeStart)}
+            >
+              + Office block
+            </button>
+            <button
+              className="plannerLink"
+              aria-haspopup="dialog"
+              onClick={routines}
+            >
+              Routines
+            </button>
+          </div>
+          <p>
+            {slots
+              .filter((s) => s.enabled)
+              .map((s) => s.title)
+              .join(" · ") || "No routines enabled"}
+          </p>
+          <label>
+            <input
+              type="checkbox"
+              checked={repeat}
+              onChange={(e) => setRepeat(e.target.checked)}
+            />{" "}
+            Repeat for 7 days
+          </label>
+          {chosen.state === "ready" && (
+            <div className="templateBar">
+              <button
+                className="plannerAccent"
+                disabled={busy || !count}
+                onClick={() => save(next)}
+              >
+                Apply template
+              </button>
+              <small role="status">
+                {shortDate(dates[0])}
+                {repeat ? " – " + shortDate(dates[6]) : ""} ·{" "}
+                {count ? count + " new entries" : "No missing entries"}.
+              </small>
+            </div>
+          )}
         </div>
       )}
       {editing && (

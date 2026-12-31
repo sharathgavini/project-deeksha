@@ -8,6 +8,7 @@ test("a changed template applies once and keeps moved blocks", async (t) => {
   const { page, button, navigate, snapshot } = await openApp(t, {});
   const save = button("Save");
   await navigate("Planner");
+  await button("Templates ▾").click();
   await button("Edit template").click();
   const template = page.getByRole("dialog", { name: "Work template" });
   await template
@@ -18,6 +19,7 @@ test("a changed template applies once and keeps moved blocks", async (t) => {
   await template.waitFor({ state: "hidden" });
   await page.reload();
   await navigate("Planner");
+  await button("Templates ▾").click();
   await page.getByText(/Morning ride · Gym/).waitFor();
   const dayInput = page.getByLabel("Day", { exact: true });
   await dayInput.fill("2035-03-12");
@@ -26,6 +28,7 @@ test("a changed template applies once and keeps moved blocks", async (t) => {
   await button("Edit block").click();
   await page.getByLabel("Date", { exact: true }).fill("2035-03-13");
   await save.click();
+  await button("Templates ▾").click();
   await button("Apply template").waitFor();
   assert(await button("Apply template").isDisabled());
   await button("+ Office block").click();
@@ -43,9 +46,10 @@ test("a changed template applies once and keeps moved blocks", async (t) => {
   await ride.getByText(/13 Mar 2035/).waitFor();
   assert.equal(await ride.count(), 1);
   await dayInput.fill("2035-03-12");
-  assert(await button("Apply template").isDisabled());
   await page.setViewportSize({ width: 375, height: 900 });
   await snapshot("planner");
+  await button("Templates ▾").click();
+  assert(await button("Apply template").isDisabled());
   await button("Edit template").click();
   await snapshot("template");
   await page.keyboard.press("Escape");

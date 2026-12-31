@@ -1,4 +1,8 @@
+import { BulkEdit } from "./BulkEdit.tsx";
+import { inverseWeek } from "./inverseWeek.ts";
+import { WeekNav } from "../../ui/WeekNav.tsx";
 import { useMemo, useState } from "react";
+import type { Shared } from "../../../src/contracts/household.ts";
 import type { Data, Item } from "../../../src/contracts/plan.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
 import { day, shift, shortDate, weekOf, weekday } from "../../shared/dates.ts";
@@ -42,6 +46,8 @@ export function WeekPlan({
   copied,
   busy,
   error,
+  revision,
+  shared,
   confirm,
   open,
   close,
@@ -57,10 +63,25 @@ export function WeekPlan({
   copied: Status;
   busy: boolean;
   error: string;
-  confirm: (items: Item[], records: Rec[]) => void;
+  revision: number;
+  shared?: Shared[];
+  confirm: (
+    items: Item[],
+    records: Rec[],
+    after: (revision: number) => void,
+  ) => void;
   open: (item: Item) => void;
   close: () => void;
 }) {
+  const [undo, remember] = useState<
+    ReturnType<typeof inverseWeek> & { revision: number; start: string }
+  >();
+  function commit(items: Item[], links: Rec[]) {
+    const before = inverseWeek(data.items, items, links, day());
+    confirm(items, links, (saved) =>
+      remember({ ...before, revision: saved, start }),
+    );
+  }
   const draft = drafts[start] ?? empty;
   const unsaved = Object.keys(drafts)
     .filter((s) => s !== start && !unchanged(drafts[s], data, records))
@@ -96,6 +117,9 @@ export function WeekPlan({
     select("");
     goTo(next);
   }
+  const sharedEvents = new Set(
+    shared?.filter((s) => s.kind === "event" && !s.archived).map((s) => s.id),
+  );
   const inWeek = items
     .filter((i) => !i.removed && i.date >= start && i.date <= dates[6])
     .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
@@ -128,19 +152,16 @@ export function WeekPlan({
   return (
     <section className="week" aria-label="Week plan">
       <div className="weekHead">
-        <h2>{span(start)}</h2>
-        <div>
-          <button
-            aria-label="Previous week"
-            onClick={() => go(shift(start, -7))}
-          >
-            ‹
-          </button>
-          <button aria-label="Next week" onClick={() => go(shift(start, 7))}>
-            ›
-          </button>
-          <button onClick={close}>All entries</button>
-        </div>
+        <WeekNav
+          previous={() => go(shift(start, -7))}
+          next={() => go(shift(start, 7))}
+        >
+          <h2>{span(start)}</h2>
+        </WeekNav>
+        {start !== weekOf(today)[0] && (
+          <button onClick={() => go(weekOf(today)[0])}>This week</button>
+        )}
+        <button onClick={close}>All entries</button>
       </div>
       {unsaved.length > 0 && (
         <p className="weekOthers">
@@ -161,6 +182,33 @@ export function WeekPlan({
           records={records}
           apply={apply}
         />
+        {unchanged(draft, data, records) && (
+          <>
+            {undo?.start === start && undo.revision === revision && (
+              <button
+                disabled={busy}
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      "Undo the last week save? New blocks move to Deleted entries and moved blocks return to their previous slots.",
+                    )
+                  )
+                    confirm(undo.items, undo.records, () =>
+                      remember(undefined),
+                    );
+                }}
+              >
+                Undo week
+              </button>
+            )}
+            <BulkEdit
+              key={start + ":" + revision}
+              items={inWeek.filter((item) => !sharedEvents.has(item.id))}
+              busy={busy}
+              apply={(rows) => commit(rows, [])}
+            />
+          </>
+        )}
         <div className="days">
           {dates.map((date) => {
             const mode = data.modes[date] ?? "Normal";
@@ -261,7 +309,7 @@ export function WeekPlan({
           error={error}
           confirm={() => {
             say("");
-            confirm([...added, ...changed], attached);
+            commit([...added, ...changed], attached);
           }}
           discard={() => {
             change(empty);

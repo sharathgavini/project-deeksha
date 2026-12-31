@@ -1,8 +1,8 @@
 import { PGlite } from "@electric-sql/pglite";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { accountSchema } from "../../src/accounts.ts";
-import { write } from "../../src/planner.ts";
+import { accountSchema } from "../../src/auth/accounts.ts";
+import { write } from "../../src/planning/planner.ts";
 import { databaseSchema } from "../../src/schema.ts";
 import { yearsOf } from "../fixtures/years.ts";
 import { createDatabase, fill, savedBy } from "../helpers/database.ts";

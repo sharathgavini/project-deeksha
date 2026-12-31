@@ -4,7 +4,44 @@ import type { Locator } from "@playwright/test";
 import { openApp, today } from "../helpers/app.ts";
 import type { Rec } from "../../src/contracts/records.ts";
 import { sampleGif } from "../../scripts/sample.ts";
+import { pickDish } from "../helpers/household.ts";
 import { extras, porridge } from "../fixtures/plan.ts";
+
+test("Food date has a full phone row even with Today visible", async (t) => {
+  const { page, navigate, button } = await openApp(t, {
+    width: 320,
+    touch: true,
+  });
+  await navigate("Health");
+  await button("Food").click();
+  const date = page.getByLabel("Food day");
+  const before = button("Day before"),
+    after = button("Day after");
+  await before.click();
+  await date.fill("2026-12-29");
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 820 });
+    const field = await date.boundingBox(),
+      left = await before.boundingBox(),
+      right = await after.boundingBox(),
+      recipes = await button("Recipes").boundingBox();
+    assert.ok(field && left && right && recipes);
+    assert.ok(
+      field.width >= 160 &&
+        field.height >= 44 &&
+        left.width >= 44 &&
+        right.width >= 44,
+    );
+    assert.ok(
+      left.x + left.width <= field.x &&
+        field.x + field.width <= right.x &&
+        right.x + right.width <= width,
+    );
+    assert.ok(recipes.y >= field.y + field.height);
+  }
+  await after.click();
+  assert.equal(await date.inputValue(), "2026-12-30");
+});
 
 test("a recipe is scaled, planned and eaten with a substitute", async (t) => {
   const {
@@ -98,7 +135,9 @@ test("a recipe is scaled, planned and eaten with a substitute", async (t) => {
     assert.equal(await chosen.inputValue(), "2", use);
     await drawer.getByText(/^628 kcal/).waitFor();
     await press("Cancel");
-    await drawer.getByText("100 g", { exact: true }).waitFor();
+    await drawer
+      .getByRole("heading", { name: "Ingredients for 2 portions" })
+      .waitFor();
   }
   await press("Plan this");
   await drawer
@@ -111,7 +150,8 @@ test("a recipe is scaled, planned and eaten with a substitute", async (t) => {
   assert.equal(plan.parent, recipe.id);
   assert.equal(plan.body.items[0].quantity, 100);
   await page.getByText(/Planned · 13:00 · 2 portions · Not logged/).waitFor();
-  await page.getByRole("button", { name: "Log Test porridge" }).click();
+  await page.locator(".foodCard .card", { hasText: "Planned" }).click();
+  await press("Log with changes");
   await press("Substitute Milk");
   assert(
     await drawer
@@ -132,7 +172,9 @@ test("a recipe is scaled, planned and eaten with a substitute", async (t) => {
   await drawer.getByText(/^Conflict/).waitFor();
   assert.equal(await drawer.getByLabel("Name").inputValue(), "Soy milk");
   await keep.click();
-  await drawer.waitFor({ state: "hidden" });
+  // Back to the plan that it was logged from.
+  await drawer.getByRole("button", { name: "Log more" }).waitFor();
+  await page.keyboard.press("Escape");
   await page.getByText("Soy milk instead of Milk").waitFor();
   const ate = (await recordsOf("food")).find((r) => r.parent === plan.id);
   assert(ate);
@@ -153,7 +195,7 @@ test("a recipe is scaled, planned and eaten with a substitute", async (t) => {
   );
   assert.match(
     await change.getByRole("row", { name: /^Protein/ }).innerText(),
-    /1 missing\s+–/,
+    /1 missing\s+Unknown/,
   );
   await page.keyboard.press("Escape");
   // Editing the recipe leaves both the plan and the log alone.
@@ -289,6 +331,15 @@ test("food added by hand keeps its amount when the portions change", async (t) =
   };
   const card = (title: string) =>
     page.locator(".foodCard .card", { hasText: title });
+  // A plan for this person alone, which is then changed.
+  const planPorridge = async () => {
+    await page.getByRole("button", { name: "+ Plan meal" }).click();
+    await pickDish(drawer, "Test porridge");
+    await keep.click();
+    await drawer.waitFor({ state: "hidden" });
+    await card("Test porridge").first().click();
+    await press("Edit plan");
+  };
   for (const planning of [false, true]) {
     const kind = planning ? "meal" : "food";
     const title = "Toast " + kind;
@@ -298,14 +349,12 @@ test("food added by hand keeps its amount when the portions change", async (t) =
     );
     const saved = async () =>
       (await recordsOf(kind)).find((r) => r.body.title === title);
-    await page
-      .getByRole("button", {
-        name: planning ? "+ Plan meal" : "+ Log food",
-      })
-      .click();
-    await drawer
-      .getByRole("combobox", { name: "Recipe" })
-      .selectOption("Test porridge");
+    if (planning) await planPorridge();
+    else {
+      await button("Recipes").click();
+      await press(/^Test porridge/);
+      await press("Log this");
+    }
     await drawer.getByLabel("Title").fill(title);
     await addToast();
     await same("449");
@@ -313,6 +362,10 @@ test("food added by hand keeps its amount when the portions change", async (t) =
     await same("763");
     await portions.fill("1");
     await keep.click();
+    if (planning) {
+      await drawer.getByText("Planned: 1 portion").waitFor();
+      await page.keyboard.press("Escape");
+    }
     await drawer.waitFor({ state: "hidden" });
     const before = await saved();
     await card(title).click();
@@ -335,12 +388,14 @@ test("food added by hand keeps its amount when the portions change", async (t) =
     (r) => r.body.title === "Toast meal",
   );
   assert(plan);
-  await page.getByRole("button", { name: "Log Toast meal" }).click();
+  await card("Toast meal").first().click();
+  await press("Log with changes");
   const eaten = drawer.getByLabel("Portions eaten");
   await eaten.fill("1");
   await same("449");
   await keep.click();
-  await drawer.waitFor({ state: "hidden" });
+  await drawer.getByRole("button", { name: "Log more" }).waitFor();
+  await page.keyboard.press("Escape");
   await page
     .locator(".foodCard .card", { hasText: "Toast meal" })
     .filter({ hasText: "Eaten" })
@@ -393,16 +448,17 @@ test("food added by hand keeps its amount when the portions change", async (t) =
         (r) => r.body.title === title,
       );
     if (kind === "log")
-      await page.getByRole("button", { name: "Log Spare plan" }).click();
-    else {
-      await page
-        .getByRole("button", {
-          name: planning ? "+ Plan meal" : "+ Log food",
-        })
-        .click();
-      await drawer
-        .getByRole("combobox", { name: "Recipe" })
-        .selectOption("Test porridge");
+      await card("Spare plan")
+        .first()
+        .click()
+        .then(() => press("Log with changes"));
+    else if (planning) {
+      await planPorridge();
+      await addToast();
+    } else {
+      await button("Recipes").click();
+      await press(/^Test porridge/);
+      await press("Log this");
       await addToast();
     }
     await drawer.getByLabel("Title").fill(title);
@@ -410,6 +466,13 @@ test("food added by hand keeps its amount when the portions change", async (t) =
     await fixed(portions);
     await portions.fill("1");
     await keep.click();
+    if (planning) {
+      await drawer.getByText("Planned: 1 portion").waitFor();
+      await page.keyboard.press("Escape");
+    } else if (kind === "log") {
+      await drawer.getByRole("button", { name: "Log more" }).waitFor();
+      await page.keyboard.press("Escape");
+    }
     await drawer.waitFor({ state: "hidden" });
     const before = await stored();
     assert(before);

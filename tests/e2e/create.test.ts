@@ -2,6 +2,66 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { sampleContent } from "../../scripts/sampleContent.ts";
 import { on, openApp, today } from "../helpers/app.ts";
+import { hold } from "../helpers/household.ts";
+
+test("Create entries has a named way back to the calendar", async (t) => {
+  const { button, navigate, page } = await openApp(t);
+  await navigate("Create");
+  await button("Create entries").click();
+  await button("Content calendar").click();
+  await page.getByLabel("New idea").waitFor();
+});
+
+test("an earlier idea's save keeps the next draft", async (t) => {
+  const app = await openApp(t);
+  const { button, navigate, page } = app;
+  await navigate("Create");
+  const title = page.getByLabel("New idea");
+  const first = await hold(app, "track");
+  await title.fill("First idea");
+  await button("Save idea").click();
+  await first.held;
+  await title.fill("Second idea");
+  await first.release();
+  await page.getByRole("button", { name: /^First idea/ }).waitFor();
+  assert.equal(await title.inputValue(), "Second idea");
+});
+
+test("a late Add to today keeps an unrelated content draft", async (t) => {
+  const app = await openApp(t, {
+    width: 390,
+    records: sampleContent(on),
+    items: [
+      {
+        id: "task",
+        title: "Undated",
+        note: "",
+        date: "",
+        time: "",
+        area: "Planner",
+        status: "Pending",
+      },
+    ],
+  });
+  const { button, navigate, agenda, drawer, page } = app;
+  await navigate("Planner");
+  await page
+    .locator("details")
+    .filter({ hasText: "Unscheduled" })
+    .locator("summary")
+    .click();
+  const move = await hold(app, "save");
+  await button("Add to today: Undated").click();
+  await move.held;
+  await agenda.getByRole("button", { name: /^Scripting · .*bread/ }).click();
+  await button("Edit content").click();
+  const title = drawer.getByLabel("Title");
+  await title.fill("Unsaved");
+  await move.release();
+  await page.getByText("Undated is on today.").waitFor();
+  assert(await drawer.isVisible());
+  assert.equal(await title.inputValue(), "Unsaved");
+});
 
 for (const width of [390, 1320])
   test(`an idea becomes shoots, edits and two posts at ${width} pixels`, async (t) => {
@@ -87,6 +147,8 @@ for (const width of [390, 1320])
     await overdue.getByRole("button").click();
     await drawer.getByText("First light").waitFor();
     await button("Mark published").click();
+    await drawer.getByLabel("Views").fill("0");
+    await drawer.getByLabel("Lessons").fill("Shoot earlier");
     await drawer.getByLabel("Post link").fill("https://video.example/1");
     await button("Save").click();
     await drawer.getByText("Published 18 Mar").waitFor();
@@ -103,6 +165,8 @@ for (const width of [390, 1320])
     const youtube = (await recordsOf("post")).find(
       (p) => p.body.platform === "YouTube",
     );
+    assert.equal(youtube?.body.views, 0);
+    assert.equal(youtube?.body.lessons, "Shoot earlier");
     assert.equal(youtube?.body.day, on(-1));
     assert.equal(youtube?.body.published, today);
     // Neither days nor posts change the stage.

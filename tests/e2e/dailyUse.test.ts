@@ -356,15 +356,15 @@ test("Progress shows exactly the training, sleep and recalls that were logged", 
       ),
     );
   };
-  const none = ["—", "—"];
+  const none = ["No data", ""];
   const expected = {
     "Body weight": ["78.4 kg", "−1 kg"],
     Cycling: ["34.7 km", "+4.7 km"],
-    Strength: ["45 kg", "—"],
-    Rehab: ["100%", "—"],
+    Strength: ["45 kg", ""],
+    Rehab: ["100%", ""],
     Nutrition: none,
     Sleep: ["7h 20m", "+40 min"],
-    Learning: ["50%", "—"],
+    Learning: ["50%", ""],
     Career: none,
     Focus: none,
     "Creative work": none,
@@ -427,7 +427,8 @@ test("two people share a dinner and a list, and each keeps a food log", async (t
       .waitFor();
   }
   await mine.tap("Add a meal on " + weekday(today));
-  await mine.drawer.getByLabel("Dish").selectOption("Test porridge");
+  await mine.pick("Test porridge");
+  await mine.more();
   await mine.drawer.getByLabel("Portions for " + theirs.name).fill("0.5");
   await mine.drawer
     .getByRole("combobox", { name: "Meal" })
@@ -467,15 +468,17 @@ test("two people share a dinner and a list, and each keeps a food log", async (t
   const dinnerOf = (who: Person) =>
     who.page
       .getByRole("region", { name: "Meals" })
-      .getByRole("button", { name: /Dinner/ });
+      .getByRole("button", { name: /^Test porridge/ });
   await dinnerOf(mine).click();
-  await mine.press("Log as eaten");
-  await keep(mine);
+  await mine.press("Log food");
+  await mine.drawer.waitFor({ state: "hidden" });
   await mine.navigate("Health");
   await mine.tap("Food");
-  await mine.tap("+ Log food");
-  await drawer.getByLabel("Title (optional)").fill("Peanut toast");
-  const toast = drawer.getByRole("group", { name: "Food 1" });
+  await mine.tap("+ Log other food");
+  await mine.dish().fill("Peanut toast");
+  await mine.more();
+  await mine.press("+ Add ingredient");
+  const toast = drawer.getByRole("group", { name: "Ingredient 1" });
   await toast.getByLabel("Name").fill("Toast");
   await toast.getByLabel("Quantity").fill("50");
   await toast.getByText(/^Nutrition for/).click();
@@ -627,8 +630,9 @@ function privateWeek(who: string, kg: number) {
 // someone else where a request takes one.
 async function answersFor(app: Person, other: string) {
   const { server, cookie, send } = app;
+  const account = await app.read();
   const texts: Record<string, string> = {
-    read: JSON.stringify(await app.read()),
+    read: JSON.stringify(account),
     home: JSON.stringify(await send("home", { from: "0001-01-01" })),
   };
   const history = async (body: { view: string } & Record<string, unknown>) => {
@@ -655,7 +659,9 @@ async function answersFor(app: Person, other: string) {
   for (const category of categories)
     await history({ view: "exercises", category });
   await history({ view: "exercise", item: other + "-press" });
-  const file = await fetch(server.origin + "/export", { headers: { cookie } });
+  const file = await fetch(server.origin + "/export?account=" + account.id, {
+    headers: { cookie },
+  });
   assert.equal(file.status, 200);
   texts.export = await file.text();
   return texts;
@@ -731,7 +737,9 @@ test("neither person ever gets a private record of the other", async (t) => {
       await shows(own + " session");
       await page
         .getByRole("region", { name: "Meals" })
-        .getByRole("button", { name: /Test porridge.*Dinner.*Shared/ })
+        .getByRole("article")
+        .filter({ hasText: "Dinner" })
+        .getByRole("button", { name: /Test porridge.*Shared/ })
         .waitFor();
       await navigate("Planner");
       await shows(own + " errand");
@@ -776,7 +784,7 @@ test("neither person ever gets a private record of the other", async (t) => {
         await tap(tab);
         await shows(`${own} ${text}`);
       }
-      await tap("Week");
+      await navigate("Meals");
       await shows("Test porridge");
       await tap("Groceries");
       await who.line("Oats").getByText("280 g").waitFor();
@@ -869,13 +877,17 @@ test("everything is there after the server starts again", async (t) => {
     assert(before[table].length, table);
   const { db, origin } = await restart(t, mine.server.db);
   assert.deepEqual(await rowsOf(db), before);
-  const exported = async (at: string, cookie: string) =>
-    (await fetch(at + "/export", { headers: { cookie } })).text();
-  for (const { cookie } of [mine, theirs])
+  for (const { cookie, read } of [mine, theirs]) {
+    const { id } = await read();
+    const exported = async (at: string, cookie: string) =>
+      (
+        await fetch(at + "/export?account=" + id, { headers: { cookie } })
+      ).text();
     assert.equal(
       await exported(origin, cookie),
       await exported(mine.server.origin, cookie),
     );
+  }
   const media = await fetch(`${origin}/media/${clip}`, {
     headers: { cookie: mine.cookie },
   });

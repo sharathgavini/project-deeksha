@@ -1,26 +1,35 @@
-import { slots } from "../../../src/contracts/nutrition.ts";
+import type { Home } from "../../../src/contracts/household.ts";
+import { mealOf } from "../../../src/contracts/meals.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
+import { mealsUsed } from "../../shared/meals.ts";
+import type { Track } from "../../shared/records.ts";
+import { VegDot } from "../../ui/VegDot.tsx";
+import { isSaved } from "../nutrition/ateIt.ts";
+import { MealLog } from "../nutrition/MealLog.tsx";
 import { portionText } from "../nutrition/FoodParts.tsx";
 import type { Open } from "../nutrition/foodPanel.ts";
-import { logsOf, total, valueText, type dayFood } from "../nutrition/intake.ts";
+import {
+  logsOf,
+  totalOf,
+  valueText,
+  type dayFood,
+} from "../nutrition/intake.ts";
+import { PhotoView } from "../nutrition/PhotoView.tsx";
 import { amountText, originOf } from "../nutrition/portions.ts";
-
-const eatenText = (body: Rec<"food">["body"]) => {
-  const swaps = body.items.filter((i) => i.instead);
-  return swaps.length
-    ? swaps.map((i) => `${i.name} instead of ${i.instead}`).join(", ")
-    : "";
-};
+import { eatenText } from "./eatenText.ts";
 
 // Planned and eaten meals of one day. Logging is offered up to today.
 export function DayMeals({
   food,
+  home,
   records,
   logged,
   isShared,
   open,
-}: {
+  ...track
+}: Pick<Track, "busy" | "save" | "sendPhoto"> & {
   food: ReturnType<typeof dayFood>;
+  home: Home | null;
   records: Rec[];
   logged: boolean;
   isShared: (id: string) => boolean;
@@ -36,7 +45,7 @@ export function DayMeals({
               aria-haspopup="dialog"
               onClick={() => open({ name: "food" })}
             >
-              + Log food
+              + Log other food
             </button>
           )}
           <button aria-haspopup="dialog" onClick={() => open({ name: "plan" })}>
@@ -47,13 +56,15 @@ export function DayMeals({
       {!food.meals.length && !food.foods.length && (
         <p>{logged ? "Nothing planned or logged." : "Nothing planned."}</p>
       )}
-      {slots.map((slot) => {
-        const meals = food.meals.filter((m) => m.body.slot === slot);
-        const foods = food.foods.filter((f) => f.body.slot === slot);
-        if (!meals.length && !foods.length) return null;
+      {mealsUsed(
+        home,
+        [...food.meals, ...food.foods].map((r) => r.body),
+      ).map(({ id, name }) => {
+        const meals = food.meals.filter((m) => mealOf(m.body) === id);
+        const foods = food.foods.filter((f) => mealOf(f.body) === id);
         return (
-          <div className="slot" key={slot}>
-            <h4>{slot}</h4>
+          <div className="slot" key={id}>
+            <h4>{name}</h4>
             {meals.map((m) => (
               <div className="foodCard" key={m.id}>
                 <button
@@ -61,12 +72,13 @@ export function DayMeals({
                   aria-haspopup="dialog"
                   onClick={() =>
                     open({
-                      name: isShared(m.id) ? "shared" : "meal",
+                      name: isSaved(m, records) ? "meal" : "shared",
                       id: m.id,
                     })
                   }
                 >
                   {m.body.title}
+                  <VegDot veg={m.body.veg} />
                   <small>
                     {[
                       isShared(m.id) ? "Planned together" : "Planned",
@@ -80,27 +92,18 @@ export function DayMeals({
                       .join(" · ")}
                   </small>
                 </button>
-                {logged && !logsOf(records, m.id, m.body.day).length && (
-                  <button
-                    aria-label={"Log " + m.body.title}
-                    aria-haspopup="dialog"
-                    onClick={() =>
-                      open({
-                        name: "food",
-                        source: m,
-                        dish: isShared(m.id) ? m.id : undefined,
-                      })
-                    }
-                  >
-                    Log
-                  </button>
-                )}
               </div>
             ))}
+            {logged && meals.length > 0 && (
+              <MealLog {...track} records={records} meals={meals} name={name} />
+            )}
             {foods.map((f) => {
-              const kcal = total(f.body.items).kcal;
+              const kcal = totalOf([f.body]).kcal;
               return (
                 <div className="foodCard" key={f.id}>
+                  {f.body.photo && (
+                    <PhotoView id={f.body.photo} title={f.body.title} small />
+                  )}
                   <button
                     className="card"
                     aria-haspopup="dialog"

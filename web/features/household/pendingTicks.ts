@@ -1,5 +1,5 @@
 import type { Home, Shared } from "../../../src/contracts/household.ts";
-import { withShared } from "./meals.ts";
+import { withShared } from "./shared.ts";
 
 // Grocery ticks show at once, before the server has them. To keep both people's
 // lists the same, the last state from the server and this page's own taps stay

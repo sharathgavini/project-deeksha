@@ -79,16 +79,20 @@ test("an account of two years starts with its last weeks only", async (t) => {
     records: [ride("ride-old", old, 41), ride("ride-new", today, 21)],
   });
   const { page, agenda, button, navigate, snapshot } = app;
+  // Finish the first page's follow-up lookup before measuring the reload.
+  await page.waitForLoadState("networkidle");
   const calls = traffic(app);
   await page.reload();
   await agenda.getByText("New gym").waitFor();
   await page.waitForLoadState("networkidle");
-  // Today also asks for the career, to name the follow-ups that are due.
-  assert.deepEqual(
-    calls.map((c) => c.path),
-    ["/read", "/history"],
-  );
-  assert.deepEqual(JSON.parse(calls[1].body), { view: "career" });
+  // Today also asks for the career (follow-ups due) and Garmin recovery nudge.
+  assert.deepEqual(calls.map((c) => c.path).sort(), [
+    "/garmin",
+    "/history",
+    "/read",
+  ]);
+  const historyCall = calls.find((c) => c.path === "/history")!;
+  assert.deepEqual(JSON.parse(historyCall.body), { view: "career" });
   const start = JSON.parse(await calls[0].answer);
   assert.deepEqual(
     start.data.items.map((i: { id: string }) => i.id),
@@ -199,12 +203,15 @@ test("a search that failed never says that nothing matches", async (t) => {
   await button("Search").click();
   await page.route("**/history", (route) => route.abort());
   await page.getByRole("searchbox").fill("dentist");
-  const failed = page.getByRole("alert").getByText("Could not load this.");
+  const failed = page
+    .getByRole("alert")
+    .getByText("Could not load this.")
+    .first();
   await failed.waitFor();
   const none = page.getByText("No matching entries.");
   assert.equal(await none.count(), 0);
   await page.unroute("**/history");
-  await button("Retry").click();
+  await button("Retry").first().click();
   await page.getByText("Dentist visit").waitFor();
   await page.getByRole("searchbox").fill("plumber");
   await none.waitFor();
@@ -506,12 +513,10 @@ test("a list of earlier dishes says while it is not complete", async (t) => {
   const slow = await hold(mine, "home", (b) => "dishes" in b);
   await mine.button(/^Add a meal on Friday/).click();
   await slow.held;
-  await mine.drawer.getByRole("combobox", { name: "Dish" }).waitFor();
+  await mine.dish().waitFor();
   await mine.drawer.getByText("Loading…").waitFor();
   await slow.release();
-  await mine.drawer.getByRole("option", { name: "Curry" }).waitFor({
-    state: "attached",
-  });
+  await mine.drawer.getByRole("button", { name: /^Curry/ }).waitFor();
   assert.equal(await mine.drawer.getByText("Loading…").count(), 0);
 });
 
@@ -549,7 +554,7 @@ test("a shared meal of long ago tells that it was eaten", async (t) => {
   await page.route("**/history", (route) => route.abort());
   await tap(/^Curry/);
   await drawer.getByText("Could not load this.").waitFor();
-  assert.equal(await drawer.getByText("Log as eaten").count(), 0);
+  assert.equal(await drawer.getByText("Log food").count(), 0);
   await page.unroute("**/history");
   await drawer.getByRole("button", { name: "Retry" }).click();
   await drawer.getByText("Logged 1 time").waitFor();
@@ -576,12 +581,13 @@ test("two people open a shared week from before", async (t) => {
     await who.page.getByText("Old curry").waitFor();
   }
   // The other one's change of that week arrives while it is on screen.
-  const { rev } = await homeOf(mine);
-  await theirs.send("share", {
-    home: home.id,
-    rev,
-    changes: [{ ...dinner, id: "curry", body: { ...body, title: "Old soup" } }],
-  });
+  // The app locks such a week, so the row itself is changed.
+  await mine.server.db.query(
+    `UPDATE shared_records SET body=body||'{"title":"Old soup"}' WHERE household=${home.id} AND id='curry'`,
+  );
+  await mine.server.db.query(
+    `UPDATE households SET rev=rev+1 WHERE id=${home.id}`,
+  );
   await mine.page.getByText("Old soup").waitFor();
   // Coming back to this week, an old answer on its way changes nothing.
   const slow = await hold(theirs, "home", (b) => "weeks" in b);

@@ -10,7 +10,10 @@ function lineOf({ stack = "", message }: Error) {
   const at = stack.indexOf(message);
   return at < 0
     ? undefined
-    : stack.slice(at + message.length).match(/[\\/]src[\\/]([\w.-]+:\d+)/)?.[1];
+    : stack
+        .slice(at + message.length)
+        .match(/[\\/]src[\\/]((?:[\w.-]+[\\/])*[\w.-]+:\d+)/)?.[1]
+        ?.replaceAll("\\", "/");
 }
 
 // Says when, where and what kind, and never the message, which can quote what

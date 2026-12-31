@@ -13,6 +13,7 @@ import {
   oneOf,
   shape,
   listOf,
+  listOrNone,
   id,
   entry,
   day,
@@ -21,10 +22,12 @@ import {
   type Demo,
   type Category,
   type SetLog,
+  type Target,
   categories,
   demo,
   setLog,
   rating,
+  target,
 } from "./exercises.ts";
 import { areas } from "./plan.ts";
 
@@ -45,6 +48,7 @@ export type PlanStep = {
   demo?: Demo;
   category?: Category | "";
   equipment?: string;
+  target?: Target;
 };
 const stepKey: Check = (v) => typeof v === "string" && /^\d{1,2}$/.test(v);
 
@@ -65,16 +69,26 @@ export type RoutineBodies = {
     title: string;
     area: string;
     objective: string;
-    steps: { item: string; amount: string; minutes: number | null }[];
+    steps: {
+      item: string;
+      amount: string;
+      minutes: number | null;
+      target?: Target;
+      // Only when they differ from those of the library item.
+      instructions?: string;
+    }[];
   };
-  // A dated copy of a routine for one agenda block. Later edits to the routine
-  // or its library items never reach it.
+  // The dated workout of one agenda block: a copy of a routine, or one made in
+  // the block, which has no parent and can still be without steps. Later edits
+  // to a routine or its library items never reach it.
   plan: {
     entry: string;
     day: string;
     title: string;
     objective: string;
     steps: PlanStep[];
+    // Chosen by the person. Without it the title of the block tells.
+    category?: Category;
   };
   progress: {
     step: string;
@@ -104,34 +118,41 @@ export const routineChecks: Checks<RoutineBodies> = {
     area: oneOf(areas),
     objective: long,
     steps: listOf(
-      shape<RoutineBodies["routine"]["steps"][number]>({
-        item: id,
-        amount: line,
-        minutes: orNull(minutes),
-      }),
+      withOptional<RoutineBodies["routine"]["steps"][number]>(
+        { item: id, amount: line, minutes: orNull(minutes) },
+        { target, instructions: long },
+      ),
     ),
   }),
   plan: (v) =>
-    shape<RoutineBodies["plan"]>({
-      entry,
-      day: orBlank(day),
-      title: named,
-      objective: long,
-      steps: listOf(
-        withOptional<PlanStep>(
-          {
-            key: stepKey,
-            item: id,
-            title: named,
-            amount: line,
-            minutes: orNull(minutes),
-            instructions: long,
-            link: orBlank(web),
-          },
-          { demo, category: orBlank(oneOf(categories)), equipment: line },
+    withOptional<RoutineBodies["plan"]>(
+      {
+        entry,
+        day: orBlank(day),
+        title: named,
+        objective: long,
+        steps: listOrNone(
+          withOptional<PlanStep>(
+            {
+              key: stepKey,
+              item: id,
+              title: named,
+              amount: line,
+              minutes: orNull(minutes),
+              instructions: long,
+              link: orBlank(web),
+            },
+            {
+              demo,
+              category: orBlank(oneOf(categories)),
+              equipment: line,
+              target,
+            },
+          ),
         ),
-      ),
-    })(v) &&
+      },
+      { category: oneOf(categories) },
+    )(v) &&
     new Set(v.steps.map((s: PlanStep) => s.key)).size === v.steps.length,
   progress: withOptional<RoutineBodies["progress"]>(
     {

@@ -1,12 +1,12 @@
+import { uploadMedia } from "./api.ts";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { areas, type Item } from "../../src/contracts/plan.ts";
+import type { Shared } from "../../src/contracts/household.ts";
 import { NextAction } from "../features/agenda/Agenda.tsx";
 import { EntryRows } from "../features/agenda/EntryRows.tsx";
 import { entryList, newEntry } from "../features/agenda/entryList.ts";
 import { onToday } from "../features/planner/schedule.ts";
 import type { Opened } from "../features/agenda/opened.ts";
-import { mealsFor } from "../features/household/meals.ts";
-import { onDay } from "../features/nutrition/intake.ts";
 import { EntryGroup } from "../features/agenda/EntryGroup.tsx";
 import {
   removedFirst,
@@ -19,6 +19,7 @@ import {
   unscheduled,
 } from "../features/planner/removal.ts";
 import { adjust, routine } from "../features/planner/schedule.ts";
+import type { Rec } from "../../src/contracts/records.ts";
 import type { Draft } from "../features/week/draft.ts";
 import { day, monday, shift, shortDate } from "../shared/dates.ts";
 import {
@@ -31,20 +32,34 @@ import {
 import { plural } from "../shared/plural.ts";
 import { same } from "../shared/same.ts";
 import { Capture, Feedback, Field } from "../ui/Controls.tsx";
+import { Skeleton } from "../ui/Skeleton.tsx";
 import { Loaded, Turns } from "../ui/Loaded.tsx";
-import { request } from "./api.ts";
+import { current, request } from "./api.ts";
 import type { Held } from "./historyState.ts";
 import { Shell } from "./Shell.tsx";
 import { useSaving, type Session } from "./useAccount.ts";
+import { useJoinCode } from "../shared/joinLink.ts";
 import { useToday } from "./useToday.ts";
 import { useEntryPages } from "./useEntryPages.ts";
 import { WorkspaceHeader } from "./WorkspaceHeader.tsx";
 
 // Each area loads when it is first opened.
+const RecordResults = lazy(() => import("./RecordResults.tsx"));
 const Progress = lazy(() => import("../features/progress/Progress.tsx"));
+const RecoveryNudge = lazy(
+  () => import("../features/health/RecoveryNudge.tsx"),
+);
+const readGarmin = (end: string) => request("garmin", { end });
+const readGarminCycling = (
+  start: string,
+  end: string,
+  sport?: "cycling" | "strength",
+) => request("garminCycling", sport ? { start, end, sport } : { start, end });
 const Health = lazy(() => import("../features/health/Health.tsx"));
+const Meals = lazy(() => import("../features/food/Meals.tsx"));
 const Career = lazy(() => import("../features/career/Career.tsx"));
 const Learn = lazy(() => import("../features/learn/Learn.tsx"));
+const Life = lazy(() => import("../features/life/Life.tsx"));
 const Create = lazy(() => import("../features/create/Create.tsx"));
 const PlannedContent = lazy(() =>
   import("../features/create/Create.tsx").then((m) => ({
@@ -56,11 +71,7 @@ const Planner = lazy(() =>
     default: m.Planner,
   })),
 );
-const EntryEditor = lazy(() =>
-  import("../features/planner/Planner.tsx").then((m) => ({
-    default: m.EntryEditor,
-  })),
-);
+const BlockEditor = lazy(() => import("../features/agenda/BlockEditor.tsx"));
 const RemovedEntries = lazy(() =>
   import("../features/planner/RemovedEntries.tsx").then((m) => ({
     default: m.RemovedEntries,
@@ -73,14 +84,15 @@ const FollowUps = lazy(() =>
     default: m.FollowUps,
   })),
 );
+const ToBuy = lazy(() => import("../features/household/ToBuy.tsx"));
 const TodayMeals = lazy(() => import("../features/household/TodayMeals.tsx"));
 const WeekPlan = lazy(() =>
   import("../features/week/WeekPlan.tsx").then((m) => ({
     default: m.WeekPlan,
   })),
 );
-const ownScreens = ["Create", "Career", "Learn", "Health", "Progress"];
-const loading = <p role="status">Loading…</p>;
+const ownScreens = ["Create", "Career", "Learn", "Health", "Progress", "Meals"];
+const loading = <Skeleton />;
 // The interview, session or post that a row stands for.
 function bookedOf({ id }: Item): Opened {
   const at = id.indexOf("-");
@@ -113,15 +125,45 @@ function Screens({
   saving: ReturnType<typeof useSaving>;
 }) {
   const { busy, error, status, run, fail, clearFeedback } = session;
-  const { data, home, track, toggle, saveEntries, saveWeek } = saving;
+  const { data, track, toggle, saveEntries, saveWeek } = saving;
   const { items } = data;
   const { records } = track;
 
   const [view, setView] = useState("Today");
+  // A partner's link opens the screen that asks about it.
+  const invited = useJoinCode();
+  useEffect(() => {
+    if (invited) setView("Meals");
+  }, [invited]);
   const [date, pickDate] = useState(day());
   const [search, setSearch] = useState("");
   const [searchOpen, showSearch] = useState(false);
   const [entriesOpen, showEntries] = useState(false);
+  const pinKey = "deeksha:pin:" + account.name;
+  const [pinnedNote, setPinnedNote] = useState(() => {
+    try {
+      return localStorage.getItem(pinKey) ?? "";
+    } catch {
+      return "";
+    }
+  });
+  const savePin = (text: string) => {
+    setPinnedNote(text);
+    try {
+      if (text) localStorage.setItem(pinKey, text);
+      else localStorage.removeItem(pinKey);
+    } catch {}
+  };
+  const [offline, setOffline] = useState(() => !navigator.onLine);
+  useEffect(() => {
+    const sync = () => setOffline(!navigator.onLine);
+    window.addEventListener("online", sync);
+    window.addEventListener("offline", sync);
+    return () => {
+      window.removeEventListener("online", sync);
+      window.removeEventListener("offline", sync);
+    };
+  }, []);
   const [opened, openDetails] = useState<Opened>();
   const [routinesOpen, showRoutines] = useState(false);
   const mode = data.modes[date] || "Normal";
@@ -175,17 +217,69 @@ function Screens({
   // An answer can arrive after another form was opened, which has to stay.
   const closeEditorOf = (ids: Set<string>) =>
     edit((now) => (now && ids.has(now.id) ? undefined : now));
-  const put = (item: Item) =>
-    saveEntries(
-      items.some((x) => x.id === item.id)
-        ? items.map((x) => (x.id === item.id ? item : x))
-        : [...items, item],
-      () => closeEditorOf(new Set([item.id])),
+  const putAll = (list: Item[], changes?: Rec[], after?: () => void) => {
+    const ids = new Map(list.map((i) => [i.id, i]));
+    const known = new Set(items.map((i) => i.id));
+    const syncShared = saving.home
+      ? list
+          .filter((i) => i.shared || items.find((x) => x.id === i.id)?.shared)
+          .map((i) => ({
+            kind: "event" as const,
+            id: i.id,
+            archived: !i.shared || Boolean(i.removed),
+            body: {
+              day: i.date,
+              time: i.time,
+              minutes: i.timing?.minutes ?? null,
+              title: i.title,
+              area: i.area,
+              note: i.note,
+            },
+          }))
+      : [];
+    return saveEntries(
+      [
+        ...items.map((x) => ids.get(x.id) ?? x),
+        ...list.filter((i) => !known.has(i.id)),
+      ],
+      () => {
+        closeEditorOf(new Set(ids.keys()));
+        after?.();
+      },
+      undefined,
+      undefined,
+      changes,
+      syncShared,
     );
+  };
+  const put = (item: Item, changes?: Rec[], after?: () => void) =>
+    putAll([item], changes, after);
 
   // Removed entries stay in `items`, because they keep their IDs and what was
   // logged in them. Lists only see the others.
-  const active = useMemo(() => items.filter(isActive), [items]);
+  const active = useMemo(() => {
+    const own = items.filter(isActive);
+    const ownIds = new Set(items.map((i) => i.id));
+    const shared = (saving.home?.shared ?? [])
+      .filter(
+        (s): s is Shared<"event"> =>
+          s.kind === "event" && !s.archived && !ownIds.has(s.id),
+      )
+      .map((s): Item => ({
+        id: s.id,
+        title: s.body.title,
+        area: s.body.area,
+        date: s.body.day,
+        time: s.body.time,
+        status: "Pending",
+        note: s.body.note,
+        shared: true,
+        ...(s.body.minutes !== null
+          ? { timing: { minutes: s.body.minutes } }
+          : {}),
+      }));
+    return [...own, ...shared];
+  }, [items, saving.home]);
   const [undo, setUndo] = useState<{
     text: string;
     ids: Set<string>;
@@ -201,6 +295,23 @@ function Screens({
     const ids = new Set(list.map((i) => i.id));
     const logged = loggedIn(records);
     const kept = list.some((i) => logged.has(i.id));
+    const unshare = saving.home
+      ? list
+          .filter((i) => i.shared)
+          .map((i) => ({
+            kind: "event" as const,
+            id: i.id,
+            archived: true,
+            body: {
+              day: i.date,
+              time: i.time,
+              minutes: i.timing?.minutes ?? null,
+              title: i.title,
+              area: i.area,
+              note: i.note,
+            },
+          }))
+      : [];
     saveEntries(
       items.map((i) => (ids.has(i.id) ? { ...i, removed: day() } : i)),
       () => {
@@ -219,6 +330,8 @@ function Screens({
       },
       data.modes,
       stopped?.templates,
+      [],
+      unshare,
     );
   }
   const bringBack = (ids: Set<string>, stopped?: Stopped) =>
@@ -238,15 +351,21 @@ function Screens({
     );
 
   // From wherever an entry is shown, also one that is new.
-  function addToday(before: Item, after?: () => void) {
+  function addToday(before: Item, after?: () => void, changes?: Rec[]) {
     const next = onToday(before);
     const { id, title } = next;
-    saveEntries([...items.filter((i) => i.id !== id), next], () => {
-      openDetails(undefined);
-      closeEditorOf(new Set([id]));
-      after?.();
-      setUndo({ text: title + " is on today.", ids: new Set([id]), before });
-    });
+    saveEntries(
+      [...items.filter((i) => i.id !== id), next],
+      () => {
+        openDetails((now) => (now === opened ? undefined : now));
+        closeEditorOf(new Set([id]));
+        after?.();
+        setUndo({ text: title + " is on today.", ids: new Set([id]), before });
+      },
+      undefined,
+      undefined,
+      changes,
+    );
   }
   const takeBack = ({ ids, stopped, before }: NonNullable<typeof undo>) =>
     before
@@ -272,7 +391,7 @@ function Screens({
   const today = view === "Today" && !search;
   const planner = view === "Planner" && !search;
   const hasScreen = ownScreens.includes(view);
-  const screenVisible = hasScreen && !entriesOpen;
+  const screenVisible = hasScreen && !entriesOpen && !search;
   const own = account.data?.items;
   const local = useMemo(() => new Set(own?.map((i) => i.id)), [own]);
   const pages = useEntryPages({
@@ -323,9 +442,6 @@ function Screens({
       .flatMap((d) => d.weeks ?? [])
       .map((start) => period(["agenda"], start, shift(start, 6))),
   );
-  const meals = today
-    ? onDay([...records, ...mealsFor(home)], "meal", date)
-    : [];
   const due: Item | undefined = list.recalls
     ? {
         ...blank,
@@ -358,15 +474,17 @@ function Screens({
 
   const editor = edited && (
     <Suspense fallback={loading}>
-      <EntryEditor
+      <BlockEditor
+        key={edited.id}
+        {...track}
         entry={edited}
         saved={items.find((i) => i.id === edited.id)}
         change={edit}
-        busy={busy}
-        save={put}
-        addToday={actions.addToday}
+        putAll={putAll}
+        addToday={(item, changes) => addToday(item, undefined, changes)}
         cancel={closeEditor}
         remove={() => takeOut([edited])}
+        canShare={Boolean(saving.home)}
         suggestArea={
           account.model
             ? () =>
@@ -401,13 +519,16 @@ function Screens({
         copied={copied}
         busy={busy}
         error={error}
-        confirm={(planned, changes) =>
-          saveWeek(planned, changes, () =>
+        shared={saving.home?.shared}
+        revision={account.rev}
+        confirm={(planned, changes, after) =>
+          saveWeek(planned, changes, (revision) => {
+            after(revision);
             // Changes made while this was saving stay in the draft.
             changeDrafts(({ [weekStart]: sent, ...rest }) =>
               sent === draft ? rest : { ...rest, [weekStart]: sent },
-            ),
-          )
+            );
+          })
         }
         open={actions.edit}
         close={() => showWeek(false)}
@@ -447,7 +568,6 @@ function Screens({
       {planner && (
         <EntryGroup
           title="Unscheduled"
-          unfold
           items={unscheduled(active)}
           {...actions}
         />
@@ -463,6 +583,31 @@ function Screens({
         </div>
       )}
       <Loaded {...(today || planner ? chosen : pages)} keep={!!search}>
+        {today && date === now && (
+          <div className="pinNote">
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 17v5M9 3h6l1 7 2 2v2H6v-2l2-2 1-7z" />
+            </svg>
+            <input
+              type="text"
+              maxLength={160}
+              aria-label="Don't forget note"
+              placeholder="Don't forget…"
+              value={pinnedNote}
+              onChange={(e) => savePin(e.target.value)}
+            />
+          </div>
+        )}
         {today && (
           <NextAction
             items={list.visible}
@@ -472,7 +617,27 @@ function Screens({
             {...actions}
           />
         )}
+        {today && (
+          <Suspense fallback={null}>
+            <RecoveryNudge date={date} garmin={readGarmin} />
+          </Suspense>
+        )}
         {today && date === now && late}
+        {(today || planner) && date >= now && (
+          <Suspense fallback={null}>
+            <ToBuy key={date} {...track} date={date} />
+          </Suspense>
+        )}
+        {view === "Life" && !search && (
+          <Suspense fallback={loading}>
+            <Life {...track} uploadFile={(file) => uploadMedia(file, true)} />
+          </Suspense>
+        )}
+        {search.trim() && (
+          <Suspense fallback={null}>
+            <RecordResults text={search.trim()} />
+          </Suspense>
+        )}
         <EntryRows
           list={list}
           today={today}
@@ -500,9 +665,48 @@ function Screens({
             <FollowUps {...track} open={() => navigate("Career")} />
           </Suspense>
         )}
-        {today && meals.length > 0 && (
+        {today &&
+          date === now &&
+          (() => {
+            const pendingToday = items.filter(
+              (i) =>
+                isActive(i) &&
+                i.date === now &&
+                i.status === "Pending" &&
+                !i.shared,
+            );
+            if (!pendingToday.length) return null;
+            return (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  if (
+                    !window.confirm(
+                      `Move ${pendingToday.length} pending ${pendingToday.length === 1 ? "entry" : "entries"} from today to tomorrow?`,
+                    )
+                  )
+                    return;
+                  const tomorrow = shift(now, 1);
+                  void putAll(
+                    pendingToday.map((i) => ({ ...i, date: tomorrow })),
+                  );
+                }}
+              >
+                Push {pendingToday.length} pending to tomorrow
+              </button>
+            );
+          })()}
+        {today &&
+          date === now &&
+          new Date(date + "T12:00:00Z").getUTCDay() === 0 && (
+            <button type="button" onClick={() => navigate("Progress")}>
+              Sunday weekly review
+            </button>
+          )}
+        {today && (
           <Suspense fallback={null}>
-            <TodayMeals {...track} meals={meals} />
+            <TodayMeals {...track} date={date} week={() => navigate("Meals")} />
           </Suspense>
         )}
       </Loaded>
@@ -519,6 +723,16 @@ function Screens({
           <RemovedEntries
             items={removedFirst(items).filter(pages.shows)}
             busy={busy}
+            purge={(id) =>
+              run(async () => {
+                const { rev } = await request("purge", {
+                  id,
+                  rev: account.rev,
+                });
+                setUndo(undefined);
+                session.notice(rev);
+              }, true)
+            }
             restore={(item) => bringBack(new Set([item.id]))}
           />
         </Suspense>
@@ -560,19 +774,41 @@ function Screens({
     <Suspense fallback={loading}>
       {view === "Progress" ? (
         <Progress
+          revision={account.rev}
+          restore={(body) => {
+            // A multi-page import can outlive the screen or the sign-in.
+            if (current.account !== account.id)
+              throw Error("Account changed. Import stopped.");
+            return request("restore", body);
+          }}
+          schedule={(rows, done) => putAll(rows, undefined, done)}
           {...track}
           items={items}
           modes={data.modes}
           entriesOpen={() => showEntries(true)}
+          garminCycling={readGarminCycling}
         />
       ) : view === "Career" ? (
         <Career {...track} />
       ) : view === "Create" ? (
         <Create {...track} />
       ) : view === "Learn" ? (
-        <Learn {...track} />
+        <Learn
+          {...track}
+          items={items}
+          put={putAll}
+          openSession={(item) => openDetails({ kind: "block", id: item.id })}
+        />
+      ) : view === "Meals" ? (
+        <Meals {...track} />
       ) : (
-        <Health {...track} items={items} />
+        <Health
+          garmin={readGarmin}
+          garminActivities={readGarminCycling}
+          {...track}
+          items={items}
+          meals={() => navigate("Meals")}
+        />
       )}
     </Suspense>
   );
@@ -611,8 +847,14 @@ function Screens({
       account={account.name + " · " + (account.demo ? "Temporary demo" : "IST")}
       navigate={navigate}
       logout={session.leave}
+      refreshAccount={session.look}
       download={session.exportAll}
     >
+      {offline && (
+        <p role="status" className="note">
+          Offline. Changes need a connection to save.
+        </p>
+      )}
       {captureOpen && (
         <div
           className="capturePanel"
@@ -649,9 +891,9 @@ function Screens({
         weekOpen={weekOpen}
         searching={!!search}
         editing={!!edited}
-        hasEntries={hasScreen}
+        hasEntries={hasScreen && view !== "Meals"}
         entriesOpen={entriesOpen}
-        searchable={!screenVisible}
+        searchable
         searchOpen={searchOpen}
         toggleEntries={() => {
           showEntries(!entriesOpen);
@@ -727,11 +969,15 @@ function Screens({
                 if (stopped) takeOut(stopped.items, stopped);
               }}
               close={() => openDetails(undefined)}
-              edit={(item) => {
-                openDetails(undefined);
-                openEditor(item);
-                opener.current = "entry-" + item.id;
-              }}
+              edit={
+                screenVisible
+                  ? undefined
+                  : (item) => {
+                      openDetails(undefined);
+                      openEditor(item);
+                      opener.current = "entry-" + item.id;
+                    }
+              }
               go={(area) => {
                 openDetails(undefined);
                 setView(area);

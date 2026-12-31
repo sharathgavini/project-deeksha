@@ -1,6 +1,11 @@
 import { useEffect, useRef } from "react";
 import { day, monday, shift, shortDate } from "../../shared/dates.ts";
-import { useSharedWeek } from "../../shared/history.ts";
+import {
+  period,
+  together,
+  useHistory,
+  useSharedWeek,
+} from "../../shared/history.ts";
 import type { Track } from "../../shared/records.ts";
 import { Loaded } from "../../ui/Loaded.tsx";
 import { Groceries } from "./Groceries.tsx";
@@ -45,14 +50,18 @@ export function SharedWeek({
 }) {
   const { home, household, busy } = track;
   useRefresh(track.refresh);
-  const shown = useSharedWeek(week);
+  const shown = together(
+    useSharedWeek(week),
+    useHistory(view === "Week" ? period(["food"], week, shift(week, 6)) : null),
+  );
   if (!home)
     return (
       <section className="people" aria-label="Household">
         <h3>Plan meals together</h3>
         <p>
-          A household shares planned meals, both portions and one grocery list
-          between two accounts. Your targets, logs and recipes stay private.
+          A household shares planned meals, both portions, one grocery list and
+          shared Life lists between two accounts. Your targets, logs and recipes
+          stay private.
         </p>
         <button
           className="primary"

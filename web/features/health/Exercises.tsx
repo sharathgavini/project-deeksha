@@ -25,13 +25,19 @@ export function Exercises({
   const list = older ? all.data?.exercises : summaries(records, category);
   return (
     <Loaded {...all} keep={!!list}>
+      {category === "Gym" && (
+        <div className="bar sectionBar">
+          <h2>Gym exercises</h2>
+        </div>
+      )}
       <Table
+        wide
         name={category + " exercises"}
         heads={[
           "Exercise",
+          "Sessions",
           "Last session",
           "Against the one before",
-          "Sessions",
         ]}
         empty={`Log a ${category} step from its block, and it appears here.`}
         rows={(list ?? []).map(({ item, title, sessions, last, before }) => {
@@ -44,11 +50,11 @@ export function Exercises({
             id: item,
             open: () => open({ kind: "exercise", id: item, category }),
             title,
-            detail: shortDate(last.body.day),
+            detail: "",
             cells: [
-              sessionText(last.body),
-              change || "Nothing to compare",
               plural(sessions, "session"),
+              shortDate(last.body.day) + " · " + sessionText(last.body),
+              change || "Nothing to compare",
             ],
           };
         })}

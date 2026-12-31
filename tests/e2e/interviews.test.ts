@@ -47,9 +47,7 @@ test("a preparation block keeps its interview when either moves", async (t) => {
   await save.click();
   await agenda.getByRole("button", { name: /^Prepare design/ }).click();
   const block = page.getByRole("dialog", { name: "Prepare design" });
-  await block
-    .getByLabel("Topic or interview")
-    .selectOption("prep/northstar-design");
+  await block.getByLabel("Interview").selectOption("prep/northstar-design");
   await button("Link").click();
   await block.getByText(/queue that handles duplicate/).waitFor();
   await page.keyboard.press("Escape");

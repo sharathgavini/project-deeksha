@@ -22,8 +22,11 @@ const paths: Record<string, string> = {
   Progress: "M4 20V10m8 10V4m8 16v-6",
   Capture: "M12 4v16M4 12h16",
   More: "M4 12h1m6 0h1m6 0h1",
+  Photo:
+    "M6 4h12q3 0 3 3v10q0 3-3 3H6q-3 0-3-3V7q0-3 3-3M10 9a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0M3 17l6-5 4 4 3-3 5 5",
   Search: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6",
 };
+paths.Meals = paths.Nutrition;
 export function Icon({ name }: { name: string }) {
   return (
     <svg

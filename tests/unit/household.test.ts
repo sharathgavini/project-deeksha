@@ -241,6 +241,8 @@ test("copying a week or a template fills free slots and leaves the past alone", 
 test("shared records hold only what a shared meal needs", () => {
   const good = dish("d", week, [oats]);
   assert(validShared([good]));
+  // A name is enough.
+  assert(validShared([dish("e", week, [])]));
   const body = (patch: object) => [
     { ...good, body: { ...good.body, ...patch } },
   ];
@@ -255,7 +257,6 @@ test("shared records hold only what a shared meal needs", () => {
     body({ portions: { asha: 1 } }),
     body({ portions: { 1: -1 } }),
     body({ servings: 0 }),
-    body({ items: [] }),
     body({ link: "javascript:alert(1)" }),
     body({ eaten: true }),
     body({ day: "2026-02-30" }),
@@ -287,4 +288,32 @@ test("the synthetic household is valid and matches the food logged", () => {
     pointers.length && pointers.every((p) => meals.some((m) => m.id === p)),
   );
   assert(groceries(both, week).some((l) => l.unknown));
+});
+
+test("copied meals and templates only carry portions for current members", () => {
+  const previous = home([
+    dish("shared", week, [oats]),
+    dish("former", week, [oats], { portions: { 2: 1 } }),
+  ]);
+  const solo = { ...previous, members: previous.members.slice(0, 1) };
+  const destination = "2027-01-04";
+  const template = templateOf(solo, week, 7, "Solo");
+  assert.deepEqual(
+    template.body.dishes.map((d) => d.portions),
+    [{ 1: 1 }],
+  );
+  for (const result of [
+    copyWeek(solo, week, destination, week),
+    fillFrom(
+      solo,
+      templateOf(previous, week, 7, "Both").body,
+      destination,
+      week,
+    ),
+  ]) {
+    assert.deepEqual(
+      result.add.map((d) => d.body.portions),
+      [{ 1: 1 }],
+    );
+  }
 });

@@ -72,8 +72,12 @@
   tbody tr {
     cursor: pointer;
   }
-  tbody tr:hover,
-  tbody tr:focus-within {
+  @media (hover: hover) {
+    tbody tr:hover {
+      background: var(--rail);
+    }
+  }
+  html:not([data-touched]) & tbody tr:focus-within {
     background: var(--rail);
   }
   td {
@@ -92,8 +96,10 @@
     position: absolute;
     inset: 0;
   }
-  td button:hover {
-    background: none;
+  @media (hover: hover) {
+    td button:hover {
+      background: none;
+    }
   }
   td small {
     display: block;
@@ -206,7 +212,8 @@
     gap: 6px 18px;
     margin-bottom: 12px;
   }
-  .actions button:not(.primary) {
+  /* Of the row itself. A dialog can open from inside one. */
+  .actions > button:not(.primary) {
     padding-inline: 0;
   }
   .actions a,
@@ -218,7 +225,9 @@
     font-size: 15px;
     font-weight: 550;
   }
-  .drawer .actions button:disabled {
+  .drawer
+    .actions
+    button:disabled:where(body:not([data-saving]) *, [data-off]) {
     padding-inline: 12px;
   }
   .drawer .actions {
@@ -320,10 +329,18 @@
     padding: 0;
   }
   .steps li {
+    position: relative;
     display: flex;
-    gap: 10px;
+    gap: 8px;
     padding: 14px 0 6px;
     border-top: 1px solid var(--line);
+    will-change: transform;
+  }
+  .steps li.dragging {
+    opacity: 0.96;
+    background: var(--surface, var(--wash));
+    border-radius: 10px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
   }
   .steps li > div {
     flex: 1;
@@ -430,7 +447,7 @@
     .recordSave {
       bottom: -22px;
     }
-    > .bar {
+    > .bar:not(.sectionBar) {
       align-items: stretch;
       flex-direction: column;
     }

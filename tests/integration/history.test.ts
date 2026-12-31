@@ -15,10 +15,10 @@ import {
 import type { Item } from "../../src/contracts/plan.ts";
 import type { Bodies, Kind, Rec } from "../../src/contracts/records.ts";
 import type { SharedChange } from "../../src/contracts/household.ts";
-import type { Query } from "../../src/database.ts";
-import { exerciseLogs } from "../../src/exerciseHistory.ts";
-import { readPage } from "../../src/rows.ts";
-import { daysOf, entryRows } from "../../src/selections.ts";
+import type { Query } from "../../src/db/database.ts";
+import { exerciseLogs } from "../../src/health/exerciseHistory.ts";
+import { readPage } from "../../src/db/rows.ts";
+import { daysOf, entryRows } from "../../src/planning/selections.ts";
 import { exercises, history } from "../../web/features/health/sessions.ts";
 import { monday, shift, day as today } from "../../web/shared/dates.ts";
 import { hasOlder } from "../../web/shared/history.ts";
@@ -717,6 +717,27 @@ test("a topic, all jobs and the weeks to copy come on their own", async (t) => {
     ...logs.map(keyOf),
     ...[keyOf(round), "application/app-a", "posting/job-a"],
   ]);
+  // All sessions of a plan, removed and undated ones too, and no other block.
+  await ann.fill({
+    items: [
+      item("s-old", before(400), { area: "Learn", removed: before(1) }),
+      item("s-open", "", { area: "Learn", kind: undefined, time: "" }),
+    ],
+    records: [
+      {
+        ...{ kind: "study", id: "link", parent: "other", archived: false },
+        body: { entry: "s-old", material: "" },
+      },
+      {
+        ...{ kind: "studyPlan", id: "plan", parent: null, archived: true },
+        body: { title: "Plan", sessions: ["s-open", "s-old"], away: ["s-old"] },
+      },
+    ],
+  });
+  same(names(await ann.view("studyPlan", { id: "plan" })), [
+    ...["entry/s-old", "entry/s-open", "study/link"],
+  ]);
+  assert.deepEqual(names(await ben.view("studyPlan", { id: "plan" })), []);
   assert.deepEqual((await ann.view("career", {})).records, jobs);
   assert.deepEqual(
     (await ann.view("weeks", { before: from })).weeks,
@@ -1394,3 +1415,54 @@ test(
     }
   },
 );
+
+test("Create history waits for its screen, agenda brings the whole dated item", async (t) => {
+  const { person } = await open(t);
+  const ann = await person("ann"),
+    ben = await person("ben");
+  const { sampleContent } = await import("../../scripts/sampleContent.ts");
+  const records = sampleContent((n) => shift(from, n - 365));
+  const work = records.find((r) => r.kind === "session")!;
+  await ann.fill({ records });
+  assert.deepEqual(namesOf(await ann.open()), []);
+  const family = records.filter(
+    (r) => r.id === work.parent || r.parent === work.parent,
+  );
+  assert.deepEqual(
+    (
+      await ann.view("period", {
+        lanes: ["agenda"],
+        from: work.body.day,
+        to: work.body.day,
+      })
+    ).records.filter((r) => r.parent === work.parent || r.id === work.parent),
+    family,
+  );
+  assert.deepEqual(
+    (await ann.open([{ kind: "session", id: work.id }])).records,
+    family,
+  );
+  assert.deepEqual((await ann.view("create", {})).records, records);
+  assert.deepEqual((await ben.view("create", {})).records, []);
+});
+
+test("one and three years of scripts have the same eight-week startup cost", async (t) => {
+  const { createYears } = await import("../fixtures/years.ts");
+  const { person } = await open(t);
+  const starts = [];
+  for (const years of [1, 3]) {
+    const account = await person("creator" + years);
+    const records = createYears(years, shift(from, 55));
+    await account.fill({ records });
+    const start = (await account.open()).records;
+    const pages = await account.pages({ view: "create" });
+    assert.deepEqual(
+      pages.flatMap((p) => p.records),
+      records,
+    );
+    assert.ok(Buffer.byteLength(JSON.stringify(start)) < 65_536);
+    starts.push(start);
+  }
+  assert.equal(starts[0].length, 72);
+  assert.deepEqual(starts[0], starts[1]);
+});

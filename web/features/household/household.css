@@ -113,6 +113,174 @@
     color: var(--muted);
     text-decoration: line-through;
   }
+  .recordForm fieldset .actions button {
+    min-width: 44px;
+    text-align: start;
+  }
+  .dishes {
+    display: grid;
+    gap: 14px;
+  }
+  .addDish {
+    justify-self: start;
+    min-width: 44px;
+    margin-top: -8px;
+    padding-inline: 0;
+    text-align: start;
+  }
+  .addMeal {
+    grid-column: 1/-1;
+  }
+  .otherMeal {
+    grid-column: 1/-1;
+    display: grid;
+    gap: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--edge);
+  }
+  .otherMeal .bar {
+    margin: 0;
+  }
+  .otherMeal h3 {
+    font-size: 17px;
+  }
+  .otherMeal .mealWhen > label:first-child {
+    grid-column: auto;
+  }
+  /* Which meal, over its day and time. */
+  .mealWhen {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 12px;
+    align-items: end;
+  }
+  .mealWhen > label:first-child {
+    grid-column: 1/-1;
+  }
+  .dish {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+  }
+  .dish > .named {
+    display: flex;
+    align-items: end;
+    gap: 4px;
+  }
+  .dish > .named label {
+    flex: 1;
+  }
+  .dish > .named button {
+    width: 44px;
+    padding: 0;
+    color: var(--ink);
+    font-size: 24px;
+    line-height: 1;
+  }
+  .dishRow + .dishRow {
+    border-top: 1px solid var(--line);
+    padding-top: 14px;
+  }
+  /* Two even columns of light chips. The button around each is the target. */
+  .picks {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 8px;
+  }
+  .picks small {
+    grid-column: 1/-1;
+    color: var(--muted);
+  }
+  .picks > button {
+    display: flex;
+    align-items: center;
+    padding: 4px 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.3;
+    text-align: left;
+  }
+  .picks button > span {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+    height: 100%;
+    padding: 7px 12px;
+    border-radius: 18px;
+    background: var(--wash);
+  }
+  .picks b {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    font-weight: inherit;
+  }
+  .picks .vegDot {
+    flex: none;
+    margin: 0;
+  }
+  .drawer .recordForm .dish .moreOptions {
+    margin: 0;
+  }
+  .slot + .slot {
+    margin-top: 14px;
+  }
+  .toBuy {
+    margin: 24px 0 8px;
+  }
+  .toBuy h2 {
+    margin-bottom: 8px;
+  }
+  .moreOptions summary small {
+    margin-left: 10px;
+  }
+  .moreOptions .fields {
+    padding-bottom: 14px;
+  }
+  .moreOptions .fields > :is(div, fieldset, .check),
+  .moreOptions label:has(textarea) {
+    grid-column: 1/-1;
+  }
+  .drawer .views {
+    margin-top: 12px;
+  }
+  .weekdays {
+    display: flex;
+    gap: 4px;
+  }
+  .weekdays button {
+    flex: 1;
+    min-width: 40px;
+    padding: 0;
+    border: 1px solid var(--edge);
+    color: var(--muted);
+  }
+  .weekdays [aria-pressed="true"] {
+    border-color: var(--accent);
+    color: var(--ink);
+  }
+  .check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    color: var(--ink);
+    font-size: 16px;
+    cursor: pointer;
+  }
+  .check input {
+    width: 22px;
+    height: 22px;
+    min-height: 0;
+    margin: 0;
+  }
   .template {
     display: flex;
     align-items: center;
@@ -129,6 +297,17 @@
     flex-wrap: nowrap;
     margin: 0;
   }
+  .groceries li.pantry .name {
+    opacity: 0.65;
+  }
+  .groceries .groceryWhen {
+    width: auto;
+    min-height: 44px;
+    margin: 0 0 8px 34px;
+    padding: 0 28px 0 10px;
+    font-size: 13px;
+    color: var(--muted);
+  }
   @media (max-width: 850px) {
     .weekDays {
       grid-template-columns: minmax(0, 1fr);
@@ -141,4 +320,14 @@
 }
 .todayMeals h2 {
   margin-bottom: 12px;
+}
+
+.mealWeekActions .mealLink {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
 }

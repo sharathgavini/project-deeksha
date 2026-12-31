@@ -1,7 +1,8 @@
 import type { Home, SharedBodies } from "../../../src/contracts/household.ts";
 import type { FoodItem } from "../../../src/contracts/nutrition.ts";
 import { amountText } from "../nutrition/portions.ts";
-import { cooked, inWeek, portionsFor } from "./meals.ts";
+import { shift } from "../../shared/dates.ts";
+import { cooked, inDays, portionsFor } from "./meals.ts";
 
 // Units that convert exactly. A cup or a piece differs by food and by kitchen,
 // so those only add up with themselves.
@@ -20,11 +21,11 @@ export type Line = {
   unknown: number;
   dishes: string[];
 };
-export function groceries(home: Home, week: string): Line[] {
+export type Cooking = { title: string; items: FoodItem[] };
+export function linesOf(cooking: Cooking[]): Line[] {
   const lines = new Map<string, Line>();
-  for (const { body } of inWeek(home, week)) {
-    if (!portionsFor(body, home)) continue;
-    for (const item of cooked(body, home)) {
+  for (const { title, items } of cooking)
+    for (const item of items) {
       const [unit, size] = sizes[item.unit] ?? [item.unit, 1];
       const name = item.name.trim().replace(/\s+/g, " ");
       const key = unit + "|" + name.toLowerCase();
@@ -41,14 +42,20 @@ export function groceries(home: Home, week: string): Line[] {
         line.quantity = Number(
           ((line.quantity ?? 0) + item.quantity * size).toPrecision(10),
         );
-      if (!line.dishes.includes(body.title)) line.dishes.push(body.title);
+      if (!line.dishes.includes(title)) line.dishes.push(title);
       lines.set(key, line);
     }
-  }
   return [...lines.values()].sort((a, b) =>
     a.name.toLowerCase().localeCompare(b.name.toLowerCase()),
   );
 }
+// What goes in the pots of these days.
+export const cooking = (home: Home, from: string, to = from): Cooking[] =>
+  inDays(home, from, to)
+    .filter(({ body }) => portionsFor(body, home))
+    .map(({ body }) => ({ title: body.title, items: cooked(body, home) }));
+export const groceries = (home: Home, week: string) =>
+  linesOf(cooking(home, week, shift(week, 6)));
 const inUnits = (quantity: number, base: FoodItem["unit"]) => {
   const [unit, [, size]] = Object.entries(sizes).find(
     ([, [small, size]]) => small === base && quantity >= size,
@@ -68,9 +75,12 @@ export const needText = ({
     : inUnits(quantity, unit) +
       (unknown ? ", and more without a quantity" : "");
 
-type Tick = SharedBodies["tick"];
+type Tick = Pick<SharedBodies["tick"], "done" | "quantity" | "unknown">;
 // A line stays ticked until more is needed than was bought.
-export const covered = (line: Line, tick?: Tick) =>
+export const covered = (
+  line: Pick<Line, "quantity" | "unknown">,
+  tick?: Tick,
+) =>
   !!tick?.done &&
   (line.quantity ?? 0) <= (tick.quantity ?? 0) + 1e-6 &&
   line.unknown <= tick.unknown;

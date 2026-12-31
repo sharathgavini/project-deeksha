@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import type { TestContext } from "node:test";
+import type { Locator } from "@playwright/test";
 import type {
   Shared,
   SharedChange,
@@ -8,6 +9,27 @@ import type {
 import type { Rec } from "../../src/contracts/records.ts";
 import { porridge } from "../fixtures/plan.ts";
 import { openApp, today, type App } from "./app.ts";
+
+export const dishField = (drawer: Locator, n = 1) =>
+  drawer.getByRole("textbox", {
+    name: n > 1 ? "Dish " + n : "Dish",
+    exact: true,
+  });
+// One that was planned or logged before, or a recipe.
+export async function pickDish(drawer: Locator, name: string, n = 1) {
+  await dishField(drawer, n).fill(name);
+  await drawer
+    .getByRole("group", { name: "Pick a dish" })
+    .getByRole("button", { name: new RegExp("^" + name) })
+    .click();
+}
+// Portions, ingredients and the note of every dish.
+export async function openMore(drawer: Locator) {
+  const shut = drawer.locator("details:not([open]) > summary", {
+    hasText: "Portions and ingredients",
+  });
+  while (await shut.count()) await shut.first().click();
+}
 
 // The taps that both people make on the food screens.
 const taps = (app: App) => {
@@ -21,9 +43,12 @@ const taps = (app: App) => {
       drawer.getByRole("button", { name: label, exact: true }).click(),
     list: page.getByRole("region", { name: "Grocery list" }),
     line: (name: string) => page.locator(".groceries li", { hasText: name }),
+    // What is not needed to plan a meal.
+    more: () => openMore(drawer),
+    dish: (n = 1) => dishField(drawer, n),
+    pick: (name: string, n = 1) => pickDish(drawer, name, n),
     openFood: async (view: "Week" | "Groceries") => {
-      await app.navigate("Health");
-      await button("Food").click();
+      await app.navigate("Meals");
       await button(view).click();
     },
   };
@@ -31,9 +56,13 @@ const taps = (app: App) => {
 export type Person = ReturnType<typeof taps>;
 
 // Two phones. Only the first person has the recipe.
-export const openTwo = async (t: TestContext, records: Rec[] = []) => {
+export const openTwo = async (
+  t: TestContext,
+  records: Rec[] = [],
+  touch = false,
+) => {
   const [mine, theirs] = await Promise.all([
-    openApp(t, { width: 375, records: [porridge, ...records] }),
+    openApp(t, { width: 375, touch, records: [porridge, ...records] }),
     openApp(t, { width: 375 }),
   ]);
   return [taps(mine), taps(theirs)] as const;
@@ -94,7 +123,7 @@ export async function sharePorridge(mine: Person, theirs: Person) {
 
 // Holds the next matching request of this person until it is let go.
 export async function hold(
-  { page }: Person,
+  { page }: Pick<Person, "page">,
   path: string,
   which: (body: { action?: string }) => boolean = () => true,
 ) {

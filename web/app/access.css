@@ -1,0 +1,280 @@
+.connections {
+  display: grid;
+  gap: 14px;
+  overflow-wrap: anywhere;
+}
+.connections fieldset,
+.connections form {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.connections hr {
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 6px 0;
+}
+.access-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.access-row > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.access-row small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.access-row .row-action {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--text);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.connections .signout-all {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--accent);
+}
+.manual-key {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0 14px;
+}
+.manual-key summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text);
+}
+.manual-key[open] {
+  padding-bottom: 14px;
+}
+.manual-key fieldset {
+  border: 0;
+  padding: 4px 0 0;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.scope-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 12px;
+}
+.connections .scope-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--text);
+  font-size: 14px;
+  text-transform: capitalize;
+  cursor: pointer;
+}
+.connections .scope-item input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.connections label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.connections input:not([type="checkbox"]),
+.connections textarea {
+  width: 100%;
+  min-width: 0;
+}
+.connections button,
+.connections label {
+  min-height: 44px;
+}
+.connections input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+}
+.connections h3 {
+  margin: 12px 0 0;
+}
+.connections p {
+  margin: 0;
+  color: var(--muted);
+}
+.connections [role="status"]:empty {
+  display: none;
+}
+.access-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.access-bar span {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.access-bar .refresh {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--text);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.proposal {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 14px 0 16px;
+}
+.proposal h3,
+.proposal p,
+.proposal h4,
+.proposal details,
+.proposal small {
+  margin: 0;
+}
+.proposal h3 {
+  font-size: 18px;
+}
+.proposal > small {
+  color: var(--muted);
+}
+.proposal h4,
+.proposal summary,
+.proposal [role="alert"] {
+  color: var(--accent);
+}
+.proposal summary {
+  cursor: pointer;
+  padding: 10px 0;
+}
+.proposal-day {
+  display: grid;
+  gap: 2px;
+  margin-top: 6px;
+}
+.proposal-day h4 {
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+.proposal-block {
+  display: grid;
+  grid-template-columns: 50px minmax(0, 1fr);
+  column-gap: 10px;
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+.proposal-time {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.proposal-body {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.proposal-body strong {
+  overflow-wrap: break-word;
+  line-height: 1.35;
+}
+.proposal-body small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.proposal-body p,
+.proposal-extra {
+  color: var(--muted);
+  font-size: 14px;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+.proposal-extra {
+  margin: 2px 0 0;
+  padding-inline-start: 16px;
+}
+.proposal-extra li {
+  margin: 2px 0;
+}
+.proposal-groceries {
+  display: grid;
+  gap: 4px;
+  margin-top: 6px;
+}
+.proposal-groceries ul,
+.proposal [role="alert"] ul {
+  margin: 0;
+  padding-inline-start: 18px;
+}
+.proposal .actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  margin-top: 4px;
+}
+.proposal .actions.single {
+  grid-template-columns: 1fr;
+}
+.proposal .actions button {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: keep-all;
+}
+.proposal dl,
+.proposal ol {
+  margin: 4px 0 0;
+  padding-inline-start: 16px;
+}
+.proposal dt,
+.proposal dd {
+  display: inline;
+  margin: 0;
+}
+.proposal dt {
+  color: var(--muted);
+  text-transform: capitalize;
+  margin-right: 6px;
+}

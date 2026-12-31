@@ -1,7 +1,12 @@
-import { useMemo, useRef, useState } from "react";
+import { lazy, useEffect, useMemo, useRef, useState } from "react";
+import type {
+  GarminCyclingDay,
+  GarminCyclingHistory,
+} from "../../../src/contracts/garmin.ts";
 import type { Data } from "../../../src/contracts/plan.ts";
 import { measures, type Measure } from "../../../src/contracts/progress.ts";
 import { day, monday, shift, shortDate } from "../../shared/dates.ts";
+import { downloadFile } from "../../shared/download.ts";
 import {
   period,
   together,
@@ -9,7 +14,7 @@ import {
   useHistory,
   useView,
 } from "../../shared/history.ts";
-import type { Track } from "../../shared/records.ts";
+import { children, type Track } from "../../shared/records.ts";
 import { Drawer } from "../../ui/Drawer.tsx";
 import { Loaded } from "../../ui/Loaded.tsx";
 import { GoalsView } from "./GoalsView.tsx";
@@ -21,28 +26,45 @@ import {
   MeasureRecords,
   ReflectionForm,
 } from "./ProgressForms.tsx";
-import { liftsFrom, report } from "./progressMetrics.ts";
+import { liftsFrom, report, monthStart } from "./progressMetrics.ts";
 import { title } from "./progressText.ts";
 import { ReviewView } from "./ReviewView.tsx";
 import { goalsIn, weekProgress } from "./weekProgress.ts";
 import "../../ui/records.css";
 import "./progress.css";
 
-const tabs = ["Overview", "Goals", "Patterns", "Review"] as const;
+import type { Restore } from "../../../src/contracts/reporting.ts";
+const Reporting = lazy(() => import("./Reporting.tsx"));
+const BodyView = lazy(() => import("./BodyView.tsx"));
+const tabs = ["Overview", "Goals", "Patterns", "Review", "Body"] as const;
 type Tab = (typeof tabs)[number];
 type Panel = "records" | "checkin" | "goal" | "reflection";
 
 // Owns what is being looked at: the week, the measure, the view and the open
 // panel. Every view gets the same worked-out week.
 export default function Progress({
+  schedule,
   entriesOpen,
+  restore,
+  revision,
   items,
   modes,
   records,
   save,
   busy,
   error,
-}: Track & Pick<Data, "items" | "modes"> & { entriesOpen: () => void }) {
+  garminCycling,
+}: Track &
+  Pick<Data, "items" | "modes"> & {
+    schedule: (rows: Data["items"], done: () => void) => void;
+    entriesOpen: () => void;
+    restore: Restore;
+    revision: number;
+    garminCycling?: (
+      start: string,
+      end: string,
+    ) => Promise<GarminCyclingHistory>;
+  }) {
   const today = day();
   const [week, setWeek] = useState(monday(today));
   const end = shift(week, 6) > today ? today : shift(week, 6);
@@ -51,17 +73,32 @@ export default function Progress({
   const [range, zoom] = useState(8);
   const [exercise, choose] = useState("");
   const [inspect, expand] = useState(false);
+  const [checkDay, setCheckDay] = useState("");
   const [panel, open] = useState<Panel>();
+  const [digestCopied, setDigestCopied] = useState(false);
+  const [garminRides, setGarminRides] = useState<GarminCyclingDay[]>([]);
   const area = useRef<HTMLDivElement>(null);
   const strength = goalsIn(records).find((g) => g.body.metric === "strength");
   const older = useHasOlder();
   const all = useView(older ? { view: "exercises", category: "Gym" } : null);
+  const monthly =
+    (range === 3 || range === 6 || range === 12) &&
+    (tab === "Overview" || tab === "Patterns");
+  const earliest = monthly ? monthStart(end, -11) : shift(week, -49);
+  useEffect(() => {
+    if (!garminCycling) return;
+    let alive = true;
+    void garminCycling(earliest, end)
+      .then((res) => {
+        if (alive) setGarminRides(res.days);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [garminCycling, earliest, end]);
   const weeks = useHistory(
-    period(
-      ["agenda", "food", "training", "learning", "review"],
-      shift(week, -49),
-      end,
-    ),
+    period(["agenda", "food", "training", "learning", "review"], earliest, end),
   );
   const loaded = together(weeks, all);
   const lifts = all.data?.exercises;
@@ -74,8 +111,20 @@ export default function Progress({
         end,
         exercise || strength?.body.exercise,
         lifts && liftsFrom(lifts),
+        monthly,
+        garminRides,
       ),
-    [records, items, modes, end, exercise, strength, lifts],
+    [
+      records,
+      items,
+      modes,
+      end,
+      exercise,
+      strength,
+      lifts,
+      monthly,
+      garminRides,
+    ],
   );
   const progress = weekProgress(r, { records, items, modes });
   const { selected, improved, away, describe, facts } = progress;
@@ -111,6 +160,19 @@ export default function Progress({
         ))}
       </div>
       <div className="pg-strip">
+        <label>
+          Jump to week
+          <input
+            type="date"
+            min="0002-01-01"
+            max={today}
+            value={week}
+            onChange={({ currentTarget }) => {
+              if (currentTarget.validity.valid && currentTarget.value)
+                setWeek(monday(currentTarget.value));
+            }}
+          />
+        </label>
         <div className="pg-date">
           <button
             aria-label="Previous progress week"
@@ -131,12 +193,146 @@ export default function Progress({
           <small>
             {selected.length} of {measures.length} areas logged ·{" "}
             {improved.length} closer to goal · {away.length} further away ·{" "}
-            {r.minimum} minimum · {r.recovery} recovery
+            {r.minimum} minimum · {r.recovery} recovery ·{" "}
+            {
+              new Set(
+                children(records, "food")
+                  .filter((f) => f.body.day >= week && f.body.day <= end)
+                  .map((f) => f.body.day),
+              ).size
+            }{" "}
+            food days logged
           </small>
         )}
-        <button onClick={() => open("checkin")}>+ Daily check-in</button>
+        <div className="actions">
+          <button
+            type="button"
+            onClick={() => {
+              const md = [
+                `# Deeksha week of ${shortDate(week)}`,
+                `- Areas logged: ${selected.length} of ${measures.length}`,
+                `- Closer to goal: ${improved.length}`,
+                `- Further away: ${away.length}`,
+                `- Minimum days: ${r.minimum} · Recovery days: ${r.recovery}`,
+              ].join("\n");
+              void navigator.clipboard
+                ?.writeText(md)
+                .then(() => {
+                  setDigestCopied(true);
+                  setTimeout(() => setDigestCopied(false), 1800);
+                })
+                .catch(() => {});
+            }}
+          >
+            {digestCopied ? "Copied digest" : "Copy digest"}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const cell = (v: unknown) =>
+                `"${String(v ?? "").replaceAll('"', '""')}"`;
+              const rows: string[] = ["date,kind,title,value,unit,note"];
+              for (const f of children(records, "food"))
+                rows.push(
+                  [
+                    f.body.day,
+                    "food",
+                    f.body.title,
+                    f.body.portions ?? "",
+                    "portions",
+                    f.body.note,
+                  ]
+                    .map(cell)
+                    .join(","),
+                );
+              for (const d of children(records, "drink"))
+                rows.push(
+                  [
+                    d.body.day,
+                    "drink",
+                    d.body.title,
+                    d.body.ml ?? "",
+                    "ml",
+                    d.body.note,
+                  ]
+                    .map(cell)
+                    .join(","),
+                );
+              for (const s of children(records, "supplement"))
+                rows.push(
+                  [
+                    s.body.day,
+                    "supplement",
+                    s.body.title,
+                    s.body.quantity ?? "",
+                    s.body.unit,
+                    s.body.note,
+                  ]
+                    .map(cell)
+                    .join(","),
+                );
+              for (const ride of children(records, "ride"))
+                rows.push(
+                  [
+                    ride.body.day,
+                    "ride",
+                    "Ride",
+                    ride.body.km ?? "",
+                    "km",
+                    ride.body.note,
+                  ]
+                    .map(cell)
+                    .join(","),
+                );
+              for (const c of children(records, "checkin"))
+                rows.push(
+                  [
+                    c.body.day,
+                    "checkin",
+                    "Check-in",
+                    c.body.kg ?? "",
+                    "kg",
+                    c.body.dayType,
+                  ]
+                    .map(cell)
+                    .join(","),
+                );
+              downloadFile(
+                `deeksha-${week}.csv`,
+                rows.join("\n"),
+                "text/csv;charset=utf-8",
+              );
+            }}
+          >
+            Export CSV
+          </button>
+          <button
+            onClick={() => {
+              setCheckDay(end);
+              open("checkin");
+            }}
+          >
+            + Daily check-in
+          </button>
+        </div>
       </div>
       <Loaded {...loaded}>
+        {tab === "Review" && (
+          <Reporting
+            key={week}
+            {...{ progress, busy, error, save, restore, revision }}
+          />
+        )}
+        {tab === "Body" && (
+          <BodyView
+            key={week}
+            {...{ schedule, items, records, today, busy, error, end }}
+            edit={(d) => {
+              setCheckDay(d);
+              open("checkin");
+            }}
+          />
+        )}
         {tab === "Overview" && (
           <OverviewView
             progress={progress}
@@ -169,7 +365,9 @@ export default function Progress({
             save={save}
           />
         )}
-        {tab === "Patterns" && <PatternsView progress={progress} show={show} />}
+        {tab === "Patterns" && (
+          <PatternsView progress={progress} show={show} zoom={zoom} />
+        )}
         {tab === "Review" && (
           <ReviewView
             progress={progress}
@@ -215,9 +413,9 @@ export default function Progress({
           ) : panel === "checkin" ? (
             <CheckinForm
               {...form}
-              checks={progress.checks}
+              checks={children(records, "checkin")}
               today={today}
-              start={end}
+              start={checkDay || end}
             />
           ) : (
             <GoalForm {...form} measure={k} />

@@ -1,11 +1,12 @@
 // Every table, in the order the server creates them, and the version that a
 // database has. Tests build the same database.
-import { accountSchema } from "./accounts.ts";
-import type { OwnDatabase } from "./database.ts";
-import { schema as plannerSchema } from "./planner.ts";
-import { trackSchema } from "./records.ts";
-import { mediaSchema } from "./media.ts";
-import { homeSchema } from "./household.ts";
+import { accountSchema } from "./auth/accounts.ts";
+import type { OwnDatabase } from "./db/database.ts";
+import { schema as plannerSchema } from "./planning/planner.ts";
+import { trackSchema } from "./planning/records.ts";
+import { photoSchema } from "./media/photos.ts";
+import { mediaSchema } from "./media/media.ts";
+import { homeSchema } from "./household/household.ts";
 
 // Each step runs once, in this order. A step that was released never changes
 // and never goes: what comes next is a new one at the end. A step only adds and
@@ -27,7 +28,21 @@ const schemaSteps: readonly (readonly string[])[] = [
 // of a tenth of one. Counting again takes well under a second.
 const countRows = "ANALYZE entries,day_modes,records,shared_records";
 
-export const databaseSchema = [...schemaSteps.flat(), countRows];
+// Runs on every start and adds nothing twice. This is not a step, since a new
+// version would keep the app from before from starting, and that one has to
+// start again when this one is taken back. It never looks at these.
+import { accessSchema } from "./auth/access.ts";
+import { garminSchema } from "./health/garmin.ts";
+import { calendarSchema } from "./planning/calendar.ts";
+import { oauthSchema } from "./auth/oauth.ts";
+const additions = [
+  ...photoSchema,
+  ...accessSchema,
+  ...oauthSchema,
+  ...calendarSchema,
+  ...garminSchema,
+];
+export const databaseSchema = [...schemaSteps.flat(), ...additions, countRows];
 
 // Any number that nothing else locks.
 const lock = "SELECT pg_advisory_xact_lock(7304051)";
@@ -37,6 +52,7 @@ const lock = "SELECT pg_advisory_xact_lock(7304051)";
 export async function updateSchema(
   database: OwnDatabase,
   steps: readonly (readonly string[])[] = schemaSteps,
+  added: readonly string[] = steps === schemaSteps ? additions : [],
 ) {
   await database.transaction(async (query) => {
     await query(lock);
@@ -56,6 +72,7 @@ export async function updateSchema(
         String(next + 1),
       ]);
     }
+    for (const sql of added) await query(sql);
   });
   await database(countRows);
 }

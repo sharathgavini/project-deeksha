@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Field } from "./Controls.tsx";
 import { leave } from "./unsaved.ts";
 import { useUnsaved } from "./useUnsaved.tsx";
+import { markOff, useKeptLooks, useTapped } from "../shared/saving.ts";
 import { withIds, type Ids } from "../shared/newId.ts";
 
 export function Text({
@@ -84,11 +85,14 @@ export function RecordForm({
   children: ReactNode;
 }) {
   const { form, sent, question } = useUnsaved(busy);
+  // A photo can be on its way before the save itself.
+  useKeptLooks(busy);
+  const [tapped, tap] = useTapped(busy);
   const [problem, setProblem] = useState("");
   const [ids] = useState<Ids>({});
   useEffect(() => {
     form.ref.current
-      ?.querySelector<HTMLElement>("input, select, textarea")
+      ?.querySelector<HTMLElement>("input:not([type=file]), select, textarea")
       ?.focus();
     // Keep the keyboard inside the drawer when the form gives way to details.
     return () =>
@@ -109,6 +113,8 @@ export function RecordForm({
         const { submitter } = e.nativeEvent as SubmitEvent;
         if (submitter instanceof HTMLButtonElement && submitter.name)
           fields.set(submitter.name, submitter.value);
+        markOff();
+        tap(submitter?.getAttribute("name") || "save");
         try {
           withIds(ids, () =>
             submit((name) => String(fields.get(name) ?? "").trim()),
@@ -123,8 +129,12 @@ export function RecordForm({
       {children}
       <div className="recordSave">
         {(problem || error) && <p role="alert">{problem || error}</p>}
-        <button className="primary" disabled={busy}>
-          {busy ? "Saving…" : action}
+        <button
+          className="primary"
+          disabled={busy}
+          aria-busy={tapped === "save"}
+        >
+          {tapped === "save" ? "Saving…" : action}
         </button>
         {extra}
         <button type="button" onClick={() => leave(cancel, form.ref.current!)}>

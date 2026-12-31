@@ -5,6 +5,39 @@ import { sampleGif } from "../../scripts/sample.ts";
 import { block } from "../fixtures/plan.ts";
 import { set, stepLog, strengthSessions } from "../fixtures/strength.ts";
 
+test("Anytime keeps Start routine on one line beside a long title", async (t) => {
+  const { page, server, cookie, send } = await openApp(t, {
+    width: 320,
+    touch: true,
+  });
+  const file = await (await server.upload(sampleGif(), cookie)).json();
+  const { items, records } = strengthSessions(today, file.id);
+  const gym = {
+    ...items[1],
+    time: "",
+    kind: "custom",
+    title: "Gym with wife · Upper body",
+  };
+  await send("save", {
+    rev: 0,
+    data: { items: [items[0], gym], modes: {} },
+    changes: records,
+  });
+  await page.reload();
+  const region = page.getByRole("region", { name: "Next action" });
+  const start = region.getByRole("button", { name: "Start routine" });
+  await start.waitFor();
+  const action = await start.boundingBox(),
+    label = await region.getByText("Anytime").boundingBox();
+  assert.ok(
+    action &&
+      label &&
+      action.y >= label.y + label.height + 8 &&
+      action.height === 44,
+  );
+  assert.ok(await region.evaluate((el) => el.scrollWidth <= el.clientWidth));
+});
+
 test("a session is run step by step and compared with the last one", async (t) => {
   const {
     server,
@@ -30,10 +63,22 @@ test("a session is run step by step and compared with the last one", async (t) =
   await page.reload();
   const stepLog = async (n: number) =>
     (await recordsOf("progress")).find((r) => r.id === "plan-now-" + n)?.body;
-  await page
-    .getByRole("region", { name: "Next action" })
-    .getByRole("button", { name: "Start routine" })
-    .click();
+  const upcoming = page.getByRole("region", { name: "Next action" });
+  const start = upcoming.getByRole("button", { name: "Start routine" });
+  await start.waitFor();
+  for (const width of [320, 375]) {
+    await page.setViewportSize({ width, height: 800 });
+    const action = await start.boundingBox(),
+      clock = await upcoming.locator("time").boundingBox();
+    assert.ok(
+      action &&
+        clock &&
+        action.height >= 44 &&
+        action.y >= clock.y + clock.height + 8 &&
+        Math.abs(action.x + action.width - clock.x - clock.width) < 1,
+    );
+  }
+  await start.click();
   const run = page.getByRole("dialog", { name: "Strength" });
   const next = run.getByRole("button", { name: "Save and continue" });
   await run.getByText("Step 1 of 3").waitFor();
@@ -237,7 +282,7 @@ test("rides, sleep and goals keep their history in Health", async (t) => {
   const later = page.getByRole("button", { name: /^Rides: 1/ });
   await later.getByText(/^Starts/).waitFor();
   assert.equal(await later.getByText(/Reached/).count(), 0);
-  await page.getByText(/\d of \d+ done, 1 partly done/).waitFor();
+  await page.getByText(/\d of \d+ done, 1 partly/).waitFor();
   await page.reload();
   for (const width of [375, 1320]) {
     await page.setViewportSize({ width, height: 900 });

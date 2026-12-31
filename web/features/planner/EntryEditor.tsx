@@ -1,4 +1,11 @@
-import { areas, states, type Item } from "../../../src/contracts/plan.ts";
+import type { ReactNode } from "react";
+import {
+  areas,
+  titleLimit,
+  noteLimit,
+  states,
+  type Item,
+} from "../../../src/contracts/plan.ts";
 import { Field } from "../../ui/Controls.tsx";
 import { offToday } from "./schedule.ts";
 import { leave } from "../../ui/unsaved.ts";
@@ -26,6 +33,9 @@ export function EntryEditor({
   cancel,
   remove,
   suggestArea,
+  canShare,
+  repeating,
+  children,
 }: {
   entry: Item;
   // As it was, unless it is new.
@@ -38,6 +48,10 @@ export function EntryEditor({
   remove: () => void;
   // Only with a local model.
   suggestArea?: () => void;
+  canShare?: boolean;
+  repeating?: boolean;
+  // What goes in the block, from the feature that knows about it.
+  children?: ReactNode;
 }) {
   const { form, sent, question } = useUnsaved(busy);
   return (
@@ -54,6 +68,7 @@ export function EntryEditor({
     >
       <Field label="Title">
         <input
+          maxLength={Math.max(titleLimit, saved?.title.length ?? 0)}
           autoFocus
           required
           pattern=".*\S.*"
@@ -202,9 +217,44 @@ export function EntryEditor({
           </>
         )}
       </section>
+      {children}
+      {canShare && !saved && (
+        <div className="actions">
+          {(
+            [
+              ["Gym together", "Gym with partner", "Health"],
+              ["Evening walk", "Evening walk", "Health"],
+            ] as const
+          ).map(([label, title, area]) => (
+            <button
+              key={label}
+              type="button"
+              onClick={() => change({ ...edit, title, area, shared: true })}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+      {canShare && (
+        <label className="share-toggle">
+          <input
+            type="checkbox"
+            checked={Boolean(edit.shared)}
+            onChange={(e) =>
+              change({
+                ...edit,
+                shared: e.target.checked || undefined,
+              })
+            }
+          />
+          Share with partner (schedule only; logs stay private)
+        </label>
+      )}
       <label>
         Notes
         <textarea
+          maxLength={Math.max(noteLimit, saved?.note.length ?? 0)}
           rows={4}
           value={edit.note}
           onChange={(e) => change({ ...edit, note: e.target.value })}
@@ -215,7 +265,7 @@ export function EntryEditor({
           Save
         </button>
         {/* Saves what was typed too, with today as the day. */}
-        {offToday(edit) && (
+        {!repeating && offToday(edit) && (
           <button name="today" disabled={busy}>
             Add to today
           </button>

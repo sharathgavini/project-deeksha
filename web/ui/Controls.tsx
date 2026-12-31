@@ -1,3 +1,4 @@
+import { titleLimit } from "../../src/contracts/plan.ts";
 import type { ReactNode } from "react";
 
 export function Field({
@@ -62,12 +63,27 @@ export function Capture({
         <input
           autoFocus
           id="capture"
+          maxLength={titleLimit}
           placeholder="What is it?"
           readOnly={busy}
           value={text}
           onChange={(e) => change(e.target.value)}
         />
       </Field>
+      <div className="actions">
+        {["Buy ", "Ask ", "Idea: "].map((prefix) => (
+          <button
+            key={prefix}
+            type="button"
+            disabled={busy}
+            onClick={() =>
+              change(prefix + text.replace(/^(Buy |Ask |Idea: )/, ""))
+            }
+          >
+            {prefix.trim()}
+          </button>
+        ))}
+      </div>
       <button className="primary" disabled={busy || !text.trim()}>
         Save to inbox
       </button>

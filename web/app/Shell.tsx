@@ -1,9 +1,11 @@
-import { useRef, type ReactNode } from "react";
+import "../ui/touched.ts";
+import { lazy, Suspense, useState, useRef, type ReactNode } from "react";
 import { areas } from "../../src/contracts/plan.ts";
 import { Icon } from "../ui/Icon.tsx";
 import { leave } from "../ui/unsaved.ts";
 import { ThemeToggle } from "../ui/ThemeToggle.tsx";
 
+const Access = lazy(() => import("./Access.tsx"));
 export function Shell({
   demo,
   feedback,
@@ -15,6 +17,7 @@ export function Shell({
   account,
   navigate,
   logout,
+  refreshAccount,
   download,
 }: {
   demo: boolean;
@@ -28,8 +31,12 @@ export function Shell({
   account: string;
   navigate: (name: string) => void;
   logout: () => void;
+  refreshAccount: () => void;
   download: () => void;
 }) {
+  const [access, showAccess] = useState(() =>
+    location.hash.startsWith("#google="),
+  );
   const menu = useRef<HTMLDialogElement>(null);
   const primary = [
     "Today",
@@ -55,16 +62,31 @@ export function Shell({
       )}
     >
       <Icon name={name} />
-      {name === "Inbox" ? "Inbox " + inbox : name}
+      {name === "Inbox" ? (
+        <>
+          Inbox
+          {inbox > 0 && <span className="inboxBadge">{inbox}</span>}
+        </>
+      ) : (
+        name
+      )}
     </button>
   );
   const destinations = (
     <>
       <nav aria-label="Workspace">
-        {["Today", "Planner", "Inbox", ...areas.slice(2), "Progress"].map(link)}
+        {[
+          "Today",
+          "Planner",
+          "Inbox",
+          "Meals",
+          ...areas.slice(2),
+          "Progress",
+        ].map(link)}
       </nav>
       <footer>
         <small>{account}</small>
+        <button onClick={closing(() => showAccess(true))}>Access</button>
         <button onClick={closing(download)}>Export JSON</button>
         <button onClick={closing(() => leave(logout))}>Sign out</button>
       </footer>
@@ -72,16 +94,40 @@ export function Shell({
   );
   return (
     <div className="layout">
+      {access && (
+        <Suspense fallback={null}>
+          <Access
+            close={() => showAccess(false)}
+            logout={logout}
+            refreshAccount={refreshAccount}
+          />
+        </Suspense>
+      )}
       <div className="topbar">
         <div className="brand">Deeksha</div>
         <nav aria-label="Primary">
           {primary.map(link)}
           <button
+            className="moreBtn"
             aria-current={!primary.includes(view) ? "true" : undefined}
             aria-haspopup="dialog"
             onClick={() => menu.current?.showModal()}
           >
-            More <span aria-hidden="true">⌄</span>
+            More
+            <svg
+              className="moreChevron"
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
           </button>
         </nav>
         {feedback}
@@ -117,7 +163,12 @@ export function Shell({
         </button>
       </nav>
       <dialog ref={menu} aria-label="More">
-        <button onClick={() => menu.current?.close()}>Close</button>
+        <div className="menuhead">
+          <h2>More</h2>
+          <button aria-label="Close menu" onClick={() => menu.current?.close()}>
+            ×
+          </button>
+        </div>
         {destinations}
       </dialog>
     </div>

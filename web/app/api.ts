@@ -22,15 +22,17 @@ const shown = (): Record<string, string> =>
   current.account ? { "X-Account": String(current.account) } : {};
 
 const reason = (status: number, path: string) =>
-  status === 409
-    ? "Conflict. Reload before editing, or choose another username."
-    : status === 404 && path === "home"
-      ? "That code is not valid or has expired. Ask for a new one."
-      : status === 422
-        ? "Already saved. Look for it, including under Archived."
-        : status === 429
-          ? "Wait one minute and retry."
-          : "Could not complete request. Check your details or sign in again.";
+  status === 403 && path === "share"
+    ? "Past meals are locked."
+    : status === 409
+      ? "Conflict. Reload before editing, or choose another username."
+      : status === 404 && path === "home"
+        ? "That code is not valid or has expired. Ask for a new one."
+        : status === 422
+          ? "Already saved. Look for it, including under Archived."
+          : status === 429
+            ? "Wait one minute and retry."
+            : "Could not complete request. Check your details or sign in again.";
 
 export async function request<Path extends keyof Api>(
   path: Path,
@@ -50,17 +52,46 @@ export async function request<Path extends keyof Api>(
   return answer.json();
 }
 
-export async function uploadMedia(file: File): Promise<Media> {
+export async function uploadMedia(file: File, life = false): Promise<Media> {
   if (file.size > maxUploadBytes) throw Error("Keep the file to 5 MB or less.");
-  const answer = await fetch("/media?name=" + encodeURIComponent(file.name), {
-    signal: AbortSignal.timeout(90_000),
-    method: "POST",
-    headers: { "Content-Type": "application/octet-stream", ...shown() },
-    body: file,
-  }).catch(() => null);
+  const answer = await fetch(
+    "/media?name=" +
+      encodeURIComponent(file.name) +
+      (life ? "&purpose=life" : ""),
+    {
+      signal: AbortSignal.timeout(90_000),
+      method: "POST",
+      headers: { "Content-Type": "application/octet-stream", ...shown() },
+      body: file,
+    },
+  ).catch(() => null);
   const saved = await answer?.json().catch(() => null);
   if (answer?.status === 401) current.expired();
   if (!answer?.ok || !saved)
     throw Error(saved?.error ?? "Upload unconfirmed. Check before retrying.");
   return saved;
+}
+
+// Sending the same one again stores it once.
+export async function uploadPhoto({
+  id,
+  small,
+  large,
+}: {
+  id: string;
+  small: Blob;
+  large: Blob;
+}) {
+  const answer = await fetch(`/photo?id=${id}&small=${small.size}`, {
+    signal: AbortSignal.timeout(90_000),
+    method: "POST",
+    headers: { "Content-Type": "application/octet-stream", ...shown() },
+    body: new Blob([small, large]),
+  }).catch(() => null);
+  if (answer?.status === 401) current.expired();
+  if (answer?.ok) return;
+  const refused = await answer?.json().catch(() => null);
+  throw Error(
+    refused?.error ?? "The photo did not arrive, so nothing was saved. Retry.",
+  );
 }

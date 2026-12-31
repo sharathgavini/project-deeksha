@@ -60,6 +60,13 @@ export const moves = [
   "quadStretch",
   "sideLyingLegRaise",
   "sideStep",
+  "hipAdduction",
+  "hipAbduction",
+  "pecDeckFly",
+  "reversePecDeck",
+  "cableLateralRaise",
+  "wristCurl",
+  "reverseWristCurl",
 ] as const;
 export type Move = (typeof moves)[number];
 export const categories = ["Gym", "Rehab"] as const;
@@ -73,6 +80,24 @@ export const demo: Check = (v) =>
     moves.some((m) => v === "move:" + m) ||
     /^file:[a-f0-9-]{36}$/.test(v));
 export const loadUnits = ["kg", "lb"] as const;
+// What is prescribed, apart from what is performed. Null means not set.
+export type Target = {
+  sets: number | null;
+  reps: number | null;
+  // How long to hold, and how long to rest between sets.
+  seconds: number | null;
+  rest: number | null;
+  load: number | null;
+  unit: (typeof loadUnits)[number];
+};
+export const target = shape<Target>({
+  sets: orNull(whole(1, 30)),
+  reps: orNull(whole(1, 1000)),
+  seconds: orNull(whole(1, 86400)),
+  rest: orNull(whole(1, 3600)),
+  load: orNull(upTo(2000)),
+  unit: oneOf(loadUnits),
+});
 // One performed set. Null means it was not recorded, which is not zero.
 export type SetLog = {
   reps: number | null;

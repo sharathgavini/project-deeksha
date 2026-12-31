@@ -16,7 +16,7 @@ import {
 import { SetFields, setRows, setsFrom } from "../health/SetFields.tsx";
 import { useLastTime } from "../health/lastTime.ts";
 import { isExercise } from "../health/sessions.ts";
-import { logDay, logOf, progress, size } from "./steps.ts";
+import { logDay, logOf, plannedOf, progress, size } from "./steps.ts";
 
 export function StepForm({
   plan,
@@ -41,11 +41,16 @@ export function StepForm({
   const logged = logDay(entry, blockDay);
   const [date, setDate] = useState(logged);
   const { last, ...looking } = useLastTime(records, plan, step, date, exercise);
-  const [rows, setSets] = useState(() => setRows(entry?.sets, step.amount));
+  const planned = plannedOf(step);
+  const [rows, setSets] = useState(() => setRows(entry?.sets, planned));
   const [picked, setUnit] = useState<SetLog["unit"] | undefined>(
     entry?.sets?.[0]?.unit,
   );
-  const unit = picked ?? last?.body.sets?.[0]?.unit ?? "kg";
+  const unit =
+    picked ??
+    (planned?.load != null ? planned.unit : undefined) ??
+    last?.body.sets?.[0]?.unit ??
+    "kg";
   const state =
     entry && (!next || entry.state !== "Pending")
       ? entry.state
@@ -103,6 +108,21 @@ export function StepForm({
         onChange={(e) => setDate(e.target.value)}
         required
       />
+      {exercise && last?.body.sets?.length && !entry?.sets?.length ? (
+        <div className="actions">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              const previous = last.body.sets!;
+              setUnit(previous[0]?.unit ?? unit);
+              setSets(setRows(previous, planned));
+            }}
+          >
+            Use last session
+          </button>
+        </div>
+      ) : null}
       {exercise && (
         <SetFields
           rows={rows}
@@ -113,7 +133,7 @@ export function StepForm({
           }}
           unit={unit}
           pickUnit={setUnit}
-          amount={step.amount}
+          plan={planned}
           last={last?.body}
           looking={looking}
           discomfort={entry?.discomfort}

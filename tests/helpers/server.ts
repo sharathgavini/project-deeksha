@@ -34,11 +34,12 @@ async function readAll(
     take(page);
     after = page.next;
   }
-  for (let after: string | null | undefined; after !== null;) {
-    const page = await ask<Page>("history", { view: "career", after });
-    take(page);
-    after = page.next;
-  }
+  for (const view of ["career", "create"])
+    for (let after: string | null | undefined; after !== null;) {
+      const page = await ask<Page>("history", { view, after });
+      take(page);
+      after = page.next;
+    }
   const { home } = await ask<{ home: Account["home"] }>("home", {
     from: firstDay,
   });
@@ -55,7 +56,9 @@ async function readAll(
 
 // The app with an empty database, in memory unless TEST_DATABASE_URL is set, on any free port. Whoever starts
 // it stops it.
-export async function startServer() {
+export async function startServer(
+  provider?: import("../../src/auth/planningAuth.ts").PlanningProvider,
+) {
   const { db, query } = await openStore();
   const server = createServer().listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -63,7 +66,16 @@ export async function startServer() {
   assert(address && typeof address === "object");
   const origin = "http://127.0.0.1:" + address.port;
   const invitation = "demo-test-invitation";
-  const settings = { origin, invitation, demo: true, model: null };
+  // The pages that browser tests open have a day of their own.
+  const today = () => process.env.TEST_DAY || "2026-03-18";
+  const settings = {
+    origin,
+    invitation,
+    demo: true,
+    model: null,
+    today,
+    provider,
+  };
   server.on("request", createApp(query, settings));
 
   const call = (path: string, body = {}, cookie = "") =>
@@ -96,6 +108,24 @@ export async function startServer() {
           ...headers,
         },
         body: new Uint8Array(body),
+      }),
+    // Both sizes of a photo in one request, the small one first.
+    photo: (
+      id: string,
+      small: Buffer,
+      large: Buffer,
+      cookie = "",
+      headers = {},
+    ) =>
+      fetch(`${origin}/photo?id=${id}&small=${small.length}`, {
+        method: "POST",
+        headers: {
+          origin,
+          "Content-Type": "application/octet-stream",
+          cookie,
+          ...headers,
+        },
+        body: new Uint8Array(Buffer.concat([small, large])),
       }),
     stop: async () => {
       server.closeAllConnections();

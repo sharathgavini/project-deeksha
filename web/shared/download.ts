@@ -13,4 +13,5 @@ export function downloadFile(name: string, content: string, type: string) {
 }
 // The whole account, which the server writes straight to a file and names. A
 // page never holds all of it.
-export const downloadExport = () => download("", "/export");
+export const downloadExport = (account: number) =>
+  download("", "/export?account=" + account);

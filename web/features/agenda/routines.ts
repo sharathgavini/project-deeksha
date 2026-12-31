@@ -1,5 +1,9 @@
 import type { Item } from "../../../src/contracts/plan.ts";
-import type { Category, Demo } from "../../../src/contracts/exercises.ts";
+import type {
+  Category,
+  Demo,
+  Target,
+} from "../../../src/contracts/exercises.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
 import { active, children } from "../../shared/records.ts";
 
@@ -27,14 +31,16 @@ export function planFrom(
           key: String(i + 1),
           item: step.item,
           title: source.title,
-          amount: step.amount || source.amount,
+          // The usual quantity would contradict a target.
+          amount: step.amount || (step.target ? "" : source.amount),
           minutes: step.minutes ?? source.minutes,
-          instructions: source.instructions,
+          instructions: step.instructions ?? source.instructions,
           link: source.link,
           // The plan keeps this one, whatever the exercise uses later.
           demo: (source.category && source.demo) || "",
           category: source.category ?? "",
           ...(source.equipment && { equipment: source.equipment }),
+          ...(step.target && { target: step.target }),
         };
       }),
     },
@@ -50,10 +56,12 @@ type StepRow = {
   // Answers given in the form, saved with the library item.
   category?: Category | "";
   demo?: Demo;
+  target?: Target;
+  instructions?: string;
 };
 // A step keeps its library item unless its name was changed. A new name means
 // the active item called that.
-const sameName = (a: string, b: string) =>
+export const sameName = (a: string, b: string) =>
   a.trim().toLowerCase() === b.trim().toLowerCase();
 export const itemOf = (
   { title, source }: Pick<StepRow, "title" | "source">,
@@ -66,7 +74,9 @@ export const itemOf = (
 export function stepsFrom(rows: StepRow[], records: Rec[]) {
   const library = new Map(children(records, "library").map((r) => [r.id, r]));
   const changed = new Set<string>();
-  const steps = rows.map(({ amount, minutes, category, demo, ...row }) => {
+  const steps = rows.map((given) => {
+    const { amount, minutes, category, demo, target, instructions, ...row } =
+      given;
     let item = itemOf(row, [...library.values()]);
     if (!item) {
       item = {
@@ -96,13 +106,17 @@ export function stepsFrom(rows: StepRow[], records: Rec[]) {
       changed.add(item.id);
     }
     library.set(item.id, item);
-    return { item: item.id, amount, minutes };
+    return {
+      ...{ item: item.id, amount, minutes },
+      ...(target && { target }),
+      ...(instructions !== undefined && { instructions }),
+    };
   });
   return { steps, items: [...changed].map((id) => library.get(id)!) };
 }
 
 // Short progress text for each block that has a plan.
-export function stepProgress(records: Rec[]) {
+export function stepProgress(records: Rec[], showTitle = false) {
   const logs = new Map(
     children(records, "progress")
       .filter(active)
@@ -117,9 +131,12 @@ export function stepProgress(records: Rec[]) {
           steps.filter((s) => logs.get(plan.id + "-" + s.key) === state).length;
         const partial = count("Partial"),
           skipped = count("Skipped");
+        if (!steps.length)
+          return [entry, showTitle ? plan.body.title : "No exercises yet"];
         return [
           entry,
-          `${count("Done")} of ${steps.length} step${steps.length === 1 ? "" : "s"}` +
+          (showTitle ? plan.body.title + " · " : "") +
+            `${count("Done")} of ${steps.length} step${steps.length === 1 ? "" : "s"}` +
             (partial ? `, ${partial} partly done` : "") +
             (skipped ? `, ${skipped} skipped` : ""),
         ];

@@ -12,8 +12,12 @@ import { test, type TestContext } from "node:test";
 import { sampleGif } from "../../scripts/sample.ts";
 import { createApp } from "../../src/app.ts";
 import { readConfig } from "../../src/config.ts";
-import { openDatabase, type Database, type Query } from "../../src/database.ts";
-import { addMedia, mediaRow } from "../../src/media.ts";
+import {
+  openDatabase,
+  type Database,
+  type Query,
+} from "../../src/db/database.ts";
+import { addMedia, mediaRow } from "../../src/media/media.ts";
 import { createDatabase, queryOf } from "../helpers/database.ts";
 
 const origin = "http://127.0.0.1:1";
@@ -73,7 +77,7 @@ test("a fault is logged with its place and code, never with its details", async 
   assert.equal(answer.status, 500);
   assert.deepEqual(await answer.json(), {});
   assert.equal(lines.length, 1);
-  assert.match(lines[0], /^\S+Z POST \/save 500 22001 accounts\.ts:\d+$/);
+  assert.match(lines[0], /^\S+Z POST \/save 500 22001 auth\/accounts\.ts:\d+$/);
 });
 
 test("a missing asset is not a fault", async (t) => {

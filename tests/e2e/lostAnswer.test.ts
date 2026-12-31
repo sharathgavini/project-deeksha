@@ -15,6 +15,29 @@ const loseFirstAnswer = async (page: App["page"], path: string) => {
   });
 };
 
+test("a changed idea after a lost answer keeps both titles", async (t) => {
+  const { page, button, navigate, recordsOf } = await openApp(t);
+  await navigate("Create");
+  const title = page.getByLabel("New idea");
+  const save = button("Save idea");
+  await loseFirstAnswer(page, "track");
+  await title.fill("First idea");
+  await save.click();
+  await page
+    .getByText(/^Save failed/)
+    .first()
+    .waitFor();
+  await title.fill("Another idea");
+  await save.click();
+  await page.getByRole("button", { name: /^First idea/ }).waitFor();
+  await save.click();
+  await page.getByRole("button", { name: /^Another idea/ }).waitFor();
+  assert.deepEqual(
+    (await recordsOf("content")).map((r) => r.body.title).sort(),
+    ["Another idea", "First idea"],
+  );
+});
+
 test("a stalled save releases the form without retrying or losing the draft", async (t) => {
   const { page, drawer, button, navigate, recordsOf } = await openApp(t);
   await navigate("Health");

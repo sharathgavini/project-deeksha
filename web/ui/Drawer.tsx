@@ -28,6 +28,21 @@ export function Drawer({
       className="drawer"
       ref={ref}
       aria-label={title}
+      onKeyDown={(e) => {
+        // Repeated native Escape can close a changed drawer underneath its
+        // confirmation and reopen it above the question. Handle it before
+        // cancel. Events from the portalled question belong to it alone.
+        if (
+          e.key === "Escape" &&
+          !e.defaultPrevented &&
+          !e.nativeEvent.isComposing &&
+          e.currentTarget.contains(e.target as Node) &&
+          changedIn(e.currentTarget)
+        ) {
+          e.preventDefault();
+          close();
+        }
+      }}
       onCancel={(e) => {
         // The question and file fields have a cancel of their own.
         if (e.target !== e.currentTarget) return;

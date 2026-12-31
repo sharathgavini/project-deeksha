@@ -1,17 +1,16 @@
 import type { Item } from "../../../src/contracts/plan.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
-import { active, children } from "../../shared/records.ts";
+import { active, children, type Track } from "../../shared/records.ts";
 import { againstTarget, rideText } from "../health/rideFigures.ts";
 import type { Form } from "./opened.ts";
 
-export const ridden = (item: Item) =>
-  item.area === "Health" &&
-  /\b(rid(e|es|ing)|cycl\w*|bike)\b/i.test(item.title);
 export function Ride({
   item,
   records,
   open,
-}: {
+  busy,
+  save,
+}: Pick<Track, "busy" | "save"> & {
   item: Item;
   records: Rec[];
   open: (form: Form) => void;
@@ -50,6 +49,21 @@ export function Ride({
         <button onClick={() => open({ name: "target", record: target })}>
           {target ? "Change target" : "Set target"}
         </button>
+        {target && (
+          <button
+            disabled={busy}
+            onClick={() => {
+              if (
+                window.confirm(
+                  "Remove this target? Logged rides stay in history.",
+                )
+              )
+                save([{ ...target, archived: true }]);
+            }}
+          >
+            Remove ride target
+          </button>
+        )}
       </div>
     </section>
   );

@@ -4,7 +4,9 @@ import type { Rec } from "../../../src/contracts/records.ts";
 import { day, shortDate } from "../../shared/dates.ts";
 import { active, children, type Track } from "../../shared/records.ts";
 import { Icon } from "../../ui/Icon.tsx";
-import { Calendar, PlanRow } from "./Calendar.tsx";
+import { useHistory } from "../../shared/history.ts";
+import { Loaded } from "../../ui/Loaded.tsx";
+import { ContentCalendar, PlanRow } from "./Calendar.tsx";
 import { ContentDetails, platformsOf } from "./ContentDetails.tsx";
 import {
   emptyContent,
@@ -21,6 +23,14 @@ import "./create.css";
 const archivedStage = "Archived";
 
 export default function Create(track: Track) {
+  const history = useHistory({ view: "create" });
+  return (
+    <Loaded {...history}>
+      <Library {...track} />
+    </Loaded>
+  );
+}
+function Library(track: Track) {
   const { records, busy, save } = track;
   const [idea, write] = useState("");
   // Of the next idea, also when its first save got no answer.
@@ -106,25 +116,32 @@ export default function Create(track: Track) {
         onSubmit={(e) => {
           e.preventDefault();
           const title = idea.trim();
-          if (!title) return;
+          if (!title || busy) return;
+          // A lost response can leave the first idea here after a refresh.
+          // Never replace its script or other changes with an empty idea.
+          const known = contents.find((item) => item.id === ideaId);
+          const saved = () => {
+            write((draft) => (draft === idea ? "" : draft));
+            renew(crypto.randomUUID());
+            setQuery("");
+            setStage("");
+            setPlatform("");
+          };
+          if (known && !known.archived && known.body.title === title)
+            return saved();
+          const id = known ? crypto.randomUUID() : ideaId;
+          renew(id);
           save(
             [
               {
                 kind: "content",
-                id: ideaId,
+                id,
                 parent: null,
                 archived: false,
                 body: emptyContent(title),
               },
             ],
-            () => {
-              write("");
-              renew(crypto.randomUUID());
-              // So that it shows.
-              setQuery("");
-              setStage("");
-              setPlatform("");
-            },
+            saved,
           );
         }}
       >
@@ -193,7 +210,10 @@ export default function Create(track: Track) {
               ))}
             </section>
           )}
-          <Calendar plans={plans} open={(r) => show(r.content, r.plan)} />
+          <ContentCalendar
+            plans={plans}
+            open={(r) => show(r.content, r.plan)}
+          />
           {list(
             "Without a day",
             undated,

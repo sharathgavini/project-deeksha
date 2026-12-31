@@ -56,3 +56,17 @@ export async function readBody(req: IncomingMessage): Promise<Input | Refusal> {
     return 400;
   }
 }
+// The bytes of a file, or null when there are too many.
+export async function readFileBody(req: IncomingMessage, most: number) {
+  const parts: Buffer[] = [];
+  let size = 0;
+  for await (const part of req) {
+    size += part.length;
+    // A browser reads the answer only once it has sent the file, so the rest
+    // is read and dropped, within reason.
+    if (size <= most) parts.push(part);
+    else if (size > most * 4) break;
+    else parts.length = 0;
+  }
+  return size > most ? null : Buffer.concat(parts);
+}

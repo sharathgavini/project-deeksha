@@ -2,9 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Account } from "../../src/contracts/api.ts";
 import type { Ref } from "../../src/contracts/history.ts";
-import type { Home } from "../../src/contracts/household.ts";
+import type { Home, SharedChange } from "../../src/contracts/household.ts";
 import type { Data, Item } from "../../src/contracts/plan.ts";
 import type { Rec } from "../../src/contracts/records.ts";
+import { markOff, useKeptLooks } from "../shared/saving.ts";
 import {
   confirmTick,
   dropTick,
@@ -23,8 +24,9 @@ import {
   recordsClash,
   sharedClash,
   withMedia,
+  withoutPhoto,
 } from "./accountState.ts";
-import { savedOf } from "../features/household/meals.ts";
+import { savedOf } from "../features/household/shared.ts";
 import {
   current,
   isConflict,
@@ -32,6 +34,7 @@ import {
   request,
   RequestError,
   uploadMedia,
+  uploadPhoto,
 } from "./api.ts";
 import { historyLoader } from "./historyLoader.ts";
 import {
@@ -114,6 +117,8 @@ export function useAccount() {
   }, [error, errorPlace]);
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
+
+  useKeptLooks(busy);
 
   // Whether the first read failed for another reason than being signed out.
   const [failed, setFailed] = useState(false);
@@ -230,6 +235,7 @@ export function useAccount() {
     if (busy || running.current) return;
     running.current = true;
     const place = tick?.place ?? placeNow();
+    markOff();
     setBusy(true);
     setStatus(saving ? "Saving…" : "");
     if (!tick || tick.first) setError("");
@@ -282,6 +288,7 @@ export function useAccount() {
     run,
     change,
     update,
+    notice,
     takeRead,
     readLatest,
     look,
@@ -323,7 +330,7 @@ export function useAccount() {
         await request("history", { view: "weeks", before: day() }).catch(() => {
           throw Error("Export failed. Check your connection or sign in again.");
         });
-        downloadExport();
+        if (held) downloadExport(held.account.id);
       }),
     leave: () =>
       run(async () => {
@@ -381,6 +388,10 @@ export function useSaving(session: Session, held: Held) {
     after: () => void,
     modes = data.modes,
     templates?: Data["templates"],
+    // What goes in the blocks, saved together with them or not at all.
+    changes: Rec[] = [],
+    // Shared event changes sent immediately after the entry save succeeds.
+    shareChanges: SharedChange[] = [],
   ) {
     const next: Data = {
       items,
@@ -388,23 +399,47 @@ export function useSaving(session: Session, held: Held) {
       templates: { ...data.templates, ...templates },
     };
     const changed = changesIn(data, next);
-    const refs = refsOf(changed.items);
-    run(
+    const refs = refsOf(changed.items, changes);
+    return run(
       async () => {
         const saved = await request("save", {
           ...claimOf(held, refs),
           data: { ...changed, templates },
+          ...(changes.length && { changes }),
         });
-        change((now) => afterSave(now, { ...changed, templates, ...saved }));
+        change((now) =>
+          afterSave(now, {
+            ...changed,
+            templates,
+            records: changes,
+            ...saved,
+          }),
+        );
+        if (shareChanges.length && account.home) {
+          const savedShare = await request("share", {
+            home: account.home.id,
+            rev: sharedClaim(account.home, weeks, shareChanges),
+            changes: shareChanges,
+          });
+          change((now) =>
+            afterSharing(now, account.home!.id, shareChanges, savedShare.rev),
+          );
+        }
         after();
       },
       true,
-      (latest) => entriesClash(data, next, templates, latest.data),
+      (latest) =>
+        entriesClash(data, next, templates, latest.data) ||
+        recordsClash(records, changes, latest.records),
       refs,
     );
   }
   // One write for the blocks and what goes in them.
-  function saveWeek(planned: Item[], changes: Rec[], after: () => void) {
+  function saveWeek(
+    planned: Item[],
+    changes: Rec[],
+    after: (revision: number) => void,
+  ) {
     const refs = refsOf(planned, changes);
     run(
       async () => {
@@ -416,7 +451,7 @@ export function useSaving(session: Session, held: Held) {
         change((now) =>
           afterSave(now, { items: planned, records: changes, ...saved }),
         );
-        after();
+        after(saved.rev);
       },
       true,
       undefined,
@@ -432,12 +467,14 @@ export function useSaving(session: Session, held: Held) {
       update((now) => withMedia(now, saved));
       return saved;
     },
+    sendPhoto: uploadPhoto,
     busy,
     error: formError,
-    save: (changes, after) => {
+    save: (given, after) => {
+      const changes = given.map(withoutPhoto);
       const refs = refsOf([], changes);
       const close = closing(after);
-      run(
+      return run(
         async () => {
           const saved = await request("track", {
             ...claimOf(held, refs),

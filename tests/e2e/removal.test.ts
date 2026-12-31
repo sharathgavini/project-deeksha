@@ -52,6 +52,7 @@ test("a removed block can be undone, or restored later with its state", async (t
   await remove();
   // The template does not make it again.
   await navigate("Planner");
+  await button("Templates ▾").click();
   await page.getByText(/No missing entries/).waitFor();
   assert.equal(await agenda.getByText("Family time").count(), 0);
   await button("Removed entries").click();
@@ -63,6 +64,18 @@ test("a removed block can be undone, or restored later with its state", async (t
   await navigate("Today");
   await agenda.getByText("1 of 7 complete").waitFor();
   assert.equal((await saved(app, id))?.status, "Done");
+  await remove();
+  await navigate("Planner");
+  await button("Removed entries").click();
+  const erase = button("Delete permanently Family time");
+  page.once("dialog", (d) => d.dismiss());
+  await erase.click();
+  assert.equal((await saved(app, id))?.removed, today);
+  page.once("dialog", (d) => d.accept());
+  await erase.click();
+  await list.getByText("No removed entries.").waitFor();
+  assert.equal(await saved(app, id), undefined);
+  assert.equal(await button("Undo").count(), 0);
 });
 
 test("a capture and a goal are removed from their form, and their draft is not saved", async (t) => {
@@ -77,7 +90,7 @@ test("a capture and a goal are removed from their form, and their draft is not s
   await agenda.getByRole("button", { name: /^Film idea/ }).click();
   await page.getByLabel("Notes").fill("Half a thought");
   await button("Remove").click();
-  await button("Inbox 0").waitFor();
+  await button("Inbox").waitFor();
   assert.deepEqual(await saved(app, "idea"), {
     ...task("idea", "Film idea", "", { area: "Inbox" }),
     removed: today,
@@ -108,6 +121,7 @@ test("a routine stops from a day on, and undo brings back all of it", async (t) 
   );
   await navigate("Planner");
   await dayOf(page).fill(on(5));
+  await button("Templates ▾").click();
   await page.getByText(/6 new entries/).waitFor();
   await navigate("Today");
   await agenda.getByRole("button", { name: /^Gym/ }).click();
@@ -118,6 +132,7 @@ test("a routine stops from a day on, and undo brings back all of it", async (t) 
   assert.equal((await gone()).length, 3);
   await navigate("Planner");
   await dayOf(page).fill(on(5));
+  await button("Templates ▾").click();
   await page.getByText(/6 new entries/).waitFor();
 });
 
@@ -146,8 +161,7 @@ test("a task without a day is found in Planner and gets one", async (t) => {
   const { page, agenda, button, drawer, navigate } = app;
   await navigate("Planner");
   const undated = group(page, "Unscheduled");
-  // It is open while it is short.
-  await undated.getByText("Unscheduled · 1").waitFor();
+  await undated.getByText("Unscheduled · 1").click();
   assert.equal(await undated.getByText("An idea").count(), 0);
   await undated.getByRole("button", { name: /^Renew passport/ }).click();
   await drawer.getByRole("button", { name: "Edit block" }).click();
@@ -411,4 +425,24 @@ test("a drawer keeps what is typed when its block was removed elsewhere", async 
   await drawer.getByText("This block was removed.").waitFor();
   await page.keyboard.press("Escape");
   await agenda.getByText("0 of 0 complete").waitFor();
+});
+
+test("Unscheduled retains finished Planner entries after reload", async (t) => {
+  const { page, navigate } = await openApp(t, {
+    items: [
+      task("p", "Pending task", "", { area: "Planner" }),
+      task("d", "Done task", "", { area: "Planner", status: "Done" }),
+      task("s", "Skipped task", "", { area: "Planner", status: "Skipped" }),
+    ],
+  });
+  await page.reload();
+  await navigate("Planner");
+  const list = group(page, "Unscheduled");
+  await list.locator("summary").click();
+  await list.getByText("Pending task", { exact: true }).waitFor();
+  for (const status of ["Done", "Skipped"])
+    assert.equal(
+      await list.getByText(status + " task", { exact: true }).count(),
+      1,
+    );
 });

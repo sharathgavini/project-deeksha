@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { porridgeLog } from "../fixtures/plan.ts";
 import { test } from "node:test";
+import { dishField, openMore } from "../helpers/household.ts";
 import { openApp, today } from "../helpers/app.ts";
-import { sampleChanges } from "../../scripts/sample.ts";
+import { sampleChanges, sampleTraining } from "../../scripts/sample.ts";
 
 test("a recorded zero is not the same as nothing recorded", async (t) => {
   const { page, navigate, snapshot } = await openApp(t, {
@@ -38,9 +39,12 @@ test("food with unknown calories says so and stays readable", async (t) => {
   const { page, navigate, snapshot } = await openApp(t, { width: 375 });
   await navigate("Health");
   await page.getByRole("button", { name: "Food", exact: true }).click();
-  const addMeal = page.getByRole("button", { name: "Log food" });
+  const addMeal = page.getByRole("button", { name: "Log other food" });
   await addMeal.click();
   const meal = page.getByRole("dialog", { name: "Food" });
+  await dishField(meal).fill("Breakfast drink");
+  await openMore(meal);
+  await meal.getByRole("button", { name: "+ Add ingredient" }).click();
   await meal.getByLabel("Name").fill("Oat milk");
   await meal.getByLabel("Quantity").fill("0");
   await meal.getByRole("combobox", { name: "Unit" }).selectOption("ml");
@@ -68,7 +72,7 @@ test("food with unknown calories says so and stays readable", async (t) => {
   assert(contrast >= 4.5, "Hovered meal action must remain readable");
   await snapshot("health-form");
   await saveMeal.click();
-  const portion = page.getByText(/125.5 ml · calories unknown/);
+  const portion = page.getByText(/1 portion · calories unknown/);
   await portion.waitFor();
   assert(
     await portion.evaluate(
@@ -117,4 +121,34 @@ test("a missing demo flag changes nothing on screen", async (t) => {
     .waitFor();
   await navigate("Career");
   await page.getByRole("button", { name: /Northstar, Referral/ }).waitFor();
+});
+
+test("rows of every Health list end at one edge on a phone", async (t) => {
+  const { page, button, navigate } = await openApp(t, {
+    width: 375,
+    touch: true,
+    records: sampleTraining(today),
+  });
+  await navigate("Health");
+  for (const tab of ["Sleep", "Rides"]) {
+    await button(tab).click();
+    await page.getByRole("heading", { name: tab, exact: true }).waitFor();
+    const rows = await page
+      .getByRole("table", { name: tab })
+      .locator("tbody tr")
+      .evaluateAll((all) =>
+        all.map((row) => {
+          const [title, main] = [...row.children].map((cell) =>
+            cell.getBoundingClientRect(),
+          );
+          return {
+            left: title.left,
+            right: main.right,
+            level: Math.abs(title.top - main.top) < 4,
+          };
+        }),
+      );
+    assert.ok(rows.length > 1, tab);
+    for (const row of rows) assert.deepEqual(row, { ...rows[0], level: true });
+  }
 });

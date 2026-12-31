@@ -1,0 +1,177 @@
+import { lazy, useState } from "react";
+import type { Item } from "../../../src/contracts/plan.ts";
+import type { Rec } from "../../../src/contracts/records.ts";
+import { day } from "../../shared/dates.ts";
+import { period, useHistory } from "../../shared/history.ts";
+import { withIds, type Ids } from "../../shared/newId.ts";
+import { active, children, type Track } from "../../shared/records.ts";
+import { Loaded } from "../../ui/Loaded.tsx";
+import { onToday } from "../planner/schedule.ts";
+import {
+  frequencies,
+  repeatTask,
+  type Frequency,
+} from "../planner/repeatTask.ts";
+import { EntryEditor } from "../planner/EntryEditor.tsx";
+import { usePendingUpload } from "../exercises/Demonstration.tsx";
+import { WorkoutFields } from "./WorkoutFields.tsx";
+import {
+  takesWorkout,
+  workoutChanges,
+  workoutOf,
+  type WorkoutDraft,
+} from "./workout.ts";
+
+const Conversion = lazy(() => import("./ConvertCapture.tsx"));
+
+// The editor of an entry together with the workout in it, which are saved in
+// one write.
+export default function BlockEditor({
+  entry,
+  saved,
+  change,
+  putAll,
+  addToday,
+  cancel,
+  remove,
+  suggestArea,
+  canShare,
+  ...track
+}: Track & {
+  entry: Item;
+  saved?: Item;
+  change: (entry: Item) => void;
+  putAll: (items: Item[], changes: Rec[]) => Promise<boolean | undefined>;
+  addToday: (entry: Item, changes: Rec[]) => void;
+  cancel: () => void;
+  remove: () => void;
+  suggestArea?: () => void;
+  canShare?: boolean;
+}) {
+  const { records, media, upload, busy } = track;
+  const [frequency, setFrequency] = useState<Frequency>("Once");
+  const [count, setCount] = useState("4");
+  const datedTask = !entry.kind && !!entry.date;
+  const repeating = datedTask && frequency !== "Once";
+  const [convert, setConvert] = useState("");
+  // The plan of an old block is not here until its day is.
+  const history = useHistory(
+    saved?.date ? period(["agenda"], saved.date) : null,
+  );
+  const plan = children(records, "plan").find(
+    (p) => active(p) && p.body.entry === entry.id,
+  );
+  // Undefined until something is changed, and null to have no workout.
+  const [draft, setDraft] = useState<WorkoutDraft | null>();
+  const files = usePendingUpload(upload);
+  const [problem, setProblem] = useState("");
+  const [ids] = useState<Ids>({});
+  const shown =
+    draft === undefined ? (plan ? workoutOf(entry, plan) : null) : draft;
+  const offered = !!draft || takesWorkout(entry, plan);
+  const isBlock = !!entry.kind && entry.kind !== "goal";
+  const visible = isBlock && offered;
+  const changesFor = (item: Item): Rec[] => {
+    if (!visible || draft === undefined) return [];
+    if (draft) return workoutChanges(draft, records, item, plan);
+    return plan ? [{ ...plan, archived: true }] : [];
+  };
+  const saveWith =
+    (save: (entry: Item, changes: Rec[]) => void) => (item: Item) => {
+      try {
+        files.check();
+      } catch (e: any) {
+        return setProblem(e.message);
+      }
+      setProblem("");
+      withIds(ids, () =>
+        save(item, changesFor(save === addToday ? onToday(item) : item)),
+      );
+    };
+  if (convert)
+    return (
+      <Conversion
+        {...track}
+        capture={entry}
+        kind={convert}
+        cancel={() => setConvert("")}
+        save={(changes) => putAll([{ ...entry, removed: day() }], changes)}
+      />
+    );
+  return (
+    <EntryEditor
+      {...{ entry, saved, change, busy, cancel, remove, suggestArea, canShare }}
+      repeating={repeating}
+      save={saveWith((item, changes) =>
+        putAll(repeatTask(item, frequency, Number(count)), changes),
+      )}
+      addToday={saveWith(addToday)}
+    >
+      {saved?.area === "Inbox" && entry.area === "Inbox" && !entry.kind && (
+        <details>
+          <summary>Convert capture</summary>
+          <p>Saving the new record moves this capture to Deleted entries.</p>
+          {["Topic", "Recipe", "Job"].map((kind) => (
+            <button
+              disabled={busy || !entry.title.trim()}
+              key={kind}
+              type="button"
+              onClick={() => setConvert(kind)}
+            >
+              Convert to {kind.toLowerCase()}
+            </button>
+          ))}
+        </details>
+      )}
+      {datedTask && (
+        <section>
+          <label>
+            Repeat
+            <select
+              value={frequency}
+              onChange={(e) =>
+                setFrequency(frequencies[e.target.selectedIndex])
+              }
+            >
+              {frequencies.map((option) => (
+                <option key={option}>{option}</option>
+              ))}
+            </select>
+          </label>
+          {repeating && (
+            <label>
+              Occurrences including this task
+              <input
+                type="number"
+                min={2}
+                max={52}
+                required
+                value={count}
+                onChange={(e) => setCount(e.target.value)}
+              />
+            </label>
+          )}
+        </section>
+      )}
+      {visible && (
+        <Loaded {...history}>
+          <WorkoutFields
+            item={entry}
+            plan={plan}
+            records={records}
+            draft={shown}
+            media={media}
+            upload={files.upload}
+            change={(next) => {
+              setDraft(next);
+              // Where its details, Health and Progress look for a workout.
+              if (next && entry.area === "Planner")
+                change({ ...entry, area: "Health" });
+            }}
+          />
+          {problem && <p role="alert">{problem}</p>}
+        </Loaded>
+      )}
+    </EntryEditor>
+  );
+}

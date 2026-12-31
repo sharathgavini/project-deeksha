@@ -151,12 +151,13 @@ for (const width of [390, 375])
     };
     await look("today");
     await agenda.getByRole("button", { name: /^Gym/ }).click();
-    await drawer.getByText("Change plan or links").click();
+    await drawer.getByText("Change routine").click();
     await look("block");
     await shut();
     await navigate("Planner");
-    await page.getByLabel("Day template").waitFor();
     await look("planner");
+    await button("Templates ▾").click();
+    await page.getByLabel("Day template").waitFor();
     await button("Edit template").click();
     await drawer.waitFor();
     await look("template");
@@ -168,7 +169,7 @@ for (const width of [390, 375])
     for (const [view, add] of [
       ["Rides", "+ Log ride"],
       ["Sleep", "+ Log sleep"],
-      ["Food", "+ Log food"],
+      ["Food", "+ Log other food"],
     ]) {
       await button(view).click();
       await button(add).waitFor();

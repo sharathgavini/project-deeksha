@@ -16,7 +16,7 @@ export const lanes = {
   training: ["ride", "sleep", "symptom"],
   learning: ["log"],
   // Applications come with the week in which they reached an interview.
-  review: ["checkin", "reflection"],
+  review: ["checkin", "reflection", "weeklyTarget"],
 } as const satisfies Record<string, readonly Kind[]>;
 export type Lane = keyof typeof lanes;
 // Jobs come with the account only while an interview is scheduled.
@@ -26,6 +26,8 @@ export const careerKinds = [
   "stage",
   "round",
 ] as const;
+export const lifeKinds = ["asset", "service", "decision", "project"] as const;
+export const createKinds = ["content", "session", "post"] as const;
 export const listed = ["ride", "sleep", "symptom"] as const;
 export type Listed = (typeof listed)[number];
 // Kinds that a page is told of when there are any from before its days. Work can
@@ -83,6 +85,10 @@ export type HistoryViews = {
     request: { kind: Listed; before: string } & Paged;
     response: Page;
   };
+  // Logged food that has a photo, the latest day first. A text looks through
+  // the titles and the foods.
+  search: { request: { text: string } & Paged; response: Page };
+  photos: { request: { meal?: string; text?: string } & Paged; response: Page };
   // Entries, the latest day first and the ones without a day last. A text looks
   // through all of them. An area leaves out those that come with the account.
   // Neither has removed ones. Those are a list of their own, the latest removed
@@ -96,8 +102,12 @@ export type HistoryViews = {
   };
   // Every log of one topic, and the interview that it came from.
   topic: { request: { id: string } & Paged; response: Page };
+  // Every session of one study plan, with the topics it is linked to.
+  studyPlan: { request: { id: string } & Paged; response: Page };
   // Every job, application, stage and round.
   career: { request: Paged; response: Page };
+  life: { request: Paged; response: Page };
+  create: { request: Paged; response: Page };
   // Mondays of the last twelve weeks before a day that have blocks to copy.
   weeks: { request: { before: string }; response: { weeks: string[] } };
   exercises: {
