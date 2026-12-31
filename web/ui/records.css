@@ -329,15 +329,18 @@
     padding: 0;
   }
   .steps li {
+    position: relative;
     display: flex;
     gap: 8px;
     padding: 14px 0 6px;
     border-top: 1px solid var(--line);
+    will-change: transform;
   }
   .steps li.dragging {
-    opacity: 0.72;
-    background: var(--wash);
+    opacity: 0.96;
+    background: var(--surface, var(--wash));
     border-radius: 10px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
   }
   .steps .dragHandle {
     flex-shrink: 0;

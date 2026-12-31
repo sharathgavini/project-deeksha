@@ -455,3 +455,5 @@ Removing `Search YouTube` from the workout editor form (keeping it styled in Emb
 Adding inline `↑`/`↓` reorder inside `BlockPlan`, making the animated demo card itself open YouTube search (removing the `Search YouTube` text link), and extending `moves.ts` aliases for all 24 requested exercises brought total size to 764,140 bytes (274,435 gzip). Raised `Everything` in `scripts/bundle.ts` to 766,000; all compressed limits unchanged. No new client dependencies.
 
 Replacing the inline `↑`/`↓` buttons in `BlockPlan` with a touch+mouse Pointer Events drag-and-drop handle (6-dot grip icon + `ArrowUp`/`ArrowDown` keyboard reorder) brought total size to 765,736 bytes (275,062 gzip). Raised `Everything, compressed` in `scripts/bundle.ts` to 276,000; first-load and largest-screen limits unchanged. No new client dependencies.
+
+Rebuilding `BlockPlan` drag-and-drop with GPU `translate3d` row displacement and snapshotted midpoints brought total size to 766,375 bytes (275,349 gzip). Raised `Everything` in `scripts/bundle.ts` to 768,000; all compressed limits unchanged. No new client dependencies.

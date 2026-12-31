@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: drag-and-drop workout reorder, tappable demo cards (LookUp removed), Copy summary, 24/24 exercise animations, Recovery hero, and quiet pin note pushed and bundled for NAS deploy. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
+Handoff: smooth GPU translate3d drag-and-drop reorder in BlockPlan verified, pushed, and bundled for NAS deploy. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

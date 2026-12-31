@@ -1,17 +1,16 @@
-# Workout polish, drag reorder, 24 animations, and review fixes ready for NAS · 31 December 2026
+# Smooth GPU drag-and-drop workout reorder ready for NAS · 31 December 2026
 
-Branch `claude/peaceful-ride-mzj0vh`. Previous live NAS release is `58a5f7b`. This batch (`278ae07..HEAD`) is verified, pushed, and bundled for NAS deploy.
+Branch `claude/peaceful-ride-mzj0vh`. Previous pushed/bundled release is `58e1135`.
 
-Changes since `a5044d2`:
-- **Today pinned note** (`web/app/Workspace.tsx`, `web/style.css`): borderless line with inline pin icon, `44px` touch target, and `:focus-visible` ember outline.
-- **Health → Recovery** (`web/features/health/Recovery.tsx`, `web/features/health/recovery.css`): removed redundant heading, 3-column hero row (`Training readiness`, `Sleep`, `Overnight HRV`, responsive `18px`/`22px`), `Today` jump button, disclaimer at bottom.
-- **Meals → Week** (`web/features/household/WeekMeals.tsx`, `web/features/household/household.css`): borderless inline `Copy week` / `Copy yesterday` links.
-- **Active workouts** (`web/features/agenda/BlockPlan.tsx`, `web/ui/records.css`, `web/features/agenda/WorkoutFields.tsx`, `web/features/exercises/Demonstration.tsx`, `web/features/exercises/demonstration.css`, `web/features/exercises/moves.ts`):
-  - Replaced `↑`/`↓` buttons with a 6-dot touch+mouse drag handle (`⋮⋮`, `onPointerCancel` discards draft via `cancelDrag`, `ArrowUp`/`ArrowDown` keyboard support).
-  - Removed `Search YouTube` text link and unused `LookUp` export; tapping the demo card (or play-icon card) opens YouTube search.
-  - Added copy-pasteable `Copy summary` button for logged exercises.
-  - Mapped all 24 requested exercises (`24/24` verified).
+Rebuilt `BlockPlan` drag-and-drop (`web/features/agenda/BlockPlan.tsx`, `web/ui/records.css`) for silky 60fps touch+mouse dragging:
+- Snapshots row heights and midpoints once on `pointerdown` (zero layout thrash, zero ping-ponging during drag).
+- Glides the dragged row under the pointer via `translate3d(0, dy, 0) scale(1.015)` with elevation shadow.
+- Smoothly shifts neighboring rows with `transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1)`.
+- Stores `dragHeight` in React state (zero ref reads during render, clean React Compiler lint).
+- Commits once on `pointerup`, cleanly discards on `pointercancel`, and keeps `ArrowUp`/`ArrowDown` keyboard reorder.
 
-Verified locally: `npm run check` clean, `npm run build` clean, `npm run check:bundle` (`765,780 / 766,000`; `275,042 / 276,000` gzip; first load `311,855 / 312,000`; gzip `102,595 / 103,000`; largest screen `37,467 / 45,000`), and `workout`, `workoutDemos`, `demonstrations` e2e suites (`7/7` passed).
+Updated `scripts/bundle.ts` (logged in `docs/DECISIONS.md`) `Everything` ceiling to `768,000`.
+
+Verified locally: `npm run check` (`301 files, 0 structure problems`, `oxlint` 0 warnings on 475 files, `tsc --noEmit` clean), `npm run build`, `npm run check:bundle` (`766,375 / 768,000`; `275,349 / 276,000` gzip; first load `311,855 / 312,000`; gzip `102,592 / 103,000`; largest screen `37,467 / 45,000`), and `workout`, `workoutDemos`, `demonstrations` e2e suites (`7/7` passed).
 
 Remaining: NAS deploy from release bundle; device `.p12` certs; parked NAS warning emails and Google Calendar.

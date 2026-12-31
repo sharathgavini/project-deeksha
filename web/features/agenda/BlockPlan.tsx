@@ -76,15 +76,18 @@ export function Plan({
   const { title, objective, steps, day: saved } = plan.body;
   const [paused, pause] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [draftOrder, setDraftOrder] = useState<PlanStep[] | null>(null);
   const [draggingKey, setDraggingKey] = useState<string | null>(null);
+  const [dragFrom, setDragFrom] = useState(-1);
+  const [dragTo, setDragTo] = useState(-1);
+  const [dragDeltaY, setDragDeltaY] = useState(0);
+  const [dragHeight, setDragHeight] = useState(0);
   const listRef = useRef<HTMLOListElement>(null);
-  const draftRef = useRef<PlanStep[] | null>(null);
+  const dragStartY = useRef(0);
+  const rowRects = useRef<{ height: number; mid: number }[]>([]);
 
-  const activeSteps = draftOrder ?? steps;
   const moving =
-    !useReducedMotion() && activeSteps.some((s) => shownDemo(plan, s, records));
-  const summaryLines = activeSteps
+    !useReducedMotion() && steps.some((s) => shownDemo(plan, s, records));
+  const summaryLines = steps
     .map((step) =>
       summaryLine(step.title, logOf(records, plan, step.key)?.body),
     )
@@ -115,50 +118,85 @@ export function Plan({
     commitOrder(next);
   };
 
-  const startDrag = (e: React.PointerEvent<HTMLButtonElement>, key: string) => {
-    if (busy || steps.length < 2) return;
+  const startDrag = (
+    e: React.PointerEvent<HTMLButtonElement>,
+    key: string,
+    index: number,
+  ) => {
+    if (busy || steps.length < 2 || !listRef.current) return;
     e.currentTarget.setPointerCapture(e.pointerId);
-    draftRef.current = [...steps];
-    setDraftOrder(draftRef.current);
+    const items = [...listRef.current.children] as HTMLLIElement[];
+    rowRects.current = items.map((el) => {
+      const r = el.getBoundingClientRect();
+      return { height: r.height, mid: r.top + r.height / 2 };
+    });
+    dragStartY.current = e.clientY;
+    setDragHeight(rowRects.current[index]?.height ?? 0);
+    setDragDeltaY(0);
+    setDragFrom(index);
+    setDragTo(index);
     setDraggingKey(key);
   };
 
   const moveDrag = (e: React.PointerEvent<HTMLButtonElement>, key: string) => {
-    if (draggingKey !== key || !draftRef.current || !listRef.current) return;
-    const items = [...listRef.current.children] as HTMLLIElement[];
-    const fromIdx = draftRef.current.findIndex((s) => s.key === key);
-    if (fromIdx < 0) return;
-    let targetIdx = fromIdx;
-    for (let j = 0; j < items.length; j++) {
-      const rect = items[j].getBoundingClientRect();
-      if (e.clientY >= rect.top && e.clientY <= rect.bottom) {
-        targetIdx = j;
-        break;
+    if (draggingKey !== key || dragFrom < 0) return;
+    const dy = e.clientY - dragStartY.current;
+    setDragDeltaY(dy);
+    const origin = rowRects.current[dragFrom];
+    if (!origin) return;
+    const liveMid = origin.mid + dy;
+    let nextTo = dragFrom;
+    for (let j = 0; j < rowRects.current.length; j++) {
+      if (j === dragFrom) continue;
+      const other = rowRects.current[j];
+      if (j < dragFrom && liveMid < other.mid) {
+        nextTo = Math.min(nextTo, j);
+      } else if (j > dragFrom && liveMid > other.mid) {
+        nextTo = Math.max(nextTo, j);
       }
     }
-    if (targetIdx !== fromIdx) {
-      const next = [...draftRef.current];
-      const [moved] = next.splice(fromIdx, 1);
-      next.splice(targetIdx, 0, moved);
-      draftRef.current = next;
-      setDraftOrder(next);
-    }
+    if (nextTo !== dragTo) setDragTo(nextTo);
   };
 
   const cancelDrag = () => {
     if (!draggingKey) return;
-    draftRef.current = null;
     setDraggingKey(null);
-    setDraftOrder(null);
+    setDragFrom(-1);
+    setDragTo(-1);
+    setDragDeltaY(0);
+    setDragHeight(0);
+    rowRects.current = [];
   };
 
   const endDrag = () => {
     if (!draggingKey) return;
-    const finalOrder = draftRef.current;
-    draftRef.current = null;
-    setDraggingKey(null);
-    setDraftOrder(null);
-    if (finalOrder) commitOrder(finalOrder);
+    const from = dragFrom;
+    const to = dragTo;
+    cancelDrag();
+    if (from >= 0 && to >= 0 && from !== to) {
+      const next = [...steps];
+      const [moved] = next.splice(from, 1);
+      next.splice(to, 0, moved);
+      commitOrder(next);
+    }
+  };
+
+  const rowStyle = (i: number): React.CSSProperties | undefined => {
+    if (dragFrom < 0) return undefined;
+    if (i === dragFrom) {
+      return {
+        transform: `translate3d(0, ${dragDeltaY}px, 0) scale(1.015)`,
+        zIndex: 2,
+      };
+    }
+    let shift = 0;
+    if (dragFrom < dragTo && i > dragFrom && i <= dragTo) shift = -dragHeight;
+    else if (dragFrom > dragTo && i >= dragTo && i < dragFrom)
+      shift = dragHeight;
+    return {
+      transform: `translate3d(0, ${shift}px, 0)`,
+      transition: "transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1)",
+    };
   };
 
   return (
@@ -179,22 +217,26 @@ export function Plan({
           )}
         </div>
       )}
-      {!activeSteps.length && <p>No exercises yet.</p>}
+      {!steps.length && <p>No exercises yet.</p>}
       <ol className="steps" ref={listRef}>
-        {activeSteps.map((step, i) => {
+        {steps.map((step, i) => {
           const entry = logOf(records, plan, step.key)?.body;
           const done = entry?.state === "Done";
           const isDragging = draggingKey === step.key;
           return (
-            <li key={step.key} className={isDragging ? "dragging" : undefined}>
-              {activeSteps.length > 1 && (
+            <li
+              key={step.key}
+              className={isDragging ? "dragging" : undefined}
+              style={rowStyle(i)}
+            >
+              {steps.length > 1 && (
                 <button
                   type="button"
                   className="dragHandle"
                   aria-label={`Reorder ${step.title}`}
                   title="Drag to reorder (or press Up/Down arrows)"
                   disabled={busy}
-                  onPointerDown={(e) => startDrag(e, step.key)}
+                  onPointerDown={(e) => startDrag(e, step.key, i)}
                   onPointerMove={(e) => moveDrag(e, step.key)}
                   onPointerUp={endDrag}
                   onPointerCancel={cancelDrag}
