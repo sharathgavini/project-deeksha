@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: shared useRowDrag + GripIcon reused across BlockPlan, WorkoutFields and RoutineForm; pushed and building NAS release bundle. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
+Handoff: added dedicated seated hipAbduction animation and cleaned header calendar/search icon styles; local commit pending push/deploy approval. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

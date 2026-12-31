@@ -61,6 +61,7 @@ export const moves = [
   "sideLyingLegRaise",
   "sideStep",
   "hipAdduction",
+  "hipAbduction",
   "pecDeckFly",
   "reversePecDeck",
   "cableLateralRaise",

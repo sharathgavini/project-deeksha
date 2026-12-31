@@ -684,7 +684,7 @@ export const movements: Record<Move, Movement> = {
     label: "Standing side leg raise",
     group: "Rehab",
     names:
-      /(?<!lying )(side|lateral) leg (raise|lift)s?$|(?<!lying )(hip|leg) abduction/,
+      /(?<!lying )(side|lateral) leg (raise|lift)s?$|standing (hip|leg) abduction/,
     front: true,
     from: front,
     to: { ...front, leg: at(38, 38), arm: at(60, 110), arm2: at(120, 70) },
@@ -1156,6 +1156,34 @@ export const movements: Record<Move, Movement> = {
       leg2: at(105, 90),
     },
   },
+  hipAbduction: {
+    label: "Seated hip abduction",
+    group: "Gym",
+    names: /(seated )?hip abductions?$/,
+    front: true,
+    prop: [
+      [
+        [10, 17],
+        [22, 17],
+      ],
+    ],
+    from: {
+      hip: [16, 15.5],
+      torso: -90,
+      arm: at(90, 80),
+      arm2: at(90, 100),
+      leg: at(75, 90),
+      leg2: at(105, 90),
+    },
+    to: {
+      hip: [16, 15.5],
+      torso: -90,
+      arm: at(90, 80),
+      arm2: at(90, 100),
+      leg: at(25, 85),
+      leg2: at(155, 95),
+    },
+  },
   pecDeckFly: {
     label: "Pec deck fly",
     group: "Gym",
@@ -1330,8 +1358,8 @@ export const exactNames: Partial<Record<Move, string>> = {
   birdDog: "bird dog|birddog",
   bridge: "bridge|glute bridge|dumbbell glute bridge",
   clamshell: "clamshell|clam shell|clam",
-  sideLegRaise:
-    "standing side leg raise|standing hip abduction|seated hip abduction|hip abduction",
+  sideLegRaise: "standing side leg raise|standing hip abduction",
+  hipAbduction: "hip abduction|seated hip abduction",
   hipAdduction: "hip adduction|seated hip adduction",
   pecDeckFly: "pec deck fly|pec deck",
   reversePecDeck: "reverse pec deck fly|reverse pec deck",

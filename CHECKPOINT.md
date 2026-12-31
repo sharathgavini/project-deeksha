@@ -1,12 +1,12 @@
-# Reuse useRowDrag across WorkoutFields and RoutineForm · 31 December 2026
+# Seated hipAbduction animation and clean header icons · 31 December 2026
 
-Branch `claude/peaceful-ride-mzj0vh`. Previous pushed/bundled release was `18edcf2`.
+Branch `claude/peaceful-ride-mzj0vh`. Previous pushed/bundled release was `4f76b56`.
 
 Completed:
-- **Shared `useRowDrag` hook** (`web/ui/useRowDrag.tsx`): made generic over container element (`<T extends HTMLElement = HTMLOListElement>`), with unmount `cancelAnimationFrame` and inline style cleanup.
-- **WorkoutFields and RoutineForm** (`web/features/agenda/WorkoutFields.tsx`, `web/features/agenda/RoutineForm.tsx`, `web/features/agenda/workout.css`, `web/ui/records.css`): replaced `Up`/`Down` buttons with the shared 6-dot `GripIcon` drag handle (pointer drag + `ArrowUp`/`ArrowDown` keyboard reorder). Generalized `.dragHandle`, `.dragRow`, `.dragRowHead`, and `.dragging` styles in `web/ui/records.css`.
-- **Tests and bundle limit** (`tests/e2e/workout.test.ts`, `scripts/bundle.ts`, `docs/DECISIONS.md`): updated workout reorder test to use `Reorder exercise 2` + `ArrowUp`. Raised `Everything, compressed` ceiling to `277,000`.
+- **Dedicated `hipAbduction` animation** (`src/contracts/exercises.ts`, `web/features/exercises/moves.ts`): added seated front-view `hipAbduction` (mirror of `hipAdduction`: legs press outward from `75/105` to `25/155`) and restricted `sideLegRaise` to standing side leg raises/standing hip abduction. `Seated Hip Abduction` and `Hip Abduction` now resolve to `move:hipAbduction`; `Seated Hip Adduction` and `Hip Adduction` resolve to `move:hipAdduction`.
+- **Header calendar & search icon cleanup** (`web/ui/phone.css`, `web/style.css`): removed heavy bordered boxes around `.datePicker` and `.searchButton` on mobile and added `gap: 8px` to `.utilities` so the calendar, day type, and search controls align cleanly.
+- **Note on gym block editor**: `Up`/`Down` buttons were already replaced with drag handles in `4f76b56` (not yet deployed on the NAS).
 
-Verified locally: `npm run check` clean (`prettier`, `oxlint` 0 warnings on 477 files, `tsc --noEmit`, `303 files, 0 structure problems`), `npm run build`, `npm run check:bundle` (`769,084 / 770,000`; `276,134 / 277,000` gzip; first load `311,855 / 312,000`; gzip `102,584 / 103,000`; largest screen `37,467 / 45,000`), and `workout`, `workoutDemos`, `demonstrations` e2e suites (`7/7` passed).
+Verified locally: `exactDemo`/`suggest` checks passed for all abduction/adduction variants, `npm run check` clean (`prettier`, `oxlint` 0 warnings on 477 files, `tsc --noEmit`, `303 files, 0 structure problems`), `npm run build`, `npm run check:bundle` (`769,355 / 770,000`; `276,192 / 277,000` gzip; first load `311,816 / 312,000`; gzip `102,579 / 103,000`; largest screen `37,467 / 45,000`), and `workout`, `workoutDemos`, `demonstrations` e2e suites (`7/7` passed).
 
-Remaining: NAS deploy from release bundle; parked NAS warning emails and Google Calendar.
+Remaining: push and rebuild NAS release bundle when approved; parked NAS warning emails and Google Calendar.

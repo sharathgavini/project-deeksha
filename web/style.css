@@ -327,6 +327,7 @@ footer button {
 .utilities {
   flex-wrap: wrap;
   align-items: end;
+  gap: 8px;
 }
 .capturePanel,
 .capture {
