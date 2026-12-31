@@ -76,18 +76,23 @@ export function Plan({
   const { title, objective, steps, day: saved } = plan.body;
   const [paused, pause] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [draggingKey, setDraggingKey] = useState<string | null>(null);
-  const [dragFrom, setDragFrom] = useState(-1);
-  const [dragTo, setDragTo] = useState(-1);
-  const [dragDeltaY, setDragDeltaY] = useState(0);
-  const [dragHeight, setDragHeight] = useState(0);
   const [pending, setPending] = useState<{
     base: string;
     order: PlanStep[];
   } | null>(null);
   const listRef = useRef<HTMLOListElement>(null);
-  const dragStartY = useRef(0);
-  const rowRects = useRef<{ height: number; mid: number }[]>([]);
+  // All drag motion updates DOM transforms directly via rAF (zero React re-renders per pixel).
+  const drag = useRef<{
+    key: string;
+    from: number;
+    to: number;
+    startY: number;
+    dy: number;
+    raf: number;
+    rects: { height: number; mid: number }[];
+    els: HTMLLIElement[];
+  } | null>(null);
+
   const stepsSig = steps.map((s) => s.key).join("|");
   const activeSteps =
     pending && pending.base === stepsSig ? pending.order : steps;
@@ -130,6 +135,35 @@ export function Plan({
     commitOrder(next);
   };
 
+  const paintDrag = () => {
+    const d = drag.current;
+    if (!d) return;
+    d.raf = 0;
+    const draggedHeight = d.rects[d.from]?.height ?? 0;
+    for (let i = 0; i < d.els.length; i++) {
+      const el = d.els[i];
+      if (i === d.from) {
+        el.style.transform = `translate3d(0, ${d.dy}px, 0) scale(1.015)`;
+        el.style.zIndex = "2";
+      } else {
+        let shift = 0;
+        if (d.from < d.to && i > d.from && i <= d.to) shift = -draggedHeight;
+        else if (d.from > d.to && i >= d.to && i < d.from)
+          shift = draggedHeight;
+        el.style.transform = `translate3d(0, ${shift}px, 0)`;
+      }
+    }
+  };
+
+  const clearDragStyles = (els: HTMLLIElement[]) => {
+    for (const el of els) {
+      el.classList.remove("dragging");
+      el.style.transform = "";
+      el.style.transition = "";
+      el.style.zIndex = "";
+    }
+  };
+
   const startDrag = (
     e: React.PointerEvent<HTMLButtonElement>,
     key: string,
@@ -137,78 +171,69 @@ export function Plan({
   ) => {
     if (busy || activeSteps.length < 2 || !listRef.current) return;
     e.currentTarget.setPointerCapture(e.pointerId);
-    const items = [...listRef.current.children] as HTMLLIElement[];
-    rowRects.current = items.map((el) => {
+    const els = [...listRef.current.children] as HTMLLIElement[];
+    const rects = els.map((el) => {
       const r = el.getBoundingClientRect();
       return { height: r.height, mid: r.top + r.height / 2 };
     });
-    dragStartY.current = e.clientY;
-    setDragHeight(rowRects.current[index]?.height ?? 0);
-    setDragDeltaY(0);
-    setDragFrom(index);
-    setDragTo(index);
-    setDraggingKey(key);
+    for (let i = 0; i < els.length; i++) {
+      els[i].style.transition =
+        i === index ? "none" : "transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1)";
+    }
+    els[index]?.classList.add("dragging");
+    drag.current = {
+      key,
+      from: index,
+      to: index,
+      startY: e.clientY,
+      dy: 0,
+      raf: 0,
+      rects,
+      els,
+    };
   };
 
   const moveDrag = (e: React.PointerEvent<HTMLButtonElement>, key: string) => {
-    if (draggingKey !== key || dragFrom < 0) return;
-    const dy = e.clientY - dragStartY.current;
-    setDragDeltaY(dy);
-    const origin = rowRects.current[dragFrom];
-    if (!origin) return;
-    const liveMid = origin.mid + dy;
-    let nextTo = dragFrom;
-    for (let j = 0; j < rowRects.current.length; j++) {
-      if (j === dragFrom) continue;
-      const other = rowRects.current[j];
-      if (j < dragFrom && liveMid < other.mid) {
-        nextTo = Math.min(nextTo, j);
-      } else if (j > dragFrom && liveMid > other.mid) {
-        nextTo = Math.max(nextTo, j);
+    const d = drag.current;
+    if (!d || d.key !== key) return;
+    d.dy = e.clientY - d.startY;
+    const origin = d.rects[d.from];
+    if (origin) {
+      const liveMid = origin.mid + d.dy;
+      let nextTo = d.from;
+      for (let j = 0; j < d.rects.length; j++) {
+        if (j === d.from) continue;
+        const other = d.rects[j];
+        if (j < d.from && liveMid < other.mid) nextTo = Math.min(nextTo, j);
+        else if (j > d.from && liveMid > other.mid)
+          nextTo = Math.max(nextTo, j);
       }
+      d.to = nextTo;
     }
-    if (nextTo !== dragTo) setDragTo(nextTo);
+    if (!d.raf) d.raf = requestAnimationFrame(paintDrag);
   };
 
   const cancelDrag = () => {
-    if (!draggingKey) return;
-    setDraggingKey(null);
-    setDragFrom(-1);
-    setDragTo(-1);
-    setDragDeltaY(0);
-    setDragHeight(0);
-    rowRects.current = [];
+    const d = drag.current;
+    if (!d) return;
+    if (d.raf) cancelAnimationFrame(d.raf);
+    clearDragStyles(d.els);
+    drag.current = null;
   };
 
   const endDrag = () => {
-    if (!draggingKey) return;
-    const from = dragFrom;
-    const to = dragTo;
-    cancelDrag();
+    const d = drag.current;
+    if (!d) return;
+    if (d.raf) cancelAnimationFrame(d.raf);
+    const { from, to, els } = d;
+    clearDragStyles(els);
+    drag.current = null;
     if (from >= 0 && to >= 0 && from !== to) {
       const next = [...activeSteps];
       const [moved] = next.splice(from, 1);
       next.splice(to, 0, moved);
       commitOrder(next);
     }
-  };
-
-  const rowStyle = (i: number): React.CSSProperties | undefined => {
-    if (dragFrom < 0) return undefined;
-    if (i === dragFrom) {
-      return {
-        transform: `translate3d(0, ${dragDeltaY}px, 0) scale(1.015)`,
-        zIndex: 2,
-      };
-    }
-    let shift = 0;
-    if (dragFrom < dragTo && i > dragFrom && i <= dragTo) shift = -dragHeight;
-    else if (dragFrom > dragTo && i >= dragTo && i < dragFrom)
-      shift = dragHeight;
-    return {
-      transform: `translate3d(0, ${shift}px, 0)`,
-      transition: "transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1)",
-    };
   };
 
   return (
@@ -234,13 +259,8 @@ export function Plan({
         {activeSteps.map((step, i) => {
           const entry = logOf(records, plan, step.key)?.body;
           const done = entry?.state === "Done";
-          const isDragging = draggingKey === step.key;
           return (
-            <li
-              key={step.key}
-              className={isDragging ? "dragging" : undefined}
-              style={rowStyle(i)}
-            >
+            <li key={step.key}>
               {activeSteps.length > 1 && (
                 <button
                   type="button"

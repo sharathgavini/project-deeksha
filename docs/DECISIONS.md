@@ -457,3 +457,5 @@ Adding inline `↑`/`↓` reorder inside `BlockPlan`, making the animated demo c
 Replacing the inline `↑`/`↓` buttons in `BlockPlan` with a touch+mouse Pointer Events drag-and-drop handle (6-dot grip icon + `ArrowUp`/`ArrowDown` keyboard reorder) brought total size to 765,736 bytes (275,062 gzip). Raised `Everything, compressed` in `scripts/bundle.ts` to 276,000; first-load and largest-screen limits unchanged. No new client dependencies.
 
 Rebuilding `BlockPlan` drag-and-drop with GPU `translate3d` row displacement and snapshotted midpoints brought total size to 766,375 bytes (275,349 gzip). Raised `Everything` in `scripts/bundle.ts` to 768,000; all compressed limits unchanged. No new client dependencies.
+
+Switching `BlockPlan` drag-and-drop to zero-rerender direct DOM transforms via `requestAnimationFrame` and adding 6 dedicated procedural exercise animations (`hipAdduction`, `pecDeckFly`, `reversePecDeck`, `cableLateralRaise`, `wristCurl`, `reverseWristCurl`) brought total size to 768,525 bytes (275,865 gzip). Raised `Everything` in `scripts/bundle.ts` to 770,000; all compressed limits unchanged. No new client dependencies.

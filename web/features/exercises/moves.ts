@@ -281,7 +281,7 @@ export const movements: Record<Move, Movement> = {
   benchPress: {
     label: "Bench or floor press",
     group: "Gym",
-    names: /(bench|chest|floor|incline|flat|dumbbell|db) press|pec deck fly/,
+    names: /(bench|chest|floor|incline|flat|dumbbell|db) press/,
     from: {
       hip: [18, 16.5],
       torso: 180,
@@ -457,7 +457,7 @@ export const movements: Record<Move, Movement> = {
   facePull: {
     label: "Face pull or band pull-apart",
     group: "Gym",
-    names: /face pulls?$|pull[ -]?aparts?$|reverse pec deck fly/,
+    names: /face pulls?$|pull[ -]?aparts?$/,
     from: { ...stand, arm: at(0, -5) },
     to: { ...stand, torso: -95, arm: at(160, -15) },
     prop: [
@@ -480,8 +480,7 @@ export const movements: Record<Move, Movement> = {
   bicepsCurl: {
     label: "Biceps curl",
     group: "Gym",
-    names:
-      /(bicep|biceps|hammer|preacher|wrist|dumbbell|barbell|cable|arm) curls?$/,
+    names: /(bicep|biceps|hammer|preacher|dumbbell|barbell|cable|arm) curls?$/,
     from: { ...stand, arm: at(92, 75) },
     to: { ...stand, arm: at(85, -60) },
     load: "hand",
@@ -685,7 +684,7 @@ export const movements: Record<Move, Movement> = {
     label: "Standing side leg raise",
     group: "Rehab",
     names:
-      /(?<!lying )(side|lateral) leg (raise|lift)s?$|(?<!lying )(hip|leg) (abduction|adduction)/,
+      /(?<!lying )(side|lateral) leg (raise|lift)s?$|(?<!lying )(hip|leg) abduction/,
     front: true,
     from: front,
     to: { ...front, leg: at(38, 38), arm: at(60, 110), arm2: at(120, 70) },
@@ -1129,6 +1128,158 @@ export const movements: Record<Move, Movement> = {
       leg2: step(12, 23, 1),
     },
   },
+  hipAdduction: {
+    label: "Seated hip adduction",
+    group: "Gym",
+    names: /(seated )?hip adductions?$/,
+    front: true,
+    prop: [
+      [
+        [10, 17],
+        [22, 17],
+      ],
+    ],
+    from: {
+      hip: [16, 15.5],
+      torso: -90,
+      arm: at(90, 80),
+      arm2: at(90, 100),
+      leg: at(25, 85),
+      leg2: at(155, 95),
+    },
+    to: {
+      hip: [16, 15.5],
+      torso: -90,
+      arm: at(90, 80),
+      arm2: at(90, 100),
+      leg: at(75, 90),
+      leg2: at(105, 90),
+    },
+  },
+  pecDeckFly: {
+    label: "Pec deck fly",
+    group: "Gym",
+    names: /pec deck( fly)?$/,
+    front: true,
+    load: "hand",
+    prop: [
+      [
+        [11, 17],
+        [21, 17],
+      ],
+    ],
+    from: {
+      hip: [16, 15.5],
+      torso: -90,
+      arm: at(-10, -70),
+      arm2: at(-170, -110),
+      leg: at(70, 90),
+      leg2: at(110, 90),
+    },
+    to: {
+      hip: [16, 15.5],
+      torso: -90,
+      arm: at(45, -15),
+      arm2: at(135, -165),
+      leg: at(70, 90),
+      leg2: at(110, 90),
+    },
+  },
+  reversePecDeck: {
+    label: "Reverse pec deck fly",
+    group: "Gym",
+    names: /reverse pec deck( fly)?$/,
+    front: true,
+    load: "hand",
+    prop: [
+      [
+        [11, 17],
+        [21, 17],
+      ],
+    ],
+    from: {
+      hip: [16, 15.5],
+      torso: -90,
+      arm: at(45, -10),
+      arm2: at(135, -170),
+      leg: at(70, 90),
+      leg2: at(110, 90),
+    },
+    to: {
+      hip: [16, 15.5],
+      torso: -90,
+      arm: at(-5, -10),
+      arm2: at(-175, -170),
+      leg: at(70, 90),
+      leg2: at(110, 90),
+    },
+  },
+  cableLateralRaise: {
+    label: "Cable lateral raise",
+    group: "Gym",
+    names: /cable lateral raises?$/,
+    front: true,
+    band: [8, 22],
+    load: "hand",
+    from: {
+      ...front,
+      arm: at(100, 90),
+      arm2: at(105, 95),
+    },
+    to: {
+      ...front,
+      arm: at(-2, 0),
+      arm2: at(105, 95),
+    },
+  },
+  wristCurl: {
+    label: "Dumbbell wrist curl",
+    group: "Gym",
+    names: /(dumbbell )?wrist curls?$/,
+    load: "hand",
+    prop: [
+      [
+        [7, 17],
+        [17, 17],
+      ],
+    ],
+    from: {
+      hip: [11, 16],
+      torso: -85,
+      arm: at(75, 18),
+      leg: step(20, 23),
+    },
+    to: {
+      hip: [11, 16],
+      torso: -85,
+      arm: at(75, -32),
+      leg: step(20, 23),
+    },
+  },
+  reverseWristCurl: {
+    label: "Dumbbell reverse wrist curl",
+    group: "Gym",
+    names: /(dumbbell )?reverse wrist curls?$/,
+    load: "hand",
+    prop: [
+      [
+        [7, 17],
+        [17, 17],
+      ],
+    ],
+    from: {
+      hip: [11, 16],
+      torso: -85,
+      arm: at(75, 28),
+      leg: step(20, 23),
+    },
+    to: {
+      hip: [11, 16],
+      torso: -85,
+      arm: at(75, -24),
+      leg: step(20, 23),
+    },
+  },
 };
 
 const lower = (text: string) => text.trim().toLowerCase();
@@ -1153,7 +1304,7 @@ export const exactNames: Partial<Record<Move, string>> = {
   legCurl: "leg curl|hamstring curl|seated hamstring curl",
   hipThrust: "hip thrust|barbell hip thrust",
   benchPress:
-    "bench press|barbell bench press|dumbbell bench press|floor press|incline dumbbell bench press|flat dumbbell bench press|pec deck fly",
+    "bench press|barbell bench press|dumbbell bench press|floor press|incline dumbbell bench press|flat dumbbell bench press",
   pushUp: "push up|pushup",
   overheadPress: "overhead press|shoulder press|military press",
   pulldown: "pulldown|lat pulldown|lat pull down|neutral grip lat pulldown",
@@ -1161,10 +1312,10 @@ export const exactNames: Partial<Record<Move, string>> = {
   dip: "dip",
   row: "row|seated row|cable row|seated cable row|chest supported row",
   bentRow: "bent over row|barbell row|bent over barbell row",
-  facePull: "face pull|cable face pull|band pull apart|reverse pec deck fly",
-  lateralRaise: "lateral raise|dumbbell lateral raise|cable lateral raise",
+  facePull: "face pull|cable face pull|band pull apart",
+  lateralRaise: "lateral raise|dumbbell lateral raise",
   bicepsCurl:
-    "biceps curl|bicep curl|cable biceps curl|dumbbell curl|dumbbell hammer curl|hammer curl|barbell curl|wrist curl|dumbbell wrist curl|reverse wrist curl|dumbbell reverse wrist curl",
+    "biceps curl|bicep curl|cable biceps curl|dumbbell curl|dumbbell hammer curl|hammer curl|barbell curl",
   tricepsExtension:
     "triceps pushdown|tricep pushdown|triceps extension|tricep extension|rope triceps pressdown|straight bar triceps pressdown",
   calfRaise:
@@ -1180,7 +1331,13 @@ export const exactNames: Partial<Record<Move, string>> = {
   bridge: "bridge|glute bridge|dumbbell glute bridge",
   clamshell: "clamshell|clam shell|clam",
   sideLegRaise:
-    "standing side leg raise|standing hip abduction|seated hip abduction|hip abduction|seated hip adduction|hip adduction",
+    "standing side leg raise|standing hip abduction|seated hip abduction|hip abduction",
+  hipAdduction: "hip adduction|seated hip adduction",
+  pecDeckFly: "pec deck fly|pec deck",
+  reversePecDeck: "reverse pec deck fly|reverse pec deck",
+  cableLateralRaise: "cable lateral raise",
+  wristCurl: "wrist curl|dumbbell wrist curl",
+  reverseWristCurl: "reverse wrist curl|dumbbell reverse wrist curl",
   straightLegRaise: "straight leg raise",
   heelSlide: "heel slide",
   anklePump: "ankle pump",

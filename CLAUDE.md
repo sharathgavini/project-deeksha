@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: optimistic pending order hold added to BlockPlan GPU drag-and-drop (zero 1-frame snap; check/build/bundle + 7/7 workout/demo e2e pass). Pushed and bundled for NAS deploy. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
+Handoff: zero-rerender rAF drag-and-drop in BlockPlan + 6 dedicated exercise animations (24/24 verified) pushed and bundled for NAS deploy. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including
