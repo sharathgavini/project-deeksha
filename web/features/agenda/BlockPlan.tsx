@@ -8,6 +8,38 @@ import { logText, stateText } from "../health/sessions.ts";
 import { shownDemo } from "./workout.ts";
 import { logDay, logOf, progress, size } from "./steps.ts";
 
+function summaryLine(
+  title: string,
+  entry: Rec<"progress">["body"] | undefined,
+): string | null {
+  if (!entry) return null;
+  const sets = entry.sets ?? [];
+  if (!sets.length) return entry.state === "Done" ? title : null;
+  const n = sets.length;
+  const first = sets[0];
+  const sameReps =
+    first.reps !== null && sets.every((s) => s.reps === first.reps);
+  const sameHold =
+    first.seconds !== null && sets.every((s) => s.seconds === first.seconds);
+  const sameLoad =
+    first.load !== null &&
+    sets.every((s) => s.load === first.load && s.unit === first.unit);
+  const head = sameReps
+    ? `${n}x${first.reps} `
+    : sameHold
+      ? `${n}x${first.seconds}s `
+      : sets.some((s) => s.reps !== null)
+        ? `${sets.map((s) => s.reps ?? "-").join("/")} `
+        : sets.some((s) => s.seconds !== null)
+          ? `${sets.map((s) => (s.seconds !== null ? s.seconds + "s" : "-")).join("/")} `
+          : `${n} sets `;
+  const tail =
+    sameLoad && first.load !== null && first.load > 0
+      ? ` ${first.load} ${first.unit || "kg"}`
+      : "";
+  return `${head}${title}${tail}`.trim();
+}
+
 export function Plan({
   plan,
   day,
@@ -24,17 +56,40 @@ export function Plan({
 }) {
   const { title, objective, steps, day: saved } = plan.body;
   const [paused, pause] = useState(false);
+  const [copied, setCopied] = useState(false);
   const moving =
     !useReducedMotion() && steps.some((s) => shownDemo(plan, s, records));
+  const summaryLines = steps
+    .map((step) =>
+      summaryLine(step.title, logOf(records, plan, step.key)?.body),
+    )
+    .filter((l): l is string => l !== null);
+  const copySummary = () => {
+    if (!summaryLines.length) return;
+    void navigator.clipboard
+      ?.writeText(summaryLines.join("\n"))
+      .then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1800);
+      })
+      .catch(() => {});
+  };
   return (
     <section aria-label="Plan">
       <h3>{title}</h3>
       {objective && <p>{objective}</p>}
-      {moving && (
+      {(moving || summaryLines.length > 0) && (
         <div className="actions">
-          <button onClick={() => pause(!paused)}>
-            {paused ? "Play" : "Pause"} animations
-          </button>
+          {moving && (
+            <button onClick={() => pause(!paused)}>
+              {paused ? "Play" : "Pause"} animations
+            </button>
+          )}
+          {summaryLines.length > 0 && (
+            <button type="button" onClick={copySummary}>
+              {copied ? "Copied summary" : "Copy summary"}
+            </button>
+          )}
         </div>
       )}
       {!steps.length && <p>No exercises yet.</p>}

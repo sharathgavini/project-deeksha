@@ -57,7 +57,13 @@
   display: grid;
   place-items: center;
   min-height: 44px;
+  color: var(--accent);
   font-size: 0.8rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+.demoLink a:hover {
+  text-decoration: underline;
 }
 .demoIcon {
   display: block;

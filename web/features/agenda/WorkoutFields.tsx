@@ -4,7 +4,7 @@ import { categories, type Category } from "../../../src/contracts/exercises.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
 import type { Track } from "../../shared/records.ts";
 import { Field } from "../../ui/Controls.tsx";
-import { DemoPick, LookUp } from "../exercises/Demonstration.tsx";
+import { DemoPick } from "../exercises/Demonstration.tsx";
 import { TargetFields } from "./TargetFields.tsx";
 import { size } from "./steps.ts";
 import {
@@ -181,9 +181,6 @@ export function WorkoutFields({
                           media={media}
                           upload={upload}
                         />
-                        <span className="lookUp">
-                          <LookUp title={row.title} />
-                        </span>
                       </div>
                     )}
                     <TargetFields
