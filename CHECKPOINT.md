@@ -1,6 +1,6 @@
 # REHAB-2 · Rehab animations and body areas · 1 January 2027
 
-Branch `claude/rehab-animations`, from `main` at `bd9240f`. Local commits only. Not pushed, merged or deployed. Scope: "REHAB-2" in SCOPE.md. Decisions and bundle sizes: docs/DECISIONS.md.
+Branch `claude/rehab-animations`, from `main` at `bd9240f`. Pushed on the owner's yes. Not merged or deployed. Scope: "REHAB-2" in SCOPE.md. Decisions and bundle sizes: docs/DECISIONS.md.
 
 Built, awaiting the owner's review:
 1. **Animations.** 32 new Rehab movements in `web/features/exercises/moves.ts`. `kinematics.ts` and `StepIcon.tsx` gained `hand`, `nose`, `round` and `loop`. Fingerprints and markup of the 64 earlier movements are unchanged.
@@ -16,4 +16,4 @@ Remaining:
 - Banded knees apart is drawn from above, and its feet slide a little.
 - A server from before this release refuses records with a body area.
 
-Next: the owner reviews the pictures, then decides on push and the NAS release, and imports their own file. The keys must not change.
+Next: the owner reviews the pictures, then decides on merging and the NAS release, and imports their own file. The keys must not change.
