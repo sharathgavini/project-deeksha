@@ -1,6 +1,6 @@
 # REHAB-2 · Rehab animations and body areas · 1 January 2027
 
-Branch `claude/rehab-animations`, from `main` at `bd9240f`. Pushed with a pull request to `main` on the owner's yes. Not merged. The owner installed `2923ef0` and then `e5806a1` on the NAS on 1 January 2027. Scope: "REHAB-2" in SCOPE.md. Decisions and bundle sizes: docs/DECISIONS.md.
+Branch `claude/rehab-animations`, from `main` at `bd9240f`. The owner merged it to `main` on 1 January 2027 (`9f6ffd3`). The owner installed `2923ef0` and then `e5806a1` on the NAS on 1 January 2027. Scope: "REHAB-2" in SCOPE.md. Decisions and bundle sizes: docs/DECISIONS.md.
 
 Built and installed, awaiting the owner's review:
 1. **Animations.** 34 new Rehab movements in `web/features/exercises/moves.ts`. `kinematics.ts` and `StepIcon.tsx` gained `hand`, `nose`, `round` and `loop`. Fingerprints and markup of the 64 earlier movements are unchanged.
@@ -20,4 +20,4 @@ NAS release from a Mac: `scripts/nas/bundle.ts` now builds `linux/amd64` on ever
 
 `kneeSidePlank` was redrawn again after the owner saw it in the app: lower legs on the floor, top hand on the hip. That is release `e5806a1`.
 
-Next: the owner checks the app on a phone, then decides on merging. The keys must not change.
+Next: the owner checks the animations on an iPhone. No slice is open after that, so ask the owner what comes next. The keys must not change.
