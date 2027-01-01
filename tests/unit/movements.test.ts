@@ -45,7 +45,7 @@ test("movements from before REHAB-2 are computed exactly as they were", () => {
 
 test("a band between two parts of the body stays on both of them", () => {
   const banded = moves.filter((move) => movements[move].loop);
-  assert.equal(banded.length, 6);
+  assert.equal(banded.length, 7);
   for (const move of banded) {
     const { loop } = movements[move];
     const all = loopFrames(movements[move]);
@@ -58,26 +58,34 @@ test("a band between two parts of the body stays on both of them", () => {
         at[1] + Math.sin(turn) * length,
       ];
       const [start, finish] =
-        loop === "foot-hand"
-          ? [
-              endOf(move, i, [
-                thigh("leg"),
-                shin("leg"),
-                ["foot", size.foot / 2],
-              ]),
+        loop === "hands"
+          ? (["arm2", "arm"] as const).map((arm) =>
               endOf(move, i, [
                 ["torso", size.torso],
-                ["armUpper", size.arm],
-                ["armLower", size.arm],
+                [`${arm}Upper`, size.arm],
+                [`${arm}Lower`, size.arm],
               ]),
-            ]
-          : (["leg", "leg2"] as const).map((leg) =>
-              endOf(
-                move,
-                i,
-                loop === "knees" ? [thigh(leg)] : [thigh(leg), shin(leg)],
-              ),
-            );
+            )
+          : loop === "foot-hand"
+            ? [
+                endOf(move, i, [
+                  thigh("leg"),
+                  shin("leg"),
+                  ["foot", size.foot / 2],
+                ]),
+                endOf(move, i, [
+                  ["torso", size.torso],
+                  ["armUpper", size.arm],
+                  ["armLower", size.arm],
+                ]),
+              ]
+            : (["leg", "leg2"] as const).map((leg) =>
+                endOf(
+                  move,
+                  i,
+                  loop === "knees" ? [thigh(leg)] : [thigh(leg), shin(leg)],
+                ),
+              );
       assert(close(at, start), `${move} starts off the body at ${i}`);
       assert(close(end, finish), `${move} ends off the body at ${i}`);
     }
@@ -128,7 +136,7 @@ test("bands, balls and a bent wrist are inside the picture", () => {
 
 test("a new movement is the first match for its label, and no other's", () => {
   const added = moves.filter((move) => !(move in before));
-  assert.equal(added.length, 32);
+  assert.equal(added.length, 34);
   for (const move of added) {
     assert.equal(movements[move].group, "Rehab");
     assert.deepEqual(suggest(movements[move].label), [move]);
@@ -140,6 +148,10 @@ test("a new movement is the first match for its label, and no other's", () => {
     ["Clamshells", "move:clamshell"],
     ["Cobra press-up", "move:cobra"],
     ["Press-up", ""],
+    ["Banded shoulder external rotation", "move:bandedExternalRotation"],
+    ["Shoulder external rotation", "move:externalRotation"],
+    ["Curl-up with raised arms", "move:armsUpCurl"],
+    ["Curl-up", "move:curlUp"],
     // Each could be done in more than one way.
     ["Wrist stretch", ""],
     ["Ball squeeze", ""],
@@ -153,6 +165,7 @@ test("a new movement is the first match for its label, and no other's", () => {
     ["Straight leg raise", "straightLegRaise"],
     ["Hamstring stretch", "hamstringStretch"],
     ["Push-ups", "pushUp"],
+    ["Banded internal rotation", "externalRotation"],
   ])
     assert.deepEqual(suggest(name), [move], name);
 });

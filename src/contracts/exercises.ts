@@ -99,6 +99,8 @@ export const moves = [
   "bandedClamshell",
   "kneeSidePlank",
   "cobra",
+  "bandedExternalRotation",
+  "armsUpCurl",
 ] as const;
 export type Move = (typeof moves)[number];
 export const categories = ["Gym", "Rehab"] as const;

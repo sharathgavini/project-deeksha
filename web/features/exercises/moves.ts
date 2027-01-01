@@ -803,7 +803,8 @@ export const movements: Record<Move, Movement> = {
   externalRotation: {
     label: "Shoulder rotation",
     group: "Rehab",
-    names: /(?<!hip )(external|internal|shoulder) rotations?$/,
+    names:
+      /^(?!.*band(ed)? (shoulder )?external).*(?<!hip )(external|internal|shoulder) rotations?$/,
     front: true,
     from: { ...front, arm: at(80, 165), arm2: at(105, 95) },
     to: { ...front, arm: at(80, -5), arm2: at(105, 95) },
@@ -1863,6 +1864,22 @@ export const movements: Record<Move, Movement> = {
       leg: at(1, 1),
       toe: 5,
     },
+  },
+  bandedExternalRotation: {
+    label: "Banded shoulder external rotation",
+    group: "Rehab",
+    names: /band(ed)? (shoulder )?external rotations?$/,
+    front: true,
+    from: { ...front, arm: at(60, 118), arm2: at(120, 62) },
+    to: { ...front, arm: at(60, 0), arm2: at(120, 180) },
+    loop: "hands",
+  },
+  armsUpCurl: {
+    label: "Curl-up with raised arms",
+    group: "Rehab",
+    names: /curl[ -]?ups? .*arms/,
+    from: { ...supine, arm: at(-105, -105) },
+    to: { ...supine, torso: 212, arm: at(-55, -55) },
   },
 };
 

@@ -39,7 +39,7 @@ export type Movement = {
   // Balls, or a roller, seen from the side. They move in time with the hip.
   round?: { r: number; from: Point; to: Point; roller?: true }[];
   // A band between two parts of the body, which both move.
-  loop?: "ankles" | "knees" | "foot-hand";
+  loop?: "ankles" | "knees" | "foot-hand" | "hands";
 };
 
 export const size = {
@@ -218,7 +218,14 @@ export function loopFrames(movement: Movement) {
   const { loop } = movement;
   if (!loop) return [];
   const all = frames(movement);
-  const [, arm, , leg, leg2] = parts;
+  const [, arm, arm2, leg, leg2] = parts;
+  if (loop === "hands") {
+    const starts = moments(all, arm2);
+    return spans(starts, moments(all, arm.slice(0, 3))).map((span, i) => ({
+      at: starts[i],
+      ...span,
+    }));
+  }
   const joints = loop === "knees" ? 1 : 2;
   const starts = moments(
     all,

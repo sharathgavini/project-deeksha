@@ -360,6 +360,7 @@ Owner request, 29 December 2026: schedule for tomorrow (1) a full code review co
 Approved by the owner. Three parts:
 
 - **Animations.** 32 more Rehab movements in the existing pose engine, without image files, uploads or dependencies. The engine gains a wrist (`hand`), a ball or roller (`round`) and a band between two parts of the body (`loop`). Movements from before look exactly as they did. Keys are fixed, because an import refers to them.
+- **Two more versions.** Added on the owner's yes: a shoulder rotation with the band between both hands (`bandedExternalRotation`) and a curl-up with the arms raised (`armsUpCurl`). `externalRotation` and `curlUp` stay as they are.
 - **Body areas.** A library exercise and a dated step may name one of Neck, Shoulders, Wrists, Back and core, Hips and glutes, Knees and quads, Hamstrings, Calves. It is optional, and records without it stay valid. The library form offers it for exercises only.
 - **All or some areas.** Choosing a Rehab routine for a block, in the block editor or in "Choose routine", shows its areas as toggle chips with the number of exercises. All are on at first, and one always stays on. Steps without an area are under "Other". The count and the estimated minutes follow. Only that block changes. There are no chips for Gym routines or with fewer than two areas.
 - **Estimate per exercise.** Sets × reps × (hold seconds, or 3, plus 3), doubled for "each side", plus 20 seconds.
