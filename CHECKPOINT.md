@@ -14,11 +14,10 @@ Every movement of the slice was compared with the owner's references, and seven 
 Remaining:
 - Not seen on an iPhone. Not run on Windows or Linux.
 - The feet of banded knees apart slide a little.
-- `bandedExternalRotation` and `armsUpCurl` are new. The import file still names `externalRotation` and `curlUp`, so the owner changes those two in the file or in the library.
 - A server from before this release refuses records with a body area.
 
 NAS release from a Mac: `scripts/nas/bundle.ts` now builds `linux/amd64` on every computer and writes `send-to-nas.command` (`scripts/nas/send.py`). The first release sent this way was installed.
 
-`kneeSidePlank` was redrawn again after the owner saw it in the app: lower legs on the floor, top hand on the hip. Its bundle is built in `~/deeksha-release` and not installed yet.
+`kneeSidePlank` was redrawn again after the owner saw it in the app: lower legs on the floor, top hand on the hip. Bundle `e5806a1` is in `~/deeksha-release`, not installed yet.
 
-Next: the owner installs that bundle, checks the app on a phone and imports their own file, then decides on pushing the later commits and merging. The keys must not change.
+Next: the owner installs that bundle, checks the app on a phone, then decides on pushing the later commits and merging. The keys must not change.
