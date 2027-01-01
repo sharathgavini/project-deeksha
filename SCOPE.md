@@ -354,3 +354,13 @@ Owner request, 29 December 2026: schedule for tomorrow (1) a full code review co
 - In-app CSV export in **Progress**: downloads a spreadsheet-friendly CSV of loaded food, drink, supplement, ride, and check-in records.
 - Pinned **Don't forget** note on **Today**: editable device-local note (stored in `localStorage`) that stays visible until cleared.
 - Water undo and Supplements checklist polish: add an explicit **Undo** button for today's latest water entry, replace the cluttered inline supplement form on **Today** with a clean tappable daily checklist (tap to mark done, tap again to unmark/undo), and tuck add/edit/remove behind a compact collapsible **+ Add / manage** control.
+
+## REHAB-2 rehab animations, body areas and shorter blocks (1 January 2027)
+
+Approved by the owner. Three parts:
+
+- **Animations.** 32 more Rehab movements in the existing pose engine, without image files, uploads or dependencies. The engine gains a wrist (`hand`), a ball or roller (`round`) and a band between two parts of the body (`loop`). Movements from before look exactly as they did. Keys are fixed, because an import refers to them.
+- **Body areas.** A library exercise and a dated step may name one of Neck, Shoulders, Wrists, Back and core, Hips and glutes, Knees and quads, Hamstrings, Calves. It is optional, and records without it stay valid. The library form offers it for exercises only.
+- **All or some areas.** Choosing a Rehab routine for a block, in the block editor or in "Choose routine", shows its areas as toggle chips with the number of exercises. All are on at first, and one always stays on. Steps without an area are under "Other". The count and the estimated minutes follow. Only that block changes. There are no chips for Gym routines or with fewer than two areas.
+- **Estimate per exercise.** Sets × reps × (hold seconds, or 3, plus 3), doubled for "each side", plus 20 seconds.
+- **Privacy.** The repository holds generic movements and synthetic records only, never a real plan, dose, instruction or photo.

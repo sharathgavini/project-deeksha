@@ -1,10 +1,14 @@
-# Split kinematics math out of moves.ts · 31 December 2026
+# REHAB-2 · Rehab animations and body areas · 1 January 2027
 
-Branch `claude/peaceful-ride-mzj0vh`. Previous pushed/bundled release is `46e88ce` (`D:\deeksha-release\46e88ce`, SHA-256 `f7cf720ef37147ae6f14722e086bc3610d5b0328b12ee089f6896514fdbce84e`).
+Branch `claude/rehab-animations`, from `main` at `bd9240f`. Local only, not pushed. Scope: "REHAB-2" in SCOPE.md, row REHAB-2 in docs/BUILD.md.
 
-Completed:
-- **Split `web/features/exercises/moves.ts`** into **`kinematics.ts`** (types `Point`, `Limb`, `Pose`, `Movement`, `Joint`; `size`; `frames`; `bandFrames`; `extent`; private joint/interpolation helpers) and `moves.ts` (pose definitions, `suggest`, `exactNames`, `exactDemo`, `search`, re-exporting kinematics symbols so all imports remain unchanged). Strictly acyclic DAG.
+Approved by the owner:
+1. 32 new Rehab movements as poses in `moves.ts`, with a wrist, a ball or roller and a band between body parts in `kinematics.ts` and `StepIcon.tsx`. Existing movements must not change. Keys are fixed.
+2. `bodyArea` on library exercises and plan steps, with a choice in the library form.
+3. Area chips when choosing a Rehab routine for a block.
 
-Verified: `tests/unit/agenda.test.ts` (`8/8` passed), `npm run check` clean (`prettier`, `oxlint` 0 warnings on 478 files, `tsc --noEmit`, `304 files, 0 structure problems`), `npm run build`, and `npm run check:bundle` (`771,925 / 772,000`; `276,768 / 277,000` gzip; first load `313,495 / 314,000`; gzip `102,908 / 103,000`; largest screen `37,467 / 45,000`).
+Done: request recorded. Engine output from before recorded in `tests/fixtures/movements.ts`.
 
-Remaining: optional later split of `web/style.css` into shell/today files; parked NAS warning emails and Google Calendar.
+Next: extend the engine, draw the movements and check each on a contact sheet outside Git.
+
+Rules: no real plan, dose, instruction or photo in Git. Do not push, merge or deploy.
