@@ -19,4 +19,4 @@ Remaining:
 
 NAS release from a Mac: `scripts/nas/bundle.ts` now builds `linux/amd64` on every computer and writes `send-to-nas.command` (`scripts/nas/send.py`). Tested against the real receive command on localhost, not against the NAS. These later commits are local, not pushed.
 
-Next: the owner puts `nas.json` in the release folder, the bundle is built, and they install it with DEPLOY.txt. Then decide on merging, and the owner imports their own file. The keys must not change.
+Next: the bundle of this commit is built in `~/deeksha-release` on the Mac, and the owner installs it with DEPLOY.txt. Then decide on merging, and the owner imports their own file. The keys must not change.
