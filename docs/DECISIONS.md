@@ -487,3 +487,12 @@ Fixing light mode (`body` inheriting `--paper`/`--ink` instead of `index.html`'s
 - **Cost.** Everything went from 783,713 to 796,529 bytes (280,772 to 285,718 compressed), and what loads first from 314,541 to 321,973 (103,370 to 105,423 compressed). The limits in `scripts/bundle.ts` rose to match.
 - **Fallback.** `prefers-reduced-transparency` and browsers without blur get solid cards.
 - **Source.** `web/ui/glass.css`, `web/ui/tokens.css`, `web/features/agenda/dayLine.ts`, `web/features/progress/Glance.tsx`, `tests/e2e/glass.test.ts`, `tests/unit/dayLine.test.ts`.
+
+## GLASS-2 · A scene for each screen
+
+- **Problem.** One sunset everywhere is dull. The owner asked for several: mountains, beach, cliff, sand, roads and cycling.
+- **Pictures.** `scripts/scene.py` draws eight places, each dark and light, 16 files of 16 to 50 kB. A page loads only the one it shows.
+- **Switching.** `web/ui/scene.ts` loads a picture before it shows it, and keeps the earlier one if that fails. So changing the screen never shows a bare page.
+- **The choice** is in More and on the device, like the theme. It is not a record, so the server and the keys did not change.
+- **Cost.** Everything went from 796,529 to 798,854 bytes, and what loads first from 321,973 to 324,298 (105,423 to 106,225 compressed). The limits for what loads first rose to match.
+- **Source.** `web/ui/scene.ts`, `scripts/scene.py`, `tests/e2e/glass.test.ts`.

@@ -3,6 +3,7 @@ import { lazy, Suspense, useState, useRef, type ReactNode } from "react";
 import { areas } from "../../src/contracts/plan.ts";
 import { Icon } from "../ui/Icon.tsx";
 import { leave } from "../ui/unsaved.ts";
+import { scenes, useScene } from "../ui/scene.ts";
 import { ThemeToggle } from "../ui/ThemeToggle.tsx";
 
 const Access = lazy(() => import("./Access.tsx"));
@@ -35,6 +36,7 @@ export function Shell({
   const [access, showAccess] = useState(() =>
     location.hash.startsWith("#google="),
   );
+  const [scene, chooseScene] = useScene(view);
   const menu = useRef<HTMLDialogElement>(null);
   const primary = [
     "Today",
@@ -88,6 +90,15 @@ export function Shell({
         ].map(link)}
       </nav>
       <footer>
+        <label>
+          Background
+          <select value={scene} onChange={(e) => chooseScene(e.target.value)}>
+            <option value="">By screen</option>
+            {scenes.map((name) => (
+              <option key={name}>{name}</option>
+            ))}
+          </select>
+        </label>
         <small>{account}</small>
         <button onClick={closing(() => showAccess(true))}>Access</button>
         <button onClick={closing(download)}>Export JSON</button>

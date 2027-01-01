@@ -378,3 +378,23 @@ Asked for by the owner, with a short film of a training dashboard as the referen
 - **Glance.** Today shows cards for sleep, cycling, body weight and the areas of the week, from the same figures as Progress. A missing value says so and never looks like zero. Each card opens Progress or Health.
 - **Colours.** Periwinkle for links and the second colour, mint for done, rose and amber for charts. State is always in words too.
 - **Unchanged.** Records, requests, keys, touch targets, focus, reduced motion and the limits of the NAS. Only the allowance for the size of the app may rise, with the reason in docs/DECISIONS.md.
+
+## GLASS-2 more than one background (1 January 2027)
+
+Asked for by the owner after GLASS-1: the background need not be the same everywhere, and there can be several.
+
+- **Scenes.** The owner asked for mountains, beach, cliff, sand, roads and cycling. With the first two drawn: Sea, Mountains, Beach, Cliffs, Sand, Road, Cycling and Forest, each with a dark and a light version, all drawn by `scripts/scene.py`.
+- **By screen.** Each screen has its own scene from the start. A new one appears only once it has loaded, so the page never goes blank.
+- **A favourite.** More has a Background choice: by screen, or one scene for all. It is kept on the device, like the theme.
+- **Unchanged.** Text stays readable on every scene in both themes, and a page loads only the scene it shows.
+
+## CALM-1 a calmer block and editor (2 January 2027)
+
+Asked for by the owner with pictures of "Rehab as prescribed": the buttons and every exercise are too much at once, and the edit form looks basic. Both are to follow the glass design.
+
+- **Block.** One main button, then Edit and "More actions". That holds the actions used less: skip, remove, detach, edit workout, log symptom, reorder, pause animations. A bar shows how much is done.
+- **Exercise in a block.** One row: done, name with its dose, and the picture. A tap on the name opens its log, which shows the instructions. What was logged stays in the row. Handles to reorder show only after "Reorder exercises".
+- **Editor.** One card with title, day, time, area and length. The rest (state, actual minutes, focus, sharing, notes) is under "More options", open from the start when it holds something.
+- **Workout in the editor.** Each exercise is a closed row with name, dose and picture, and opens to edit, one at a time. A field that stops saving opens its row. Saved routines fold away once there are exercises.
+- **Unchanged.** Records, keys, what is saved, and every action that existed.
+

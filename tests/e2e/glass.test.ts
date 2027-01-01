@@ -68,9 +68,19 @@ test("the scene loads in both themes, and every card can do without blur", async
           /url\("([^"]+)"\)/,
         )![1],
     );
-  const evening = await scene();
+  const shows = async (name: string) => {
+    await page.waitForFunction(
+      (part) =>
+        getComputedStyle(document.body, "::after").backgroundImage.includes(
+          part,
+        ),
+      "/" + name + "-",
+    );
+    return scene();
+  };
+  const evening = await shows("sea-dark");
   await page.getByRole("button", { name: "Use light mode" }).click();
-  const morning = await scene();
+  const morning = await shows("sea-light");
   assert.notEqual(evening, morning);
   for (const url of [evening, morning]) {
     assert(url.startsWith(server.origin + "/assets/"), url);
@@ -101,4 +111,54 @@ test("the dock names each screen for the keyboard", async (t) => {
   assert.equal(await name.evaluate((el) => getComputedStyle(el).opacity), "1");
   await page.keyboard.press("Enter");
   await page.getByRole("heading", { name: "Career", level: 1 }).waitFor();
+});
+
+test("each screen has its scene, until one is chosen for all", async (t) => {
+  const { page, navigate, button, smallTargets, snapshot } = await openApp(t, {
+    width: 390,
+  });
+  const shows = (name: string) =>
+    page.waitForFunction(
+      (part) =>
+        getComputedStyle(document.body, "::after").backgroundImage.includes(
+          part,
+        ),
+      "/" + name + "-",
+    );
+  await shows("sea-dark");
+  await navigate("Planner");
+  await shows("road-dark");
+  await navigate("Health");
+  await shows("cycling-dark");
+  await page.getByRole("button", { name: "Use light mode" }).click();
+  await shows("cycling-light");
+  await button("More").click();
+  const choice = page.getByLabel("Background");
+  assert.equal(await choice.inputValue(), "");
+  assert.deepEqual(await smallTargets("dialog[open] footer select"), []);
+  await choice.selectOption("Cliffs");
+  await shows("cliffs-light");
+  await snapshot("glass-background");
+  await button("Close menu").click();
+  await navigate("Today");
+  await shows("cliffs-light");
+  await page.reload();
+  await shows("cliffs-light");
+  await button("More").click();
+  await choice.selectOption("By screen");
+  await shows("sea-light");
+});
+
+test("a picture that does not load leaves the one before it", async (t) => {
+  const { page, navigate } = await openApp(t);
+  await page.route("**/road-*.webp", (route) => route.abort());
+  const failed = page.waitForEvent("requestfailed");
+  await navigate("Planner");
+  await failed;
+  assert.match(
+    await page.evaluate(
+      () => getComputedStyle(document.body, "::after").backgroundImage,
+    ),
+    /sea-dark/,
+  );
 });

@@ -14,4 +14,8 @@ Text contrast was measured on the main screens in both themes and meets AA.
 
 **Risks.** Not seen on a real phone. Blur can make scrolling slow on an old one. Without transparency the cards are solid. REHAB-2 was never checked on an iPhone.
 
+**GLASS-2 is built:** eight scenes, one for each screen or one for all in More (`web/ui/scene.ts`). Browser tests 197 of 203, the six being five old failures and one that passes alone. Text contrast measured on every scene.
+
+**In progress: CALM-1**, a calmer block and editor (scope "CALM-1").
+
 Next: the owner looks at it on a phone and a computer, then decides on a pull request and the NAS.

@@ -273,6 +273,16 @@ footer small {
 footer button {
   text-align: left;
 }
+footer label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 12px 10px;
+}
+footer select {
+  width: auto;
+}
 .theme,
 .datePicker,
 .searchButton {

@@ -17,6 +17,8 @@
 // GLASS-1 (see-through cards, the dock, the day line and the cards of Today)
 // raised everything by 2% and what loads first by 2.5%. Its two pictures are
 // not counted here. A page loads one of them, of about 40 kB.
+// GLASS-2 (a scene for each screen and the choice in More) raised what loads
+// first by 0.6%. It has the addresses of 16 pictures, and loads one.
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
@@ -37,8 +39,8 @@ const sum = (list: typeof files, unit: "bytes" | "zipped") =>
 const sizes = [
   ["Everything", sum(files, "bytes"), 800_000],
   ["Everything, compressed", sum(files, "zipped"), 287_000],
-  ["Loaded first", sum(first, "bytes"), 323_000],
-  ["Loaded first, compressed", sum(first, "zipped"), 106_000],
+  ["Loaded first", sum(first, "bytes"), 325_000],
+  ["Loaded first, compressed", sum(first, "zipped"), 106_600],
   ["Largest screen", Math.max(...later.map((f) => f.bytes)), 45_000],
 ] as const;
 for (const [what, size, limit] of sizes) {

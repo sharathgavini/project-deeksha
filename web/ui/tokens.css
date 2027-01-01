@@ -27,7 +27,7 @@
   --error: #ffc2bb;
   --error-bg: #55232a;
   --halo: rgb(14 11 18 / 0.7);
-  --scene: url("../scene/evening.webp");
+  --scene: url("../scene/sea-dark.webp");
   --veil: linear-gradient(rgb(14 11 18 / 0.4), rgb(14 11 18 / 0.5));
   accent-color: var(--accent);
   --radius: 11px;
@@ -71,7 +71,7 @@ body {
   --error: #8c1d17;
   --error-bg: #ffe3df;
   --halo: rgb(255 255 255 / 0.9);
-  --scene: url("../scene/morning.webp");
+  --scene: url("../scene/sea-light.webp");
   --veil: linear-gradient(rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.12));
 }
 /* For a device that asks for less, or a browser that cannot blur. */
