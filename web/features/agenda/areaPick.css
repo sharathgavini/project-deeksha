@@ -1,0 +1,32 @@
+.areaPick {
+  display: grid;
+  grid-column: 1/-1;
+  gap: 8px;
+  min-width: 0;
+}
+.areaPick > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.areaPick button {
+  min-height: 44px;
+  padding: 8px 12px;
+  border-color: var(--line);
+  color: var(--muted);
+}
+.areaPick button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+.areaPick button span {
+  color: var(--muted);
+}
+.areaPick small {
+  color: var(--muted);
+}
+.areaPick + button {
+  grid-column: 1/-1;
+  justify-self: start;
+  padding-inline: 0;
+}

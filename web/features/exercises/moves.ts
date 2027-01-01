@@ -1,6 +1,15 @@
 import type { Demo, Move } from "../../../src/contracts/exercises.ts";
-import type { Limb, Movement, Pose } from "./kinematics.ts";
-export { bandFrames, extent, frames, size, type Joint } from "./kinematics.ts";
+import type { Limb, Movement, Point, Pose } from "./kinematics.ts";
+export {
+  bandFrames,
+  extent,
+  frames,
+  loopFrames,
+  mixPoint,
+  size,
+  type Joint,
+  type Point,
+} from "./kinematics.ts";
 
 // Demonstrations are poses, not pictures. Each movement gives the start and end
 // of one repetition for a small jointed figure, and StepIcon moves the joints.
@@ -51,6 +60,94 @@ const allFours: Pose = {
   leg: at(90, 0),
   leg2: at(90, 0),
   toe: 5,
+};
+
+const bridgeUp: Pose = {
+  hip: [14, 18],
+  torso: 141,
+  head: 180,
+  arm: at(5, 0),
+  leg: step(20, 23),
+};
+const clam: Pose = {
+  hip: [14, 21.8],
+  torso: 179,
+  arm: at(15, 5),
+  arm2: at(180, 180),
+  leg: step(22, 22.4),
+  leg2: step(22, 23),
+};
+const clamOpen: Pose = { ...clam, leg: at(-58, 62) };
+// On the back with both legs along the floor.
+const flat: Pose = {
+  ...supine,
+  leg: at(2, 2),
+  leg2: at(2, 2),
+  toe: -80,
+  toe2: -80,
+};
+// The same with the far foot down.
+const footDown: Pose = { ...supine, leg2: step(20, 23) };
+// Sitting tall, from the side and from the front.
+const sitting: Pose = {
+  hip: [11, 18],
+  torso: -90,
+  arm: at(75, 20),
+  leg: at(0, 90),
+};
+const facing: Pose = {
+  ...front,
+  hip: [16, 15],
+  arm2: at(125, 55),
+  leg: at(40, 92),
+  leg2: at(140, 88),
+  toe2: 180,
+};
+const bed: Point[][] = [
+  [
+    [3, 19.5],
+    [13.5, 19.5],
+    [13.5, 21.5],
+    [3, 21.5],
+    [3, 19.5],
+  ],
+  [
+    [4, 21.5],
+    [4, 24],
+  ],
+  [
+    [12.5, 21.5],
+    [12.5, 24],
+  ],
+];
+const chair: Point[][] = [
+  [
+    [7.3, 13.5],
+    [7.3, 24],
+  ],
+  [
+    [7.3, 19.5],
+    [13.5, 19.5],
+    [13.5, 24],
+  ],
+];
+
+const stool: Point[][] = [
+  [
+    [12.5, 16.4],
+    [19.5, 16.4],
+  ],
+  [
+    [16, 16.4],
+    [16, 24],
+  ],
+];
+const crossed: Pose = {
+  ...front,
+  hip: [16, 13.6],
+  leg: step(14.8, 22.9),
+  leg2: step(17.2, 22.9, 1),
+  toe: 180,
 };
 
 export const movements: Record<Move, Movement> = {
@@ -156,7 +253,7 @@ export const movements: Record<Move, Movement> = {
   legExtension: {
     label: "Leg extension",
     group: "Gym",
-    names: /(leg|knee) extension/,
+    names: /(?<!band(ed)? )(leg|knee) extension/,
     from: {
       hip: [11, 16],
       torso: -98,
@@ -279,7 +376,7 @@ export const movements: Record<Move, Movement> = {
   pushUp: {
     label: "Push-up",
     group: "Gym",
-    names: /(?<!wall )(push|press)[ -]?ups?$/,
+    names: /(?<!wall |cobra )(push|press)[ -]?ups?$/,
     from: {
       hip: [17.6, 17.6],
       torso: -160,
@@ -561,7 +658,7 @@ export const movements: Record<Move, Movement> = {
   sidePlank: {
     label: "Side plank hold",
     group: "Rehab",
-    names: /side planks?/,
+    names: /(?<!(knee|modified) )side planks?/,
     from: {
       ...plank,
       hip: [18, 20.8],
@@ -617,34 +714,14 @@ export const movements: Record<Move, Movement> = {
     group: "Rehab",
     names: /bridges?$/,
     from: supine,
-    to: {
-      hip: [14, 18],
-      torso: 141,
-      head: 180,
-      arm: at(5, 0),
-      leg: step(20, 23),
-    },
+    to: bridgeUp,
   },
   clamshell: {
     label: "Clamshell",
     group: "Rehab",
-    names: /clam ?shells?$|^clams?$/,
-    from: {
-      hip: [14, 21.8],
-      torso: 179,
-      arm: at(15, 5),
-      arm2: at(180, 180),
-      leg: step(22, 22.4),
-      leg2: step(22, 23),
-    },
-    to: {
-      hip: [14, 21.8],
-      torso: 179,
-      arm: at(15, 5),
-      arm2: at(180, 180),
-      leg: at(-58, 62),
-      leg2: step(22, 23),
-    },
+    names: /(?<!band(ed)? )clam ?shells?$|^clams?$/,
+    from: clam,
+    to: clamOpen,
   },
   sideLegRaise: {
     label: "Standing side leg raise",
@@ -658,7 +735,8 @@ export const movements: Record<Move, Movement> = {
   straightLegRaise: {
     label: "Straight leg raise",
     group: "Rehab",
-    names: /(straight leg|(?<!hanging |side |lying |lateral )leg) raises?$/,
+    names:
+      /(?<!band(ed)? )(straight leg|(?<!hanging |side |lying |lateral |straight )leg) raises?$/,
     from: { ...supine, leg: at(2, 2), leg2: step(20, 23), toe: -80 },
     to: { ...supine, leg: at(-48, -48), leg2: step(20, 23), toe: -130 },
   },
@@ -725,7 +803,8 @@ export const movements: Record<Move, Movement> = {
   externalRotation: {
     label: "Shoulder rotation",
     group: "Rehab",
-    names: /(?<!hip )(external|internal|shoulder) rotations?$/,
+    names:
+      /^(?!.*band(ed)? (shoulder )?external).*(?<!hip )(external|internal|shoulder) rotations?$/,
     front: true,
     from: { ...front, arm: at(80, 165), arm2: at(105, 95) },
     to: { ...front, arm: at(80, -5), arm2: at(105, 95) },
@@ -741,7 +820,7 @@ export const movements: Record<Move, Movement> = {
   hamstringStretch: {
     label: "Hamstring stretch",
     group: "Rehab",
-    names: /hamstring stretch|forward (fold|reach)|toe touch/,
+    names: /(?<!strap )hamstring stretch|forward (fold|reach)|toe touch/,
     from: {
       hip: [9, 22],
       torso: -85,
@@ -760,7 +839,7 @@ export const movements: Record<Move, Movement> = {
   calfStretch: {
     label: "Calf stretch",
     group: "Rehab",
-    names: /calf stretch/,
+    names: /(?<!(board|drop|ramp) )calf stretch/,
     from: {
       hip: [14, 14.5],
       torso: -72,
@@ -970,7 +1049,7 @@ export const movements: Record<Move, Movement> = {
   kneeToChest: {
     label: "Knee to chest",
     group: "Rehab",
-    names: /knees?[ -]to[ -]chest/,
+    names: /(?<!(both|double) )knees?[ -]to[ -]chest/,
     from: {
       ...supine,
       arm: at(-20, 0),
@@ -1402,6 +1481,409 @@ export const movements: Record<Move, Movement> = {
       leg: step(20, 23),
     },
   },
+  wristLowering: {
+    label: "Weighted wrist lowering",
+    group: "Rehab",
+    names: /weighted wrist (?!curl)|wrist (\w+ )?lowering/,
+    from: { ...stand, arm: at(0, 0), hand: 0, arm2: reach(18.2, 7.4) },
+    to: { ...stand, arm: at(0, 0), hand: 75, arm2: reach(18.2, 7.4) },
+    load: "hand",
+  },
+  wristStretch: {
+    label: "Wrist stretch",
+    group: "Rehab",
+    names: /(?<!weighted )wrist (\w+ )?stretch/,
+    from: { ...stand, arm: at(0, 0), hand: 0, arm2: reach(21.8, 7.6) },
+    to: { ...stand, arm: at(0, 0), hand: 110, arm2: reach(21.2, 8.3) },
+  },
+  sideBend: {
+    label: "Crossed leg side bend",
+    group: "Rehab",
+    names: /cross(ed)?[ -]legs? .*side bend/,
+    front: true,
+    from: { ...crossed, torso: -90, arm: at(-80, -95) },
+    to: { ...crossed, torso: -116, arm: at(-112, -140), arm2: at(112, 100) },
+  },
+  slantBoardCalf: {
+    label: "Slant board calf stretch",
+    group: "Rehab",
+    names: /(slant|incline) ?board/,
+    from: {
+      hip: [13.6, 12.1],
+      torso: -90,
+      arm: reach(21, 7.4),
+      leg: at(91, 91),
+      toe: -23,
+    },
+    to: {
+      hip: [15.65, 12.4],
+      torso: -77,
+      arm: reach(21, 7.4),
+      leg: at(103, 103),
+      toe: -23,
+    },
+    prop: [
+      [
+        [10.5, 24],
+        [19.5, 24],
+        [19.5, 20.2],
+        [10.5, 24],
+      ],
+      [
+        [21.8, 4],
+        [21.8, 24],
+      ],
+    ],
+  },
+  heelDrop: {
+    label: "Heel drop calf stretch",
+    group: "Rehab",
+    names: /heel drops?/,
+    from: { hip: [13, 9.3], torso: -88, arm: reach(18.8, 8), leg: at(90, 90) },
+    to: {
+      hip: [13.4, 10.8],
+      torso: -88,
+      arm: reach(18.8, 8),
+      leg: at(90, 90),
+      toe: -38,
+    },
+    prop: [
+      [
+        [14.6, 24],
+        [14.6, 20.2],
+        [25, 20.2],
+        [25, 24],
+      ],
+      [
+        [17.5, 8.9],
+        [25, 8.9],
+      ],
+      [
+        [21, 8.9],
+        [21, 20.2],
+      ],
+    ],
+  },
+  rampCalfLean: {
+    label: "Ramp calf stretch",
+    group: "Rehab",
+    names: /ramp .*stretch|ramp calf/,
+    from: {
+      hip: [11.5, 11.4],
+      torso: -87,
+      arm: reach(19.6, 7),
+      leg: at(93, 93),
+      toe: -14,
+    },
+    to: {
+      hip: [14.1, 11.9],
+      torso: -72,
+      arm: reach(19.6, 7),
+      leg: at(108, 108),
+      toe: -14,
+    },
+    prop: [
+      [
+        [4, 24],
+        [26, 24],
+        [26, 18.5],
+        [4, 24],
+      ],
+      [
+        [18.3, 7.9],
+        [26, 7.9],
+      ],
+      [
+        [22, 7.9],
+        [22, 19.5],
+      ],
+    ],
+  },
+  scapularRetraction: {
+    label: "Scapular retraction",
+    group: "Rehab",
+    names: /scapula(r|s)? (retraction|squeeze)|shoulder blade squeeze/,
+    from: { ...stand, arm: at(55, -12), head: -88 },
+    to: { ...stand, torso: -95, arm: at(126, 4), head: -88 },
+  },
+  serratusWallSlide: {
+    label: "Serratus wall slide",
+    group: "Rehab",
+    names: /serratus .*slides?/,
+    from: { ...stand, hip: [14.6, 13], arm: at(15, -88) },
+    to: { ...stand, hip: [15.1, 13.1], arm: at(-36, -87) },
+    prop: [
+      [
+        [19.4, -3],
+        [19.4, 24],
+      ],
+    ],
+  },
+  wallYRaise: {
+    label: "Wall Y raise",
+    group: "Rehab",
+    names: /\by[ -]raises?$/,
+    front: true,
+    from: front,
+    to: { ...front, arm: at(-52, -56), arm2: at(-128, -124) },
+  },
+  bandedKneeExtension: {
+    label: "Banded knee extension",
+    group: "Rehab",
+    names: /band(ed)? (knee|leg) extension/,
+    from: { ...sitting, leg2: at(0, 95) },
+    to: { ...sitting, leg: at(-2, -2), leg2: at(0, 100), toe: -80 },
+    prop: bed,
+    loop: "ankles",
+  },
+  seatedHamstringReach: {
+    label: "Seated hamstring reach",
+    group: "Rehab",
+    names: /seated hamstring (reach|stretch)/,
+    from: {
+      ...sitting,
+      arm: reach(13.5, 18),
+      arm2: reach(15.6, 18),
+      leg: at(29, 29),
+      leg2: at(0, 95),
+      toe: -61,
+    },
+    to: {
+      ...sitting,
+      torso: -36,
+      arm: reach(16.5, 20),
+      arm2: reach(20.6, 20.4),
+      leg: at(29, 29),
+      leg2: at(0, 95),
+      toe: -61,
+    },
+    prop: bed,
+  },
+  upperTrapStretch: {
+    label: "Upper trapezius stretch",
+    group: "Rehab",
+    names: /upper trap|trapezius stretch/,
+    front: true,
+    from: { ...facing, arm: reach(16.8, 4.6) },
+    to: { ...facing, head: -50, arm: reach(18.2, 5.3) },
+    prop: stool,
+  },
+  levatorStretch: {
+    label: "Levator scapulae stretch",
+    group: "Rehab",
+    names: /levator/,
+    from: { ...sitting, arm: at(75, 40), arm2: reach(10, 7.8), nose: 0 },
+    to: {
+      ...sitting,
+      head: -38,
+      arm: at(75, 40),
+      arm2: reach(12.6, 8.4),
+      nose: 62,
+    },
+    prop: chair,
+  },
+  thoracicExtension: {
+    label: "Thoracic extension",
+    group: "Rehab",
+    names: /thoracic ext/,
+    from: { ...sitting, head: -85, arm: reach(9.9, 8.2) },
+    to: { ...sitting, torso: -117, head: -138, arm: reach(5, 11.2) },
+    prop: chair,
+  },
+  chinTuck: {
+    label: "Chin tuck",
+    group: "Rehab",
+    names: /chin (tuck|retraction)s?/,
+    from: { ...supine, head: 188, nose: -102 },
+    to: { ...supine, head: 176, nose: -66 },
+  },
+  kneePush: {
+    label: "Opposite hand to knee push",
+    group: "Rehab",
+    names: /hand to knee (push|press)/,
+    from: { ...footDown, arm2: reach(14.3, 17.8, -1), leg: at(-88, 0) },
+    to: { ...footDown, arm2: reach(13.7, 17.9, -1), leg: at(-95, 0) },
+  },
+  singleKneeToChest: {
+    label: "Single knee hug",
+    group: "Rehab",
+    names: /(single|one) knee hugs?/,
+    from: { ...footDown, arm: reach(14.4, 18), leg: at(-92, 20) },
+    to: { ...footDown, arm: reach(11.4, 18.8), leg: at(-140, 0) },
+  },
+  doubleKneeToChest: {
+    label: "Double knee hug",
+    group: "Rehab",
+    names: /(double|both) knees? (hug|to chest)/,
+    from: { ...supine, arm: reach(14.4, 18), leg: at(-92, 10) },
+    to: { ...supine, arm: reach(11, 19), leg: at(-143, -15) },
+  },
+  figureFour: {
+    label: "Figure 4 stretch",
+    group: "Rehab",
+    names: /figure[ -]?(4|four)/,
+    from: {
+      ...supine,
+      arm: reach(15.8, 19.7, -1),
+      leg: reach(15.3, 18.9, 1),
+      leg2: at(-85, 10),
+      toe: -120,
+    },
+    to: {
+      ...supine,
+      arm: reach(14.3, 20, -1),
+      leg: reach(13.2, 19.4, 1),
+      leg2: at(-120, -25),
+      toe: -155,
+    },
+  },
+  sciaticGlide: {
+    label: "Sciatic nerve glide",
+    group: "Rehab",
+    names: /(sciatic|nerve) .*(glide|floss)/,
+    from: { ...footDown, arm: reach(15.3, 19), leg: at(-90, 10), toe: -80 },
+    to: { ...footDown, arm: reach(15.3, 19), leg: at(-90, -72), toe: -162 },
+  },
+  kneePressBall: {
+    label: "Knee press into ball",
+    group: "Rehab",
+    names: /knee press(es)? .*ball/,
+    from: { ...flat, arm: at(-70, 60), leg: at(-24, 30) },
+    to: { ...flat, arm: at(-70, 60), leg: at(-15, 21) },
+    round: [{ r: 1.5, from: [19.6, 22.5], to: [19.8, 22.65] }],
+  },
+  heelPressBall: {
+    label: "Heel press into ball",
+    group: "Rehab",
+    names: /heel press(es)? .*ball/,
+    from: { ...flat, leg: at(-11, -11), toe: -100 },
+    to: { ...flat, leg: at(-7.5, -7.5), toe: -97 },
+    round: [{ r: 1.5, from: [24.7, 22.5], to: [24.7, 22.65] }],
+  },
+  shortArcQuad: {
+    label: "Short arc quad",
+    group: "Rehab",
+    names: /short arc|straighten.* over roller/,
+    from: { ...flat, leg: at(-29, 35), leg2: at(-29, 35), toe: -50, toe2: -50 },
+    to: { ...flat, leg: at(-29, -27), leg2: at(-29, 35), toe: -112, toe2: -50 },
+    round: [{ r: 1.7, from: [19.2, 22.4], to: [19.2, 22.4], roller: true }],
+  },
+  strapHamstringBent: {
+    label: "Strap hamstring stretch, knee bent",
+    group: "Rehab",
+    names: /strap hamstring(?!.*(flat|straight))/,
+    from: { ...footDown, arm: reach(12.5, 18.6), leg: at(-50, -50), toe: -140 },
+    to: { ...footDown, arm: reach(11.5, 19), leg: at(-66, -66), toe: -156 },
+    loop: "foot-hand",
+  },
+  strapHamstringStraight: {
+    label: "Strap hamstring stretch, leg flat",
+    group: "Rehab",
+    names: /strap hamstring.*(flat|straight)/,
+    from: { ...flat, arm: reach(12.5, 18.6), leg: at(-50, -50), toe: -140 },
+    to: { ...flat, arm: reach(11.5, 19), leg: at(-66, -66), toe: -156 },
+    loop: "foot-hand",
+  },
+  ballSqueeze: {
+    label: "Ball squeeze",
+    group: "Rehab",
+    names: /^(?!.*bridge).*ball squeeze/,
+    from: { ...supine, leg: at(-49, 64), leg2: at(-66, 68) },
+    to: { ...supine, leg: at(-55, 62), leg2: at(-58, 65) },
+    round: [{ r: 1.9, from: [17.9, 18.9], to: [17.9, 18.9] }],
+  },
+  bridgeBall: {
+    label: "Bridge with ball squeeze",
+    group: "Rehab",
+    names: /bridges? .*ball/,
+    from: supine,
+    to: bridgeUp,
+    round: [{ r: 1.9, from: [18, 18.9], to: [18.9, 18.5] }],
+  },
+  bandedLegRaise: {
+    label: "Banded straight leg raise",
+    group: "Rehab",
+    names: /band(ed)? straight leg (raise|lift)/,
+    from: { ...flat, leg: at(-2, -2), leg2: at(4, 4) },
+    to: { ...flat, leg: at(-32, -32), leg2: at(4, 4), toe: -112 },
+    loop: "ankles",
+  },
+  bandedKneesApart: {
+    label: "Banded knees apart",
+    group: "Rehab",
+    names: /knees apart/,
+    from: { ...supine, leg: at(-54, 64), leg2: at(-58, 66) },
+    to: { ...supine, leg: at(-47, 58), leg2: at(-66, 70) },
+    loop: "knees",
+  },
+  bandedClamshell: {
+    label: "Banded clamshell",
+    group: "Rehab",
+    names: /band(ed)? clam/,
+    from: clam,
+    to: clamOpen,
+    loop: "knees",
+  },
+  kneeSidePlank: {
+    label: "Knee side plank",
+    group: "Rehab",
+    names: /(knee|modified) side planks?/,
+    front: true,
+    from: {
+      hip: [17.04, 22.9],
+      torso: -145.3,
+      head: -150,
+      arm: at(12, 44),
+      arm2: at(90, 180),
+      leg: at(3, 1),
+      leg2: at(3, 1),
+    },
+    to: {
+      hip: [17.8, 21.4],
+      torso: -160.2,
+      head: -160,
+      arm: at(-3, 34),
+      arm2: at(90, 180),
+      leg: at(20, 1),
+      leg2: at(20, 1),
+    },
+  },
+  cobra: {
+    label: "Cobra press-up",
+    group: "Rehab",
+    names: /\bcobra/,
+    from: {
+      hip: [17, 22.6],
+      torso: 180,
+      arm: reach(11, 23.3, -1),
+      leg: at(1, 1),
+      toe: 5,
+    },
+    to: {
+      hip: [17, 22.6],
+      torso: 238,
+      head: 256,
+      arm: reach(9.2, 23.3, -1),
+      leg: at(1, 1),
+      toe: 5,
+    },
+  },
+  bandedExternalRotation: {
+    label: "Banded shoulder external rotation",
+    group: "Rehab",
+    names: /band(ed)? (shoulder )?external rotations?$/,
+    front: true,
+    from: { ...front, arm: at(60, 118), arm2: at(120, 62) },
+    to: { ...front, arm: at(60, 0), arm2: at(120, 180) },
+    loop: "hands",
+  },
+  armsUpCurl: {
+    label: "Curl-up with raised arms",
+    group: "Rehab",
+    names: /curl[ -]?ups? .*arms/,
+    from: { ...supine, arm: at(-105, -105) },
+    to: { ...supine, torso: 212, arm: at(-55, -55) },
+  },
 };
 
 const lower = (text: string) => text.trim().toLowerCase();
@@ -1486,14 +1968,20 @@ export const exactNames: Partial<Record<Move, string>> = {
   sideLyingLegRaise: "side lying leg raise",
   sideStep: "side step|band walk",
 };
-// The demonstration of a plain name, or blank.
-export function exactDemo(title: string): Demo {
-  const name = lower(title)
+// The others go by their label, unless it can mean more than one thing.
+const unsure: Move[] = ["wristStretch", "ballSqueeze", "thoracicExtension"];
+const plain = (title: string) =>
+  lower(title)
     .replace(/[’']/g, "")
     .replace(/[\s-]+/g, " ")
     .replace(/(?<!s)s$/, "");
+// The demonstration of a plain name, or blank.
+export function exactDemo(title: string): Demo {
+  const name = plain(title);
   const move = suggest(title).find((m) =>
-    exactNames[m]?.split("|").includes(name),
+    exactNames[m]
+      ? exactNames[m].split("|").includes(name)
+      : !unsure.includes(m) && plain(movements[m].label) === name,
   );
   return move ? `move:${move}` : "";
 }

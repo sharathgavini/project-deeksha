@@ -1,0 +1,85 @@
+// What the engine computed for each movement before REHAB-2 added to it: a
+// fingerprint of its frames, band and extent, to six decimals.
+import { createHash } from "node:crypto";
+import type { Move } from "../../src/contracts/exercises.ts";
+import {
+  bandFrames,
+  extent,
+  frames,
+  movements,
+} from "../../web/features/exercises/moves.ts";
+
+export function fingerprint(move: Move) {
+  const movement = movements[move];
+  const output = [frames(movement), bandFrames(movement), extent(movement)];
+  const text = JSON.stringify(output, (_, value) =>
+    typeof value === "number" ? Number(value.toFixed(6)) + 0 : value,
+  );
+  return createHash("sha256").update(text).digest("hex").slice(0, 12);
+}
+export const before: Partial<Record<Move, string>> = {
+  squat: "39bc34d6967a",
+  deadlift: "d36563972e46",
+  lunge: "9c78bd69609b",
+  stepUp: "90fdabdb3ba3",
+  legPress: "cc99bbb770cd",
+  legExtension: "7cf1436a3df9",
+  legCurl: "3c9d3a8b269a",
+  hipThrust: "fac6eb3a8acc",
+  benchPress: "7290e71bb268",
+  pushUp: "823c548473c6",
+  overheadPress: "e965fe4267bd",
+  pulldown: "c716319eae00",
+  pullUp: "b55d9cbe6b0a",
+  dip: "e52636707fbb",
+  row: "57b032a9bd3c",
+  bentRow: "278cc9ae5069",
+  facePull: "fd176b1560e8",
+  lateralRaise: "014dd3076069",
+  bicepsCurl: "f8d3a863caec",
+  tricepsExtension: "8c4977476630",
+  calfRaise: "29f9a4b33a51",
+  carry: "e4e836dabadb",
+  cycle: "80d150643037",
+  march: "b3f88745c994",
+  plank: "ebeaf2425069",
+  sidePlank: "6fbe499bab76",
+  curlUp: "760a9ebdbf8a",
+  deadBug: "2d2104873bf4",
+  birdDog: "e72732729a77",
+  bridge: "b283f94e8610",
+  clamshell: "0d2c0c66dcaf",
+  sideLegRaise: "3e21f894ed34",
+  straightLegRaise: "c4e9a5e21104",
+  heelSlide: "bb461eaab70a",
+  anklePump: "d92c4fc85cbe",
+  balance: "eff656c1c49b",
+  wallSit: "b5312d1f71e3",
+  externalRotation: "5a0bc94bee46",
+  shoulderFlexion: "ffb3c5d7ebc7",
+  hamstringStretch: "686eadd4439c",
+  calfStretch: "adaa1822acc0",
+  hipFlexorStretch: "c123b72667f2",
+  sitToStand: "98ea8bebc7a4",
+  kettlebellSwing: "f8df5218874f",
+  mountainClimber: "a9aed957c5c6",
+  jumpingJack: "0ad3b266870e",
+  run: "50a20eccebab",
+  hangingLegRaise: "691ef634f88e",
+  wallPushUp: "7aaa4f06b3dd",
+  hipExtension: "f213d9424e37",
+  donkeyKick: "c7870524c8fa",
+  kneeToChest: "dba761ecdb98",
+  superman: "524894667534",
+  pendulum: "b2e0a192f69c",
+  quadStretch: "c84fb187851a",
+  sideLyingLegRaise: "5bbce045ad32",
+  sideStep: "27c38807298f",
+  hipAdduction: "e5a093e55df7",
+  hipAbduction: "1eb2a4e70805",
+  pecDeckFly: "92b5dbbb1ea9",
+  reversePecDeck: "c23c12f2f2ec",
+  cableLateralRaise: "a01c554308cb",
+  wristCurl: "3cd935583a8f",
+  reverseWristCurl: "d00c0731aff0",
+};

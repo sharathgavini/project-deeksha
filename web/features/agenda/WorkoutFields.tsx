@@ -6,6 +6,9 @@ import type { Track } from "../../shared/records.ts";
 import { Field } from "../../ui/Controls.tsx";
 import { GripIcon, useRowDrag } from "../../ui/useRowDrag.tsx";
 import { DemoPick } from "../exercises/Demonstration.tsx";
+import { AreaPick } from "./AreaPick.tsx";
+import type { Area } from "./areas.ts";
+import { planFrom } from "./routines.ts";
 import { TargetFields } from "./TargetFields.tsx";
 import { size } from "./steps.ts";
 import {
@@ -43,6 +46,8 @@ export function WorkoutFields({
   required?: boolean;
 }) {
   const [picked, pick] = useState("");
+  // Undefined takes every area of the routine.
+  const [areas, setAreas] = useState<Area[]>();
   const kind = draft?.kind ?? "";
   const routines = draft
     ? routinesFor({ ...item, area: "Health" }, records, kind)
@@ -100,7 +105,13 @@ export function WorkoutFields({
           {routines.length > 0 && (
             <div className="workoutPick">
               <Field label="Saved routine">
-                <select value={picked} onChange={(e) => pick(e.target.value)}>
+                <select
+                  value={picked}
+                  onChange={(e) => {
+                    pick(e.target.value);
+                    setAreas(undefined);
+                  }}
+                >
                   <option value="">Choose</option>
                   {routines.map((r) => (
                     <option key={r.id} value={r.id}>
@@ -109,12 +120,20 @@ export function WorkoutFields({
                   ))}
                 </select>
               </Field>
+              {routine && (
+                <AreaPick
+                  steps={planFrom(routine, records, item).body.steps}
+                  chosen={areas}
+                  change={setAreas}
+                />
+              )}
               <button
                 type="button"
                 disabled={!routine}
                 onClick={() => {
-                  change(workoutFrom(routine!, records, item, kind));
+                  change(workoutFrom(routine!, records, item, kind, areas));
                   pick("");
+                  setAreas(undefined);
                 }}
               >
                 Use routine

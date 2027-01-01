@@ -6,11 +6,14 @@ import type {
 } from "../../../src/contracts/exercises.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
 import { active, children } from "../../shared/records.ts";
+import { areaOf, type Area } from "./areas.ts";
 
+// With areas, only the steps of those, in the order of the routine.
 export function planFrom(
   routine: Rec<"routine">,
   records: Rec[],
   entry: Pick<Item, "id" | "date">,
+  areas?: readonly Area[],
 ): Rec<"plan"> {
   const library = new Map(
     children(records, "library").map((r) => [r.id, r.body]),
@@ -25,8 +28,9 @@ export function planFrom(
       day: entry.date,
       title: routine.body.title,
       objective: routine.body.objective,
-      steps: routine.body.steps.map((step, i) => {
+      steps: routine.body.steps.flatMap((step, i) => {
         const source = library.get(step.item)!;
+        if (areas && !areas.includes(areaOf(source))) return [];
         return {
           key: String(i + 1),
           item: step.item,
@@ -39,6 +43,7 @@ export function planFrom(
           // The plan keeps this one, whatever the exercise uses later.
           demo: (source.category && source.demo) || "",
           category: source.category ?? "",
+          ...(source.bodyArea && { bodyArea: source.bodyArea }),
           ...(source.equipment && { equipment: source.equipment }),
           ...(step.target && { target: step.target }),
         };

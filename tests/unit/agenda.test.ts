@@ -225,6 +225,11 @@ test("a matching name is only a suggestion until someone confirms it", () => {
     ["Hanging leg raise", "hangingLegRaise"],
     ["Monster walk", "sideStep"],
     ["One leg stand", "balance"],
+    ["Glute bridge with ball squeeze", "bridgeBall"],
+    ["Both knees to chest", "doubleKneeToChest"],
+    ["Strap hamstring stretch", "strapHamstringBent"],
+    ["Modified side plank", "kneeSidePlank"],
+    ["Serratus wall slides", "serratusWallSlide"],
   ])
     assert.equal(suggest(name)[0], move, name);
   // Close names that mean something else are left for the person to choose.
@@ -331,7 +336,9 @@ test("every movement is a distinct, complete figure above the floor", () => {
   const seen = new Set<string>();
   for (const move of moves) {
     const { hip, turns } = frames(movements[move]);
-    seen.add(JSON.stringify([hip, turns]));
+    // A ball or band tells two exercises with the same poses apart.
+    const { band, round, loop } = movements[move];
+    seen.add(JSON.stringify([hip, turns, band, round, loop]));
     const angles = [...hip.flat(), ...Object.values(turns).flat()];
     assert(angles.every(Number.isFinite), move);
     const box = extent(movements[move]);

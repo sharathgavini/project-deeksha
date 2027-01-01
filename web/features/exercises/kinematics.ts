@@ -17,6 +17,9 @@ export type Pose = {
   toe2?: number;
   // Where the head points, when the neck bends.
   head?: number;
+  // Where the near hand points, when the wrist bends, and where the face does.
+  hand?: number;
+  nose?: number;
 };
 export type Movement = {
   label: string;
@@ -33,6 +36,10 @@ export type Movement = {
   load?: "hand" | "foot";
   // Where a band or cable is fixed. It runs from there to the hand.
   band?: Point;
+  // Balls, or a roller, seen from the side. They move in time with the hip.
+  round?: { r: number; from: Point; to: Point; roller?: true }[];
+  // A band between two parts of the body, which both move.
+  loop?: "ankles" | "knees" | "foot-hand" | "hands";
 };
 
 export const size = {
@@ -43,6 +50,8 @@ export const size = {
   arm: 4,
   leg: 5,
   foot: 2.4,
+  hand: 1.6,
+  nose: 1.9,
   // Thickness of the solid parts.
   torsoWidth: 1.8,
   armWidth: 0.95,
@@ -71,7 +80,7 @@ function bent(from: Point, limb: Limb, length: number): Point {
   ];
 }
 const mix = (a: number, b: number) => (a + b) / 2;
-const mixPoint = (a: Point, b: Point): Point => [
+export const mixPoint = (a: Point, b: Point): Point => [
   mix(a[0], b[0]),
   mix(a[1], b[1]),
 ];
@@ -97,8 +106,10 @@ function joints(p: Pose) {
   return {
     torso: p.torso,
     head: (p.head ?? p.torso) - p.torso,
+    nose: p.nose === undefined ? p.nose : p.nose - (p.head ?? p.torso),
     armUpper: arm.upper,
     armLower: arm.lower,
+    hand: p.hand === undefined ? p.hand : p.hand - arm.end,
     arm2Upper: arm2?.upper,
     arm2Lower: arm2?.lower,
     legUpper: leg.upper,
@@ -126,6 +137,7 @@ export function frames({ from, to }: Movement) {
     leg2: halfLimb(from.leg2, to.leg2) ?? from.leg2,
     toe: mix(from.toe ?? 0, to.toe ?? 0),
     toe2: mix(from.toe2 ?? 0, to.toe2 ?? 0),
+    hand: mix(from.hand ?? 0, to.hand ?? 0),
   });
   // A limb given by angles at either end turns evenly between them.
   const solved = (l?: Limb, m?: Limb) => !!halfLimb(l, m);
@@ -135,7 +147,7 @@ export function frames({ from, to }: Movement) {
     legUpper: solved(from.leg, to.leg),
     leg2Upper: solved(from.leg2, to.leg2),
   };
-  exact.armLower = exact.armUpper;
+  exact.armLower = exact.hand = exact.armUpper;
   exact.arm2Lower = exact.arm2Upper;
   exact.legLower = exact.foot = exact.legUpper;
   exact.leg2Lower = exact.foot2 = exact.leg2Upper;
@@ -161,12 +173,11 @@ export function frames({ from, to }: Movement) {
 // How far a joint has turned at each quarter of either half, following the CSS
 // ease-in to the middle and ease-out after it.
 const eased = [0, 0.0935, 0.3154, 0.6219, 1];
-// The band or cable at nine even moments of the loop, as its angle and length
-// from where it is fixed to the hand.
-export function bandFrames(movement: Movement) {
-  const { band } = movement;
-  if (!band) return [];
-  const { hip, turns } = frames(movement);
+// Where the end of a chain of joints is at nine even moments of the loop.
+function moments(
+  { hip, turns }: ReturnType<typeof frames>,
+  chain: readonly (readonly [Joint, number])[],
+) {
   const ends: Point[] = [];
   for (let i = 0; i < 9; i++) {
     const [part, moved] =
@@ -175,22 +186,60 @@ export function bandFrames(movement: Movement) {
       v[part] + (v[part + 1] - v[part]) * moved;
     let point: Point = [now(hip.map((p) => p[0])), now(hip.map((p) => p[1]))];
     let angle = 0;
-    for (const [joint, length] of [
-      ["torso", size.torso],
-      ["armUpper", size.arm],
-      ["armLower", size.arm],
-    ] as const) {
+    for (const [joint, length] of chain) {
       angle += now(turns[joint]!);
       point = along(point, angle, length);
     }
     ends.push(point);
   }
+  return ends;
+}
+// The angle and length from each start to its end, without a sudden turn.
+function spans(starts: Point[], ends: Point[]) {
   let last = 0;
-  return ends.map(([x, y]) => {
-    const [dx, dy] = [x - band[0], y - band[1]];
+  return ends.map(([x, y], i) => {
+    const [dx, dy] = [x - starts[i][0], y - starts[i][1]];
     last = near(Math.atan2(dy, dx) / rad, last);
     return { angle: last, length: Math.hypot(dx, dy) };
   });
+}
+// The band or cable at those moments, from where it is fixed to the hand.
+export function bandFrames(movement: Movement) {
+  const { band } = movement;
+  if (!band) return [];
+  const ends = moments(frames(movement), parts[1].slice(0, 3));
+  return spans(
+    ends.map(() => band),
+    ends,
+  );
+}
+// A band between two parts of the body at those moments, with where it starts.
+export function loopFrames(movement: Movement) {
+  const { loop } = movement;
+  if (!loop) return [];
+  const all = frames(movement);
+  const [, arm, arm2, leg, leg2] = parts;
+  if (loop === "hands") {
+    const starts = moments(all, arm2);
+    return spans(starts, moments(all, arm.slice(0, 3))).map((span, i) => ({
+      at: starts[i],
+      ...span,
+    }));
+  }
+  const joints = loop === "knees" ? 1 : 2;
+  const starts = moments(
+    all,
+    loop === "foot-hand"
+      ? [...leg.slice(0, 2), ["foot", size.foot / 2]]
+      : leg.slice(0, joints),
+  );
+  const ends =
+    loop === "foot-hand"
+      ? moments(all, arm.slice(0, 3))
+      : all.turns.leg2Upper
+        ? moments(all, leg2.slice(0, joints))
+        : starts.map(([x, y]): Point => [x - size.behind, y]);
+  return spans(starts, ends).map((span, i) => ({ at: starts[i], ...span }));
 }
 
 // Every part from the hip outwards, as joint and length.
@@ -198,11 +247,13 @@ const parts: (readonly [Joint, number])[][] = [
   [
     ["torso", size.torso],
     ["head", size.neck],
+    ["nose", size.nose],
   ],
   [
     ["torso", size.torso],
     ["armUpper", size.arm],
     ["armLower", size.arm],
+    ["hand", size.hand],
   ],
   [
     ["torso", size.torso],
@@ -229,6 +280,12 @@ export function extent(movement: Movement) {
     points.push([x - r, y - r], [x + r, y + r]);
   for (const point of movement.prop?.flat() ?? []) around(point, size.prop / 2);
   if (movement.band) around(movement.band, size.prop / 2);
+  // A band between two parts of the body never leaves the box around them.
+  for (const { r, from, to } of movement.round ?? []) {
+    around(from, r);
+    around(to, r);
+  }
+  const loaded = turns.hand ? "hand" : "armLower";
   for (const i of [0, 1, 2]) {
     around(hip[i], size.torsoWidth / 2);
     for (const chain of parts) {
@@ -246,8 +303,9 @@ export function extent(movement: Movement) {
             : joint === "torso"
               ? size.torsoWidth / 2
               : movement.load &&
-                  joint.startsWith(movement.load === "hand" ? "arm" : "leg") &&
-                  joint.endsWith("Lower")
+                  (movement.load === "foot"
+                    ? /^leg.*Lower$/.test(joint)
+                    : joint === loaded || joint === "arm2Lower")
                 ? size.load
                 : size.legWidth / 2,
         );

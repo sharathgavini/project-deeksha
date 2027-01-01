@@ -32,9 +32,11 @@ For an installation that already runs. `scripts/nas/bundle.ts` builds the image 
 { "address": "NAS_ADDRESS", "port": 18999, "folder": "/mnt/POOL/apps/deeksha" }
 ```
 
-```powershell
+```sh
 node scripts/nas/bundle.ts FOLDER
 ```
+
+This works on Windows and on a Mac with Node 24 and Docker Desktop. The image is always built for `linux/amd64`, which the NAS runs, also on a Mac with an Apple processor. Double-click `send-to-nas.cmd` on Windows and `send-to-nas.command` on a Mac.
 
 The owner then follows `DEPLOY.txt`. One pasted line lets the NAS take one connection for three minutes and accept only the bundle with that checksum. The transfer is not encrypted, so use it at home only. The bundle holds the app, no secrets and no data.
 

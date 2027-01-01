@@ -1,10 +1,23 @@
-# Split kinematics math out of moves.ts · 31 December 2026
+# REHAB-2 · Rehab animations and body areas · 1 January 2027
 
-Branch `claude/peaceful-ride-mzj0vh`. Previous pushed/bundled release is `46e88ce` (`D:\deeksha-release\46e88ce`, SHA-256 `f7cf720ef37147ae6f14722e086bc3610d5b0328b12ee089f6896514fdbce84e`).
+Branch `claude/rehab-animations`, from `main` at `bd9240f`. Pushed with a pull request to `main` on the owner's yes. Not merged. The owner installed `2923ef0` and then `e5806a1` on the NAS on 1 January 2027. Scope: "REHAB-2" in SCOPE.md. Decisions and bundle sizes: docs/DECISIONS.md.
 
-Completed:
-- **Split `web/features/exercises/moves.ts`** into **`kinematics.ts`** (types `Point`, `Limb`, `Pose`, `Movement`, `Joint`; `size`; `frames`; `bandFrames`; `extent`; private joint/interpolation helpers) and `moves.ts` (pose definitions, `suggest`, `exactNames`, `exactDemo`, `search`, re-exporting kinematics symbols so all imports remain unchanged). Strictly acyclic DAG.
+Built and installed, awaiting the owner's review:
+1. **Animations.** 34 new Rehab movements in `web/features/exercises/moves.ts`. `kinematics.ts` and `StepIcon.tsx` gained `hand`, `nose`, `round` and `loop`. Fingerprints and markup of the 64 earlier movements are unchanged.
+2. **Body areas.** `bodyArea` on library exercises and plan steps (`src/contracts`), carried through `planFrom`, `workoutChanges` and weekly plans, with a choice in `LibraryForm`.
+3. **Area chips.** `AreaPick.tsx` and `areas.ts`, used by `Attach.tsx` and `WorkoutFields.tsx`.
 
-Verified: `tests/unit/agenda.test.ts` (`8/8` passed), `npm run check` clean (`prettier`, `oxlint` 0 warnings on 478 files, `tsc --noEmit`, `304 files, 0 structure problems`), `npm run build`, and `npm run check:bundle` (`771,925 / 772,000`; `276,768 / 277,000` gzip; first load `313,495 / 314,000`; gzip `102,908 / 103,000`; largest screen `37,467 / 45,000`).
+Checked on a Mac with Node 24 and Chrome: `npm run check`, build and `check:bundle` pass. Unit and integration: 377 pass, 14 fail. Browser: 195 pass, 3 fail. All 17 also fail on `bd9240f` on this Mac. 14 are NAS, backup and photo encryption scripts that need Linux tools. 3 are in `layout`, `removal` and `studyPlans`. `tests/helpers/browser.ts` now uses Chrome on a Mac.
 
-Remaining: optional later split of `web/style.css` into shell/today files; parked NAS warning emails and Google Calendar.
+Every movement of the slice was compared with the owner's references, and seven poses were redrawn: cobra, chinTuck, kneePush, bandedKneesApart, kneeSidePlank, slantBoardCalf and wristStretch. Pictures: `.git/rehab-2` on the owner's Mac.
+
+Remaining:
+- Not seen on an iPhone. Not run on Windows or Linux.
+- The feet of banded knees apart slide a little.
+- A server from before this release refuses records with a body area.
+
+NAS release from a Mac: `scripts/nas/bundle.ts` now builds `linux/amd64` on every computer and writes `send-to-nas.command` (`scripts/nas/send.py`). The first release sent this way was installed.
+
+`kneeSidePlank` was redrawn again after the owner saw it in the app: lower legs on the floor, top hand on the hip. That is release `e5806a1`.
+
+Next: the owner checks the app on a phone, then decides on merging. The keys must not change.

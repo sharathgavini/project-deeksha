@@ -463,3 +463,15 @@ Switching `BlockPlan` drag-and-drop to zero-rerender direct DOM transforms via `
 Reusing the shared `useRowDrag` hook and `GripIcon` handle across `WorkoutFields` and `RoutineForm` (replacing `Up`/`Down` buttons with drag-and-drop plus `ArrowUp`/`ArrowDown` keyboard reorder) brought total size to 769,084 bytes (276,134 gzip) and first load to 311,855 bytes (102,584 gzip). Raised `Everything, compressed` in `scripts/bundle.ts` to 277,000; all other limits unchanged. No new client dependencies.
 
 Fixing light mode (`body` inheriting `--paper`/`--ink` instead of `index.html`'s hardcoded dark background), iOS Safari zoom on `.pinNote input` (`16px`), `.next > div:not(.summary)` alignment when no entry is upcoming, and redesigning Today's day controls (`< Today >` pill + compact day-type select) brought total size to 771,182 bytes (276,642 gzip) and first load to 313,495 bytes (102,888 gzip). Raised `Everything` to 772,000 and `Loaded first` to 314,000 in `scripts/bundle.ts`; all compressed limits unchanged. No new client dependencies.
+
+## REHAB-2 rehab movements, body areas and shorter blocks (1 January 2027)
+
+**Movements.** 34 more Rehab movements stay poses in `moves.ts`, so there are no image files and no dependency. The engine gained four optional fields. `hand` bends the near wrist. `nose` shows where the face points, added because a chin tuck on a round head without a face cannot be seen. `round` is a ball or roller. `loop` is a band between two moving parts of the body, sampled at the same nine moments as `bandFrames`. Movements from before have the same fingerprints (`tests/fixtures/movements.ts`) and the same markup. Alternative: pictures or videos, refused for size, privacy and the owner's rule. `bandedExternalRotation` and `armsUpCurl` came later as versions of their own, so that `externalRotation` and `curlUp` keep their look for every exercise that uses them.
+
+**Body areas.** An optional field of the library exercise, copied into the plan step, as `category` is. Records without it stay valid, so there is no migration. Cost: a server from before this release refuses a library item or plan that has an area. After going back to an older release, saving such a record fails until the newer one runs again. This was read from the checks, not rehearsed.
+
+**Shorter blocks.** The choice filters the steps when the plan is made and is not saved itself. Copying a week makes the plan from the routine again, with every area, as it does for other changes made for one day.
+
+**Estimate.** An exercise with only minutes counts those minutes, because it has no sets to multiply. One area and "Other" are not a choice, so they show no chips.
+
+**Bundle.** Everything went from 771,925 to 783,713 bytes (276,768 to 280,772 compressed) and what loads first from 313,495 to 314,541 (102,908 to 103,370 compressed), because of the poses, the engine fields, the names in the shared contract and the area chips. Raised the limits in `scripts/bundle.ts` to 784,000 / 281,000 / 315,000 / 103,500. The largest screen is 40,176 of 45,000, unchanged limit.

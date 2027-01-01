@@ -1,7 +1,7 @@
 // Synthetic records for tests and `npm run demo -- --sample`. No real people.
 import type { Dish, Shared } from "../src/contracts/household.ts";
 import { canonicalUrl } from "../src/contracts/career.ts";
-import type { Category, Demo } from "../src/contracts/exercises.ts";
+import type { BodyArea, Category, Demo } from "../src/contracts/exercises.ts";
 import type { FoodItem } from "../src/contracts/nutrition.ts";
 import type { Bodies, Kind, Rec } from "../src/contracts/records.ts";
 import { portionsOf, scale } from "../web/features/nutrition/portions.ts";
@@ -331,6 +331,7 @@ const exercise = (
   amount: string,
   instructions = "",
   equipment = "",
+  bodyArea?: BodyArea,
 ): Rec => ({
   kind: "library",
   id,
@@ -345,6 +346,7 @@ const exercise = (
     category,
     demo,
     equipment,
+    ...(bodyArea && { bodyArea }),
   },
 });
 const exerciseRoutine = (
@@ -425,7 +427,16 @@ export const sampleRehab = exerciseRoutine(
   "Rehab as prescribed",
   "Synthetic example. Follow your own prescription.",
   [
-    exercise("rehab-bridge", "Glute bridge", "Rehab", "move:bridge", "2 × 12"),
+    exercise(
+      "rehab-bridge",
+      "Glute bridge",
+      "Rehab",
+      "move:bridge",
+      "2 × 12",
+      "",
+      "",
+      "Hips and glutes",
+    ),
     exercise(
       "rehab-clam",
       "Clamshell",
@@ -434,14 +445,27 @@ export const sampleRehab = exerciseRoutine(
       "2 × 12",
       "Keep the hips stacked. Slow on the way down.",
       "Light band",
+      "Hips and glutes",
     ),
-    exercise("rehab-bird", "Bird dog", "Rehab", "move:birdDog", "2 × 8"),
+    exercise(
+      "rehab-bird",
+      "Bird dog",
+      "Rehab",
+      "move:birdDog",
+      "2 × 8",
+      "",
+      "",
+      "Back and core",
+    ),
     exercise(
       "rehab-plank",
       "Side plank",
       "Rehab",
       "move:sidePlank",
       "3 × 20 s",
+      "",
+      "",
+      "Back and core",
     ),
     exercise(
       "rehab-raise",
@@ -449,6 +473,9 @@ export const sampleRehab = exerciseRoutine(
       "Rehab",
       "move:straightLegRaise",
       "2 × 10",
+      "",
+      "",
+      "Knees and quads",
     ),
     exercise(
       "rehab-rotation",
@@ -456,6 +483,9 @@ export const sampleRehab = exerciseRoutine(
       "Rehab",
       "move:externalRotation",
       "2 × 12",
+      "",
+      "",
+      "Shoulders",
     ),
     // Custom.
     exercise(

@@ -175,6 +175,7 @@ const full: { [K in Kind]: Required<Bodies[K]> } = {
     minutes: null,
     category: "Gym",
     demo: "move:squat",
+    bodyArea: "Knees and quads",
     equipment: "Barbell",
   },
   routine: {

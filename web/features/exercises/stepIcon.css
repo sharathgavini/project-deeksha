@@ -25,6 +25,9 @@
 .stepIcon .load {
   fill: var(--accent);
 }
+.stepIcon .roller {
+  fill: var(--muted);
+}
 .stepIcon :is(.band, .grip) {
   stroke: var(--accent);
 }

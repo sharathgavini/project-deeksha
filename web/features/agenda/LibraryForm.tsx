@@ -1,7 +1,12 @@
 import { useState } from "react";
-import type { Demo } from "../../../src/contracts/exercises.ts";
+import {
+  bodyAreas,
+  type BodyArea,
+  type Demo,
+} from "../../../src/contracts/exercises.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
 import type { Track } from "../../shared/records.ts";
+import { Field } from "../../ui/Controls.tsx";
 import { Long, RecordForm, Text, numberOrNull } from "../../ui/RecordForm.tsx";
 import {
   CategoryPick,
@@ -60,6 +65,8 @@ export function LibraryForm({
                 minutes: numberOrNull(v("minutes")),
                 category,
                 demo: !category ? b?.demo : v("without") ? "" : demo,
+                ...(category &&
+                  v("bodyArea") && { bodyArea: v("bodyArea") as BodyArea }),
                 equipment: v("equipment"),
               },
             },
@@ -91,6 +98,16 @@ export function LibraryForm({
           media={media}
           upload={files.upload}
         />
+      )}
+      {category && (
+        <Field label="Body area">
+          <select name="bodyArea" defaultValue={b?.bodyArea}>
+            <option value="">Not set</option>
+            {bodyAreas.map((area) => (
+              <option key={area}>{area}</option>
+            ))}
+          </select>
+        </Field>
       )}
       <Text label="Equipment" name="equipment" value={b?.equipment} />
       <Text label="Usual quantity" name="amount" value={b?.amount} />

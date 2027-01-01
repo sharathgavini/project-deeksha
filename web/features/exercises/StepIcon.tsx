@@ -4,9 +4,12 @@ import {
   bandFrames,
   extent,
   frames,
+  loopFrames,
   movements,
+  mixPoint,
   size,
   type Joint,
+  type Point,
 } from "./moves.ts";
 import "./stepIcon.css";
 
@@ -39,11 +42,10 @@ export function StepIcon({
   fit?: Fit;
   state?: Playing;
 }) {
-  const { load, prop, front, band } = movements[move];
+  const { load, prop, front, band, round, loop } = movements[move];
   const box = extent(movements[move]);
   const scale = Math.min(fit[0] / box.width, fit[1] / box.height);
   const { hip, turns } = frames(movements[move]);
-  const rope = bandFrames(movements[move]);
   const joint = (name: Joint, x: number, children: ReactNode) =>
     turns[name] && (
       <g transform={`translate(${x})`}>
@@ -72,7 +74,7 @@ export function StepIcon({
           lower,
           size.arm,
           <>
-            {!gap && weight("hand", size.arm)}
+            {!gap && !turns.hand && weight("hand", size.arm)}
             {!gap && band && upper === "armUpper" && (
               <path
                 className="grip"
@@ -81,6 +83,15 @@ export function StepIcon({
               />
             )}
             {line(size.arm, size.armWidth + gap)}
+            {upper === "armUpper" &&
+              joint(
+                "hand",
+                size.arm,
+                <>
+                  {!gap && weight("hand", size.hand)}
+                  {line(size.hand, size.armWidth + gap)}
+                </>,
+              )}
           </>,
         )}
       </>,
@@ -103,6 +114,43 @@ export function StepIcon({
       </>,
     );
   const near = leg("legUpper", "legLower", "foot");
+  // The far leg stands just behind the near one unless it moves too.
+  const far = (
+    <g className={front ? undefined : "far"}>
+      {turns.leg2Upper ? (
+        leg("leg2Upper", "leg2Lower", "foot2")
+      ) : (
+        <g transform={`translate(${-size.behind})`}>{near}</g>
+      )}
+    </g>
+  );
+  const path = (points: readonly Point[]) =>
+    ({
+      ...vars(
+        "x-",
+        points.map((p) => p[0]),
+        "px",
+      ),
+      ...vars(
+        "y-",
+        points.map((p) => p[1]),
+        "px",
+      ),
+    }) as CSSProperties;
+  const rope = (spans: string[]) => (
+    <path
+      className="band"
+      d="M0 0H1"
+      strokeWidth={loop ? 0.6 : 0.36}
+      style={
+        Object.fromEntries(
+          spans.map((span, i) => ["--b" + i, span]),
+        ) as CSSProperties
+      }
+    />
+  );
+  const span = ({ angle, length }: { angle: number; length: number }) =>
+    `rotate(${angle.toFixed(2)}deg) scaleX(${length.toFixed(2)})`;
   return (
     <svg
       className={"stepIcon " + state}
@@ -125,31 +173,24 @@ export function StepIcon({
           strokeWidth={size.prop}
         />
       )}
-      <g
-        className="body"
-        style={
-          {
-            ...vars(
-              "x-",
-              hip.map((p) => p[0]),
-              "px",
-            ),
-            ...vars(
-              "y-",
-              hip.map((p) => p[1]),
-              "px",
-            ),
-          } as CSSProperties
-        }
-      >
-        {/* The far leg stands just behind the near one unless it moves too. */}
-        <g className={front ? undefined : "far"}>
-          {turns.leg2Upper ? (
-            leg("leg2Upper", "leg2Lower", "foot2")
-          ) : (
-            <g transform={`translate(${-size.behind})`}>{near}</g>
-          )}
-        </g>
+      {/* A ball is held between the far leg and the near one. */}
+      {round && (
+        <>
+          <g className="body" style={path(hip)}>
+            {far}
+          </g>
+          {round.map(({ r, from, to, roller }, i) => (
+            <circle
+              key={i}
+              className={roller ? "body roller" : "body load"}
+              r={r}
+              style={path([from, mixPoint(from, to), to])}
+            />
+          ))}
+        </>
+      )}
+      <g className="body" style={path(hip)}>
+        {!round && far}
         {joint(
           "torso",
           0,
@@ -164,6 +205,7 @@ export function StepIcon({
               <>
                 {line(size.neck, size.armWidth)}
                 <circle cx={size.neck} r={size.head} />
+                {joint("nose", size.neck, line(size.nose, 0.7))}
               </>,
             )}
           </>,
@@ -180,21 +222,16 @@ export function StepIcon({
       </g>
       {band && (
         <g transform={`translate(${band.join(" ")})`}>
-          <path
-            className="band"
-            d="M0 0H1"
-            strokeWidth={0.36}
-            style={
-              Object.fromEntries(
-                rope.map(({ angle, length }, i) => [
-                  "--b" + i,
-                  `rotate(${angle.toFixed(2)}deg) scaleX(${length.toFixed(2)})`,
-                ]),
-              ) as CSSProperties
-            }
-          />
+          {rope(bandFrames(movements[move]).map(span))}
         </g>
       )}
+      {loop &&
+        rope(
+          loopFrames(movements[move]).map(
+            (it) =>
+              `translate(${it.at.map((v) => v.toFixed(2) + "px")}) ${span(it)}`,
+          ),
+        )}
     </svg>
   );
 }

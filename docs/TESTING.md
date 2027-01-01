@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | `tests/unit` | Rules without a server or a screen: contracts, calculations, planning, state transitions | Nothing |
 | `tests/integration` | The server over HTTP and the statements against an in-memory database, plus the sample demo | Nothing |
-| `tests/e2e` | People using the built app in a browser | Edge on Windows, Chromium on Linux |
+| `tests/e2e` | People using the built app in a browser | Edge on Windows, Chrome on a Mac, Chromium on Linux |
 | `tests/fixtures` | Made-up records. Never real data | |
 | `tests/helpers` | Starting a server, a database, a browser and a signed-in person | |
 
