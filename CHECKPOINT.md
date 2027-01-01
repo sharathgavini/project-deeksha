@@ -9,13 +9,14 @@ Built, awaiting the owner's review:
 
 Checked on a Mac with Node 24 and Chrome: `npm run check`, build and `check:bundle` pass. Unit and integration: 376 pass, 14 fail. Browser: 195 pass, 3 fail. All 17 also fail on `bd9240f` on this Mac. 14 are NAS, backup and photo encryption scripts that need Linux tools. 3 are in `layout`, `removal` and `studyPlans`. `tests/helpers/browser.ts` now uses Chrome on a Mac.
 
-Every new movement was looked at in both themes. Pictures: `.git/rehab-2` on the owner's Mac.
+Every movement of the slice was compared with the owner's references, and seven poses were redrawn: cobra, chinTuck, kneePush, bandedKneesApart, kneeSidePlank, slantBoardCalf and wristStretch. Pictures: `.git/rehab-2` on the owner's Mac.
 
 Remaining:
 - Not seen on an iPhone. Not run on Windows or Linux.
-- Banded knees apart is drawn from above, and its feet slide a little.
+- The feet of banded knees apart slide a little.
+- The unchanged `externalRotation` (one arm, anchored band) and `curlUp` (hands to the knees) differ from the references. The owner decides on separate versions before the release.
 - A server from before this release refuses records with a body area.
 
 NAS release from a Mac: `scripts/nas/bundle.ts` now builds `linux/amd64` on every computer and writes `send-to-nas.command` (`scripts/nas/send.py`). Tested against the real receive command on localhost, not against the NAS. These later commits are local, not pushed.
 
-Next: the owner puts `nas.json` in the release folder, the bundle is built, and they install it with DEPLOY.txt. Then decide on merging, and the owner imports their own file. The keys must not change.
+Next: the owner decides on those two and puts `nas.json` in the release folder, the bundle is built, and they install it with DEPLOY.txt. Then decide on merging, and the owner imports their own file. The keys must not change.

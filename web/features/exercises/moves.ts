@@ -149,13 +149,6 @@ const crossed: Pose = {
   leg2: step(17.2, 22.9, 1),
   toe: 180,
 };
-const above: Pose = {
-  hip: [15, 12],
-  torso: 180,
-  arm: at(22, 5),
-  arm2: at(-22, -5),
-  leg: at(0, 0),
-};
 
 export const movements: Record<Move, Movement> = {
   squat: {
@@ -1499,7 +1492,7 @@ export const movements: Record<Move, Movement> = {
     label: "Wrist stretch",
     group: "Rehab",
     names: /(?<!weighted )wrist (\w+ )?stretch/,
-    from: { ...stand, arm: at(0, 0), hand: 0, arm2: reach(20.6, 8.6) },
+    from: { ...stand, arm: at(0, 0), hand: 0, arm2: reach(21.8, 7.6) },
     to: { ...stand, arm: at(0, 0), hand: 110, arm2: reach(21.2, 8.3) },
   },
   sideBend: {
@@ -1517,14 +1510,14 @@ export const movements: Record<Move, Movement> = {
     from: {
       hip: [13.6, 12.1],
       torso: -90,
-      arm: at(95, 80),
+      arm: reach(21, 7.4),
       leg: at(91, 91),
       toe: -23,
     },
     to: {
       hip: [15.65, 12.4],
       torso: -77,
-      arm: at(100, 85),
+      arm: reach(21, 7.4),
       leg: at(103, 103),
       toe: -23,
     },
@@ -1534,6 +1527,10 @@ export const movements: Record<Move, Movement> = {
         [19.5, 24],
         [19.5, 20.2],
         [10.5, 24],
+      ],
+      [
+        [21.8, 4],
+        [21.8, 24],
       ],
     ],
   },
@@ -1696,15 +1693,15 @@ export const movements: Record<Move, Movement> = {
     label: "Chin tuck",
     group: "Rehab",
     names: /chin (tuck|retraction)s?/,
-    from: { ...supine, head: 182, nose: -112 },
-    to: { ...supine, head: 179, nose: -62 },
+    from: { ...supine, head: 188, nose: -102 },
+    to: { ...supine, head: 176, nose: -66 },
   },
   kneePush: {
     label: "Opposite hand to knee push",
     group: "Rehab",
     names: /hand to knee (push|press)/,
-    from: { ...footDown, arm2: reach(14.5, 18.6), leg: at(-88, 0) },
-    to: { ...footDown, arm2: reach(14, 18.6), leg: at(-95, 0) },
+    from: { ...footDown, arm2: reach(14.3, 17.8, -1), leg: at(-88, 0) },
+    to: { ...footDown, arm2: reach(13.7, 17.9, -1), leg: at(-95, 0) },
   },
   singleKneeToChest: {
     label: "Single knee hug",
@@ -1814,19 +1811,8 @@ export const movements: Record<Move, Movement> = {
     label: "Banded knees apart",
     group: "Rehab",
     names: /knees apart/,
-    front: true,
-    // Seen from above, on a mat.
-    from: { ...above, leg: at(12, -12), leg2: at(-12, 12) },
-    to: { ...above, leg: at(40, -40), leg2: at(-40, 40) },
-    prop: [
-      [
-        [3, 6],
-        [28.7, 6],
-        [28.7, 18],
-        [3, 18],
-        [3, 6],
-      ],
-    ],
+    from: { ...supine, leg: at(-54, 64), leg2: at(-58, 66) },
+    to: { ...supine, leg: at(-47, 58), leg2: at(-66, 70) },
     loop: "knees",
   },
   bandedClamshell: {
@@ -1845,7 +1831,7 @@ export const movements: Record<Move, Movement> = {
       ...plank,
       hip: [17.3, 22.4],
       torso: -151,
-      arm2: at(-85, -90),
+      arm2: reach(16, 20.9, -1),
       leg: at(8, -30),
       toe: -30,
     },
@@ -1853,7 +1839,7 @@ export const movements: Record<Move, Movement> = {
       ...plank,
       hip: [17.8, 21.3],
       torso: -161,
-      arm2: at(-85, -90),
+      arm2: reach(16.4, 20, -1),
       leg: at(19, -30),
       toe: -30,
     },
@@ -1871,9 +1857,9 @@ export const movements: Record<Move, Movement> = {
     },
     to: {
       hip: [17, 22.6],
-      torso: 240,
-      head: 258,
-      arm: reach(11, 23.3, -1),
+      torso: 238,
+      head: 256,
+      arm: reach(9.2, 23.3, -1),
       leg: at(1, 1),
       toe: 5,
     },
