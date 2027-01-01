@@ -1,6 +1,6 @@
 # REHAB-2 · Rehab animations and body areas · 1 January 2027
 
-Branch `claude/rehab-animations`, from `main` at `bd9240f`. Pushed up to `95606e5` on the owner's yes, later commits are local. Not merged. The owner installed `2923ef0` on the NAS on 1 January 2027 and saw DONE. Scope: "REHAB-2" in SCOPE.md. Decisions and bundle sizes: docs/DECISIONS.md.
+Branch `claude/rehab-animations`, from `main` at `bd9240f`. Pushed up to `95606e5` on the owner's yes, later commits are local. Not merged. The owner installed `2923ef0` and then `e5806a1` on the NAS on 1 January 2027. Scope: "REHAB-2" in SCOPE.md. Decisions and bundle sizes: docs/DECISIONS.md.
 
 Built and installed, awaiting the owner's review:
 1. **Animations.** 34 new Rehab movements in `web/features/exercises/moves.ts`. `kinematics.ts` and `StepIcon.tsx` gained `hand`, `nose`, `round` and `loop`. Fingerprints and markup of the 64 earlier movements are unchanged.
@@ -18,6 +18,6 @@ Remaining:
 
 NAS release from a Mac: `scripts/nas/bundle.ts` now builds `linux/amd64` on every computer and writes `send-to-nas.command` (`scripts/nas/send.py`). The first release sent this way was installed.
 
-`kneeSidePlank` was redrawn again after the owner saw it in the app: lower legs on the floor, top hand on the hip. Bundle `e5806a1` is in `~/deeksha-release`, not installed yet.
+`kneeSidePlank` was redrawn again after the owner saw it in the app: lower legs on the floor, top hand on the hip. That is release `e5806a1`.
 
-Next: the owner installs that bundle, checks the app on a phone, then decides on pushing the later commits and merging. The keys must not change.
+Next: the owner checks the app on a phone, then decides on pushing the later commits and merging. The keys must not change.
