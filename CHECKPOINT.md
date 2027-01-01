@@ -1,8 +1,8 @@
 # REHAB-2 · Rehab animations and body areas · 1 January 2027
 
-Branch `claude/rehab-animations`, from `main` at `bd9240f`. Pushed on the owner's yes. Not merged or deployed. Scope: "REHAB-2" in SCOPE.md. Decisions and bundle sizes: docs/DECISIONS.md.
+Branch `claude/rehab-animations`, from `main` at `bd9240f`. Pushed up to `95606e5` on the owner's yes, later commits are local. Not merged. The owner installed `2923ef0` on the NAS on 1 January 2027 and saw DONE. Scope: "REHAB-2" in SCOPE.md. Decisions and bundle sizes: docs/DECISIONS.md.
 
-Built, awaiting the owner's review:
+Built and installed, awaiting the owner's review:
 1. **Animations.** 34 new Rehab movements in `web/features/exercises/moves.ts`. `kinematics.ts` and `StepIcon.tsx` gained `hand`, `nose`, `round` and `loop`. Fingerprints and markup of the 64 earlier movements are unchanged.
 2. **Body areas.** `bodyArea` on library exercises and plan steps (`src/contracts`), carried through `planFrom`, `workoutChanges` and weekly plans, with a choice in `LibraryForm`.
 3. **Area chips.** `AreaPick.tsx` and `areas.ts`, used by `Attach.tsx` and `WorkoutFields.tsx`.
@@ -17,6 +17,6 @@ Remaining:
 - `bandedExternalRotation` and `armsUpCurl` are new. The import file still names `externalRotation` and `curlUp`, so the owner changes those two in the file or in the library.
 - A server from before this release refuses records with a body area.
 
-NAS release from a Mac: `scripts/nas/bundle.ts` now builds `linux/amd64` on every computer and writes `send-to-nas.command` (`scripts/nas/send.py`). Tested against the real receive command on localhost, not against the NAS. These later commits are local, not pushed.
+NAS release from a Mac: `scripts/nas/bundle.ts` now builds `linux/amd64` on every computer and writes `send-to-nas.command` (`scripts/nas/send.py`). The first release sent this way was installed.
 
-Next: the bundle of this commit is built in `~/deeksha-release` on the Mac, and the owner installs it with DEPLOY.txt. Then decide on merging, and the owner imports their own file. The keys must not change.
+Next: the owner checks the app on a phone and imports their own file, then decides on pushing the later commits and merging. The keys must not change.
