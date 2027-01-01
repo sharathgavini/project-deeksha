@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: REHAB-2 built on claude/rehab-animations (34 movements, body areas, area chips), installed on the NAS as e5806a1 on 1 January 2027, not merged, later commits not pushed. Next: owner checks it on a phone, then decides on pushing and merging. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
+Handoff: REHAB-2 built on claude/rehab-animations (34 movements, body areas, area chips), installed on the NAS as e5806a1 on 1 January 2027, pushed with a pull request to main, not merged. Next: owner checks it on a phone, then decides on merging. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including
