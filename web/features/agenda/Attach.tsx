@@ -5,6 +5,8 @@ import { shortDate } from "../../shared/dates.ts";
 import { active, children, type Track } from "../../shared/records.ts";
 import { Field } from "../../ui/Controls.tsx";
 import { appointments } from "../career/applications.ts";
+import { AreaPick } from "./AreaPick.tsx";
+import type { Area } from "./areas.ts";
 import { blockArea, ridden } from "./purpose.ts";
 import { planFrom } from "./routines.ts";
 import { routinesFor, workoutKind } from "./workout.ts";
@@ -21,6 +23,8 @@ export function Attach({
   create: () => void;
 }) {
   const [routine, pickRoutine] = useState("");
+  // Undefined takes every area of the routine.
+  const [areas, setAreas] = useState<Area[]>();
   const [link, pickLink] = useState("");
   const plan = children(records, "plan").find(
     (p) => active(p) && p.body.entry === item.id,
@@ -40,6 +44,7 @@ export function Attach({
   const training = area === "Health";
   const category = workoutKind(item, plan);
   const routines = routinesFor(item, records, category);
+  const source = routines.find((r) => r.id === routine);
   const linked = (kind: "study" | "prep", parent: string) =>
     children(records, kind, parent).find((r) => r.body.entry === item.id);
   const free = (kind: "study" | "prep") => (r: Rec) =>
@@ -78,7 +83,10 @@ export function Attach({
             <Field label="Routine">
               <select
                 value={routine}
-                onChange={(e) => pickRoutine(e.target.value)}
+                onChange={(e) => {
+                  pickRoutine(e.target.value);
+                  setAreas(undefined);
+                }}
               >
                 <option value="">Choose</option>
                 {routines.map((r) => (
@@ -88,17 +96,26 @@ export function Attach({
                 ))}
               </select>
             </Field>
+            {source && (
+              <AreaPick
+                steps={planFrom(source, records, item).body.steps}
+                chosen={areas}
+                change={setAreas}
+              />
+            )}
             <button
-              disabled={busy || !routine}
+              disabled={busy || !source}
               onClick={() => {
-                const source = routines.find((r) => r.id === routine)!;
                 save(
                   [
                     // The replaced plan and its log stay on record.
                     ...(plan ? [{ ...plan, archived: true }] : []),
-                    planFrom(source, records, item),
+                    planFrom(source!, records, item, areas),
                   ],
-                  () => pickRoutine(""),
+                  () => {
+                    pickRoutine("");
+                    setAreas(undefined);
+                  },
                 );
               }}
             >

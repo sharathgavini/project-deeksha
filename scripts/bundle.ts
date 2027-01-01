@@ -12,6 +12,8 @@
 // meals in one form and the learning calendar with its study plans raised
 // everything by 2.5% and 3.5%, and what loads first by 0.5% and 0.7%. The
 // Recovery layout and the other Health tabs raised everything by 0.6%.
+// The 32 Rehab movements and the body areas raised everything by 1.6% and 1.5%,
+// and what loads first by 0.3% and 0.5%.
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
@@ -30,10 +32,10 @@ const sum = (list: typeof files, unit: "bytes" | "zipped") =>
   list.reduce((total, file) => total + file[unit], 0);
 
 const sizes = [
-  ["Everything", sum(files, "bytes"), 772_000],
-  ["Everything, compressed", sum(files, "zipped"), 277_000],
-  ["Loaded first", sum(first, "bytes"), 314_000],
-  ["Loaded first, compressed", sum(first, "zipped"), 103_000],
+  ["Everything", sum(files, "bytes"), 784_000],
+  ["Everything, compressed", sum(files, "zipped"), 281_000],
+  ["Loaded first", sum(first, "bytes"), 315_000],
+  ["Loaded first, compressed", sum(first, "zipped"), 103_500],
   ["Largest screen", Math.max(...later.map((f) => f.bytes)), 45_000],
 ] as const;
 for (const [what, size, limit] of sizes) {

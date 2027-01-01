@@ -103,6 +103,18 @@ export const moves = [
 export type Move = (typeof moves)[number];
 export const categories = ["Gym", "Rehab"] as const;
 export type Category = (typeof categories)[number];
+// What an exercise is for, so that a short day can take only some of them.
+export const bodyAreas = [
+  "Neck",
+  "Shoulders",
+  "Wrists",
+  "Back and core",
+  "Hips and glutes",
+  "Knees and quads",
+  "Hamstrings",
+  "Calves",
+] as const;
+export type BodyArea = (typeof bodyAreas)[number];
 // A confirmed demonstration: a built-in movement or an upload, by ID. Blank
 // means the choice was to have none.
 export type Demo = `move:${Move}` | `file:${string}` | "";

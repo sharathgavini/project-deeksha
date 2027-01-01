@@ -11,6 +11,7 @@ import type { PlanStep } from "../../../src/contracts/routines.ts";
 import { newId } from "../../shared/newId.ts";
 import { active, children } from "../../shared/records.ts";
 import { exactDemo } from "../exercises/moves.ts";
+import type { Area } from "./areas.ts";
 import { blockArea, fits, ridden } from "./purpose.ts";
 import { workoutKind } from "../planner/area.ts";
 import { planFrom, sameName } from "./routines.ts";
@@ -134,8 +135,10 @@ export function workoutFrom(
   records: Rec[],
   item: Item,
   kind: Category | "",
+  areas?: readonly Area[],
 ): WorkoutDraft {
-  const { title, objective, steps } = planFrom(routine, records, item).body;
+  const plan = planFrom(routine, records, item, areas);
+  const { title, objective, steps } = plan.body;
   return {
     ...{ kind, title, objective, parent: routine.id },
     ...{ fresh: true, reuse: false },
@@ -313,6 +316,7 @@ export function workoutChanges(
       title: body.title,
       link: body.link,
       category: body.category ?? kind,
+      ...(body.bodyArea && { bodyArea: body.bodyArea }),
       ...(body.equipment && { equipment: body.equipment }),
     };
   });

@@ -65,6 +65,20 @@ test("a week creates native dated records without overwriting templates or makin
   assert.equal(ingredient.fat, null);
   assert.match(groceries.join(), /50 g/);
 });
+test("a Rehab routine keeps the body area of each exercise", () => {
+  const areas = source.map((r) =>
+    r.kind === "library" && r.id === "a"
+      ? { ...r, body: { ...r.body, bodyArea: "Calves" as const } }
+      : r,
+  );
+  const { records } = compile([{ ...base, title: "Rehab", rehab: "b" }], areas);
+  assert(validChanges(records));
+  const plan = records.find((r) => r.kind === "plan")!;
+  assert.deepEqual(
+    plan.body.steps.map((s) => s.bodyArea),
+    ["Calves"],
+  );
+});
 test("unknown keys, incompatible plans, missing or archived sources fail the whole proposal", () => {
   for (const bad of [
     { owner: "other" },

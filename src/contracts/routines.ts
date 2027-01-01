@@ -19,10 +19,12 @@ import {
   day,
 } from "./checks.ts";
 import {
+  type BodyArea,
   type Demo,
   type Category,
   type SetLog,
   type Target,
+  bodyAreas,
   categories,
   demo,
   setLog,
@@ -47,6 +49,7 @@ export type PlanStep = {
   link: string;
   demo?: Demo;
   category?: Category | "";
+  bodyArea?: BodyArea;
   equipment?: string;
   target?: Target;
 };
@@ -63,6 +66,7 @@ export type RoutineBodies = {
     // do it. Neither is set until someone answers.
     category?: Category | "";
     demo?: Demo;
+    bodyArea?: BodyArea;
     equipment?: string;
   };
   routine: {
@@ -111,7 +115,12 @@ export const routineChecks: Checks<RoutineBodies> = {
       amount: line,
       minutes: orNull(minutes),
     },
-    { category: orBlank(oneOf(categories)), demo, equipment: line },
+    {
+      category: orBlank(oneOf(categories)),
+      demo,
+      bodyArea: oneOf(bodyAreas),
+      equipment: line,
+    },
   ),
   routine: shape<RoutineBodies["routine"]>({
     title: named,
@@ -145,6 +154,7 @@ export const routineChecks: Checks<RoutineBodies> = {
             {
               demo,
               category: orBlank(oneOf(categories)),
+              bodyArea: oneOf(bodyAreas),
               equipment: line,
               target,
             },
