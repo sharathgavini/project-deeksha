@@ -7,6 +7,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
+  chmodSync,
   createReadStream,
   mkdtempSync,
   readFileSync,
@@ -40,7 +41,7 @@ export function receiveCommand(nas: Nas, sha256: string) {
     'sys.excepthook=lambda t,e,b:print("PROBLEM:",e)',
     `s=socket.create_server(("${nas.address}",${nas.port}))`,
     "s.settimeout(180)",
-    'print("Waiting 3 minutes. Now double-click the file on the PC.",flush=True)',
+    'print("Waiting 3 minutes. Now double-click the file on your computer.",flush=True)',
     "c,_=s.accept()",
     "c.settimeout(60)",
     "h=hashlib.sha256()",
@@ -60,6 +61,19 @@ export function receiveCommand(nas: Nas, sha256: string) {
   );
 }
 
+// What the NAS runs, also when a Mac with another processor builds the image.
+const nasPlatform = "linux/amd64";
+
+// The file to double-click on a Mac.
+export const macSender = (nas: Nas, name: string, sha256: string) =>
+  `#!/bin/sh
+cd "$(dirname "$0")" || exit 1
+python3 send-to-nas.py ${nas.address} ${nas.port} "${name}" ${sha256}
+echo
+printf "Press Enter to close. "
+read -r _
+`;
+
 export const instructions = (nas: Nas, commit: string, sha256: string) =>
   `DEEKSHA ${commit}: INSTALL ON THE NAS
 
@@ -67,8 +81,9 @@ export const instructions = (nas: Nas, commit: string, sha256: string) =>
 
 ${receiveCommand(nas, sha256)}
 
-2. When it says "Waiting", double-click send-to-nas.cmd on the PC, in this folder.
-   You have 3 minutes. If Windows asks, choose Run.
+2. When it says "Waiting", double-click the file in this folder:
+   send-to-nas.command on a Mac, send-to-nas.cmd on Windows. You have 3 minutes.
+   If Windows asks, choose Run. If a Mac asks about the local network, choose Allow.
 
 3. Read the last line in the TrueNAS shell. It takes about 1 to 2 minutes.
    DONE    The new version runs. Reload Deeksha on your phone.
@@ -128,9 +143,13 @@ async function main(folder: string) {
   if (git("status", "--porcelain")) throw Error("Commit everything first");
   const commit = git("rev-parse", "--short=7", "HEAD");
   const image = "deeksha:" + commit;
-  execFileSync("docker", ["build", "-q", "-t", image, "."], {
-    stdio: "inherit",
-  });
+  execFileSync(
+    "docker",
+    ["build", "-q", "--platform", nasPlatform, "-t", image, "."],
+    {
+      stdio: "inherit",
+    },
+  );
   const name = `deeksha-bundle-${commit}.tar`;
   const sha256 = await writeBundle(image, commit, path.join(folder, name));
   const put = (file: string, text: string) =>
@@ -147,6 +166,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0send-to-nas.ps1" -Addr
 pause
 `,
   );
+  writeFileSync(
+    path.join(folder, "send-to-nas.py"),
+    readFileSync("scripts/nas/send.py", "utf8").replaceAll("\r\n", "\n"),
+  );
+  const mac = path.join(folder, "send-to-nas.command");
+  writeFileSync(mac, macSender(nas, name, sha256));
+  chmodSync(mac, 0o755);
   put("DEPLOY.txt", instructions(nas, commit, sha256));
   console.log(name, sha256);
 }
