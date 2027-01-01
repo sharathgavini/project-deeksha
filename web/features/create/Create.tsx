@@ -110,86 +110,88 @@ function Library(track: Track) {
   const filtered = !!(term || stage || platform);
   return (
     <div className="career create">
-      <form
-        className="idea"
-        aria-label="Capture an idea"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const title = idea.trim();
-          if (!title || busy) return;
-          // A lost response can leave the first idea here after a refresh.
-          // Never replace its script or other changes with an empty idea.
-          const known = contents.find((item) => item.id === ideaId);
-          const saved = () => {
-            write((draft) => (draft === idea ? "" : draft));
-            renew(crypto.randomUUID());
-            setQuery("");
-            setStage("");
-            setPlatform("");
-          };
-          if (known && !known.archived && known.body.title === title)
-            return saved();
-          const id = known ? crypto.randomUUID() : ideaId;
-          renew(id);
-          save(
-            [
-              {
-                kind: "content",
-                id,
-                parent: null,
-                archived: false,
-                body: emptyContent(title),
-              },
-            ],
-            saved,
-          );
-        }}
-      >
-        <label>
-          New idea
-          <input
-            maxLength={200}
-            value={idea}
-            onChange={(e) => write(e.target.value)}
-          />
-        </label>
-        <button className="primary" disabled={busy || !idea.trim()}>
-          Save idea
-        </button>
-      </form>
-      <div className="filters">
-        <label>
-          Search content
-          <Icon name="Search" />
-          <input
-            type="search"
-            maxLength={200}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </label>
-        <label>
-          Stage
-          <select value={stage} onChange={(e) => setStage(e.target.value)}>
-            <option value="">All stages</option>
-            {contentStages.map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-            <option>{archivedStage}</option>
-          </select>
-        </label>
-        <label>
-          Platform
-          <select
-            value={platform}
-            onChange={(e) => setPlatform(e.target.value)}
-          >
-            <option value="">All platforms</option>
-            {platformsOf(records, []).map((p) => (
-              <option key={p}>{p}</option>
-            ))}
-          </select>
-        </label>
+      <div className="panel">
+        <form
+          className="idea"
+          aria-label="Capture an idea"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const title = idea.trim();
+            if (!title || busy) return;
+            // A lost response can leave the first idea here after a refresh.
+            // Never replace its script or other changes with an empty idea.
+            const known = contents.find((item) => item.id === ideaId);
+            const saved = () => {
+              write((draft) => (draft === idea ? "" : draft));
+              renew(crypto.randomUUID());
+              setQuery("");
+              setStage("");
+              setPlatform("");
+            };
+            if (known && !known.archived && known.body.title === title)
+              return saved();
+            const id = known ? crypto.randomUUID() : ideaId;
+            renew(id);
+            save(
+              [
+                {
+                  kind: "content",
+                  id,
+                  parent: null,
+                  archived: false,
+                  body: emptyContent(title),
+                },
+              ],
+              saved,
+            );
+          }}
+        >
+          <label>
+            New idea
+            <input
+              maxLength={200}
+              value={idea}
+              onChange={(e) => write(e.target.value)}
+            />
+          </label>
+          <button className="primary" disabled={busy || !idea.trim()}>
+            Save idea
+          </button>
+        </form>
+        <div className="filters">
+          <label>
+            Search content
+            <Icon name="Search" />
+            <input
+              type="search"
+              maxLength={200}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </label>
+          <label>
+            Stage
+            <select value={stage} onChange={(e) => setStage(e.target.value)}>
+              <option value="">All stages</option>
+              {contentStages.map((s) => (
+                <option key={s}>{s}</option>
+              ))}
+              <option>{archivedStage}</option>
+            </select>
+          </label>
+          <label>
+            Platform
+            <select
+              value={platform}
+              onChange={(e) => setPlatform(e.target.value)}
+            >
+              <option value="">All platforms</option>
+              {platformsOf(records, []).map((p) => (
+                <option key={p}>{p}</option>
+              ))}
+            </select>
+          </label>
+        </div>
       </div>
       {archive ? (
         list("Archived", matches, "Nothing here.")

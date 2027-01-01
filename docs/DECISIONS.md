@@ -475,3 +475,15 @@ Fixing light mode (`body` inheriting `--paper`/`--ink` instead of `index.html`'s
 **Estimate.** An exercise with only minutes counts those minutes, because it has no sets to multiply. One area and "Other" are not a choice, so they show no chips.
 
 **Bundle.** Everything went from 771,925 to 783,713 bytes (276,768 to 280,772 compressed) and what loads first from 313,495 to 314,541 (102,908 to 103,370 compressed), because of the poses, the engine fields, the names in the shared contract and the area chips. Raised the limits in `scripts/bundle.ts` to 784,000 / 281,000 / 315,000 / 103,500. The largest screen is 40,176 of 45,000, unchanged limit.
+
+## GLASS-1 · See-through cards over a picture
+
+- **Problem.** The owner found the near-black screens poor beside a training dashboard with glass cards over a sunset: no depth, no colour, hardly a chart.
+- **Constraints.** Two people on a NAS, no new dependency, no request to another site, readable text in both themes, phones included.
+- **Picture.** A stock photo needs a licence and a credit. `scripts/scene.py` draws both scenes with numpy, which the app never needs. They are WebP files of about 40 kB, and a page loads only the one of its theme. The server now serves `.webp` from the built assets.
+- **Blur.** Only the outermost card has `backdrop-filter`, since each one costs a phone work. The header blurs in a `::before`, because a filter on an element holds its fixed children inside it.
+- **Same figures.** The cards of Today call `report()` with the same range and the same Garmin days as Progress, so the two screens cannot disagree. This is one more read of cached Garmin rides when Today opens.
+- **Picture of the day.** The day line draws its names with CSS, because the agenda has them as text. A screen reader gets one sentence instead of everything twice.
+- **Cost.** Everything went from 783,713 to 796,529 bytes (280,772 to 285,718 compressed), and what loads first from 314,541 to 321,973 (103,370 to 105,423 compressed). The limits in `scripts/bundle.ts` rose to match.
+- **Fallback.** `prefers-reduced-transparency` and browsers without blur get solid cards.
+- **Source.** `web/ui/glass.css`, `web/ui/tokens.css`, `web/features/agenda/dayLine.ts`, `web/features/progress/Glance.tsx`, `tests/e2e/glass.test.ts`, `tests/unit/dayLine.test.ts`.

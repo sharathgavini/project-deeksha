@@ -1,23 +1,17 @@
-# REHAB-2 · Rehab animations and body areas · 1 January 2027
+# GLASS-1 · See-through cards over a sunset · 1 January 2027
 
-Branch `claude/rehab-animations`, from `main` at `bd9240f`. Pushed with a pull request to `main` on the owner's yes. Not merged. The owner installed `2923ef0` and then `e5806a1` on the NAS on 1 January 2027. Scope: "REHAB-2" in SCOPE.md. Decisions and bundle sizes: docs/DECISIONS.md.
+Branch `claude/elegant-cori-n4ve1x`, from `main` at `9f6ffd3`. REHAB-2 is merged there as pull request 2. Scope: "GLASS-1" in SCOPE.md.
 
-Built and installed, awaiting the owner's review:
-1. **Animations.** 34 new Rehab movements in `web/features/exercises/moves.ts`. `kinematics.ts` and `StepIcon.tsx` gained `hand`, `nose`, `round` and `loop`. Fingerprints and markup of the 64 earlier movements are unchanged.
-2. **Body areas.** `bodyArea` on library exercises and plan steps (`src/contracts`), carried through `planFrom`, `workoutChanges` and weekly plans, with a choice in `LibraryForm`.
-3. **Area chips.** `AreaPick.tsx` and `areas.ts`, used by `Attach.tsx` and `WorkoutFields.tsx`.
+**Built, not reviewed by the owner.** Not on the NAS, no pull request.
 
-Checked on a Mac with Node 24 and Chrome: `npm run check`, build and `check:bundle` pass. Unit and integration: 377 pass, 14 fail. Browser: 195 pass, 3 fail. All 17 also fail on `bd9240f` on this Mac. 14 are NAS, backup and photo encryption scripts that need Linux tools. 3 are in `layout`, `removal` and `studyPlans`. `tests/helpers/browser.ts` now uses Chrome on a Mac.
+Changed: the scene (`scripts/scene.py`, `web/scene`), cards and colours (`web/ui/glass.css`, `web/ui/tokens.css`), the dock (`web/app/Shell.tsx`), the day line (`web/features/agenda`), the cards of Today (`web/features/progress/Glance.tsx`), sign-in and splash. The server now serves `.webp` assets. No change to records, the database or dependencies. Reasons are in docs/DECISIONS.md, patterns in docs/DESIGN.md.
 
-Every movement of the slice was compared with the owner's references, and seven poses were redrawn: cobra, chinTuck, kneePush, bandedKneesApart, kneeSidePlank, slantBoardCalf and wristStretch. Pictures: `.git/rehab-2` on the owner's Mac.
+**Checks.** `npm run check`, build and bundle limits (raised by 2% to 2.5%) pass. All unit and server tests pass. Browser tests: 194 of 201 in the last full run, then the layout, phone and Today files again after a last style fix.
 
-Remaining:
-- Not seen on an iPhone. Not run on Windows or Linux.
-- The feet of banded knees apart slide a little.
-- A server from before this release refuses records with a body area.
+Text contrast was measured on the main screens in both themes and meets AA.
 
-NAS release from a Mac: `scripts/nas/bundle.ts` now builds `linux/amd64` on every computer and writes `send-to-nas.command` (`scripts/nas/send.py`). The first release sent this way was installed.
+**Old failures, not from this slice.** These five also fail on `main` in the cloud container: both cross-site OAuth tests, "a removed block can be undone", "the calendar works on a computer", "the tools of Planner share one line". Three more fail now and then: "a recipe is scaled" and "a capture survives a conflict", both seen on `main` too, and "what is saved or fails is told", seen once here and passing alone. The 44px arrows of Today are fixed here.
 
-`kneeSidePlank` was redrawn again after the owner saw it in the app: lower legs on the floor, top hand on the hip. That is release `e5806a1`.
+**Risks.** Not seen on a real phone. Blur can make scrolling slow on an old one. Without transparency the cards are solid. REHAB-2 was never checked on an iPhone.
 
-Next: the owner checks the app on a phone, then decides on merging. The keys must not change.
+Next: the owner looks at it on a phone and a computer, then decides on a pull request and the NAS.

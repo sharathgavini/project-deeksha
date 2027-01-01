@@ -1,6 +1,4 @@
 .planner {
-  border-top: 1px solid var(--line);
-  padding: 6px 0 10px;
   margin-bottom: 12px;
 }
 .plannerActions {
@@ -106,7 +104,7 @@
   position: sticky;
   bottom: 0;
   padding: 12px 0;
-  background: var(--rail);
+  background: var(--sheet);
   border-top: 1px solid var(--line);
 }
 .templateSave button {

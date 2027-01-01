@@ -39,3 +39,9 @@
 .career .weekNav {
   margin: 16px auto 24px;
 }
+/* Two arrows and a whole date inside a card. */
+@media (max-width: 340px) {
+  .weekNav {
+    gap: 2px;
+  }
+}

@@ -38,6 +38,7 @@ import { suggestArea } from "./planning/suggest.ts";
 const contentTypes: Record<string, string> = {
   js: "text/javascript",
   css: "text/css",
+  webp: "image/webp",
 };
 async function sendAsset(res: ServerResponse, path: string) {
   const page = path === "/";
@@ -172,7 +173,7 @@ export function createApp(
       req.method === "GET" &&
       (path === "/" ||
         path.startsWith("/?return=") ||
-        /^\/assets\/[\w.-]+\.(js|css)$/.test(path))
+        /^\/assets\/[\w.-]+\.(js|css|webp)$/.test(path))
     )
       return sendAsset(res, path.startsWith("/?return=") ? "/" : path);
     const file = path.match(/^\/media\/([a-f0-9-]{36})$/)?.[1];

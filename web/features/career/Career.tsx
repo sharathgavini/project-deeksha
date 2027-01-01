@@ -138,108 +138,110 @@ function Jobs(track: Track) {
           Check time: {round.body.title} · {row.posting.body.company}
         </button>
       ))}
-      <div className="bar">
-        <h2>
-          Applications <span aria-live="polite">{matches.length}</span>
-        </h2>
-        <div className="filters">
-          <label>
-            Role or company
-            <Icon name="Search" />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-          </label>
-          <label>
-            Stage
-            <select value={stage} onChange={(e) => setStage(e.target.value)}>
-              <option value="">All stages</option>
-              {["Saved", ...stages, "Archived"].map((s) => (
-                <option key={s}>{s}</option>
-              ))}
-            </select>
-          </label>
+      <div className="panel">
+        <div className="bar">
+          <h2>
+            Applications <span aria-live="polite">{matches.length}</span>
+          </h2>
+          <div className="filters">
+            <label>
+              Role or company
+              <Icon name="Search" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </label>
+            <label>
+              Stage
+              <select value={stage} onChange={(e) => setStage(e.target.value)}>
+                <option value="">All stages</option>
+                {["Saved", ...stages, "Archived"].map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+              </select>
+            </label>
+          </div>
         </div>
-      </div>
-      <div className="actions">
-        <button aria-haspopup="dialog" onClick={() => show("add")}>
-          + Add job
-        </button>
-        <button aria-haspopup="dialog" onClick={() => show("import")}>
-          Import jobs
-        </button>
-        {offers.length > 1 && (
-          <button aria-haspopup="dialog" onClick={() => show("offers")}>
-            Compare offers
+        <div className="actions">
+          <button aria-haspopup="dialog" onClick={() => show("add")}>
+            + Add job
           </button>
+          <button aria-haspopup="dialog" onClick={() => show("import")}>
+            Import jobs
+          </button>
+          {offers.length > 1 && (
+            <button aria-haspopup="dialog" onClick={() => show("offers")}>
+              Compare offers
+            </button>
+          )}
+        </div>
+        {matches.length > 0 && (
+          <table aria-label="Applications">
+            <thead>
+              <tr>
+                <th>Role / Company</th>
+                <th>Stage</th>
+                <th>Application</th>
+                <th>Next step</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {matches.map((r) => {
+                const { role, company, city } = r.posting.body;
+                const a = r.application?.body;
+                const round = rounds(r)[0];
+                const due = round ? indiaDay(round) : a?.followUp;
+                const latest =
+                  r.application && stageOf(records, r.application.id)?.body.day;
+                return (
+                  <tr key={r.application?.id ?? r.posting.id}>
+                    <td>
+                      <button
+                        aria-haspopup="dialog"
+                        aria-label={[
+                          `${role} at ${company}`,
+                          a?.channel ?? "not applied",
+                        ].join(", ")}
+                        onClick={() => select(r)}
+                      >
+                        {role}
+                        <small>
+                          {[company, city].filter(Boolean).join(" · ")}
+                        </small>
+                      </button>
+                    </td>
+                    <td>{stageName(r)}</td>
+                    <td>
+                      {a ? a.channel : "Not applied"}
+                      {latest && <small>{shortDate(latest)}</small>}
+                    </td>
+                    <td>
+                      {round?.body.title ?? (a?.step || "Not set")}
+                      {due && (
+                        <small className={due <= day(1) ? "soon" : undefined}>
+                          {shortDate(due)}
+                          {round && " · " + clock(round)}
+                        </small>
+                      )}
+                    </td>
+                    <td aria-hidden="true">›</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+        {!matches.length && (
+          <p className="empty" role="status">
+            {rows.length
+              ? "No matching roles"
+              : "Jobs you add or import appear here."}
+          </p>
         )}
       </div>
-      {matches.length > 0 && (
-        <table aria-label="Applications">
-          <thead>
-            <tr>
-              <th>Role / Company</th>
-              <th>Stage</th>
-              <th>Application</th>
-              <th>Next step</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {matches.map((r) => {
-              const { role, company, city } = r.posting.body;
-              const a = r.application?.body;
-              const round = rounds(r)[0];
-              const due = round ? indiaDay(round) : a?.followUp;
-              const latest =
-                r.application && stageOf(records, r.application.id)?.body.day;
-              return (
-                <tr key={r.application?.id ?? r.posting.id}>
-                  <td>
-                    <button
-                      aria-haspopup="dialog"
-                      aria-label={[
-                        `${role} at ${company}`,
-                        a?.channel ?? "not applied",
-                      ].join(", ")}
-                      onClick={() => select(r)}
-                    >
-                      {role}
-                      <small>
-                        {[company, city].filter(Boolean).join(" · ")}
-                      </small>
-                    </button>
-                  </td>
-                  <td>{stageName(r)}</td>
-                  <td>
-                    {a ? a.channel : "Not applied"}
-                    {latest && <small>{shortDate(latest)}</small>}
-                  </td>
-                  <td>
-                    {round?.body.title ?? (a?.step || "Not set")}
-                    {due && (
-                      <small className={due <= day(1) ? "soon" : undefined}>
-                        {shortDate(due)}
-                        {round && " · " + clock(round)}
-                      </small>
-                    )}
-                  </td>
-                  <td aria-hidden="true">›</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      )}
-      {!matches.length && (
-        <p className="empty" role="status">
-          {rows.length
-            ? "No matching roles"
-            : "Jobs you add or import appear here."}
-        </p>
-      )}
       {open && selected && (
         <Drawer
           title={selected.body.role}

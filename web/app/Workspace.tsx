@@ -49,6 +49,7 @@ const Progress = lazy(() => import("../features/progress/Progress.tsx"));
 const RecoveryNudge = lazy(
   () => import("../features/health/RecoveryNudge.tsx"),
 );
+const Glance = lazy(() => import("../features/progress/Glance.tsx"));
 const readGarmin = (end: string) => request("garmin", { end });
 const readGarminCycling = (
   start: string,
@@ -612,6 +613,7 @@ function Screens({
           <NextAction
             items={list.visible}
             due={due}
+            running={date === now}
             planned={(i) => list.planned.has(i.id)}
             start={(i) => openDetails({ kind: "block", id: i.id, run: true })}
             {...actions}
@@ -622,93 +624,119 @@ function Screens({
             <RecoveryNudge date={date} garmin={readGarmin} />
           </Suspense>
         )}
-        {today && date === now && late}
-        {(today || planner) && date >= now && (
-          <Suspense fallback={null}>
-            <ToBuy key={date} {...track} date={date} />
-          </Suspense>
-        )}
-        {view === "Life" && !search && (
-          <Suspense fallback={loading}>
-            <Life {...track} uploadFile={(file) => uploadMedia(file, true)} />
-          </Suspense>
-        )}
-        {search.trim() && (
-          <Suspense fallback={null}>
-            <RecordResults text={search.trim()} />
-          </Suspense>
-        )}
-        <EntryRows
-          list={list}
-          today={today}
-          nothing={
-            today
-              ? ""
-              : search
-                ? pages.state === "ready"
-                  ? "No matching entries."
-                  : ""
-                : pages.later || planner
-                  ? "No entries here."
-                  : "Nothing here yet. Add an entry or capture an idea."
-          }
-          mode={mode}
-          due={due}
-          add={() => openEditor(blank)}
-          addWorkday={
-            workday !== items ? () => saveEntries(workday, () => {}) : undefined
-          }
-          {...actions}
-        />
-        {today && date === now && (
-          <Suspense fallback={null}>
-            <FollowUps {...track} open={() => navigate("Career")} />
-          </Suspense>
-        )}
-        {today &&
-          date === now &&
-          (() => {
-            const pendingToday = items.filter(
-              (i) =>
-                isActive(i) &&
-                i.date === now &&
-                i.status === "Pending" &&
-                !i.shared,
-            );
-            if (!pendingToday.length) return null;
-            return (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => {
-                  if (
-                    !window.confirm(
-                      `Move ${pendingToday.length} pending ${pendingToday.length === 1 ? "entry" : "entries"} from today to tomorrow?`,
-                    )
-                  )
-                    return;
-                  const tomorrow = shift(now, 1);
-                  void putAll(
-                    pendingToday.map((i) => ({ ...i, date: tomorrow })),
-                  );
-                }}
-              >
-                Push {pendingToday.length} pending to tomorrow
-              </button>
-            );
-          })()}
-        {today &&
-          date === now &&
-          new Date(date + "T12:00:00Z").getUTCDay() === 0 && (
-            <button type="button" onClick={() => navigate("Progress")}>
-              Sunday weekly review
-            </button>
+        <div className={today ? "board" : undefined}>
+          <div>
+            {today && date === now && late}
+            {(today || planner) && date >= now && (
+              <Suspense fallback={null}>
+                <ToBuy key={date} {...track} date={date} />
+              </Suspense>
+            )}
+            {view === "Life" && !search && (
+              <Suspense fallback={loading}>
+                <Life
+                  {...track}
+                  uploadFile={(file) => uploadMedia(file, true)}
+                />
+              </Suspense>
+            )}
+            {search.trim() && (
+              <Suspense fallback={null}>
+                <RecordResults text={search.trim()} />
+              </Suspense>
+            )}
+            <EntryRows
+              list={list}
+              today={today}
+              nothing={
+                today
+                  ? ""
+                  : search
+                    ? pages.state === "ready"
+                      ? "No matching entries."
+                      : ""
+                    : pages.later || planner
+                      ? "No entries here."
+                      : "Nothing here yet. Add an entry or capture an idea."
+              }
+              mode={mode}
+              due={due}
+              add={() => openEditor(blank)}
+              addWorkday={
+                workday !== items
+                  ? () => saveEntries(workday, () => {})
+                  : undefined
+              }
+              {...actions}
+            />
+            {today && date === now && (
+              <Suspense fallback={null}>
+                <FollowUps {...track} open={() => navigate("Career")} />
+              </Suspense>
+            )}
+            {today &&
+              date === now &&
+              (() => {
+                const pendingToday = items.filter(
+                  (i) =>
+                    isActive(i) &&
+                    i.date === now &&
+                    i.status === "Pending" &&
+                    !i.shared,
+                );
+                if (!pendingToday.length) return null;
+                return (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      if (
+                        !window.confirm(
+                          `Move ${pendingToday.length} pending ${pendingToday.length === 1 ? "entry" : "entries"} from today to tomorrow?`,
+                        )
+                      )
+                        return;
+                      const tomorrow = shift(now, 1);
+                      void putAll(
+                        pendingToday.map((i) => ({ ...i, date: tomorrow })),
+                      );
+                    }}
+                  >
+                    Push {pendingToday.length} pending to tomorrow
+                  </button>
+                );
+              })()}
+            {today &&
+              date === now &&
+              new Date(date + "T12:00:00Z").getUTCDay() === 0 && (
+                <button type="button" onClick={() => navigate("Progress")}>
+                  Sunday weekly review
+                </button>
+              )}
+          </div>
+          {today && (
+            <div>
+              {date === now && (
+                <Suspense fallback={null}>
+                  <Glance
+                    records={records}
+                    items={items}
+                    modes={data.modes}
+                    garminCycling={readGarminCycling}
+                    open={navigate}
+                  />
+                </Suspense>
+              )}
+              <Suspense fallback={null}>
+                <TodayMeals
+                  {...track}
+                  date={date}
+                  week={() => navigate("Meals")}
+                />
+              </Suspense>
+            </div>
           )}
-        {today && (
-          <Suspense fallback={null}>
-            <TodayMeals {...track} date={date} week={() => navigate("Meals")} />
-          </Suspense>
-        )}
+        </div>
       </Loaded>
       {!today && !search && (
         <button onClick={() => navigate("Removed")}>Removed entries</button>
@@ -835,7 +863,6 @@ function Screens({
           </div>
         </Feedback>
       }
-      demo={account.demo}
       captureOpen={captureOpen}
       toggleCapture={toggleCapture}
       view={view}
@@ -885,6 +912,11 @@ function Screens({
         view={view}
         date={date}
         mode={mode}
+        progress={
+          today && chosen.state === "ready" && list.total
+            ? `${list.done} of ${list.total} done.`
+            : ""
+        }
         busy={busy || chosen.state !== "ready"}
         today={today}
         planner={planner}

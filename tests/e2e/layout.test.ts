@@ -28,11 +28,9 @@ test("every area fits and can be tapped at three widths", async (t) => {
       if (screen === "Learn") await button("+ New topic").waitFor();
       if (screen === "Health") await foodToday.waitFor();
       const active = page.locator("nav:visible [aria-current]");
-      const inMenu = screen === "Learn" || (width <= 850 && screen !== "Today");
-      assert.equal(
-        (await active.innerText()).replace("⌄", "").trim(),
-        inMenu ? "More" : screen,
-      );
+      // The dock of a computer has every screen, the bar of a phone has three.
+      const inMenu = width <= 850 && screen !== "Today";
+      assert.equal((await active.innerText()).trim(), inMenu ? "More" : screen);
       await page.mouse.move(0, 0);
       await page.evaluate(() => window.scrollTo(0, 0));
       await snapshot(screen + "-" + width);

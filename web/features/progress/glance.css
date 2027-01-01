@@ -1,0 +1,95 @@
+.glance {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gutter);
+}
+.glanceCard {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 18px 20px;
+  text-align: left;
+  color: var(--ink);
+  font-weight: 400;
+}
+.glanceCard:is(.weight, .kept) {
+  grid-column: 1/-1;
+}
+.glanceHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 24px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.glanceHead i {
+  padding: 1px 9px;
+  border-radius: 99px;
+  background: var(--wash);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.glanceValue {
+  margin-top: 6px;
+  font-size: clamp(28px, 2.6vw, 38px);
+  font-weight: 300;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+}
+.glanceValue[data-missing] {
+  color: var(--muted);
+  font-size: 22px;
+  line-height: 1.9;
+}
+.glanceAbout,
+.glanceRow small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.glanceChart {
+  width: 100%;
+  margin-top: auto;
+  padding-top: 14px;
+  overflow: visible;
+}
+.glanceCard.sleep .glanceChart {
+  color: var(--accent);
+}
+.glanceCard.cycling .glanceChart {
+  color: var(--mint);
+}
+.glanceCard.weight .glanceChart {
+  color: var(--amber);
+}
+.glanceRow {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 12px;
+  margin-top: 12px;
+  font-size: 14px;
+}
+.glanceRow small {
+  grid-column: 2/-1;
+}
+.glanceRail {
+  height: 6px;
+  border-radius: 9px;
+  background: var(--wash);
+  overflow: hidden;
+}
+.glanceRail i {
+  display: block;
+  height: 100%;
+  border-radius: 9px;
+  background: var(--rose);
+}
+@media (max-width: 850px) {
+  .glanceCard {
+    padding: 14px 16px;
+  }
+}

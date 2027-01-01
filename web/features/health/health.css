@@ -2,9 +2,7 @@
   .overview {
     display: grid;
     grid-template-columns: 2fr 3fr;
-    gap: 7%;
-    border-bottom: 1px solid var(--line);
-    padding: 12px 0 32px;
+    gap: var(--gutter);
   }
   dl {
     display: block;
@@ -74,7 +72,7 @@
     justify-self: center;
     width: clamp(16px, 3vw, 32px);
     height: 100%;
-    color: var(--muted);
+    color: var(--mint);
   }
   .trend li:last-child :is(time, svg) {
     color: var(--accent);
@@ -82,8 +80,6 @@
   @media (max-width: 850px) {
     .overview {
       grid-template-columns: 1fr;
-      gap: 24px;
-      padding: 4px 0 24px;
     }
     dl {
       margin-top: 10px;

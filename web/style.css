@@ -1,5 +1,6 @@
 @import "./ui/tokens.css";
 @import "./ui/phone.css";
+@import "./ui/glass.css";
 * {
   box-sizing: border-box;
 }
@@ -151,7 +152,6 @@ button:disabled:where(
   box-sizing: content-box;
 }
 .topbar,
-.topbar nav,
 nav button,
 .utilities,
 .theme,
@@ -163,21 +163,29 @@ nav button,
   display: flex;
   align-items: center;
 }
-/* Stays while the page goes under it. The shadow covers the page beside it,
-   also above, where the clock of a phone is. */
+/* Stays while the page goes under it. */
 .topbar {
   position: sticky;
   top: 0;
   z-index: 4;
   padding-top: env(safe-area-inset-top);
-  background: var(--paper);
-  box-shadow: 0 0 0 100vmax var(--paper);
-  clip-path: inset(-100vmax -100vmax 0);
-  border-bottom: 1px solid var(--line);
   gap: 14px;
+  height: var(--bar);
+}
+/* Behind it, as wide as the screen. Blur on the bar itself would hold the
+   fixed parts of the page inside it. */
+.topbar::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc(50% - 50vw);
+  z-index: -1;
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  border-bottom: 1px solid var(--line);
 }
 :root {
-  --bar: calc(85px + env(safe-area-inset-top));
+  --bar: calc(64px + env(safe-area-inset-top));
   scroll-padding-top: calc(var(--bar) + 12px);
 }
 .topbar :focus-visible {
@@ -189,29 +197,7 @@ nav button,
   font: inherit;
   font-weight: 650;
   font-size: 18px;
-  margin-right: 22px;
-}
-.topbar nav {
   margin-right: auto;
-  gap: 14px;
-}
-.topbar nav button {
-  height: 84px;
-  color: var(--muted);
-  font-weight: 400;
-  border-radius: 0;
-  border-bottom: 3px solid transparent;
-}
-.topbar nav svg {
-  display: none;
-}
-.topbar nav .moreBtn {
-  gap: 5px;
-}
-.topbar nav svg.moreChevron {
-  display: inline-block;
-  flex: none;
-  opacity: 0.78;
 }
 .inboxBadge {
   display: inline-grid;
@@ -228,20 +214,13 @@ nav button,
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
-.topbar nav button[aria-current] {
-  border-bottom-color: var(--accent);
-  color: var(--ink);
-  font-weight: 600;
-}
-.topbar nav span {
-  margin-left: 8px;
-}
 .quick {
-  border: 0;
-  background: none;
-  color: var(--accent);
-  font-weight: 500;
-  padding-inline: 8px;
+  border: 1px solid var(--glass-edge);
+  border-radius: 99px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 550;
+  padding-inline: 16px;
 }
 .mobile {
   display: none;
@@ -251,13 +230,19 @@ nav button {
 }
 dialog {
   width: min(92%, 380px);
-  border: 1px solid var(--line);
-  background: var(--paper);
+  border: 1px solid var(--glass-edge);
+  background: var(--glass-dense);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
   color: var(--ink);
-  border-radius: 16px;
+  border-radius: var(--card);
 }
 dialog::backdrop {
-  background: #0009;
+  background: #0007;
+}
+option {
+  background: var(--sheet);
+  color: var(--ink);
 }
 .menuhead {
   display: flex;
@@ -335,12 +320,11 @@ footer button {
   height: 44px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: var(--surface);
   overflow: hidden;
 }
 .dayNav .dayStep {
-  width: 36px;
-  min-width: 36px;
+  width: 44px;
+  min-width: 44px;
   height: 44px;
   padding: 0;
   border: 0;
@@ -412,27 +396,32 @@ header,
   gap: 12px;
 }
 header {
-  padding: clamp(24px, 3vw, 44px) 0;
+  padding: clamp(20px, 2.4vw, 34px) 2px 18px;
 }
 h1 {
   margin: 0;
-  font-size: clamp(30px, 4vw, 50px);
+  font-size: clamp(28px, 3vw, 42px);
   letter-spacing: -0.045em;
 }
 h1 span {
-  font-weight: 300;
-  color: var(--muted);
+  font-weight: 400;
+}
+h1 em {
+  font-style: normal;
+  font-weight: 500;
+  color: var(--accent);
 }
 .next {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
-  border-block: 1px solid var(--line);
-  padding: clamp(30px, 4vw, 52px) 0;
-  margin-bottom: 32px;
+  gap: 12px 20px;
+  padding: clamp(18px, 2vw, 28px);
+  margin-bottom: var(--gutter);
 }
 .summary {
+  flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -444,7 +433,7 @@ h1 span {
 .nextTitle,
 .next h2 {
   display: block;
-  font-size: clamp(28px, 4vw, 50px);
+  font-size: clamp(26px, 3vw, 40px);
   font-weight: 400;
   text-align: left;
   padding: 0;
@@ -482,7 +471,7 @@ h1 span {
   border-radius: 24px;
 }
 .next time {
-  font-size: clamp(46px, 7.6vw, 94px);
+  font-size: clamp(46px, 5.6vw, 78px);
   line-height: 1;
   letter-spacing: -0.065em;
   font-weight: 300;
@@ -507,7 +496,7 @@ article:not(.proposal) {
   display: flex;
   align-items: center;
   border-top: 1px solid var(--line);
-  padding: 12px 0;
+  padding: 8px 0;
 }
 article time {
   width: 80px;
@@ -656,64 +645,85 @@ article > .toToday {
   background: var(--error-bg);
 }
 
+/* The screens of a computer, as icons. Each has its name on hover and focus. */
+.dock {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  display: flex;
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid var(--glass-edge);
+  border-radius: 99px;
+  background: var(--glass-dense);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow: 0 14px 40px rgb(0 0 0 / 0.35);
+}
+.dock button {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  justify-content: center;
+  border: 0;
+  border-radius: 99px;
+  color: var(--ink);
+}
+.dock button[aria-current] {
+  background: var(--action);
+  color: var(--on-action);
+}
+.dock .navName {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3px 10px;
+  border-radius: 8px;
+  background: var(--sheet);
+  color: var(--ink);
+  font-size: 13px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+.dock button:focus-visible .navName {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .dock button:hover .navName {
+    opacity: 1;
+  }
+}
+.dock .inboxBadge {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  background: var(--accent);
+  color: var(--paper);
+}
 @media (min-width: 851px) {
-  /* Little room beside the names of the screens, so it gets a line below. */
-  :root {
-    --bar: calc(109px + env(safe-area-inset-top));
+  .layout {
+    padding-bottom: 110px;
   }
-  .feedback {
-    order: 1;
-    flex: 0 0 100%;
-    height: 44px;
-  }
-  .topbar {
-    flex-wrap: wrap;
-    row-gap: 0;
-  }
-  .topbar nav button {
-    height: 64px;
-  }
-}
-@media (min-width: 851px) and (max-width: 1100px) {
-  .topbar,
-  .topbar nav {
-    gap: 0 4px;
-  }
-  .topbar nav button {
-    padding-inline: 7px;
-  }
-  .brand {
-    margin-right: 6px;
-  }
-  .quick {
-    padding-inline: 10px;
-  }
-}
-@media (min-width: 851px) and (max-width: 1000px) {
-  .topbar nav button {
-    font-size: 14px;
-    padding-inline: 4px;
-  }
-  .topbar .brand {
-    font-size: 15px;
-  }
-  .topbar .quick {
-    font-size: 14px;
-    padding-inline: 6px;
+  html {
+    scroll-padding-bottom: 96px;
   }
 }
 @media (max-width: 850px) {
   .layout {
-    padding: 0 5% calc(100px + env(safe-area-inset-bottom));
+    padding: 0 12px calc(100px + env(safe-area-inset-bottom));
   }
   :root {
     --bar: calc(68px + env(safe-area-inset-top));
   }
   .topbar {
-    height: var(--bar);
     justify-content: space-between;
   }
-  .topbar nav,
+  .dock,
   .quick,
   .topbar:has([role="alert"]) .brand {
     display: none;
@@ -724,10 +734,14 @@ article > .toToday {
   .mobile {
     display: flex;
     position: fixed;
-    inset: auto 0 0;
-    background: var(--paper);
-    border-top: 1px solid var(--line);
-    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    inset: auto 10px calc(8px + env(safe-area-inset-bottom));
+    border: 1px solid var(--glass-edge);
+    border-radius: 24px;
+    background: var(--glass-dense);
+    -webkit-backdrop-filter: var(--blur);
+    backdrop-filter: var(--blur);
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.3);
+    padding: 5px;
     z-index: 3;
   }
   .mobile button {
@@ -739,7 +753,9 @@ article > .toToday {
     color: var(--muted);
   }
   .mobile button[aria-current] {
-    color: var(--accent);
+    border-radius: 19px;
+    background: var(--wash);
+    color: var(--ink);
   }
   html {
     scroll-padding-bottom: 90px;
@@ -761,7 +777,7 @@ article > .toToday {
   }
   .next {
     gap: 12px;
-    margin-bottom: 20px;
+    padding: 16px;
   }
   .next time {
     font-size: clamp(40px, 11vw, 70px);

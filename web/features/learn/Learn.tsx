@@ -129,45 +129,47 @@ export default function Learn({
           </div>
         )}
       </section>
-      <div className="studyFilters">
-        <div className="filters">
-          <label>
-            Topic or cue
-            <Icon name="Search" />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-          </label>
-          <label>
-            Subject
-            <select
-              value={subject}
-              onChange={(e) => setSubject(e.target.value)}
-            >
-              <option value="">All subjects</option>
-              {[...new Set(inUse.map((t) => t.topic.body.subject))].map((s) => (
-                <option key={s}>{s}</option>
-              ))}
-              <option>Archived topics</option>
-            </select>
-          </label>
-          <label>
-            Show
-            <select
-              value={show}
-              onChange={(e) => setShow(shows[e.target.selectedIndex])}
-            >
-              {shows.map((s) => (
-                <option key={s}>{s}</option>
-              ))}
-            </select>
-          </label>
+      <div className="panel">
+        <div className="studyFilters">
+          <div className="filters">
+            <label>
+              Topic or cue
+              <Icon name="Search" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </label>
+            <label>
+              Subject
+              <select
+                value={subject}
+                onChange={(e) => setSubject(e.target.value)}
+              >
+                <option value="">All subjects</option>
+                {[...new Set(inUse.map((t) => t.topic.body.subject))].map(
+                  (s) => (
+                    <option key={s}>{s}</option>
+                  ),
+                )}
+                <option>Archived topics</option>
+              </select>
+            </label>
+            <label>
+              Show
+              <select
+                value={show}
+                onChange={(e) => setShow(shows[e.target.selectedIndex])}
+              >
+                {shows.map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+              </select>
+            </label>
+          </div>
         </div>
-      </div>
-      {!archive && (
-        <>
+        {!archive && (
           <div className="actions">
             <button aria-haspopup="dialog" onClick={() => add("session")}>
               + New session
@@ -176,6 +178,10 @@ export default function Learn({
               + New study plan
             </button>
           </div>
+        )}
+      </div>
+      {!archive && (
+        <>
           <StudyCalendar
             items={items}
             records={records}
@@ -203,99 +209,101 @@ export default function Learn({
           )}
         </>
       )}
-      <div className="bar">
-        <h2>
-          Topics <span aria-live="polite">{matches.length}</span>
-        </h2>
-      </div>
-      <div className="actions">
-        <button aria-haspopup="dialog" onClick={() => add("topic")}>
-          + New topic
-        </button>
-      </div>
-      {missing.length > 0 && (
-        <details>
-          <summary>Systems interview prep</summary>
-          <p>
-            Ten subjects, from operating systems to production recovery. Each
-            25-minute lesson includes an interview question, a model answer and
-            an exercise.
-          </p>
-          <p>
-            Reviews start after your first practice on each topic. Existing and
-            archived lessons stay unchanged.
-          </p>
-          <button
-            disabled={track.busy}
-            onClick={() =>
-              track.save(missing, () => {
-                setQuery("");
-                setSubject("");
-              })
-            }
-          >
-            Add {missing.length} interview topics
+      <div className="panel">
+        <div className="bar">
+          <h2>
+            Topics <span aria-live="polite">{matches.length}</span>
+          </h2>
+        </div>
+        <div className="actions">
+          <button aria-haspopup="dialog" onClick={() => add("topic")}>
+            + New topic
           </button>
-        </details>
-      )}
-      {matches.length > 0 && (
-        <table aria-label="Topics">
-          <thead>
-            <tr>
-              <th>Topic / Subject</th>
-              <th>Confidence</th>
-              <th>Practice</th>
-              <th>Next recall</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {matches.map((t) => {
-              const next = dueFrom(counts, t);
-              const count = counts[t.id]?.attempts ?? 0;
-              return (
-                <tr key={t.id}>
-                  <td>
-                    <button
-                      aria-haspopup="dialog"
-                      onClick={() => setOpen({ id: t.id, mode: "details" })}
-                    >
-                      {t.body.title}
-                      <small>
-                        {t.body.subject}
-                        {t.body.notebook && " · " + t.body.notebook}
-                      </small>
-                    </button>
-                  </td>
-                  <td>
-                    {t.body.confidence
-                      ? t.body.confidence + " of 5"
-                      : "Not rated"}
-                  </td>
-                  <td>
-                    {count} {count === 1 ? "attempt" : "attempts"}
-                  </td>
-                  <td>
-                    <span
-                      className={next && next <= day() ? "soon" : undefined}
-                    >
-                      {dueText(next)}
-                    </span>
-                  </td>
-                  <td aria-hidden="true">›</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      )}
-      {!matches.length && (
-        <p className="empty" role="status">
-          {topics.length
-            ? "No matching topics"
-            : "Topics you add appear here with their next recall date."}
-        </p>
-      )}
+        </div>
+        {missing.length > 0 && (
+          <details>
+            <summary>Systems interview prep</summary>
+            <p>
+              Ten subjects, from operating systems to production recovery. Each
+              25-minute lesson includes an interview question, a model answer
+              and an exercise.
+            </p>
+            <p>
+              Reviews start after your first practice on each topic. Existing
+              and archived lessons stay unchanged.
+            </p>
+            <button
+              disabled={track.busy}
+              onClick={() =>
+                track.save(missing, () => {
+                  setQuery("");
+                  setSubject("");
+                })
+              }
+            >
+              Add {missing.length} interview topics
+            </button>
+          </details>
+        )}
+        {matches.length > 0 && (
+          <table aria-label="Topics">
+            <thead>
+              <tr>
+                <th>Topic / Subject</th>
+                <th>Confidence</th>
+                <th>Practice</th>
+                <th>Next recall</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {matches.map((t) => {
+                const next = dueFrom(counts, t);
+                const count = counts[t.id]?.attempts ?? 0;
+                return (
+                  <tr key={t.id}>
+                    <td>
+                      <button
+                        aria-haspopup="dialog"
+                        onClick={() => setOpen({ id: t.id, mode: "details" })}
+                      >
+                        {t.body.title}
+                        <small>
+                          {t.body.subject}
+                          {t.body.notebook && " · " + t.body.notebook}
+                        </small>
+                      </button>
+                    </td>
+                    <td>
+                      {t.body.confidence
+                        ? t.body.confidence + " of 5"
+                        : "Not rated"}
+                    </td>
+                    <td>
+                      {count} {count === 1 ? "attempt" : "attempts"}
+                    </td>
+                    <td>
+                      <span
+                        className={next && next <= day() ? "soon" : undefined}
+                      >
+                        {dueText(next)}
+                      </span>
+                    </td>
+                    <td aria-hidden="true">›</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+        {!matches.length && (
+          <p className="empty" role="status">
+            {topics.length
+              ? "No matching topics"
+              : "Topics you add appear here with their next recall date."}
+          </p>
+        )}
+      </div>
       {open && selected && (
         <Drawer
           // The topic name would give away the answer during recall.

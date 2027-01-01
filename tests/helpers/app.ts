@@ -155,11 +155,15 @@ export async function openApp(t: TestContext, seed: Seed = {}) {
     recordsOf: async <K extends Kind>(kind: K) =>
       (await read()).records.filter((r) => r.kind === kind) as Rec<K>[],
     itemsOf: async () => (await read()).data?.items ?? [],
-    // Opens an area from the header or from its More menu.
+    // Opens an area from the dock, or from the More menu of a phone.
     navigate: async (area: string) => {
+      // A screen can have a button with the name of another one.
+      const link = page
+        .locator("nav, dialog footer")
+        .getByRole("button", { name: area, exact: true });
       await button("More").waitFor();
-      if (!(await button(area).isVisible())) await button("More").click();
-      await button(area).click();
+      if (!(await link.isVisible())) await button("More").click();
+      await link.click();
     },
     // Saves one entry as another device of the same person would.
     elsewhere: async (change: (items: Item[]) => object) => {

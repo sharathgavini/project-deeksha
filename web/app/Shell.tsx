@@ -7,7 +7,6 @@ import { ThemeToggle } from "../ui/ThemeToggle.tsx";
 
 const Access = lazy(() => import("./Access.tsx"));
 export function Shell({
-  demo,
   feedback,
   children,
   captureOpen,
@@ -20,7 +19,6 @@ export function Shell({
   refreshAccount,
   download,
 }: {
-  demo: boolean;
   // What was saved, or went wrong. It has room of its own in the header.
   feedback: ReactNode;
   children: ReactNode;
@@ -42,8 +40,13 @@ export function Shell({
     "Today",
     "Planner",
     "Progress",
+    "Health",
+    "Meals",
+    "Learn",
+    "Career",
+    "Create",
+    "Life",
     "Inbox",
-    ...(demo ? ["Career", "Health"] : []),
   ];
   // The page tells what went wrong, and an open menu would cover it.
   const closing = (action: () => void) => () => {
@@ -64,11 +67,11 @@ export function Shell({
       <Icon name={name} />
       {name === "Inbox" ? (
         <>
-          Inbox
+          <span className="navName">Inbox</span>
           {inbox > 0 && <span className="inboxBadge">{inbox}</span>}
         </>
       ) : (
-        name
+        <span className="navName">{name}</span>
       )}
     </button>
   );
@@ -105,31 +108,6 @@ export function Shell({
       )}
       <div className="topbar">
         <div className="brand">Deeksha</div>
-        <nav aria-label="Primary">
-          {primary.map(link)}
-          <button
-            className="moreBtn"
-            aria-current={!primary.includes(view) ? "true" : undefined}
-            aria-haspopup="dialog"
-            onClick={() => menu.current?.showModal()}
-          >
-            More
-            <svg
-              className="moreChevron"
-              width="13"
-              height="13"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="m6 9 6 6 6-6" />
-            </svg>
-          </button>
-        </nav>
         {feedback}
         <ThemeToggle />
         <button
@@ -140,6 +118,17 @@ export function Shell({
           <span aria-hidden="true">+</span> Quick capture
         </button>
       </div>
+      <nav className="dock" aria-label="Primary">
+        {primary.map(link)}
+        <button
+          aria-current={!primary.includes(view) ? "true" : undefined}
+          aria-haspopup="dialog"
+          onClick={() => menu.current?.showModal()}
+        >
+          <Icon name="More" />
+          <span className="navName">More</span>
+        </button>
+      </nav>
       <main tabIndex={-1}>{children}</main>
       <nav className="mobile" aria-label="Shortcuts">
         {link("Today")}

@@ -476,7 +476,7 @@ test("no request reaches the rows of another person, and none is without a case"
       "/oauth/token",
       "/photo?",
       String.raw`/^\/photo\/([a-f0-9-]{36})(\/small)?$/`,
-      String.raw`/^\/assets\/[\w.-]+\.(js|css)$/`,
+      String.raw`/^\/assets\/[\w.-]+\.(js|css|webp)$/`,
       String.raw`/^\/media\/([a-f0-9-]{36})$/`,
     ].sort(),
     "an address has no case here",

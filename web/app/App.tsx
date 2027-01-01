@@ -23,7 +23,7 @@ const Splash = () => (
       <svg width="32" height="32" viewBox="0 0 34 34" fill="none">
         <path
           d="M6 23.5H28"
-          stroke="#f28a4b"
+          stroke="#b4c0ff"
           strokeWidth="1.8"
           strokeLinecap="round"
           strokeOpacity="0.6"
@@ -36,7 +36,7 @@ const Splash = () => (
         />
         <path
           d="M17 8.5V12M9.9 12.1L12.3 14.5M24.1 12.1L21.7 14.5"
-          stroke="#f28a4b"
+          stroke="#b4c0ff"
           strokeWidth="1.8"
           strokeLinecap="round"
         />

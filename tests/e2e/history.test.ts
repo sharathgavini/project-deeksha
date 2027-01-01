@@ -85,9 +85,11 @@ test("an account of two years starts with its last weeks only", async (t) => {
   await page.reload();
   await agenda.getByText("New gym").waitFor();
   await page.waitForLoadState("networkidle");
-  // Today also asks for the career (follow-ups due) and Garmin recovery nudge.
+  // Today also asks for the career (follow-ups due), the Garmin recovery nudge
+  // and the Garmin rides of eight weeks for the cards.
   assert.deepEqual(calls.map((c) => c.path).sort(), [
     "/garmin",
+    "/garminCycling",
     "/history",
     "/read",
   ]);

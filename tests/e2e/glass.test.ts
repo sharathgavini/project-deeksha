@@ -1,0 +1,104 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type { Rec } from "../../src/contracts/records.ts";
+import { block } from "../fixtures/plan.ts";
+import { on, openApp, today } from "../helpers/app.ts";
+
+const night = (day: string, minutes: number): Rec => ({
+  kind: "sleep",
+  id: "sleep-" + day,
+  parent: null,
+  archived: false,
+  body: { day, minutes, bed: "", wake: "", quality: null, note: "" },
+});
+const ride = (day: string, km: number): Rec => ({
+  kind: "ride",
+  id: "ride-" + day,
+  parent: null,
+  archived: false,
+  body: {
+    day,
+    time: "06:00",
+    km,
+    minutes: 60,
+    power: null,
+    entry: "",
+    note: "",
+  },
+});
+
+test("the cards of Today show the figures of Progress, and say what is missing", async (t) => {
+  const { page, navigate, snapshot } = await openApp(t, {
+    items: [
+      { ...block("a", "Walk", today, "07:00"), status: "Done" },
+      block("b", "Read", today, "18:00"),
+    ],
+    records: [night(today, 420), night(on(-7), 400), ride(today, 21)],
+  });
+  const glance = page.getByRole("region", { name: "This week" });
+  await glance.getByRole("button", { name: /^Sleep: 7h 0m/ }).waitFor();
+  await glance.getByRole("button", { name: /^Cycling: 21 km/ }).waitFor();
+  // Nothing recorded is not zero.
+  const weight = glance.getByRole("button", {
+    name: /^Body weight: not logged/,
+  });
+  await weight.getByText("Not logged").waitFor();
+  await page.getByRole("heading", { name: "1 of 2 done.", level: 1 }).waitFor();
+  await page
+    .getByRole("img", { name: "Day timeline, 2 timed, 1 done" })
+    .waitFor();
+  await snapshot("glass-today");
+  await weight.click();
+  await page.getByRole("heading", { name: "Progress", level: 1 }).waitFor();
+  await page.getByRole("button", { name: /^Sleep .*7h 0m/ }).waitFor();
+  await page.getByRole("button", { name: /^Cycling .*21 km/ }).waitFor();
+  await navigate("Today");
+  await glance.waitFor();
+  // Another day has no cards of this week.
+  await page.getByRole("button", { name: "Previous day" }).click();
+  await glance.waitFor({ state: "detached" });
+});
+
+test("the scene loads in both themes, and every card can do without blur", async (t) => {
+  const { page, server, snapshot } = await openApp(t, { width: 390 });
+  const scene = () =>
+    page.evaluate(
+      () =>
+        getComputedStyle(document.body, "::after").backgroundImage.match(
+          /url\("([^"]+)"\)/,
+        )![1],
+    );
+  const evening = await scene();
+  await page.getByRole("button", { name: "Use light mode" }).click();
+  const morning = await scene();
+  assert.notEqual(evening, morning);
+  for (const url of [evening, morning]) {
+    assert(url.startsWith(server.origin + "/assets/"), url);
+    const answer = await page.request.get(url);
+    assert.equal(answer.status(), 200);
+    assert.equal(answer.headers()["content-type"], "image/webp");
+  }
+  await snapshot("glass-morning");
+  const glass = () =>
+    page.evaluate(
+      () => getComputedStyle(document.querySelector(".next")!).backgroundColor,
+    );
+  assert.match(await glass(), /^rgba\(/);
+  const devtools = await page.context().newCDPSession(page);
+  await devtools.send("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-reduced-transparency", value: "reduce" }],
+  });
+  assert.match(await glass(), /^rgb\(/);
+});
+
+test("the dock names each screen for the keyboard", async (t) => {
+  const { page, button } = await openApp(t);
+  await button("Career").focus();
+  // As after a key, not after a touch.
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  const name = button("Career").locator(".navName");
+  assert.equal(await name.evaluate((el) => getComputedStyle(el).opacity), "1");
+  await page.keyboard.press("Enter");
+  await page.getByRole("heading", { name: "Career", level: 1 }).waitFor();
+});

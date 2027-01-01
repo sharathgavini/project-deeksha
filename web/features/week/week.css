@@ -99,7 +99,7 @@
   gap: 8px 16px;
   margin-top: 24px;
   padding: 12px 0;
-  background: var(--paper);
+  background: var(--sheet);
   border-top: 1px solid var(--line);
 }
 .weekSave p {

@@ -7,7 +7,7 @@ export const timeNow = () => indiaIso(Date.now()).slice(11, 16);
 export const isBlock = (i: Item) =>
   i.kind === "routine" || i.kind === "custom" || i.kind === "block";
 
-const minute = (time: string) =>
+export const minute = (time: string) =>
   Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
 // An interview is over at its end. A block can be done late, so it stays for an
 // hour. A task is to do until it is done.

@@ -172,7 +172,7 @@
     top: 5px;
     width: 9px;
     height: 9px;
-    background: var(--rail);
+    background: var(--sheet);
     border: 1px solid var(--muted);
     border-radius: 100%;
   }
@@ -300,7 +300,7 @@
     flex-wrap: wrap;
     gap: 12px;
     padding: 12px 0;
-    background: var(--rail);
+    background: var(--sheet);
     border-top: 1px solid var(--line);
   }
   .recordSave [role="alert"] {
@@ -338,7 +338,7 @@
   }
   .steps li.dragging {
     opacity: 0.96;
-    background: var(--surface, var(--wash));
+    background: var(--sheet);
     border-radius: 10px;
     box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
   }
@@ -447,7 +447,8 @@
     .recordSave {
       bottom: -22px;
     }
-    > .bar:not(.sectionBar) {
+    > .bar:not(.sectionBar),
+    > .panel > .bar {
       align-items: stretch;
       flex-direction: column;
     }

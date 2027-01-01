@@ -317,22 +317,6 @@ export default function Progress({
         </div>
       </div>
       <Loaded {...loaded}>
-        {tab === "Review" && (
-          <Reporting
-            key={week}
-            {...{ progress, busy, error, save, restore, revision }}
-          />
-        )}
-        {tab === "Body" && (
-          <BodyView
-            key={week}
-            {...{ schedule, items, records, today, busy, error, end }}
-            edit={(d) => {
-              setCheckDay(d);
-              open("checkin");
-            }}
-          />
-        )}
         {tab === "Overview" && (
           <OverviewView
             progress={progress}
@@ -352,29 +336,49 @@ export default function Progress({
             openReview={() => selectTab("Review")}
           />
         )}
-        {tab === "Goals" && (
-          <GoalsView
-            progress={progress}
-            records={records}
-            items={items}
-            show={show}
-            chooseExercise={choose}
-            openOverview={() => selectTab("Overview")}
-            busy={busy}
-            error={error}
-            save={save}
-          />
-        )}
-        {tab === "Patterns" && (
-          <PatternsView progress={progress} show={show} zoom={zoom} />
-        )}
-        {tab === "Review" && (
-          <ReviewView
-            progress={progress}
-            show={show}
-            editReflection={() => open("reflection")}
-            entriesOpen={entriesOpen}
-          />
+        {tab !== "Overview" && (
+          <div className="panel">
+            {tab === "Review" && (
+              <Reporting
+                key={week}
+                {...{ progress, busy, error, save, restore, revision }}
+              />
+            )}
+            {tab === "Body" && (
+              <BodyView
+                key={week}
+                {...{ schedule, items, records, today, busy, error, end }}
+                edit={(d) => {
+                  setCheckDay(d);
+                  open("checkin");
+                }}
+              />
+            )}
+            {tab === "Goals" && (
+              <GoalsView
+                progress={progress}
+                records={records}
+                items={items}
+                show={show}
+                chooseExercise={choose}
+                openOverview={() => selectTab("Overview")}
+                busy={busy}
+                error={error}
+                save={save}
+              />
+            )}
+            {tab === "Patterns" && (
+              <PatternsView progress={progress} show={show} zoom={zoom} />
+            )}
+            {tab === "Review" && (
+              <ReviewView
+                progress={progress}
+                show={show}
+                editReflection={() => open("reflection")}
+                entriesOpen={entriesOpen}
+              />
+            )}
+          </div>
         )}
         {(tab === "Overview" || tab === "Patterns") && (
           <div className="pg-insights">

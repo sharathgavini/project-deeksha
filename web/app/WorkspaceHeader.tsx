@@ -15,6 +15,7 @@ export function WorkspaceHeader({
   view,
   date,
   mode,
+  progress,
   busy,
   today,
   planner,
@@ -33,6 +34,8 @@ export function WorkspaceHeader({
   view: string;
   date: string;
   mode: Mode;
+  // How much of the day is done, in words. Nothing without entries.
+  progress: string;
   busy: boolean;
   today: boolean;
   planner: boolean;
@@ -68,7 +71,9 @@ export function WorkspaceHeader({
                 month: "long",
                 timeZone: "UTC",
               })}
+              {progress && "."}
             </span>
+            {progress && <em> {progress}</em>}
           </>
         ) : (
           view

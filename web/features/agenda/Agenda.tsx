@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
 import type { Item } from "../../../src/contracts/plan.ts";
 import { day, shortDate } from "../../shared/dates.ts";
 import { AddToday } from "../planner/AddToday.tsx";
 import { endTime } from "../planner/schedule.ts";
-import { nextUp, timeNow } from "./nextUp.ts";
+import { DayLine } from "./DayLine.tsx";
+import { nextUp } from "./nextUp.ts";
+import { useTimeNow } from "./useTimeNow.ts";
 
 type Actions = {
   edit: (item: Item) => void;
@@ -83,27 +84,19 @@ export function NextAction({
   due,
   planned,
   start,
+  running,
   ...actions
 }: Actions & {
   items: Item[];
+  // Whether this is the day that is running.
+  running: boolean;
   // Whether a block has a routine that can be started from here.
   planned: (item: Item) => boolean;
   start: (item: Item) => void;
   due?: Item;
 }) {
-  // The time goes on while the page stays open.
-  const [, pass] = useState(timeNow);
-  useEffect(() => {
-    // Background tabs can suspend timers. Refresh independently of data requests.
-    const refresh = () => pass(timeNow());
-    const timer = setInterval(refresh, 30000);
-    window.addEventListener("focus", refresh);
-    return () => {
-      clearInterval(timer);
-      window.removeEventListener("focus", refresh);
-    };
-  }, []);
-  const next = nextUp(items, due, day(), timeNow());
+  const now = useTimeNow();
+  const next = nextUp(items, due, day(), now);
   const passed = !next && items.some((i) => i.status === "Pending");
   return (
     <section className="next" aria-label="Next action">
@@ -150,6 +143,7 @@ export function NextAction({
           )}
         </div>
       )}
+      <DayLine items={items} next={next} now={running ? now : undefined} />
     </section>
   );
 }

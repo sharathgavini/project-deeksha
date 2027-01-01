@@ -1,20 +1,38 @@
 :root {
   color-scheme: dark;
-  --paper: #08090a;
-  --rail: #101112;
-  --surface: #1d1d20;
-  --ink: #f5f5f7;
-  --muted: #aaaab2;
-  --accent: #f28a4b;
-  --action: #f28a4b;
-  --on-action: #17100b;
-  --wash: #29292d;
-  --line: #2b2c2d;
-  --edge: #727279;
-  --error: #ffb5ae;
-  --error-bg: #411e21;
+  /* Solid, for the page before its picture and where glass cannot be. */
+  --paper: #17131a;
+  --sheet: #221d27;
+  /* See-through. Each lies on the scene or on other glass. */
+  --glass: rgb(22 18 24 / 0.56);
+  --glass-dense: rgb(27 23 32 / 0.86);
+  --glass-edge: rgb(255 255 255 / 0.13);
+  --rail: rgb(255 255 255 / 0.06);
+  --surface: rgb(255 255 255 / 0.09);
+  --wash: rgb(255 255 255 / 0.13);
+  --block: rgb(255 255 255 / 0.26);
+  --line: rgb(255 255 255 / 0.14);
+  --edge: rgb(255 255 255 / 0.36);
+  --blur: blur(22px) saturate(1.15);
+  --ink: #fbf8fb;
+  --muted: #d3cbd3;
+  --accent: #b4c0ff;
+  --action: #f7f4f8;
+  --on-action: #1b1720;
+  --blue: #4a64e8;
+  --mint: #4fe0ad;
+  --on-mint: #06301f;
+  --rose: #ff7592;
+  --amber: #ffc46b;
+  --error: #ffc2bb;
+  --error-bg: #55232a;
+  --halo: rgb(14 11 18 / 0.7);
+  --scene: url("../scene/evening.webp");
+  --veil: linear-gradient(rgb(14 11 18 / 0.4), rgb(14 11 18 / 0.5));
   accent-color: var(--accent);
-  --radius: 9px;
+  --radius: 11px;
+  --card: 20px;
+  --gutter: 14px;
   --gap: clamp(20px, 3vw, 48px);
   --display: system-ui, sans-serif;
   font:
@@ -25,22 +43,52 @@
   background: var(--paper);
 }
 body {
-  background: var(--paper);
   color: var(--ink);
 }
 :root[data-theme="light"] {
   color-scheme: light;
-  --paper: #fff;
-  --rail: #f7f7f8;
-  --surface: #f2f2f5;
-  --ink: #19191b;
-  --muted: #606068;
-  --accent: #a63d09;
-  --action: #a63d09;
+  --paper: #dfe5ef;
+  --sheet: #f7f8fc;
+  --glass: rgb(255 255 255 / 0.66);
+  --glass-dense: rgb(250 251 254 / 0.9);
+  --glass-edge: rgb(255 255 255 / 0.75);
+  --rail: rgb(40 44 80 / 0.05);
+  --surface: rgb(255 255 255 / 0.6);
+  --wash: rgb(40 44 80 / 0.1);
+  --block: rgb(40 44 80 / 0.16);
+  --line: rgb(40 44 80 / 0.16);
+  --edge: rgb(40 44 80 / 0.46);
+  --ink: #1a1a26;
+  --muted: #4a4c5e;
+  --accent: #3343b5;
+  --action: #23243a;
   --on-action: #fff;
-  --wash: #e7e7eb;
-  --line: #dedee3;
-  --edge: #85858d;
-  --error: #90211a;
-  --error-bg: #ffedea;
+  --blue: #3c52cf;
+  --mint: #0b7c5a;
+  --on-mint: #fff;
+  --rose: #c2274f;
+  --amber: #9a5a00;
+  --error: #8c1d17;
+  --error-bg: #ffe3df;
+  --halo: rgb(255 255 255 / 0.9);
+  --scene: url("../scene/morning.webp");
+  --veil: linear-gradient(rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.12));
+}
+/* For a device that asks for less, or a browser that cannot blur. */
+@media (prefers-reduced-transparency: reduce) {
+  :root,
+  :root[data-theme="light"] {
+    --glass: var(--sheet);
+    --glass-dense: var(--sheet);
+    --blur: none;
+  }
+}
+@supports not (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+  :root,
+  :root[data-theme="light"] {
+    --glass: var(--sheet);
+    --glass-dense: var(--sheet);
+  }
 }

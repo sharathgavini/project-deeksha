@@ -146,8 +146,9 @@ test("the header stays at the top while the page goes under it", async (t) => {
   const bar = () =>
     page.locator(".topbar").evaluate((el) => {
       const { top, bottom } = el.getBoundingClientRect();
-      const { backgroundColor } = getComputedStyle(el);
-      return { top, bottom, backgroundColor };
+      // Words that pass under it are blurred, so they never mix with its own.
+      const { backdropFilter } = getComputedStyle(el, "::before");
+      return { top, bottom, backdropFilter };
     });
   await agenda.getByText("Entry 29").waitFor();
   const first = await bar();
@@ -158,9 +159,9 @@ test("the header stays at the top while the page goes under it", async (t) => {
       document.documentElement.dataset.theme = it;
       window.scrollTo(0, 700);
     }, theme);
-    const { top, bottom, backgroundColor } = await bar();
+    const { top, bottom, backdropFilter } = await bar();
     assert.deepEqual([top, bottom], [0, first.bottom]);
-    assert.match(backgroundColor, /^rgb\(/);
+    assert.match(backdropFilter, /blur\(\d\dpx\)/);
     await app.snapshot("header-" + theme);
   }
   // What a save answers is in the header, wherever the page is.
@@ -229,7 +230,7 @@ test("what is saved or fails is told without covering a control", async (t) => {
   const look = async (name: string) => {
     for (const width of [375, 390, 851, 1000, 1101, 1319, 1320]) {
       await page.setViewportSize({ width, height: 844 });
-      const height = width <= 850 ? 68 : 109;
+      const height = width <= 850 ? 68 : 64;
       assert.deepEqual(
         await covered(),
         { under: [], fits: true, height },

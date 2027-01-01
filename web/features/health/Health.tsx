@@ -118,7 +118,7 @@ export default function Health({
       {tab === "Overview" ? (
         <Overview {...props} food={() => go("Food")} />
       ) : (
-        <div className="career">
+        <div className="career panel">
           {completed.length > 0 && (
             <details>
               <summary>Completed blocks this week ({completed.length})</summary>

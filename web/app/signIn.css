@@ -15,8 +15,20 @@ html:has(.auth) {
 .auth .theme {
   float: right;
 }
+#root > .auth {
+  padding: 32px;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--card);
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+}
 @media (max-width: 850px) {
   .auth {
     padding: 18px;
+  }
+  #root > .auth {
+    margin-inline: 12px;
+    padding: 20px;
   }
 }
