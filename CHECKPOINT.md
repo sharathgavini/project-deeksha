@@ -19,4 +19,6 @@ Remaining:
 
 NAS release from a Mac: `scripts/nas/bundle.ts` now builds `linux/amd64` on every computer and writes `send-to-nas.command` (`scripts/nas/send.py`). The first release sent this way was installed.
 
-Next: the owner checks the app on a phone and imports their own file, then decides on pushing the later commits and merging. The keys must not change.
+`kneeSidePlank` was redrawn again after the owner saw it in the app: lower legs on the floor, top hand on the hip. Its bundle is built in `~/deeksha-release` and not installed yet.
+
+Next: the owner installs that bundle, checks the app on a phone and imports their own file, then decides on pushing the later commits and merging. The keys must not change.

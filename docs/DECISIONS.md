@@ -474,4 +474,4 @@ Fixing light mode (`body` inheriting `--paper`/`--ink` instead of `index.html`'s
 
 **Estimate.** An exercise with only minutes counts those minutes, because it has no sets to multiply. One area and "Other" are not a choice, so they show no chips.
 
-**Bundle.** Everything went from 771,925 to 783,666 bytes (276,768 to 280,800 compressed) and what loads first from 313,495 to 314,541 (102,908 to 103,379 compressed), because of the poses, the engine fields, the names in the shared contract and the area chips. Raised the limits in `scripts/bundle.ts` to 784,000 / 281,000 / 315,000 / 103,500. The largest screen is 40,129 of 45,000, unchanged limit.
+**Bundle.** Everything went from 771,925 to 783,713 bytes (276,768 to 280,772 compressed) and what loads first from 313,495 to 314,541 (102,908 to 103,370 compressed), because of the poses, the engine fields, the names in the shared contract and the area chips. Raised the limits in `scripts/bundle.ts` to 784,000 / 281,000 / 315,000 / 103,500. The largest screen is 40,176 of 45,000, unchanged limit.
