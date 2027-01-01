@@ -1,14 +1,19 @@
 # REHAB-2 · Rehab animations and body areas · 1 January 2027
 
-Branch `claude/rehab-animations`, from `main` at `bd9240f`. Local only, not pushed. Scope: "REHAB-2" in SCOPE.md, row REHAB-2 in docs/BUILD.md.
+Branch `claude/rehab-animations`, from `main` at `bd9240f`. Local commits only. Not pushed, merged or deployed. Scope: "REHAB-2" in SCOPE.md. Decisions and bundle sizes: docs/DECISIONS.md.
 
-Approved by the owner:
-1. 32 new Rehab movements as poses in `moves.ts`, with a wrist, a ball or roller and a band between body parts in `kinematics.ts` and `StepIcon.tsx`. Existing movements must not change. Keys are fixed.
-2. `bodyArea` on library exercises and plan steps, with a choice in the library form.
-3. Area chips when choosing a Rehab routine for a block.
+Built, awaiting the owner's review:
+1. **Animations.** 32 new Rehab movements in `web/features/exercises/moves.ts`. `kinematics.ts` and `StepIcon.tsx` gained `hand`, `nose`, `round` and `loop`. Fingerprints and markup of the 64 earlier movements are unchanged.
+2. **Body areas.** `bodyArea` on library exercises and plan steps (`src/contracts`), carried through `planFrom`, `workoutChanges` and weekly plans, with a choice in `LibraryForm`.
+3. **Area chips.** `AreaPick.tsx` and `areas.ts`, used by `Attach.tsx` and `WorkoutFields.tsx`.
 
-Done: request recorded. Engine output from before recorded in `tests/fixtures/movements.ts`.
+Checked on a Mac with Node 24 and Chrome: `npm run check`, build and `check:bundle` pass. Unit and integration: 376 pass, 14 fail. Browser: 195 pass, 3 fail. All 17 also fail on `bd9240f` on this Mac. 14 are NAS, backup and photo encryption scripts that need Linux tools. 3 are in `layout`, `removal` and `studyPlans`. `tests/helpers/browser.ts` now uses Chrome on a Mac.
 
-Next: extend the engine, draw the movements and check each on a contact sheet outside Git.
+Every new movement was looked at in both themes. Pictures: `.git/rehab-2` on the owner's Mac.
 
-Rules: no real plan, dose, instruction or photo in Git. Do not push, merge or deploy.
+Remaining:
+- Not seen on an iPhone. Not run on Windows or Linux.
+- Banded knees apart is drawn from above, and its feet slide a little.
+- A server from before this release refuses records with a body area.
+
+Next: the owner reviews the pictures, then decides on push and the NAS release, and imports their own file. The keys must not change.
