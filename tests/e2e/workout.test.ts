@@ -16,6 +16,10 @@ test("a gym workout is set up in a new Planner entry and changed later", async (
   await page.getByLabel("Entry type").selectOption("Time block");
   await page.getByLabel("From", { exact: true }).fill("18:00");
   await page.getByLabel("To", { exact: true }).fill("18:45");
+  // Only an entry for Health shows it at once.
+  assert.equal(await type.count(), 0);
+  await unfold(page, "More options");
+  await button("+ Add a workout").click();
   await type.selectOption("Gym");
   assert.equal(
     await page.getByRole("combobox", { name: "Area" }).inputValue(),

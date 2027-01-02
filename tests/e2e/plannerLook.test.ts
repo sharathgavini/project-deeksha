@@ -169,3 +169,33 @@ test("a saved time block is given an end, repeated on chosen days and taken back
     .waitFor();
   assert((await itemsOf()).every((i) => !i.removed));
 });
+
+test("a routine added to a template stands in order of time", async (t) => {
+  const { page, button, navigate, drawer } = await openApp(t, {
+    width: 375,
+    touch: true,
+  });
+  await navigate("Planner");
+  await button("Templates").click();
+  await button("Edit template").click();
+  await drawer.getByRole("button", { name: "+ Add routine" }).click();
+  const added = drawer.locator("fieldset").last();
+  await added.getByLabel("Routine", { exact: true }).fill("Morning rehab");
+  // It stays in place while it is typed in.
+  await added.getByLabel("From", { exact: true }).fill("07:00");
+  assert.equal(
+    await added.getByLabel("Routine", { exact: true }).inputValue(),
+    "Morning rehab",
+  );
+  await button("Save template").click();
+  await drawer.waitFor({ state: "hidden" });
+  const listed = await page.locator(".slots time").allTextContents();
+  assert(listed.includes("07:00"));
+  assert.deepEqual(listed, listed.toSorted());
+  await button("Edit template").click();
+  const starts = await drawer
+    .getByLabel("From", { exact: true })
+    .evaluateAll((all) => all.map((el) => (el as HTMLInputElement).value));
+  assert.equal(starts.length, 8);
+  assert.deepEqual(starts, starts.toSorted());
+});

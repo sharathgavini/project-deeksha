@@ -7,6 +7,7 @@ import {
 import { Field } from "../../ui/Controls.tsx";
 import { Drawer } from "../../ui/Drawer.tsx";
 import { FromTo } from "../../ui/FromTo.tsx";
+import { byStart } from "./schedule.ts";
 import { useUnsaved } from "../../ui/useUnsaved.tsx";
 
 // Study and revision, whose length follows the kind of day.
@@ -27,7 +28,7 @@ export function TemplateEditor({
   close: () => void;
   error: string;
 }) {
-  const [rows, set] = useState(slots);
+  const [rows, set] = useState(() => byStart(slots));
   const { form, sent, question } = useUnsaved(busy);
   function update(key: string, patch: Partial<Slot>) {
     set(rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));

@@ -1,4 +1,5 @@
 import { lazy, useState } from "react";
+import { flushSync } from "react-dom";
 import type { Item } from "../../../src/contracts/plan.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
 import { day } from "../../shared/dates.ts";
@@ -16,6 +17,7 @@ import { planFrom } from "./routines.ts";
 import { RoutineStart } from "./RoutineStart.tsx";
 import { WorkoutFields } from "./WorkoutFields.tsx";
 import {
+  mayTakeWorkout,
   takesWorkout,
   workoutChanges,
   workoutFrom,
@@ -164,11 +166,15 @@ export default function BlockEditor({
       later={saved ? laterOf(saved, items).length : 0}
       remove={(all) => remove(all && saved ? laterOf(saved, items) : [])}
       addToday={saveWith(addToday)}
-      start={
-        !saved && (
-          <RoutineStart records={records} chosen={from} pick={startFrom} />
-        )
+      addWorkout={
+        !visible && mayTakeWorkout(entry, plan)
+          ? () => {
+              flushSync(() => change({ ...entry, area: "Health" }));
+              document.querySelector<HTMLElement>(".workout select")?.focus();
+            }
+          : undefined
       }
+      start={<RoutineStart records={records} chosen={from} pick={startFrom} />}
       repeat={
         repeats && (
           <RepeatEntry

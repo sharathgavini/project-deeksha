@@ -58,11 +58,11 @@ export { workoutKind };
 // Whether the plan of a block is a workout, and not a study routine.
 export const hasWorkout = (item: Item, plan?: Rec<"plan">) =>
   !!plan?.body.category || (blockArea(item) === "Health" && !ridden(item));
-// A new entry starts in the area Planner, whatever it is for.
 export const takesWorkout = (item: Item, plan?: Rec<"plan">) =>
-  !!item.kind &&
-  item.kind !== "goal" &&
-  (hasWorkout(item, plan) || (!plan && blockArea(item) === "Planner"));
+  !!item.kind && item.kind !== "goal" && hasWorkout(item, plan);
+// A new entry starts in the area Planner, whatever it is for.
+export const mayTakeWorkout = (item: Item, plan?: Rec<"plan">) =>
+  !!item.kind && item.kind !== "goal" && !plan && blockArea(item) === "Planner";
 
 export function routinesFor(
   item: Item,

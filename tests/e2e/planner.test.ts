@@ -46,6 +46,8 @@ test("a changed template applies once and keeps moved blocks", async (t) => {
     await page.getByLabel("From", { exact: true }).inputValue(),
     "10:30",
   );
+  assert.equal(await page.getByLabel("Workout type").count(), 0);
+  assert.equal(await page.locator(".startWith").count(), 0);
   await page.getByLabel("To", { exact: true }).fill("16:30");
   await save.click();
   await page.getByText("Office", { exact: true }).waitFor();

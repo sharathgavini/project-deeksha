@@ -11,7 +11,7 @@ import type { Status } from "../../shared/history.ts";
 import { Field } from "../../ui/Controls.tsx";
 export { EntryEditor } from "./EntryEditor.tsx";
 import { TemplateEditor } from "./TemplateEditor.tsx";
-import { defaults, routine } from "./schedule.ts";
+import { byStart, defaults, routine } from "./schedule.ts";
 import { endTime } from "../../shared/spans.ts";
 import "./planner.css";
 
@@ -106,7 +106,7 @@ export function Planner({
             </select>
           </Field>
           <ul className="slots">
-            {slots
+            {byStart(slots)
               .filter((s) => s.enabled)
               .map((s) => (
                 <li key={s.key}>

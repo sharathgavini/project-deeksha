@@ -13,6 +13,7 @@ import {
   newRow,
   newWorkout,
   routinesFor,
+  mayTakeWorkout,
   takesWorkout,
   withUsual,
   workoutChanges,
@@ -243,7 +244,15 @@ test("exercises of the other kind stay apart, and usual values fill in", () => {
 test("only blocks that can hold a workout offer one", () => {
   const at = (title: string, area: string, kind: Item["kind"] = "block") =>
     takesWorkout({ ...item, title, area, kind });
-  assert(at("Upper body", "Planner"));
+  // In Planner it has to be asked for, so an office block shows none.
+  assert(!at("Office", "Planner"));
+  assert(at("Gym", "Planner"));
+  const asks = (title: string, area = "Planner") =>
+    mayTakeWorkout({ ...item, title, area, kind: "block" });
+  assert(asks("Upper body"));
+  assert(!asks("Gym"));
+  assert(!asks("Study SQL"));
+  assert(!asks("Upper body", "Learn"));
   assert(at("Upper body", "Health"));
   assert(!at("Upper body", "Health", "goal"));
   assert(!at("Long ride", "Health"));

@@ -61,6 +61,10 @@ export const plainTitle = (title: string) =>
 
 const occurrenceKey = (date: string, key: string) => date + "-" + key;
 
+// A template keeps its routines in the order in which they were added.
+export const byStart = (slots: Slot[]) =>
+  slots.toSorted((a, b) => a.time.localeCompare(b.time));
+
 export function routine(
   date: string,
   mode: Mode,

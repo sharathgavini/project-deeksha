@@ -571,6 +571,8 @@ Fixing light mode (`body` inheriting `--paper`/`--ink` instead of `index.html`'s
 - **From and to.** `web/ui/FromTo.tsx` shows two times and hands on the start and the length, so the saved fields are the same. Moving the start keeps the length. An end before the start is on the next day, which the form says. A task without a time keeps its length field.
 - **Left as they are.** A ride logs a measured length. A content or study session may have a length and no time.
 - **Repeat.** It ends on a date, not after a number. Each day is an entry of its own, as before, so one can be moved or done alone. At most 90 fit in one save with what is in them. A day that already has the same title, time and type is left alone, so a second save adds nothing twice.
+- **Templates.** Routines are saved in the order in which they were added, and shown by their start (`byStart` in `web/features/planner/schedule.ts`). The editor sorts when it opens, so no row jumps while a time is typed.
+- **Workout.** Every block in Planner showed a workout type, since a new entry starts there. An office block showed it too. Now only Health shows it, and "Add a workout" under More options moves the block there.
 - **Not a series.** Entries of a repeat are not linked. "Remove this and 3 later" finds later pending ones with the same title, time and type. Blocks of a template do not repeat here, since templates do that.
 - **Cost.** Everything went to about 854,100 bytes. Limits rose to 856,000 and 306,500 compressed.
 - **Source.** `web/features/planner/repeatTask.ts`, `RepeatEntry.tsx`, `web/shared/spans.ts`, `tests/unit/plannerAudit.test.ts`, `tests/e2e/plannerLook.test.ts`.

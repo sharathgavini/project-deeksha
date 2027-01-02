@@ -505,3 +505,11 @@ Asked for by the owner with a picture of a saved time block: "instead of duratio
 - **Repeat.** Tasks and time blocks: every day, on chosen days, weekly, monthly or yearly, until a date, at most 90 at once. The form says how many it adds. Each is an entry of its own, with its own copy of the workout, topics and target. One that is already there is not added twice.
 - **Take back.** A saved entry offers to remove itself together with the same ones after it, with Undo.
 - **Save bar.** One line. Remove stands above it.
+
+### Templates in order of time (2 January 2027)
+
+Asked for by the owner with a picture of Templates, where 07:00 stood last: "Routine should be sorted in ascending order." The list and the template editor show routines by their start. While the editor is open no row jumps.
+
+### No workout in an office block (2 January 2027)
+
+Asked for by the owner with a picture of a new office block: "Office planner says workout type." A block shows the workout type only in the area Health or with a title such as Gym or Rehab. Any other block in Planner has "Add a workout" under More options. An entry that opens with a title, as Office does, offers no routines to start from.

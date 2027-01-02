@@ -45,6 +45,7 @@ export function EntryEditor({
   cancel,
   remove,
   later,
+  addWorkout,
   suggestArea,
   canShare,
   repeating,
@@ -64,6 +65,7 @@ export function EntryEditor({
   remove: (all: boolean) => void;
   later: number;
   // Only with a local model.
+  addWorkout?: () => void;
   suggestArea?: () => void;
   canShare?: boolean;
   repeating?: boolean;
@@ -73,6 +75,8 @@ export function EntryEditor({
   // What goes in the block, from the feature that knows about it.
   children?: ReactNode;
 }) {
+  // One that opens with a title, as an office block, is already chosen.
+  const [fresh] = useState(!saved && !edit.title);
   const isBlock = !!edit.kind && edit.kind !== "goal";
   const { form, sent, question } = useUnsaved(busy);
   // What was filled in before is not hidden.
@@ -109,8 +113,8 @@ export function EntryEditor({
           }
         />
       </Field>
-      {start}
-      {canShare && !saved && (
+      {fresh && start}
+      {fresh && canShare && (
         <div className="startWith">
           <small>With your partner</small>
           <div className="chips">
@@ -302,6 +306,11 @@ export function EntryEditor({
             />
             Share with partner (schedule only; logs stay private)
           </label>
+        )}
+        {addWorkout && (
+          <button type="button" onClick={addWorkout}>
+            + Add a workout
+          </button>
         )}
         <label>
           Notes
