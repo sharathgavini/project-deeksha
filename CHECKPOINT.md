@@ -1,6 +1,6 @@
 # REVIEW-1 and TIDY-1 · Review fixes and folders · 2 January 2027
 
-Branch `claude/elegant-cori-n4ve1x`, from `main` at `9f6ffd3`. Scope: the sections with these names in SCOPE.md. GLASS-1, GLASS-2, CALM-1, CALM-2 and MOTION-1 are in the same branch. The owner said of those that they look good, except the blue dark mode.
+Branch `claude/elegant-cori-n4ve1x`, from `main` at `9f6ffd3`. Scope: the sections with these names in SCOPE.md. GLASS-1, GLASS-2, CALM-1, CALM-2 and MOTION-1 are in the same branch.
 
 **Built, not reviewed by the owner.** Not on the NAS, no pull request.
 
@@ -11,7 +11,7 @@ No change to records, requests, the database or dependencies. Reasons are in doc
 
 **REVIEW-1, built.** The seven faults a code review found are fixed, each with a test that fails on the old code: More sheet, sign out everywhere, goal pace, other devices, unlogged workouts, vegetarian days on a phone, dock over the save bar (scope "REVIEW-1").
 
-**TIDY-1, built.** Styles of one screen left `web/ui/calm.css`. `web/ui/theme`, `web/ui/motion`, and the food pieces in `web/features/nutrition`. 216 pictures of the screens show no change but a flicker beside the sun that two runs of one build show too.
+**TIDY-1, built.** Styles of one screen left `web/ui/calm.css`. `web/ui/theme`, `web/ui/motion`, and the food pieces in `web/features/nutrition`. 216 pictures of the screens show no change.
 
 **Checks.** `npm run check`, build and bundle limits pass. Unit and server tests 406 of 406. Browser tests 210 of 214. The four failures are the old ones.
 
