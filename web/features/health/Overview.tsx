@@ -23,7 +23,10 @@ function DistanceTrend({
   const maximum = Math.max(1, ...known.map((d) => d.km!));
   const sum = Math.round(known.reduce((n, d) => n + d.km!, 0) * 100) / 100;
   return (
-    <section aria-label="Cycling distance">
+    <section
+      aria-label="Cycling distance"
+      className={known.length || completed.size ? undefined : "void"}
+    >
       <h2>Cycling distance</h2>
       <p className="distance">
         {known.length ? (
@@ -42,51 +45,53 @@ function DistanceTrend({
             ? "distance missing"
             : "nothing recorded"}
       </small>
-      <ol className="trend">
-        {days.map(({ day: date, km, rides }) => (
-          <li key={date}>
-            <time dateTime={date}>
-              {date === day()
-                ? "Today"
-                : new Date(date).toLocaleDateString("en-IN", {
-                    weekday: "short",
-                    timeZone: "UTC",
-                  })}
-            </time>
-            <span>
-              {km !== null
-                ? km + " km"
-                : rides
-                  ? "No distance"
-                  : completed.has(date)
-                    ? "Done"
-                    : "Not logged"}
-            </span>
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 100"
-              preserveAspectRatio="none"
-            >
-              {km === null ? (
-                <path
-                  d="M12 0V100"
-                  stroke="currentColor"
-                  strokeDasharray="3 5"
-                />
-              ) : (
-                <rect
-                  x="0"
-                  y={100 - (km / maximum) * 100}
-                  width="24"
-                  height={(km / maximum) * 100}
-                  rx="3"
-                  fill="currentColor"
-                />
-              )}
-            </svg>
-          </li>
-        ))}
-      </ol>
+      {(known.length > 0 || completed.size > 0) && (
+        <ol className="trend">
+          {days.map(({ day: date, km, rides }) => (
+            <li key={date}>
+              <time dateTime={date}>
+                {date === day()
+                  ? "Today"
+                  : new Date(date).toLocaleDateString("en-IN", {
+                      weekday: "short",
+                      timeZone: "UTC",
+                    })}
+              </time>
+              <span>
+                {km !== null
+                  ? km + " km"
+                  : rides
+                    ? "No distance"
+                    : completed.has(date)
+                      ? "Done"
+                      : "Not logged"}
+              </span>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 100"
+                preserveAspectRatio="none"
+              >
+                {km === null ? (
+                  <path
+                    d="M12 0V100"
+                    stroke="currentColor"
+                    strokeDasharray="3 5"
+                  />
+                ) : (
+                  <rect
+                    x="0"
+                    y={100 - (km / maximum) * 100}
+                    width="24"
+                    height={(km / maximum) * 100}
+                    rx="5"
+                    fill="currentColor"
+                  />
+                )}
+              </svg>
+            </li>
+          ))}
+        </ol>
+      )}
     </section>
   );
 }
@@ -154,7 +159,15 @@ export function Overview(props: Props & { food: () => void }) {
   return (
     <div className="health">
       <div className="overview">
-        <section aria-label="Summary">
+        <section
+          aria-label="Summary"
+          // Five times "not logged" says nothing.
+          className={
+            rows.every(([, v]) => /^(Not|Nothing) /.test(v))
+              ? "void"
+              : undefined
+          }
+        >
           <h2>Summary</h2>
           <dl>
             {rows.map(([name, value]) => (

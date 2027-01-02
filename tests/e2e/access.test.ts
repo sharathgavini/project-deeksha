@@ -5,7 +5,9 @@ for (const width of [390, 1280])
   test("MCP grant and revoke in More at " + width, async (t) => {
     const { button, page, navigate } = await openApp(t, { width });
     await navigate("Access");
-    await page.getByText("Google Calendar is not configured.").waitFor();
+    await button("Sync").click();
+    await page.getByText(/^Not set up on this server yet/).waitFor();
+    await button("Assistants").click();
     await page.getByText("Create manual access key").click();
     const create = button("Create access key");
     assert.ok(await create.isDisabled());
@@ -25,9 +27,10 @@ for (const width of [390, 1280])
   });
 
 test("Access lists current session and supports changing a password", async (t) => {
-  const { navigate, page } = await openApp(t, { width: 375 });
+  const { navigate, page, button } = await openApp(t, { width: 375 });
   await navigate("Access");
-  await page.getByText("This session").waitFor();
+  await button("Account").click();
+  await page.getByText("This device").waitFor();
   await page.locator("summary").filter({ hasText: "Change password" }).click();
   const form = page.getByRole("form", { name: "Change password" });
   await form.getByLabel("Current password").fill("Test-only-passphrase");

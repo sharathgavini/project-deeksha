@@ -136,6 +136,7 @@ main section > .bar:first-child,
       .next,
       .pg section,
       main section section,
+      .editor section,
       dialog section
     ),
   .panel,

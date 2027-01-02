@@ -4,7 +4,7 @@ import { test } from "node:test";
 import type { Rec } from "../../src/contracts/records.ts";
 import { shift, shortDate, weekday } from "../../web/shared/dates.ts";
 import { block } from "../fixtures/plan.ts";
-import { on, openApp, today } from "../helpers/app.ts";
+import { on, openApp, today, unfold } from "../helpers/app.ts";
 
 const topic = (id: string, title: string, learned = ""): Rec<"topic"> => ({
   ...{ kind: "topic", id, parent: null, archived: false },
@@ -111,6 +111,7 @@ test("a study plan over three topics agrees in Learn, Today and Planner", async 
   await button("Week").click();
   await button("Next week").click();
   await calendar.getByRole("button", { name: /Worker threads/ }).click();
+  await unfold(page, "More actions");
   await press("Unschedule");
   await press("Close details");
   const waiting = page.getByRole("region", { name: "Unscheduled sessions" });
@@ -209,6 +210,7 @@ test("reviews show on their days, and only due ones can be answered", async (t) 
   await page.keyboard.press("Escape");
 
   // Filters leave just their part.
+  await unfold(page, "Filter");
   const show = page.getByLabel("Show");
   await show.selectOption("Study");
   await calendar

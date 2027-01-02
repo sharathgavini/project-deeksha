@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { on, openApp, today } from "../helpers/app.ts";
+import { on, openApp, today, unfold } from "../helpers/app.ts";
 import { openTwo, sharePorridge } from "../helpers/household.ts";
 
 test("new daily UX controls work at 375px without sideways scroll", async (t) => {
@@ -146,7 +146,10 @@ test("new daily UX controls work at 375px without sideways scroll", async (t) =>
   );
   assert.equal(
     await mine.page
-      .getByRole("checkbox", { name: /Share with partner/i })
+      .getByRole("checkbox", {
+        name: /Share with partner/i,
+        includeHidden: true,
+      })
       .isChecked(),
     true,
   );
@@ -154,16 +157,18 @@ test("new daily UX controls work at 375px without sideways scroll", async (t) =>
   await mine.tap("Cancel");
   await mine.tap("Discard");
 
-  // Progress: Copy digest + Export CSV + food days logged.
+  // Progress: Share has Copy digest + Export CSV + food days logged.
   await mine.navigate("Progress");
+  await unfold(mine.page, "Share");
   await mine.page.getByRole("button", { name: "Copy digest" }).waitFor();
   await mine.page.getByRole("button", { name: "Export CSV" }).waitFor();
-  await mine.page.getByText(/food days logged/).waitFor();
+  await mine.page.getByText(/food days? logged/).waitFor();
   await mine.snapshot("ux-progress-375");
 
   // Access: Garmin sync line (wait for drawer-in animation to settle).
   await mine.tap("More");
   await mine.tap("Access");
+  await mine.tap("Sync");
   await mine.page.getByText(/Garmin sync:/).waitFor();
   await mine.page.evaluate(() =>
     Promise.all(

@@ -8,6 +8,7 @@ import type { Measure } from "../../../src/contracts/progress.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
 import { day, monday, shift, shortDate } from "../../shared/dates.ts";
 import { period, useHistory } from "../../shared/history.ts";
+import { curve } from "../../ui/curve.ts";
 import { format, fraction, report, type Report } from "./progressMetrics.ts";
 import { delta, title } from "./progressText.ts";
 import { goalsIn } from "./weekProgress.ts";
@@ -46,7 +47,9 @@ function Bars({ r, k }: { r: Report; k: Measure }) {
             y={55 - Math.max(2, (v / top) * 52)}
             width="14"
             height={Math.max(2, (v / top) * 52)}
-            rx="3.5"
+            className="glanceBar"
+            style={{ animationDelay: i * 30 + "ms" }}
+            rx="5"
             fill="currentColor"
             opacity={i === values.length - 1 ? 1 : 0.5}
           />
@@ -86,19 +89,21 @@ function Line({ r, goal }: { r: Report; goal?: number }) {
           strokeLinecap="round"
         />
       )}
-      <path
-        d={known
-          .map(
-            ({ v, i }, n) =>
-              (n && known[n - 1].i === i - 1 ? "L" : "M") + x(i) + " " + y(v),
-          )
-          .join("")}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      {curve(
+        values.map((v, i) => (v === null ? null : { x: x(i), y: y(v) })),
+      ).map((run) => (
+        <path
+          key={run.from.x}
+          className="glanceLine"
+          d={run.line + (run.single ? "h.01" : "")}
+          pathLength="1"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      ))}
       {known.length > 0 && (
         <circle
           cx={x(known.at(-1)!.i)}
@@ -148,12 +153,18 @@ export default function Glance({
   const weight = r.now.weight.value;
   const share =
     goal && weight !== null ? fraction(goal.start, goal.target, weight) : null;
+  // A card without a single value in eight weeks says nothing.
+  const has = (k: Measure) => r.weeks.some((w) => w[k].value !== null);
+  const keeps = kept.filter(has);
+  if (!keeps.length && !(["sleep", "cycling", "weight"] as const).some(has))
+    return null;
   const card = (
     k: Measure,
     about: string,
     screen: string,
     chart: ReactNode,
   ) => {
+    if (!has(k)) return null;
     const { value } = r.now[k];
     const change = delta(r, k);
     return (
@@ -199,22 +210,24 @@ export default function Glance({
         "Progress",
         <Line r={r} goal={goal?.target} />,
       )}
-      <button className="glanceCard kept" onClick={() => open("Progress")}>
-        <span className="glanceHead">Kept up this week</span>
-        {kept.map((k) => {
-          const { value, coverage } = r.now[k];
-          return (
-            <span className="glanceRow" key={k}>
-              <span>{title(k)}</span>
-              <span className="glanceRail" aria-hidden="true">
-                <i style={{ width: (value ?? 0) + "%" }} />
+      {keeps.length > 0 && (
+        <button className="glanceCard kept" onClick={() => open("Progress")}>
+          <span className="glanceHead">Kept up this week</span>
+          {keeps.map((k) => {
+            const { value, coverage } = r.now[k];
+            return (
+              <span className="glanceRow" key={k}>
+                <span>{title(k)}</span>
+                <span className="glanceRail" aria-hidden="true">
+                  <i style={{ width: (value ?? 0) + "%" }} />
+                </span>
+                <span>{value === null ? "No data" : value + "%"}</span>
+                {value !== null && <small>{coverage}</small>}
               </span>
-              <span>{value === null ? "No data" : value + "%"}</span>
-              {value !== null && <small>{coverage}</small>}
-            </span>
-          );
-        })}
-      </button>
+            );
+          })}
+        </button>
+      )}
     </section>
   );
 }

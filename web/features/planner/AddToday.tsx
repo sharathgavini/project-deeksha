@@ -19,7 +19,7 @@ export function AddToday({
         disabled={busy}
         onClick={() => add(item)}
       >
-        Add to today
+        + Today
       </button>
     )
   );

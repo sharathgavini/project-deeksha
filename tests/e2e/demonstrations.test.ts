@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { openApp, today } from "../helpers/app.ts";
+import { openApp, today, unfold } from "../helpers/app.ts";
 import { sampleGif } from "../../scripts/sample.ts";
 import { routine } from "../../web/features/planner/schedule.ts";
 
@@ -26,7 +26,7 @@ test("a demonstration is suggested, changed, uploaded or left out", async (t) =>
     buffer,
   });
   // Gym: an alias, a changed mind, then no animation at all.
-  await button("Templates ▾").click();
+  await button("Templates").click();
   await button("Routines").click();
   await button("+ New item").click();
   const name = routines.getByLabel("Name", { exact: true });
@@ -107,7 +107,7 @@ test("a rehab plan shows its demonstrations and keeps them later", async (t) => 
   const category = routines.getByLabel("Category");
   const name = routines.getByLabel("Name", { exact: true });
   await navigate("Planner");
-  await button("Templates ▾").click();
+  await button("Templates").click();
   await button("Routines").click();
   const demos = routines.getByRole("group", { name: "Demonstration" });
   const choose = async (at: number, query: string, name: RegExp) => {
@@ -205,9 +205,11 @@ test("a rehab plan shows its demonstrations and keeps them later", async (t) => 
     );
   await thumbnail.scrollIntoViewIfNeeded();
   await settles("running");
+  await unfold(page, "More actions");
   await button("Pause animations").click();
   await settles("paused");
   await rehab.locator("li canvas").waitFor();
+  await unfold(page, "More actions");
   await button("Play animations").click();
   await settles("running");
   const view = page.viewportSize()!;
@@ -224,7 +226,7 @@ test("a rehab plan shows its demonstrations and keeps them later", async (t) => 
   // Rename one, change another and confirm the one left open. The plan
   // already saved keeps what it had. A new one gets the new choices.
   await navigate("Planner");
-  await button("Templates ▾").click();
+  await button("Templates").click();
   await button("Routines").click();
   await button("Edit item: Glute bridge").click();
   await name.fill("Evening lift");

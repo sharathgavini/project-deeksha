@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { openApp, today } from "../helpers/app.ts";
+import { openApp, today, unfold } from "../helpers/app.ts";
 import { block } from "../fixtures/plan.ts";
 import {
   sampleChanges,
@@ -65,6 +65,7 @@ test("a new topic can be archived and found again", async (t) => {
   await button("Restore topic").waitFor();
   await page.keyboard.press("Escape");
   assert.equal(await button(/^Binary search/).count(), 0);
+  await unfold(page, "Filter");
   await page.getByLabel("Subject").selectOption("Archived topics");
   await button(/^Binary search/).waitFor();
   await snapshot("learn");

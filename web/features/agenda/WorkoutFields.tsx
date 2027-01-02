@@ -1,16 +1,20 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { Item } from "../../../src/contracts/plan.ts";
-import { categories, type Category } from "../../../src/contracts/exercises.ts";
+import {
+  categories,
+  type Category,
+  type Demo,
+} from "../../../src/contracts/exercises.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
 import type { Track } from "../../shared/records.ts";
 import { Field } from "../../ui/Controls.tsx";
 import { GripIcon, useRowDrag } from "../../ui/useRowDrag.tsx";
-import { DemoPick } from "../exercises/Demonstration.tsx";
+import { DemoIcon, DemoPick } from "../exercises/Demonstration.tsx";
 import { AreaPick } from "./AreaPick.tsx";
 import type { Area } from "./areas.ts";
 import { planFrom } from "./routines.ts";
 import { TargetFields } from "./TargetFields.tsx";
-import { size } from "./steps.ts";
+import { size, targetText } from "./steps.ts";
 import {
   demoOf,
   exercisesFor,
@@ -25,6 +29,63 @@ import {
   type WorkoutRow,
 } from "./workout.ts";
 import "./workout.css";
+
+// One exercise, closed to its name, dose and picture. Opening one closes the
+// others. Its fields stay in the form, which checks and compares them.
+function Fold({
+  row,
+  open,
+  demo,
+  media,
+  children,
+}: Pick<Track, "media"> & {
+  row: WorkoutRow;
+  open: boolean;
+  demo: Demo;
+  children: ReactNode;
+}) {
+  const [first] = useState(open || (!row.step && !row.title));
+  const dose = [
+    targetText(row.target),
+    row.amount,
+    row.minutes && row.minutes + " min",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return (
+    <details
+      className="exercise"
+      open={first}
+      onToggle={(e) => {
+        const self = e.currentTarget;
+        if (!self.open) return;
+        self
+          .closest(".workoutRows")!
+          .querySelectorAll<HTMLDetailsElement>(".exercise[open]")
+          .forEach((other) => other !== self && (other.open = false));
+      }}
+      // A closed field cannot say why it stops the form. The first one does.
+      onInvalidCapture={(e) => {
+        const field = e.target as HTMLInputElement;
+        if (
+          field.form?.querySelector(
+            "input:invalid, select:invalid, textarea:invalid",
+          ) === field
+        )
+          e.currentTarget.open = true;
+      }}
+    >
+      <summary>
+        <span>
+          <b>{row.title || "New exercise"}</b>
+          {dose && <small>{dose}</small>}
+        </span>
+        {demo && <DemoIcon demo={demo} media={media} state="paused" />}
+      </summary>
+      <div>{children}</div>
+    </details>
+  );
+}
 
 // Sets up the workout of one block, in the editor of the block and in its
 // details. Null means that it has none.
@@ -67,33 +128,32 @@ export function WorkoutFields({
   });
   return (
     <div className="workout" role="group" aria-label="Workout">
-      <Field label="Workout type">
-        <select
-          required={required}
-          value={draft ? kind || "other" : ""}
-          onChange={(e) => {
-            const chosen = e.target.value;
-            if (!chosen) return change(null);
-            const from =
-              draft ?? (plan ? workoutOf(item, plan) : newWorkout(""));
-            change({
-              ...from,
-              kind: chosen === "other" ? "" : (chosen as Category),
-            });
-          }}
-        >
-          <option value="" disabled={required}>
-            {required ? "Choose" : "None"}
-          </option>
-          {categories.map((c) => (
-            <option key={c}>{c}</option>
-          ))}
-          {draft && !kind && <option value="other">Other routine</option>}
-        </select>
-      </Field>
-      {!draft && plan && <p>Saving clears the workout. Its log is kept.</p>}
-      {draft && (
-        <>
+      <div className="workoutHead">
+        <Field label="Workout type">
+          <select
+            required={required}
+            value={draft ? kind || "other" : ""}
+            onChange={(e) => {
+              const chosen = e.target.value;
+              if (!chosen) return change(null);
+              const from =
+                draft ?? (plan ? workoutOf(item, plan) : newWorkout(""));
+              change({
+                ...from,
+                kind: chosen === "other" ? "" : (chosen as Category),
+              });
+            }}
+          >
+            <option value="" disabled={required}>
+              {required ? "Choose" : "None"}
+            </option>
+            {categories.map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+            {draft && !kind && <option value="other">Other routine</option>}
+          </select>
+        </Field>
+        {draft && (
           <Field label="Workout name">
             <input
               maxLength={200}
@@ -102,43 +162,51 @@ export function WorkoutFields({
               onChange={(e) => change({ ...draft, title: e.target.value })}
             />
           </Field>
+        )}
+      </div>
+      {!draft && plan && <p>Saving clears the workout. Its log is kept.</p>}
+      {draft && (
+        <>
           {routines.length > 0 && (
-            <div className="workoutPick">
-              <Field label="Saved routine">
-                <select
-                  value={picked}
-                  onChange={(e) => {
-                    pick(e.target.value);
+            <details className="saved" open={!rows.length}>
+              <summary>Use a saved routine</summary>
+              <div className="workoutPick">
+                <Field label="Saved routine">
+                  <select
+                    value={picked}
+                    onChange={(e) => {
+                      pick(e.target.value);
+                      setAreas(undefined);
+                    }}
+                  >
+                    <option value="">Choose</option>
+                    {routines.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.body.title}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                {routine && (
+                  <AreaPick
+                    steps={planFrom(routine, records, item).body.steps}
+                    chosen={areas}
+                    change={setAreas}
+                  />
+                )}
+                <button
+                  type="button"
+                  disabled={!routine}
+                  onClick={() => {
+                    change(workoutFrom(routine!, records, item, kind, areas));
+                    pick("");
                     setAreas(undefined);
                   }}
                 >
-                  <option value="">Choose</option>
-                  {routines.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.body.title}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              {routine && (
-                <AreaPick
-                  steps={planFrom(routine, records, item).body.steps}
-                  chosen={areas}
-                  change={setAreas}
-                />
-              )}
-              <button
-                type="button"
-                disabled={!routine}
-                onClick={() => {
-                  change(workoutFrom(routine!, records, item, kind, areas));
-                  pick("");
-                  setAreas(undefined);
-                }}
-              >
-                Use routine
-              </button>
-            </div>
+                  Use routine
+                </button>
+              </div>
+            </details>
           )}
           <div className="workoutRows" ref={listRef}>
             {rows.map((row, i) => {
@@ -152,31 +220,17 @@ export function WorkoutFields({
                   aria-label={`Exercise ${i + 1}`}
                   key={row.key}
                 >
-                  <div className="dragRowHead">
-                    {rows.length > 1 && (
-                      <button
-                        type="button"
-                        className="dragHandle"
-                        aria-label={`Reorder ${name}`}
-                        title="Drag to reorder (or press Up/Down arrows)"
-                        {...handleProps(row.key, i, rows.length)}
-                      >
-                        <GripIcon />
-                      </button>
-                    )}
-                    <small>{`Exercise ${i + 1}`}</small>
-                    {!logged && (
-                      <button
-                        type="button"
-                        aria-label={`Remove ${name}`}
-                        onClick={() =>
-                          setRows(rows.filter((r) => r.key !== row.key))
-                        }
-                      >
-                        Remove
-                      </button>
-                    )}
-                  </div>
+                  {rows.length > 1 && (
+                    <button
+                      type="button"
+                      className="dragHandle"
+                      aria-label={`Reorder ${name}`}
+                      title="Drag to reorder (or press Up/Down arrows)"
+                      {...handleProps(row.key, i, rows.length)}
+                    >
+                      <GripIcon />
+                    </button>
+                  )}
                   {logged ? (
                     <p>
                       {/* A new order counts as a change. */}
@@ -190,7 +244,12 @@ export function WorkoutFields({
                       </small>
                     </p>
                   ) : (
-                    <>
+                    <Fold
+                      row={row}
+                      open={rows.length === 1}
+                      demo={demoOf(row, library, kind)}
+                      media={media}
+                    >
                       <Field label="Exercise">
                         <input
                           required
@@ -213,23 +272,6 @@ export function WorkoutFields({
                           }}
                         />
                       </Field>
-                      {kind && row.title.trim() && (
-                        <div>
-                          {/* A new choice counts as a change. */}
-                          <input type="hidden" value={"" + row.demo} />
-                          <DemoPick
-                            title={row.title}
-                            saved={{
-                              demo: demoOf(row, library, kind) || undefined,
-                            }}
-                            picked={row.demo}
-                            pick={(demo) => update(row.key, { demo })}
-                            confirm
-                            media={media}
-                            upload={upload}
-                          />
-                        </div>
-                      )}
                       <TargetFields
                         target={row.target}
                         change={(target) => update(row.key, { target })}
@@ -275,7 +317,34 @@ export function WorkoutFields({
                           }
                         />
                       </Field>
-                    </>
+                      {kind && row.title.trim() && (
+                        <div>
+                          {/* A new choice counts as a change. */}
+                          <input type="hidden" value={"" + row.demo} />
+                          <DemoPick
+                            title={row.title}
+                            saved={{
+                              demo: demoOf(row, library, kind) || undefined,
+                            }}
+                            picked={row.demo}
+                            pick={(demo) => update(row.key, { demo })}
+                            confirm
+                            media={media}
+                            upload={upload}
+                          />
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        className="away"
+                        aria-label={`Remove ${name}`}
+                        onClick={() =>
+                          setRows(rows.filter((r) => r.key !== row.key))
+                        }
+                      >
+                        Remove exercise
+                      </button>
+                    </Fold>
                   )}
                 </div>
               );

@@ -1,4 +1,10 @@
+import { MoreActions } from "../../ui/MoreActions.tsx";
+import { plural } from "../../shared/plural.ts";
 import { lazy, useEffect, useMemo, useRef, useState } from "react";
+import { glide } from "../../ui/motion.ts";
+import { standouts } from "./figureInsights.ts";
+import { Insights } from "./Insights.tsx";
+import { toTop } from "../../ui/scroll.ts";
 import type {
   GarminCyclingDay,
   GarminCyclingHistory,
@@ -127,28 +133,42 @@ export default function Progress({
     ],
   );
   const progress = weekProgress(r, { records, items, modes });
+  const notable = useMemo(
+    () => standouts(r, weekProgress(r, { records, items, modes }).goalFor),
+    [r, records, items, modes],
+  );
   const { selected, improved, away, describe, facts } = progress;
+  const foodDays = new Set(
+    children(records, "food")
+      .filter((f) => !f.archived && f.body.day >= week && f.body.day <= end)
+      .map((f) => f.body.day),
+  ).size;
   const close = () => open(undefined);
   const form = { progress, busy, error, save, close };
   function show(m: Measure) {
-    pick(m);
-    expand(true);
-    setTab("Overview");
-    requestAnimationFrame(() => {
-      if (window.innerWidth <= 1000) {
-        area.current?.focus();
-        area.current?.scrollIntoView({ block: "start" });
-      } else if (
-        tab !== "Overview" ||
-        area.current!.getBoundingClientRect().top < 85
-      )
-        window.scrollTo(0, 0);
-    });
+    glide(
+      () => {
+        pick(m);
+        expand(true);
+        setTab("Overview");
+      },
+      () => {
+        if (window.innerWidth <= 1000) {
+          area.current?.focus();
+          area.current?.scrollIntoView({ block: "start" });
+        } else if (
+          tab !== "Overview" ||
+          area.current!.getBoundingClientRect().top < 85
+        )
+          toTop();
+      },
+    );
   }
   const selectTab = (t: Tab) => {
-    setTab(t);
-    expand(false);
-    window.scrollTo(0, 0);
+    glide(() => {
+      setTab(t);
+      expand(false);
+    }, toTop);
   };
   return (
     <div className="pg">
@@ -160,19 +180,6 @@ export default function Progress({
         ))}
       </div>
       <div className="pg-strip">
-        <label>
-          Jump to week
-          <input
-            type="date"
-            min="0002-01-01"
-            max={today}
-            value={week}
-            onChange={({ currentTarget }) => {
-              if (currentTarget.validity.valid && currentTarget.value)
-                setWeek(monday(currentTarget.value));
-            }}
-          />
-        </label>
         <div className="pg-date">
           <button
             aria-label="Previous progress week"
@@ -180,7 +187,23 @@ export default function Progress({
           >
             ‹
           </button>
-          {shortDate(week)} – {shortDate(end)}
+          <label className="datePicker">
+            <span>
+              {shortDate(week).split(" ").slice(0, 2).join(" ")} –{" "}
+              {shortDate(end)}
+            </span>
+            <input
+              type="date"
+              aria-label="Jump to week"
+              min="0002-01-01"
+              max={today}
+              value={week}
+              onChange={({ currentTarget }) => {
+                if (currentTarget.validity.valid && currentTarget.value)
+                  setWeek(monday(currentTarget.value));
+              }}
+            />
+          </label>
           <button
             aria-label="Next progress week"
             disabled={end === today}
@@ -191,121 +214,21 @@ export default function Progress({
         </div>
         {loaded.state === "ready" && (
           <small>
-            {selected.length} of {measures.length} areas logged ·{" "}
-            {improved.length} closer to goal · {away.length} further away ·{" "}
-            {r.minimum} minimum · {r.recovery} recovery ·{" "}
-            {
-              new Set(
-                children(records, "food")
-                  .filter((f) => f.body.day >= week && f.body.day <= end)
-                  .map((f) => f.body.day),
-              ).size
-            }{" "}
-            food days logged
+            {selected.length || foodDays
+              ? [
+                  `${selected.length} of ${measures.length} areas logged`,
+                  foodDays && plural(foodDays, "food day") + " logged",
+                  improved.length && `${improved.length} closer to goal`,
+                  away.length && `${away.length} further away`,
+                  r.minimum && plural(r.minimum, "minimum day"),
+                  r.recovery && plural(r.recovery, "recovery day"),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")
+              : "Nothing logged in this week yet."}
           </small>
         )}
         <div className="actions">
-          <button
-            type="button"
-            onClick={() => {
-              const md = [
-                `# Deeksha week of ${shortDate(week)}`,
-                `- Areas logged: ${selected.length} of ${measures.length}`,
-                `- Closer to goal: ${improved.length}`,
-                `- Further away: ${away.length}`,
-                `- Minimum days: ${r.minimum} · Recovery days: ${r.recovery}`,
-              ].join("\n");
-              void navigator.clipboard
-                ?.writeText(md)
-                .then(() => {
-                  setDigestCopied(true);
-                  setTimeout(() => setDigestCopied(false), 1800);
-                })
-                .catch(() => {});
-            }}
-          >
-            {digestCopied ? "Copied digest" : "Copy digest"}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              const cell = (v: unknown) =>
-                `"${String(v ?? "").replaceAll('"', '""')}"`;
-              const rows: string[] = ["date,kind,title,value,unit,note"];
-              for (const f of children(records, "food"))
-                rows.push(
-                  [
-                    f.body.day,
-                    "food",
-                    f.body.title,
-                    f.body.portions ?? "",
-                    "portions",
-                    f.body.note,
-                  ]
-                    .map(cell)
-                    .join(","),
-                );
-              for (const d of children(records, "drink"))
-                rows.push(
-                  [
-                    d.body.day,
-                    "drink",
-                    d.body.title,
-                    d.body.ml ?? "",
-                    "ml",
-                    d.body.note,
-                  ]
-                    .map(cell)
-                    .join(","),
-                );
-              for (const s of children(records, "supplement"))
-                rows.push(
-                  [
-                    s.body.day,
-                    "supplement",
-                    s.body.title,
-                    s.body.quantity ?? "",
-                    s.body.unit,
-                    s.body.note,
-                  ]
-                    .map(cell)
-                    .join(","),
-                );
-              for (const ride of children(records, "ride"))
-                rows.push(
-                  [
-                    ride.body.day,
-                    "ride",
-                    "Ride",
-                    ride.body.km ?? "",
-                    "km",
-                    ride.body.note,
-                  ]
-                    .map(cell)
-                    .join(","),
-                );
-              for (const c of children(records, "checkin"))
-                rows.push(
-                  [
-                    c.body.day,
-                    "checkin",
-                    "Check-in",
-                    c.body.kg ?? "",
-                    "kg",
-                    c.body.dayType,
-                  ]
-                    .map(cell)
-                    .join(","),
-                );
-              downloadFile(
-                `deeksha-${week}.csv`,
-                rows.join("\n"),
-                "text/csv;charset=utf-8",
-              );
-            }}
-          >
-            Export CSV
-          </button>
           <button
             onClick={() => {
               setCheckDay(end);
@@ -314,9 +237,118 @@ export default function Progress({
           >
             + Daily check-in
           </button>
+          <MoreActions name="Share">
+            <button
+              type="button"
+              onClick={() => {
+                const md = [
+                  `# Deeksha week of ${shortDate(week)}`,
+                  `- Areas logged: ${selected.length} of ${measures.length}`,
+                  `- Closer to goal: ${improved.length}`,
+                  `- Further away: ${away.length}`,
+                  `- Minimum days: ${r.minimum} · Recovery days: ${r.recovery}`,
+                ].join("\n");
+                void navigator.clipboard
+                  ?.writeText(md)
+                  .then(() => {
+                    setDigestCopied(true);
+                    setTimeout(() => setDigestCopied(false), 1800);
+                  })
+                  .catch(() => {});
+              }}
+            >
+              {digestCopied ? "Copied digest" : "Copy digest"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const cell = (v: unknown) =>
+                  `"${String(v ?? "").replaceAll('"', '""')}"`;
+                const rows: string[] = ["date,kind,title,value,unit,note"];
+                for (const f of children(records, "food"))
+                  rows.push(
+                    [
+                      f.body.day,
+                      "food",
+                      f.body.title,
+                      f.body.portions ?? "",
+                      "portions",
+                      f.body.note,
+                    ]
+                      .map(cell)
+                      .join(","),
+                  );
+                for (const d of children(records, "drink"))
+                  rows.push(
+                    [
+                      d.body.day,
+                      "drink",
+                      d.body.title,
+                      d.body.ml ?? "",
+                      "ml",
+                      d.body.note,
+                    ]
+                      .map(cell)
+                      .join(","),
+                  );
+                for (const s of children(records, "supplement"))
+                  rows.push(
+                    [
+                      s.body.day,
+                      "supplement",
+                      s.body.title,
+                      s.body.quantity ?? "",
+                      s.body.unit,
+                      s.body.note,
+                    ]
+                      .map(cell)
+                      .join(","),
+                  );
+                for (const ride of children(records, "ride"))
+                  rows.push(
+                    [
+                      ride.body.day,
+                      "ride",
+                      "Ride",
+                      ride.body.km ?? "",
+                      "km",
+                      ride.body.note,
+                    ]
+                      .map(cell)
+                      .join(","),
+                  );
+                for (const c of children(records, "checkin"))
+                  rows.push(
+                    [
+                      c.body.day,
+                      "checkin",
+                      "Check-in",
+                      c.body.kg ?? "",
+                      "kg",
+                      c.body.dayType,
+                    ]
+                      .map(cell)
+                      .join(","),
+                  );
+                downloadFile(
+                  `deeksha-${week}.csv`,
+                  rows.join("\n"),
+                  "text/csv;charset=utf-8",
+                );
+              }}
+            >
+              Export CSV
+            </button>
+          </MoreActions>
         </div>
       </div>
       <Loaded {...loaded}>
+        {tab === "Overview" && !inspect && notable.length > 0 && (
+          <section className="panel stand-out" aria-label="What stands out">
+            <h2>What stands out</h2>
+            <Insights list={notable} open={show} />
+          </section>
+        )}
         {tab === "Overview" && (
           <OverviewView
             progress={progress}
@@ -328,8 +360,8 @@ export default function Progress({
             show={show}
             chooseExercise={choose}
             back={() => {
-              expand(false);
-              window.scrollTo(0, 0);
+              glide(() => expand(false));
+              toTop();
             }}
             editGoal={() => open("goal")}
             openRecords={() => open("records")}
@@ -382,17 +414,15 @@ export default function Progress({
         )}
         {(tab === "Overview" || tab === "Patterns") && (
           <div className="pg-insights">
-            {(["protein", "sleep", "learning"] as const).map((m) => (
-              <button key={m} onClick={() => show(m)}>
-                <span className="pg-kicker">{title(m)}</span>
-                <h3>
-                  {r.now[m].value === null
-                    ? "Not enough data"
-                    : r.now[m].coverage}
-                </h3>
-                <p>{facts[m] ?? describe(m)}</p>
-              </button>
-            ))}
+            {(["protein", "sleep", "learning"] as const)
+              .filter((m) => r.now[m].value !== null)
+              .map((m) => (
+                <button key={m} onClick={() => show(m)}>
+                  <span className="pg-kicker">{title(m)}</span>
+                  <h3>{r.now[m].coverage}</h3>
+                  <p>{facts[m] ?? describe(m)}</p>
+                </button>
+              ))}
           </div>
         )}
       </Loaded>

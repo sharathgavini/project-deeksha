@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { dragAway, slideAway } from "./motion.ts";
 import { changedIn, leave } from "./unsaved.ts";
 import "./drawer.css";
 
@@ -18,11 +19,21 @@ export function Drawer({
     ref.current?.showModal();
   }, []);
   const left = useRef(false);
-  const close = () =>
+  const close = (from = 0) =>
     leave(() => {
+      if (left.current) return;
       left.current = true;
-      ref.current?.close();
+      slideAway(ref.current!, from, () => ref.current?.close());
     }, ref.current!);
+  const head = useRef<HTMLDivElement>(null);
+  const pulled = useRef(close);
+  useEffect(() => {
+    pulled.current = close;
+  });
+  useEffect(
+    () => dragAway(head.current!, ref.current!, (by) => pulled.current(by)),
+    [],
+  );
   return (
     <dialog
       className="drawer"
@@ -65,12 +76,12 @@ export function Drawer({
           close();
       }}
     >
-      <div className="drawerhead">
+      <div className="drawerhead" ref={head}>
         <div>
           <small>{subtitle}</small>
           <h2>{title}</h2>
         </div>
-        <button aria-label="Close details" onClick={close}>
+        <button aria-label="Close details" onClick={() => close()}>
           ×
         </button>
       </div>

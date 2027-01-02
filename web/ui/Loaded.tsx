@@ -33,27 +33,38 @@ export function Loaded({
 
 // The way to older rows and back. The focus stays here when the button that
 // was pressed goes.
-export function Turns({ what, earlier, later }: Turning & { what: string }) {
+export function Turns({
+  what,
+  earlier,
+  later,
+  children,
+}: Turning & {
+  what: string;
+  // What is shown now. The ways to turn are then arrows beside it.
+  children?: ReactNode;
+}) {
   const bar = useRef<HTMLDivElement>(null);
   const [turned, turn] = useState(false);
   useEffect(() => {
     if (turned && document.activeElement === document.body)
       bar.current?.querySelector("button")?.focus();
   });
-  if (!earlier && !later) return null;
+  if (!earlier && !later && !children) return null;
   const button = (name: string, go: () => void) => (
     <button
+      aria-label={children ? name + " " + what : undefined}
       onClick={() => {
         turn(true);
         go();
       }}
     >
-      {name} {what}
+      {children ? (name === "Earlier" ? "‹" : "›") : name + " " + what}
     </button>
   );
   return (
-    <div className="turns" ref={bar}>
+    <div className={children ? "turns around" : "turns"} ref={bar}>
       {earlier && button("Earlier", earlier)}
+      {children}
       {later && button("Later", later)}
     </div>
   );

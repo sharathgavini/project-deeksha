@@ -98,6 +98,17 @@ export function StepForm({
         )
       }
     >
+      {/* A running routine shows them above this form. */}
+      {!next && step.instructions && (
+        <p className="note">{step.instructions}</p>
+      )}
+      {!next && step.link && (
+        <p>
+          <a href={step.link} target="_blank" rel="noreferrer">
+            Open resource
+          </a>
+        </p>
+      )}
       <Pick label="State" name="state" value={state} options={progressStates} />
       <Text
         label="Date"

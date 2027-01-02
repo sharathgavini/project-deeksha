@@ -1,3 +1,4 @@
+import { toTop } from "../../ui/scroll.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
 import { day, shift, shortDate } from "../../shared/dates.ts";
 import { dayFood } from "../nutrition/intake.ts";
@@ -24,7 +25,7 @@ export function LastWeek({
             aria-current={d === date ? "date" : undefined}
             onClick={() => {
               go(d);
-              scrollTo(0, 0);
+              toTop();
             }}
           >
             {shortDate(d)}

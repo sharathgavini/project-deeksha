@@ -1,3 +1,5 @@
+import { FilterFold } from "../../ui/FilterFold.tsx";
+import { Short } from "../../ui/Short.tsx";
 import { useState } from "react";
 import type { Item } from "../../../src/contracts/plan.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
@@ -129,8 +131,9 @@ export default function Learn({
           </div>
         )}
       </section>
-      <div className="panel">
-        <div className="studyFilters">
+      {/* A session and a plan need a topic first. */}
+      <div className={topics.length || plans.length ? "panel" : "panel void"}>
+        <div className={topics.length ? "studyFilters" : "studyFilters void"}>
           <div className="filters">
             <label>
               Topic or cue
@@ -141,32 +144,34 @@ export default function Learn({
                 onChange={(e) => setQuery(e.target.value)}
               />
             </label>
-            <label>
-              Subject
-              <select
-                value={subject}
-                onChange={(e) => setSubject(e.target.value)}
-              >
-                <option value="">All subjects</option>
-                {[...new Set(inUse.map((t) => t.topic.body.subject))].map(
-                  (s) => (
+            <FilterFold active={+!!subject + +(show !== shows[0])}>
+              <label>
+                Subject
+                <select
+                  value={subject}
+                  onChange={(e) => setSubject(e.target.value)}
+                >
+                  <option value="">All subjects</option>
+                  {[...new Set(inUse.map((t) => t.topic.body.subject))].map(
+                    (s) => (
+                      <option key={s}>{s}</option>
+                    ),
+                  )}
+                  <option>Archived topics</option>
+                </select>
+              </label>
+              <label>
+                Show
+                <select
+                  value={show}
+                  onChange={(e) => setShow(shows[e.target.selectedIndex])}
+                >
+                  {shows.map((s) => (
                     <option key={s}>{s}</option>
-                  ),
-                )}
-                <option>Archived topics</option>
-              </select>
-            </label>
-            <label>
-              Show
-              <select
-                value={show}
-                onChange={(e) => setShow(shows[e.target.selectedIndex])}
-              >
-                {shows.map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </select>
-            </label>
+                  ))}
+                </select>
+              </label>
+            </FilterFold>
           </div>
         </div>
         {!archive && (
@@ -257,47 +262,49 @@ export default function Learn({
               </tr>
             </thead>
             <tbody>
-              {matches.map((t) => {
-                const next = dueFrom(counts, t);
-                const count = counts[t.id]?.attempts ?? 0;
-                return (
-                  <tr key={t.id}>
-                    <td>
-                      <button
-                        aria-haspopup="dialog"
-                        onClick={() => setOpen({ id: t.id, mode: "details" })}
-                      >
-                        {t.body.title}
-                        <small>
-                          {t.body.subject}
-                          {t.body.notebook && " · " + t.body.notebook}
-                        </small>
-                      </button>
-                    </td>
-                    <td>
-                      {t.body.confidence
-                        ? t.body.confidence + " of 5"
-                        : "Not rated"}
-                    </td>
-                    <td>
-                      {count} {count === 1 ? "attempt" : "attempts"}
-                    </td>
-                    <td>
-                      <span
-                        className={next && next <= day() ? "soon" : undefined}
-                      >
-                        {dueText(next)}
-                      </span>
-                    </td>
-                    <td aria-hidden="true">›</td>
-                  </tr>
-                );
-              })}
+              <Short
+                rows={matches.map((t) => {
+                  const next = dueFrom(counts, t);
+                  const count = counts[t.id]?.attempts ?? 0;
+                  return (
+                    <tr key={t.id}>
+                      <td>
+                        <button
+                          aria-haspopup="dialog"
+                          onClick={() => setOpen({ id: t.id, mode: "details" })}
+                        >
+                          {t.body.title}
+                          <small>
+                            {t.body.subject}
+                            {t.body.notebook && " · " + t.body.notebook}
+                          </small>
+                        </button>
+                      </td>
+                      <td>
+                        {t.body.confidence
+                          ? t.body.confidence + " of 5"
+                          : "Not rated"}
+                      </td>
+                      <td>
+                        {count} {count === 1 ? "attempt" : "attempts"}
+                      </td>
+                      <td>
+                        <span
+                          className={next && next <= day() ? "soon" : undefined}
+                        >
+                          {dueText(next)}
+                        </span>
+                      </td>
+                      <td aria-hidden="true">›</td>
+                    </tr>
+                  );
+                })}
+              />
             </tbody>
           </table>
         )}
         {!matches.length && (
-          <p className="empty" role="status">
+          <p className={topics.length ? "empty" : "empty void"} role="status">
             {topics.length
               ? "No matching topics"
               : "Topics you add appear here with their next recall date."}

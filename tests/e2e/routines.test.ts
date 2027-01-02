@@ -11,7 +11,7 @@ test("a dated plan is logged from Today and outlives its routine", async (t) => 
   const save = button("Save");
   const routines = page.getByRole("dialog", { name: "Routines" });
   await navigate("Planner");
-  await button("Templates ▾").click();
+  await button("Templates").click();
   await button("Routines").click();
   await button("+ New routine").click();
   await routines.getByLabel("Routine name").fill("Upper body");
@@ -87,13 +87,15 @@ test("a dated plan is logged from Today and outlives its routine", async (t) => 
   await page.emulateMedia({ reducedMotion: null });
   await snapshot("block");
   await page.keyboard.press("Escape");
+  // The sheet goes down first.
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
   assert(await openGym.evaluate((el) => document.activeElement === el));
   await gymRow.getByText(/1 of 2 steps, 1 partly done/).waitFor();
   await snapshot("today-progress");
   // Change the source, then move the block. The dated copy stays.
   await page.reload();
   await navigate("Planner");
-  await button("Templates ▾").click();
+  await button("Templates").click();
   await button("Routines").click();
   await button("Edit item: Seated row").click();
   await routines.getByLabel("Instructions").fill("Rewritten later");
@@ -112,11 +114,16 @@ test("a dated plan is logged from Today and outlives its routine", async (t) => 
   await page.reload();
   await navigate("Planner");
   await dayInput.fill("2035-04-02");
-  await planned.getByText(/2 Apr 2035/).waitFor();
+  await page
+    .getByRole("heading", { name: /2 Apr 2035/ })
+    .first()
+    .waitFor();
   await planned.getByRole("button", { name: /^Gym with wife/ }).click();
-  await gym.getByText("Pause at the top").waitFor();
-  assert.equal(await icon.count(), 1);
   await gym.getByText("Partly done · 2 of 3 sets").waitFor();
+  assert.equal(await icon.count(), 1);
+  // The instructions are where the step is logged.
+  await button("Log step: Seated row").click();
+  await gym.getByText("Pause at the top").waitFor();
   assert.equal(await gym.getByText("Rewritten later").count(), 0);
   await page.keyboard.press("Escape");
 });

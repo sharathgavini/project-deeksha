@@ -6,13 +6,14 @@ import type { Rec } from "../../src/contracts/records.ts";
 import { monday, shift, shortDate } from "../../web/shared/dates.ts";
 import { block } from "../fixtures/plan.ts";
 import { lifted, logsOf, planOf, session } from "../fixtures/replaced.ts";
-import { on, openApp, today, type App } from "../helpers/app.ts";
+import { on, openApp, today, type App, unfold } from "../helpers/app.ts";
 import {
   hold,
   homeOf,
   openTwo,
   sharePorridge,
   type Person,
+  showDays,
 } from "../helpers/household.ts";
 
 // Everything here was logged one to two years ago, except what is named new.
@@ -165,6 +166,7 @@ test("search finds an old entry, which can be edited", async (t) => {
   await agenda.getByText("Dentist bill").waitFor();
   assert.equal(await agenda.getByRole("article").count(), 3);
   await agenda.getByRole("button", { name: /^Dentist bill/ }).click();
+  await unfold(page, "More options");
   await page.getByLabel("Notes").fill("Paid in cash");
   await button("Save").click();
   await page.getByRole("status").getByText("Saved").waitFor();
@@ -313,6 +315,7 @@ test("a read that lands under an open form does not hide a conflict", async (t) 
   await dayOf(page).fill(today);
   await agenda.getByRole("button", { name: /^New gym/ }).click();
   await button("Edit block").click();
+  await unfold(page, "More options");
   await page.getByLabel("Notes").fill("My note");
   const read = page.waitForResponse("**/read");
   release();
@@ -341,6 +344,7 @@ test("a conflict on an old entry keeps the draft and reads little", async (t) =>
   await button("Search").click();
   await page.getByRole("searchbox").fill("dentist");
   await agenda.getByRole("button", { name: /^Dentist visit/ }).click();
+  await unfold(page, "More options");
   await page.getByLabel("Notes").fill("My note");
   await elsewhere((items) => ({
     ...items.find((i) => i.id === "old"),
@@ -554,6 +558,7 @@ test("a shared meal of long ago tells that it was eaten", async (t) => {
   for (let i = 0; i < 10; i++) await tap("Week before");
   // Until its logs are here, nothing offers to log it again.
   await page.route("**/history", (route) => route.abort());
+  await showDays(mine);
   await tap(/^Curry/);
   await drawer.getByText("Could not load this.").waitFor();
   assert.equal(await drawer.getByText("Log food").count(), 0);
@@ -580,6 +585,7 @@ test("two people open a shared week from before", async (t) => {
     await who.openFood("Week");
     assert.equal(await who.page.getByText("Old curry").count(), 0);
     for (let i = 0; i < 10; i++) await who.tap("Week before");
+    await showDays(who);
     await who.page.getByText("Old curry").waitFor();
   }
   // The other one's change of that week arrives while it is on screen.

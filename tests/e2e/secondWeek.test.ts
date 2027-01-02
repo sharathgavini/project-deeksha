@@ -5,7 +5,7 @@ import { test } from "node:test";
 import type { Bodies, Kind, Rec } from "../../src/contracts/records.ts";
 import { weekday, weekOf, monday } from "../../web/shared/dates.ts";
 import { block } from "../fixtures/plan.ts";
-import { on, openApp, today, type App } from "../helpers/app.ts";
+import { on, openApp, today, type App, unfold } from "../helpers/app.ts";
 import { homeOf, openTwo, sharePorridge } from "../helpers/household.ts";
 import { password } from "../helpers/server.ts";
 
@@ -64,6 +64,7 @@ test("a phone behind the laptop is told of it, and keeps what was typed", async 
   ) => {
     await agenda.getByRole("button", { name: /^Gym 0/ }).click();
     await page.getByRole("button", { name: "Edit block" }).click();
+    await unfold(page, "More options");
     await page.getByLabel("Notes").fill(note);
     await page.getByRole("button", { name: "Save", exact: true }).click();
   };

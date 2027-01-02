@@ -496,3 +496,22 @@ Fixing light mode (`body` inheriting `--paper`/`--ink` instead of `index.html`'s
 - **The choice** is in More and on the device, like the theme. It is not a record, so the server and the keys did not change.
 - **Cost.** Everything went from 796,529 to 798,854 bytes, and what loads first from 321,973 to 324,298 (105,423 to 106,225 compressed). The limits for what loads first rose to match.
 - **Source.** `web/ui/scene.ts`, `scripts/scene.py`, `tests/e2e/glass.test.ts`.
+
+## CALM-1 and CALM-2 · Less at a time
+
+- **Problem.** The owner found the block, its form, Planner, More and Access crowded, and on an iPhone the bar at the bottom stood in the middle of the page.
+- **The bar.** It was `position: fixed`. Safari can leave such a bar where it was while the keyboard was open. Now the page does not scroll at all on a phone, `main` does, and `settleAfterKeyboard()` puts the page back. This was tested in Chromium at phone size, not on an iPhone.
+- **Folds are native `details`.** The fields in them stay in the form, so drafts, unsaved-change questions and browser checks work as before.
+- **Dark mode.** The pictures were redrawn as a clear blue evening without brown, and cards became navy and more see-through. Records, requests and keys did not change.
+- **Meals** shows one open day on a phone. The others say how many meals they have, and a meal can be added to each without opening it.
+- **Source.** `web/ui/calm.css`, `web/ui/scroll.ts`, `web/ui/MoreActions.tsx`, `web/ui/FilterFold.tsx`, `web/ui/Short.tsx`, `web/app/Access.tsx`, `tests/e2e/calm.test.ts`.
+
+## MOTION-1 · Graphs and movement without a new framework
+
+- **Problem.** The owner wants the app as fluid as it can be, with another stack if needed.
+- **Choice.** Stay on React and use what the browser has: view transitions between screens, the Web Animations API for the mark of a tab and for sheets, CSS for entrances. These run off the main thread. An animation library would add 30 to 60 kB and do the same work in JavaScript, and a rewrite would risk every feature for no gain that was measured.
+- **Graphs** are plain SVG with a monotone curve of 40 lines, so a line never shows a value that was not logged. Heights move by `useGlide` when the range or the measure changes.
+- **Screens load ahead.** 1.5 seconds after the first one stands, the others are fetched, so that they open at once.
+- **Insights** compare whole weeks only. A pace is the change over the last four whole weeks, shown only when it leads to the goal within two years. It is arithmetic, not a forecast.
+- **Cost of CALM-1, CALM-2 and MOTION-1.** Everything went from 798,854 to 830,125 bytes (296,668 compressed), and what loads first from 324,298 to 338,924 (106,225 to 110,044 compressed). Limits in `scripts/bundle.ts` rose to 836,000 / 299,000 / 341,000 / 110,800.
+- **Source.** `web/ui/motion.ts`, `web/ui/motion.css`, `web/ui/curve.ts`, `web/ui/useGlide.ts`, `web/features/progress/Trend.tsx`, `web/features/progress/figureInsights.ts`, `tests/unit/curve.test.ts`, `tests/unit/progress/insights.test.ts`.

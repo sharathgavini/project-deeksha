@@ -1,0 +1,161 @@
+/* The one look of a large graph. It draws itself once, and after that its
+   values move (useGlide). */
+.pg .pg-chart {
+  overflow: visible;
+  max-height: none;
+  margin: 10px auto 12px;
+  cursor: crosshair;
+  /* A finger reads along the graph, and still scrolls the page up and down. */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  &.bars {
+    color: var(--mint);
+  }
+  text {
+    fill: var(--muted);
+    font-size: 11px;
+  }
+  .grid path {
+    stroke: var(--line);
+  }
+  .aim {
+    stroke: var(--amber);
+    stroke-width: 1.5;
+    stroke-dasharray: 1 6;
+    stroke-linecap: round;
+  }
+  .stroke {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    animation: draw-line 900ms var(--spring) backwards;
+  }
+  .area {
+    animation: show-area 700ms 260ms ease-out backwards;
+  }
+  .bar {
+    fill: currentColor;
+    opacity: 0.5;
+    transform-box: fill-box;
+    transform-origin: bottom;
+    transition: opacity 160ms;
+    animation: grow-bar 560ms var(--spring) backwards;
+  }
+  .bar[data-on] {
+    opacity: 1;
+  }
+  .mark path {
+    stroke: var(--edge);
+  }
+  .mark circle {
+    fill: currentColor;
+    stroke: var(--sheet);
+    stroke-width: 2;
+  }
+  .mark .halo {
+    opacity: 0.25;
+    stroke: none;
+  }
+  .reading {
+    fill: var(--ink);
+    font-size: 13px;
+    font-weight: 650;
+  }
+}
+@keyframes draw-line {
+  from {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes show-area {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes grow-bar {
+  from {
+    transform: scaleY(0);
+  }
+}
+.insights {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+.insights li:not(:has(button)),
+.insights button {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 0;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.35;
+  text-align: left;
+}
+.insights i {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: var(--wash);
+  color: var(--accent);
+  font-size: 15px;
+  font-style: normal;
+}
+.insights [data-kind="best"] i {
+  color: var(--amber);
+}
+.insights [data-kind="run"] i {
+  color: var(--mint);
+}
+.insights small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+.pg .stand-out {
+  margin-bottom: var(--gutter);
+  padding: 12px 16px 4px;
+}
+.pg .stand-out h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+}
+.stand-out .insights {
+  margin: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pg .pg-chart :is(.stroke, .area, .bar) {
+    animation: none;
+  }
+}
+
+@media (max-width: 850px) {
+  /* The ranges have a line of their own, as wide as the graph. */
+  .pg .pg-lens > .pg-flex:has(> h2) {
+    display: block;
+  }
+  .pg .pg-lens > .pg-flex > h2 + div {
+    display: flex;
+    justify-content: space-between;
+  }
+  .pg h2 + button {
+    padding-left: 0;
+  }
+}

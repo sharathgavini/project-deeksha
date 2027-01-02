@@ -38,18 +38,19 @@ test("the cards of Today show the figures of Progress, and say what is missing",
   const glance = page.getByRole("region", { name: "This week" });
   await glance.getByRole("button", { name: /^Sleep: 7h 0m/ }).waitFor();
   await glance.getByRole("button", { name: /^Cycling: 21 km/ }).waitFor();
-  // Nothing recorded is not zero.
-  const weight = glance.getByRole("button", {
-    name: /^Body weight: not logged/,
-  });
-  await weight.getByText("Not logged").waitFor();
+  // Nothing recorded is not zero, and needs no card.
+  assert.equal(
+    await glance.getByRole("button", { name: /^Body weight/ }).count(),
+    0,
+  );
   await page.getByRole("heading", { name: "1 of 2 done.", level: 1 }).waitFor();
   await page
     .getByRole("img", { name: "Day timeline, 2 timed, 1 done" })
     .waitFor();
   await snapshot("glass-today");
-  await weight.click();
-  await page.getByRole("heading", { name: "Progress", level: 1 }).waitFor();
+  await glance.getByRole("button", { name: /^Cycling/ }).click();
+  await page.getByRole("heading", { name: "Health", level: 1 }).waitFor();
+  await navigate("Progress");
   await page.getByRole("button", { name: /^Sleep .*7h 0m/ }).waitFor();
   await page.getByRole("button", { name: /^Cycling .*21 km/ }).waitFor();
   await navigate("Today");
@@ -91,7 +92,10 @@ test("the scene loads in both themes, and every card can do without blur", async
   await snapshot("glass-morning");
   const glass = () =>
     page.evaluate(
-      () => getComputedStyle(document.querySelector(".next")!).backgroundColor,
+      () =>
+        getComputedStyle(
+          document.querySelector('section[aria-label="Agenda"]')!,
+        ).backgroundColor,
     );
   assert.match(await glass(), /^rgba\(/);
   const devtools = await page.context().newCDPSession(page);

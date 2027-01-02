@@ -1,0 +1,655 @@
+/* What keeps every screen quiet: bars that stay, one look for choices, tools
+   that fold away. The root in front wins from screens that load later. */
+
+/* One look wherever one of a few views is chosen. */
+:root :is(.switcher, .pg-tabs, .career .views) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--glass-edge);
+  border-radius: 16px;
+  background: var(--glass);
+  text-shadow: none;
+}
+:root main > :is(.career, .pg) > :is(.switcher, .pg-tabs, .views) {
+  margin: 0 0 var(--gutter);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+}
+:root :is(section, .panel, dialog) .switcher {
+  margin: 0 0 14px;
+  border-color: transparent;
+  background: var(--rail);
+}
+:root :is(.switcher, .pg-tabs, .career .views) > button {
+  flex: 1 1 auto;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+:root :is(.switcher, .pg-tabs, .career .views) > button[aria-pressed="true"] {
+  background: var(--action);
+  color: var(--on-action);
+}
+.switcher .inboxBadge {
+  margin-left: 6px;
+}
+
+/* A search field with its filters behind one word. */
+:root :is(.career, .life) .filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+}
+:root :is(.career, .life) .filters:has(.filterFold) > :first-child {
+  flex: 1 1 0;
+  width: auto;
+  margin: 0;
+}
+:root .filterFold {
+  flex: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  > summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    color: var(--ink);
+    font-size: 15px;
+    cursor: pointer;
+    list-style: none;
+    span {
+      padding: 0 7px;
+      border-radius: 99px;
+      background: var(--action);
+      color: var(--on-action);
+      font-size: 12px;
+    }
+  }
+  > summary::-webkit-details-marker {
+    display: none;
+  }
+  &[open] {
+    flex: 1 0 100%;
+    > summary {
+      width: max-content;
+      margin-bottom: 10px;
+      background: var(--wash);
+    }
+  }
+  > div {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 10px;
+  }
+  select,
+  button {
+    width: 100%;
+    margin: 0;
+  }
+}
+.showAll {
+  width: 100%;
+  border-radius: 12px;
+  color: var(--accent);
+}
+/* A table needs its button on a line of its own. */
+tbody > .showAll {
+  display: table-caption;
+  caption-side: bottom;
+}
+:root .moreActions {
+  margin: 0;
+}
+.turns.around {
+  justify-content: center;
+  flex-wrap: nowrap;
+  small {
+    min-width: 130px;
+    color: var(--ink);
+    font-size: 15px;
+    text-align: center;
+  }
+  > button {
+    width: 44px;
+    padding: 0;
+    font-size: 22px;
+    text-align: center;
+  }
+}
+:root .content > .turns.around {
+  padding: 0;
+  border: 0;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  text-shadow: 0 1px 8px var(--halo);
+}
+.dayHead {
+  margin: 18px 0 6px;
+  font-size: 15px;
+  small {
+    margin-left: 4px;
+    font-weight: 400;
+  }
+}
+.heading + .dayHead {
+  margin-top: 0;
+}
+:root article > .toToday {
+  min-height: 44px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+/* Planner: two tools side by side, without a card around them. */
+:root main .planner {
+  padding: 0;
+  border: 0;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:root .plannerActions > button {
+  flex: 1;
+  border: 1px solid var(--glass-edge);
+  border-radius: 14px;
+  background: var(--glass);
+  color: var(--ink);
+}
+:root .plannerActions > button[aria-expanded="true"] {
+  background: var(--action);
+  color: var(--on-action);
+}
+:root .plannerActions {
+  gap: 10px;
+}
+:root :is(.plannerDrawer, .plannerHint) {
+  margin-top: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--card);
+  background: var(--glass);
+}
+
+/* Progress: one line for the week, one for what to do with it. */
+:root .pg-strip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  margin-top: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--glass-edge);
+  > small {
+    align-self: center;
+    text-align: left;
+    color: var(--muted);
+  }
+  > .actions {
+    display: contents;
+  }
+  > .actions > button {
+    justify-self: end;
+    border-radius: 12px;
+    background: var(--surface);
+    white-space: nowrap;
+  }
+  .moreActions {
+    position: relative;
+    justify-self: end;
+    grid-row: 2;
+  }
+  .moreActions > summary {
+    padding-left: 12px;
+    font-size: 14px;
+  }
+  .moreActions > div {
+    position: absolute;
+    right: 0;
+    z-index: 5;
+    width: 180px;
+    background: var(--sheet);
+  }
+}
+:root .pg-date .datePicker {
+  width: auto;
+  padding: 0 4px;
+  color: var(--ink);
+  font-size: 15px;
+  /* A week of another year needs two lines, never the room of an arrow. */
+  flex: 1 1 auto;
+  min-width: 0;
+  line-height: 1.25;
+  text-align: center;
+}
+:root .pg-date > button {
+  flex: none;
+}
+:root .pg .pg-none {
+  margin: 8px 0 0;
+  summary span {
+    color: var(--muted);
+  }
+}
+.pg-none-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 6px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  text-align: left;
+}
+
+/* More: the screens as tiles, and what belongs to the account below. */
+.menu {
+  overflow-x: hidden;
+  nav {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin: 10px 0 18px;
+  }
+  nav button {
+    position: relative;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    min-height: 78px;
+    padding: 8px 4px;
+    border-radius: 18px;
+    background: var(--surface);
+    font-size: 13px;
+  }
+  nav button[aria-current="page"] {
+    background: var(--action);
+    color: var(--on-action);
+  }
+  nav .inboxBadge {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background: var(--accent);
+    color: var(--paper);
+  }
+  footer {
+    gap: 12px;
+  }
+  footer label {
+    padding: 0 4px;
+    color: var(--ink);
+  }
+  footer select {
+    margin: 0;
+  }
+  .menuActions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .menuActions button {
+    padding: 0 6px;
+    border-radius: 14px;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 14px;
+    text-align: center;
+  }
+  footer small {
+    padding: 0;
+    text-align: center;
+  }
+}
+
+/* Access: one part at a time, each in its own card. */
+.connections {
+  .part {
+    display: grid;
+    gap: 12px;
+  }
+  .part[hidden] {
+    display: none;
+  }
+  .access-card,
+  .manual-key,
+  .proposal {
+    padding: 14px 16px;
+    border: 1px solid var(--glass-edge);
+    border-radius: 16px;
+    background: var(--surface);
+  }
+  .access-card > * + * {
+    margin-top: 10px;
+  }
+  .access-card.rows {
+    padding-block: 2px;
+  }
+  .access-card.rows > * {
+    margin: 0;
+  }
+  .rows > .access-row:first-child {
+    border-top: 0;
+  }
+  .access-card h3 {
+    margin: 0;
+    font-size: 16px;
+  }
+  .manual-key {
+    padding-block: 0;
+  }
+  .manual-key[open] {
+    padding-bottom: 14px;
+  }
+  .manual-key form {
+    padding: 0;
+    border: 0;
+  }
+  .manual-key form > button,
+  .access-card > button,
+  .pair button {
+    border: 1px solid var(--glass-edge);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+  .pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .pair .primary {
+    background: var(--action);
+  }
+  .others {
+    border-top: 1px solid var(--line);
+  }
+  .others summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .others summary span {
+    color: var(--muted);
+    font-weight: 400;
+  }
+  .signout-all,
+  .invite {
+    width: 100%;
+    border: 1px solid var(--glass-edge);
+    border-radius: 16px;
+    background: var(--surface);
+    color: var(--ink);
+  }
+  /* Apart from the rest, as it cannot be undone. */
+  .danger {
+    margin-top: 20px;
+    border-color: transparent;
+    background: none;
+  }
+  .danger > summary {
+    justify-content: center;
+    color: var(--error);
+    font-weight: 500;
+    list-style: none;
+  }
+  .access-bar .refresh {
+    border: 0;
+    color: var(--accent);
+  }
+}
+
+@media (min-width: 851px) {
+  .foldDay,
+  .freeWeek {
+    display: none;
+  }
+}
+@media (max-width: 850px) {
+  :root:root {
+    --bar: calc(54px + env(safe-area-inset-top));
+  }
+  /* The page scrolls between the bars. They are no part of what scrolls, so
+     nothing that an iPhone does with the page can move them. */
+  html:has(.layout),
+  body:has(.layout) {
+    height: 100%;
+    overflow: hidden;
+  }
+  :root .layout {
+    position: relative;
+    box-sizing: border-box;
+    max-width: none;
+    height: 100dvh;
+    padding: 0;
+    overflow: hidden;
+  }
+  :root .layout > main {
+    height: 100%;
+    padding: 0 12px;
+    overflow: hidden auto;
+    overscroll-behavior-y: contain;
+    scroll-padding: calc(var(--bar) + 12px) 0 96px;
+  }
+  .layout > main::before,
+  .layout > main::after {
+    content: "";
+    display: block;
+    height: var(--bar);
+  }
+  .layout > main::after {
+    height: calc(92px + env(safe-area-inset-bottom));
+  }
+  :root .layout > .topbar {
+    position: absolute;
+    inset: 0 0 auto;
+    padding-inline: 14px;
+  }
+  .layout > .mobile {
+    position: absolute;
+  }
+  :root header {
+    padding: 16px 2px 14px;
+  }
+  /* The agenda says it as well. */
+  :root h1 em {
+    display: none;
+  }
+  :root h1 {
+    font-size: 27px;
+  }
+  :root .turns.around {
+    margin-bottom: 8px;
+  }
+  :root .todayMeals {
+    margin-top: 0;
+  }
+  /* A week shows the days that have something. */
+  section.calendar .weekDays > .free {
+    display: none;
+  }
+  section.calendar .weekDays > .freeWeek {
+    border: 0;
+  }
+  :root .career .weekDays {
+    gap: 10px;
+  }
+  .weekDays [data-shut] > :not(.bar) {
+    display: none;
+  }
+  .weekDays .bar > h3 {
+    margin-right: auto;
+  }
+  .weekDays .bar > button {
+    padding: 0 6px;
+  }
+  .weekDays .bar > .foldDay {
+    order: 2;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  main .weekDays > section[data-shut] {
+    padding-block: 4px;
+  }
+  :root .mealWeekActions {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    font-size: 14px;
+  }
+  :root .mealWeekActions button {
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  dialog.menu {
+    width: 100%;
+    max-width: 100%;
+    margin: auto 0 0;
+    padding: 14px 16px calc(20px + env(safe-area-inset-bottom));
+    border-width: 1px 0 0;
+    border-radius: 28px 28px 0 0;
+  }
+}
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.menu[open] {
+    animation: none;
+  }
+}
+
+/* An empty card is no taller than its words. */
+.heading + p,
+.heading + button + p {
+  margin: 0 0 4px;
+  color: var(--muted);
+}
+:root .life {
+  margin-block: 0 var(--gutter);
+  > .moreActions > summary {
+    color: var(--ink);
+  }
+}
+@media (max-width: 850px) {
+  :root:root:root .pg-tabs > button {
+    padding: 0 2px;
+    font-size: clamp(12px, 3.5vw, 14px);
+  }
+}
+
+:root:root .connections > .switcher {
+  margin: 14px 0 0;
+}
+:root .pg-strip {
+  > .pg-date {
+    grid-area: 1/1;
+  }
+  > small {
+    grid-area: 2/1;
+  }
+  > .actions > button {
+    grid-area: 1/2;
+  }
+  .moreActions {
+    grid-area: 2/2;
+  }
+}
+@media (max-width: 850px) {
+  :root section.calendar .calendarHead h2 {
+    font-size: 17px;
+  }
+  :root .career .empty {
+    min-height: 0;
+    padding-block: 8px;
+  }
+  /* A card with nothing in it yet waits for a wider screen. */
+  :root:root:root .void {
+    display: none;
+  }
+}
+
+@media (max-width: 850px) {
+  /* Three lines of a message fit the slim header. */
+  :root .feedback [role="alert"] {
+    font-size: 12px;
+    line-height: 1.2;
+  }
+}
+
+/* The smallest phone keeps the day, its type and the search on one line. */
+@media (max-width: 350px) {
+  :root .utilities {
+    gap: 4px;
+  }
+  :root .dayNav .dayChip {
+    padding: 0 2px;
+  }
+  :root .utilities .dayType select {
+    padding: 0 20px 0 8px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 850px) {
+  /* The way back comes below the day, its type and the search. */
+  :root .utilities .dayToday {
+    order: 1;
+  }
+}
+
+@media (max-width: 380px) {
+  :root .dayNav .dayChip svg {
+    display: none;
+  }
+}
+/* By keyboard a date is typed in the field itself, which lies over its label.
+   A finger picks it from the calendar of the phone, so the label stays. */
+:root .dayNav:has(input:focus-visible) {
+  overflow: visible;
+}
+:root .datePicker input:focus-visible {
+  width: 165px;
+  max-width: none;
+  background: var(--sheet);
+}
+@media (pointer: coarse) {
+  :root .datePicker input:focus-visible {
+    width: auto;
+    inset: 0;
+    opacity: 0;
+  }
+}
+
+@media (max-width: 850px) {
+  :root .pg-strip {
+    padding-inline: 8px;
+    column-gap: 6px;
+    > .actions > button {
+      padding-inline: 10px;
+    }
+    > small {
+      padding-left: 8px;
+    }
+  }
+  :root .pg-date .datePicker {
+    padding: 0;
+    font-size: 14px;
+  }
+}

@@ -1,0 +1,85 @@
+:root {
+  --spring: cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* One screen fades into the next, with the picture behind it. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 240ms;
+  animation-timing-function: ease-out;
+}
+/* The parts of a new screen rise into place. Only the place moves: a card that
+   fades would lose its blur on the way. */
+@keyframes rise {
+  from {
+    transform: translateY(16px);
+  }
+}
+:root main > :is(.workspace, .career, .pg) {
+  animation: rise 420ms var(--spring);
+}
+body::after {
+  transition: background-image 420ms ease-out;
+}
+/* The chosen one of a few. Its mark slides over from the one before. */
+:root :is(.switcher, .pg-tabs, .career .views, .mobile, .dock) > button {
+  position: relative;
+  isolation: isolate;
+}
+:root :is(.switcher, .pg-tabs, .career .views) > button[aria-pressed="true"],
+:root :is(.mobile, .dock) > button[aria-current] {
+  background: none;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--action);
+    transform-origin: 0 0;
+  }
+}
+:root:root:root .mobile > button[aria-current]::before {
+  border-radius: 19px;
+  background: var(--wash);
+}
+.drawerhead,
+.menuhead {
+  position: relative;
+}
+@media (max-width: 850px) {
+  .drawerhead,
+  .menuhead {
+    touch-action: none;
+  }
+  /* A sheet can be pulled down here. */
+  .drawerhead::before,
+  .menuhead::before {
+    content: "";
+    position: absolute;
+    top: -10px;
+    left: calc(50% - 20px);
+    width: 40px;
+    height: 4px;
+    border-radius: 9px;
+    background: var(--block);
+  }
+  :root dialog.drawer {
+    border: 0;
+    border-radius: 24px 24px 0 0;
+  }
+  :root dialog:is(.drawer, .menu)[open] {
+    animation: sheet-in 380ms var(--spring);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root main > :is(.workspace, .career, .pg),
+  :root dialog:is(.drawer, .menu)[open] {
+    animation: none;
+  }
+  body::after {
+    transition: none;
+  }
+}

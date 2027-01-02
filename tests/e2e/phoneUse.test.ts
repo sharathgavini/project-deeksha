@@ -157,7 +157,7 @@ test("the header stays at the top while the page goes under it", async (t) => {
   for (const theme of ["dark", "light"]) {
     await page.evaluate((it) => {
       document.documentElement.dataset.theme = it;
-      window.scrollTo(0, 700);
+      document.querySelector("main")!.scrollTo(0, 700);
     }, theme);
     const { top, bottom, backdropFilter } = await bar();
     assert.deepEqual([top, bottom], [0, first.bottom]);
@@ -193,7 +193,7 @@ test("the header stays at the top while the page goes under it", async (t) => {
   await page.keyboard.press("Escape");
   for (const view of ["Planner", "Progress"]) {
     await navigate(view);
-    await page.evaluate(() => window.scrollTo(0, 500));
+    await page.evaluate(() => document.querySelector("main")!.scrollTo(0, 500));
     assert.equal((await bar()).top, 0, view);
   }
 });
@@ -230,7 +230,7 @@ test("what is saved or fails is told without covering a control", async (t) => {
   const look = async (name: string) => {
     for (const width of [375, 390, 851, 1000, 1101, 1319, 1320]) {
       await page.setViewportSize({ width, height: 844 });
-      const height = width <= 850 ? 68 : 64;
+      const height = width <= 850 ? 54 : 64;
       assert.deepEqual(
         await covered(),
         { under: [], fits: true, height },

@@ -7,6 +7,7 @@ import {
   hold,
   openTwo,
   sharePorridge,
+  showDays,
 } from "../helpers/household.ts";
 
 test("a meal needs only a name, and each amount returns the next time", async (t) => {
@@ -158,6 +159,7 @@ test("a meal repeats for both, and one day or the rest can change", async (t) =>
   await press("Save");
   await closed();
   // Wednesday to Sunday, and no row for each day.
+  await showDays(mine);
   const days = Array.from({ length: 5 }, (_, i) => on(i));
   await nuts(mine).nth(4).waitFor();
   assert.equal(await nuts(mine).count(), 5);
@@ -229,6 +231,7 @@ test("a repeat for just me can skip a day, move a day and stop", async (t) => {
   for (const name of ["Wednesday", "Friday", "Saturday"]) await press(name);
   await press("Save");
   await closed();
+  await showDays(mine);
   await tea.nth(2).waitFor();
   assert.equal(await tea.count(), 3);
   await tea.nth(1).click();
@@ -249,6 +252,7 @@ test("a repeat for just me can skip a day, move a day and stop", async (t) => {
       [on(4), false],
     ],
   );
+  await showDays(mine);
   await tea.first().click();
   await press("Stop from this day on");
   await closed();
@@ -286,6 +290,7 @@ test("a vegetarian day offers vegetarian dishes, warns and skips repeats", async
   await theirs.snapshot("veg-days-375");
   await theirs.press("Save");
   await theirs.drawer.waitFor({ state: "hidden" });
+  await showDays(mine);
   const friday = page.getByRole("region", { name: "Friday" });
   await friday.getByText("Vegetarian for " + theirs.name).waitFor();
   await friday.getByText("Curry is skipped on this day.").waitFor();

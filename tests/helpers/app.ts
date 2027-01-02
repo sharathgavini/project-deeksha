@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { after, type TestContext } from "node:test";
-import type { Browser } from "@playwright/test";
+import type { Browser, Page } from "@playwright/test";
 import type { Data, Item } from "../../src/contracts/plan.ts";
 import type { Kind, Rec } from "../../src/contracts/records.ts";
 import { shift } from "../../web/shared/dates.ts";
@@ -25,6 +25,16 @@ after(() =>
     server?.then((it) => it.stop()),
   ]),
 );
+
+// Opens what is folded away under this name, if it is shut.
+export async function unfold(page: Page, name: string | RegExp) {
+  const summary = page.locator("summary:visible", { hasText: name }).last();
+  await summary.waitFor();
+  const open = await summary.evaluate(
+    (el) => (el.parentElement as HTMLDetailsElement).open,
+  );
+  if (!open) await summary.click();
+}
 
 const otherLook = "Another button changed: ";
 // In every test, on every screen: a tap that saves something changes the look of
@@ -164,6 +174,10 @@ export async function openApp(t: TestContext, seed: Seed = {}) {
       await button("More").waitFor();
       if (!(await link.isVisible())) await button("More").click();
       await link.click();
+      // The new screen comes a moment later, as the old one fades into it.
+      await page.waitForFunction(
+        () => !document.documentElement.matches(":active-view-transition"),
+      );
     },
     // Saves one entry as another device of the same person would.
     elsewhere: async (change: (items: Item[]) => object) => {

@@ -1,3 +1,5 @@
+import { FilterFold } from "../../ui/FilterFold.tsx";
+import { Short } from "../../ui/Short.tsx";
 import { useState } from "react";
 import { contentStages } from "../../../src/contracts/create.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
@@ -78,33 +80,36 @@ function Library(track: Track) {
         {title} <span aria-live="polite">{all.length}</span>
       </h2>
       {!all.length && <p>{none}</p>}
-      {all.map((c) => {
-        const next = planned(c.id)
-          .filter((p) => isOpen(p) && p.body.day)
-          .sort((a, b) => a.body.day.localeCompare(b.body.day))[0];
-        return (
-          <button
-            key={c.id}
-            className="planRow item"
-            aria-haspopup="dialog"
-            onClick={() => show(c)}
-          >
-            <span>
-              {c.body.title}
-              <small>
-                {[
-                  c.body.stage,
-                  c.body.channel,
-                  c.body.format,
-                  next && whatOf(next) + " " + shortDate(next.body.day),
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </small>
-            </span>
-          </button>
-        );
-      })}
+      <Short
+        size={6}
+        rows={all.map((c) => {
+          const next = planned(c.id)
+            .filter((p) => isOpen(p) && p.body.day)
+            .sort((a, b) => a.body.day.localeCompare(b.body.day))[0];
+          return (
+            <button
+              key={c.id}
+              className="planRow item"
+              aria-haspopup="dialog"
+              onClick={() => show(c)}
+            >
+              <span>
+                {c.body.title}
+                <small>
+                  {[
+                    c.body.stage,
+                    c.body.channel,
+                    c.body.format,
+                    next && whatOf(next) + " " + shortDate(next.body.day),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </small>
+              </span>
+            </button>
+          );
+        })}
+      />
     </section>
   );
   const filtered = !!(term || stage || platform);
@@ -158,7 +163,7 @@ function Library(track: Track) {
             Save idea
           </button>
         </form>
-        <div className="filters">
+        <div className={contents.length ? "filters" : "filters void"}>
           <label>
             Search content
             <Icon name="Search" />
@@ -169,28 +174,30 @@ function Library(track: Track) {
               onChange={(e) => setQuery(e.target.value)}
             />
           </label>
-          <label>
-            Stage
-            <select value={stage} onChange={(e) => setStage(e.target.value)}>
-              <option value="">All stages</option>
-              {contentStages.map((s) => (
-                <option key={s}>{s}</option>
-              ))}
-              <option>{archivedStage}</option>
-            </select>
-          </label>
-          <label>
-            Platform
-            <select
-              value={platform}
-              onChange={(e) => setPlatform(e.target.value)}
-            >
-              <option value="">All platforms</option>
-              {platformsOf(records, []).map((p) => (
-                <option key={p}>{p}</option>
-              ))}
-            </select>
-          </label>
+          <FilterFold active={+!!stage + +!!platform}>
+            <label>
+              Stage
+              <select value={stage} onChange={(e) => setStage(e.target.value)}>
+                <option value="">All stages</option>
+                {contentStages.map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+                <option>{archivedStage}</option>
+              </select>
+            </label>
+            <label>
+              Platform
+              <select
+                value={platform}
+                onChange={(e) => setPlatform(e.target.value)}
+              >
+                <option value="">All platforms</option>
+                {platformsOf(records, []).map((p) => (
+                  <option key={p}>{p}</option>
+                ))}
+              </select>
+            </label>
+          </FilterFold>
         </div>
       </div>
       {archive ? (

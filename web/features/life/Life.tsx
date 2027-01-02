@@ -6,6 +6,8 @@ import { children } from "../../shared/records.ts";
 import { day } from "../../shared/dates.ts";
 import { useHistory } from "../../shared/history.ts";
 import { newId } from "../../shared/newId.ts";
+import { FilterFold } from "../../ui/FilterFold.tsx";
+import { MoreActions } from "../../ui/MoreActions.tsx";
 import { Loaded } from "../../ui/Loaded.tsx";
 import { Drawer } from "../../ui/Drawer.tsx";
 import { RecordForm, Text, Long } from "../../ui/RecordForm.tsx";
@@ -111,6 +113,10 @@ export default function Life(track: LifeTrack) {
   const [past, archive] = useState(false);
   const { records, save, busy, home, share } = track;
   const assets = children(records, "asset");
+  const hasMore =
+    children(records, "decision").length > 0 ||
+    children(records, "project").length > 0 ||
+    !!home?.shared.some((r) => r.kind === "list");
   const names = new Map(assets.map((a) => [a.id, a.body.title]));
   const goals = children(records, "milestone");
   const label = (id: string) => names.get(id) ?? "Independent";
@@ -145,7 +151,7 @@ export default function Life(track: LifeTrack) {
   return (
     <section className="life">
       <Loaded {...history}>
-        <div className="actions">
+        <MoreActions name="+ Add to Life">
           <button onClick={() => open({ name: "asset" })}>+ Asset</button>
           <button onClick={() => open({ name: "decision" })}>+ Decision</button>
           <button onClick={() => open({ name: "project" })}>
@@ -156,36 +162,40 @@ export default function Life(track: LifeTrack) {
               + Shared list
             </button>
           )}
-        </div>
-        <div className="life-find">
-          <input
-            type="search"
-            aria-label="Find Life records"
-            placeholder="Name, tag, date or note"
-            value={term}
-            onChange={(e) => search(e.target.value)}
-          />
-          <select
-            aria-label="Related to"
-            value={link}
-            onChange={(e) => relate(e.target.value)}
-          >
-            <option value="">All relationships</option>
-            {assets.map((a) => (
-              <option key={a.id} value={"a:" + a.id}>
-                {a.body.title}
-              </option>
-            ))}
-            {goals.map((g) => (
-              <option key={g.id} value={"m:" + g.id}>
-                {g.body.metric} · {g.body.target} by {g.body.due}
-              </option>
-            ))}
-          </select>
-          <button aria-pressed={past} onClick={() => archive(!past)}>
-            {past ? "Show active" : "Archived records"}
-          </button>
-        </div>
+        </MoreActions>
+        {(assets.length > 0 || goals.length > 0 || hasMore) && (
+          <div className="life-find filters">
+            <input
+              type="search"
+              aria-label="Find Life records"
+              placeholder="Name, tag, date or note"
+              value={term}
+              onChange={(e) => search(e.target.value)}
+            />
+            <FilterFold active={+!!link + +past}>
+              <select
+                aria-label="Related to"
+                value={link}
+                onChange={(e) => relate(e.target.value)}
+              >
+                <option value="">All relationships</option>
+                {assets.map((a) => (
+                  <option key={a.id} value={"a:" + a.id}>
+                    {a.body.title}
+                  </option>
+                ))}
+                {goals.map((g) => (
+                  <option key={g.id} value={"m:" + g.id}>
+                    {g.body.metric} · {g.body.target} by {g.body.due}
+                  </option>
+                ))}
+              </select>
+              <button aria-pressed={past} onClick={() => archive(!past)}>
+                {past ? "Show active" : "Archived records"}
+              </button>
+            </FilterFold>
+          </div>
+        )}
         {assets.map((a) => {
           const b = a.body,
             services = children(records, "service", a.id)

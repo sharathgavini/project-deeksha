@@ -1,4 +1,5 @@
 .pg {
+  --heat: var(--accent);
   font-size: 15px;
   letter-spacing: -0.01em;
 }
@@ -319,28 +320,28 @@ button.pg-row > :last-child,
   color: var(--muted);
 }
 .pg [data-heat="1"] {
-  background: #342219;
-  color: #ffe4d0;
+  background: color-mix(in srgb, var(--heat) 12%, transparent);
+  color: var(--ink);
 }
 .pg [data-heat="2"] {
-  background: #58301b;
-  color: #fff2eb;
+  background: color-mix(in srgb, var(--heat) 24%, transparent);
+  color: var(--ink);
 }
 .pg [data-heat="3"] {
-  background: #83411f;
-  color: #fff6f0;
+  background: color-mix(in srgb, var(--heat) 36%, transparent);
+  color: var(--ink);
 }
 .pg [data-heat="4"] {
-  background: #d16a2d;
-  color: #130901;
+  background: color-mix(in srgb, var(--heat) 72%, transparent);
+  color: var(--on-action);
 }
 .pg [data-heat="5"] {
-  background: #f28a4b;
-  color: #180e08;
+  background: color-mix(in srgb, var(--heat) 86%, transparent);
+  color: var(--on-action);
 }
 .pg [data-heat="6"] {
-  background: #ffb475;
-  color: #221006;
+  background: color-mix(in srgb, var(--heat) 100%, transparent);
+  color: var(--on-action);
 }
 .pg-review {
   display: grid;

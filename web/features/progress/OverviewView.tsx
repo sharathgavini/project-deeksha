@@ -5,6 +5,8 @@ import { GoalBar } from "./GoalBar.tsx";
 import { MeasureLabel } from "./MeasureLabel.tsx";
 import { format, metrics } from "./progressMetrics.ts";
 import { delta, title } from "./progressText.ts";
+import { insights } from "./figureInsights.ts";
+import { Insights } from "./Insights.tsx";
 import { Trend } from "./Trend.tsx";
 import type { WeekProgress } from "./weekProgress.ts";
 
@@ -39,36 +41,60 @@ export function OverviewView({
 }) {
   const goal = goalFor(k);
   const current = r.now[k];
+  // What was never logged in these weeks stands below, without empty columns.
+  const has = (m: Measure) => r.weeks.some((w) => w[m].value !== null);
+  const filled = measures.filter(has);
+  const empty = measures.filter((m) => !has(m));
+  const row = (m: Measure) => (
+    <button
+      key={m}
+      className="pg-row"
+      aria-pressed={k === m}
+      onClick={() => show(m)}
+    >
+      <MeasureLabel k={m} />
+      <Trend r={r} k={m} small />
+      <b>
+        {format(m, r.now[m].value)}
+        {r.now[m].missing > 0 ? "*" : ""}
+      </b>
+      <span>{delta(r, m)}</span>
+      <span aria-hidden="true">›</span>
+    </button>
+  );
   return (
     <div className={"pg-split " + (inspecting ? "pg-inspect" : "")}>
       <div className="pg-table">
-        <div className="pg-row pg-head">
-          <span>Area</span>
-          <span>{r.monthly ? "12 months" : "8 weeks"}</span>
-          <span>Current</span>
-          <span>Change</span>
-        </div>
-        {measures.map((m) => (
-          <button
-            key={m}
-            className="pg-row"
-            aria-pressed={k === m}
-            onClick={() => show(m)}
-          >
-            <MeasureLabel k={m} />
-            <Trend r={r} k={m} small />
-            <b>
-              {format(m, r.now[m].value)}
-              {r.now[m].missing > 0 ? "*" : ""}
-            </b>
-            <span>{delta(r, m)}</span>
-            <span aria-hidden="true">›</span>
-          </button>
-        ))}
-        <small>
-          Change compares the same weekdays. An empty change means missing data.
-          * Partial coverage.
-        </small>
+        {filled.length > 0 && (
+          <div className="pg-row pg-head">
+            <span>Area</span>
+            <span>{r.monthly ? "12 months" : "8 weeks"}</span>
+            <span>Current</span>
+            <span>Change</span>
+          </div>
+        )}
+        {filled.map(row)}
+        {empty.length > 0 && (
+          <details className="pg-none">
+            <summary>
+              Nothing logged yet <span>{empty.length}</span>
+            </summary>
+            {empty.map((m) => (
+              <button
+                key={m}
+                className="pg-none-row"
+                aria-pressed={k === m}
+                onClick={() => show(m)}
+              >
+                <MeasureLabel k={m} />
+                <span aria-hidden="true">›</span>
+              </button>
+            ))}
+          </details>
+        )}
+        {filled.length > 0 && (
+          <small>Change compares the same weekdays. * Partial coverage.</small>
+        )}
       </div>
       <div ref={detail} tabIndex={-1} className="pg-lens">
         <button className="pg-back" onClick={back}>
@@ -141,7 +167,13 @@ export function OverviewView({
             );
           })()}
         </div>
-        <Trend r={r} k={k} range={range} />
+        <Trend
+          r={r}
+          k={k}
+          range={range}
+          target={r.monthly ? undefined : goal?.body.target}
+        />
+        <Insights list={insights(r, k, goal?.body)} />
         <small>
           {current.coverage} · {shortDate(week)} – {shortDate(end)}
         </small>

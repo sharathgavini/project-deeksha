@@ -7,6 +7,7 @@ test("a planning grant can only propose and the owner reviews the full week once
   const { server, button, page, navigate, drawer, read, snapshot, itemsOf } =
     await openApp(t, { width: 390 });
   await navigate("Access");
+  await button("Assistants").click();
   await page.getByText("Create manual access key").click();
   await page.getByRole("checkbox", { name: "planning", exact: true }).check();
   await button("Create access key").click();
@@ -52,6 +53,7 @@ test("a planning grant can only propose and the owner reviews the full week once
     }),
   });
   assert.equal(response.status, 200);
+  await button("Plans").click();
   await button("Refresh").click();
   await drawer.getByText("An easy start", { exact: true }).waitFor();
   await drawer.getByText("Tyre pressure", { exact: true }).waitFor();

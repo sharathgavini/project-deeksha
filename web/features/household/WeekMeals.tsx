@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from "react";
 import type { Home, Shared } from "../../../src/contracts/household.ts";
 import { day, shift, shortDate, weekOf, weekday } from "../../shared/dates.ts";
+import { plural } from "../../shared/plural.ts";
 import { mealsUsed } from "../../shared/meals.ts";
 import { fitsDay, isVegDay, vegFor } from "../../shared/vegDays.ts";
 import { children, type Track } from "../../shared/records.ts";
@@ -30,6 +31,10 @@ export function Week({
   ...track
 }: Track & { home: Home; week: string }) {
   const [opened, open] = useState<Open>();
+  // A phone shows one day of the week at a time: today, or the first.
+  const [folds, fold] = useState<Record<string, boolean>>({});
+  const shown = day() >= week && day() <= shift(week, 6) ? day() : week;
+  const shut = (d: string) => folds[d] ?? d !== shown;
   const close = () => {
     document.querySelector<HTMLDialogElement>(".drawer[open]")?.close();
     open(undefined);
@@ -131,16 +136,34 @@ export function Week({
             key={d}
             aria-label={weekday(d)}
             aria-current={d === day() ? "date" : undefined}
+            data-shut={shut(d) || undefined}
           >
             <div className="bar">
               <h3>
                 {weekday(d)} <small>{shortDate(d)}</small>
               </h3>
+              {on(d).length + eaten(d).length > 0 && (
+                <button
+                  className="foldDay"
+                  aria-expanded={!shut(d)}
+                  aria-label={
+                    (shut(d) ? "Show " : "Hide ") + "meals of " + weekday(d)
+                  }
+                  onClick={() => fold({ ...folds, [d]: !shut(d) })}
+                >
+                  {shut(d)
+                    ? plural(on(d).length + eaten(d).length, "meal")
+                    : "Hide"}
+                </button>
+              )}
               {d >= day() && (
                 <button
                   aria-haspopup="dialog"
                   aria-label={"Add a meal on " + weekday(d)}
-                  onClick={() => open({ day: d })}
+                  onClick={() => {
+                    fold({ ...folds, [d]: false });
+                    open({ day: d });
+                  }}
                 >
                   + Meal
                 </button>

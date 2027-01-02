@@ -50,9 +50,21 @@ const taps = (app: App) => {
     openFood: async (view: "Week" | "Groceries") => {
       await app.navigate("Meals");
       await button(view).click();
+      if (view === "Week") await showDays(app);
     },
   };
 };
+// On a phone every day but today shows how many meals it has, until opened.
+export async function showDays({ page }: Pick<App, "page">) {
+  // Without a household there are no days to show.
+  await page
+    .locator(".weekDays")
+    .or(page.getByRole("button", { name: "Start a household" }))
+    .first()
+    .waitFor();
+  const shut = page.locator('.foldDay[aria-expanded="false"]:visible');
+  while (await shut.count()) await shut.first().click();
+}
 export type Person = ReturnType<typeof taps>;
 
 // Two phones. Only the first person has the recipe.

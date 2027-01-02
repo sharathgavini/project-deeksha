@@ -55,9 +55,11 @@ export function CalendarAccess() {
     );
   }, []);
   return (
-    <>
-      <h3>Personal Google Calendar</h3>
-      {status && !status.enabled && <p>Google Calendar is not configured.</p>}
+    <div className="access-card">
+      <h3>Google Calendar</h3>
+      {status && !status.enabled && (
+        <p>Not set up on this server yet, so there is nothing to connect.</p>
+      )}
       {status?.enabled && !status.connected && (
         <>
           <p>
@@ -142,6 +144,6 @@ export function CalendarAccess() {
         </fieldset>
       )}
       <p role="status">{message}</p>
-    </>
+    </div>
   );
 }

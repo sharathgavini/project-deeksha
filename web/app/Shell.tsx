@@ -1,9 +1,18 @@
 import "../ui/touched.ts";
-import { lazy, Suspense, useState, useRef, type ReactNode } from "react";
-import { areas } from "../../src/contracts/plan.ts";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useState,
+  useRef,
+  type ReactNode,
+} from "react";
 import { Icon } from "../ui/Icon.tsx";
 import { leave } from "../ui/unsaved.ts";
 import { scenes, useScene } from "../ui/scene.ts";
+import { dragAway, glide, slideAway } from "../ui/motion.ts";
+import { settleAfterKeyboard, toTop } from "../ui/scroll.ts";
 import { ThemeToggle } from "../ui/ThemeToggle.tsx";
 
 const Access = lazy(() => import("./Access.tsx"));
@@ -38,6 +47,13 @@ export function Shell({
   );
   const [scene, chooseScene] = useScene(view);
   const menu = useRef<HTMLDialogElement>(null);
+  const menuHead = useRef<HTMLDivElement>(null);
+  useEffect(settleAfterKeyboard, []);
+  const closeMenu = (from = 0) =>
+    slideAway(menu.current!, from, () => menu.current?.close());
+  useEffect(() => dragAway(menuHead.current!, menu.current!, closeMenu), []);
+  // Another screen starts at its top.
+  useLayoutEffect(toTop, [view]);
   const primary = [
     "Today",
     "Planner",
@@ -61,7 +77,7 @@ export function Shell({
       aria-current={view === name ? "page" : undefined}
       onClick={closing(() =>
         leave(() => {
-          navigate(name);
+          glide(() => navigate(name));
           document.querySelector("main")?.focus();
         }),
       )}
@@ -79,16 +95,7 @@ export function Shell({
   );
   const destinations = (
     <>
-      <nav aria-label="Workspace">
-        {[
-          "Today",
-          "Planner",
-          "Inbox",
-          "Meals",
-          ...areas.slice(2),
-          "Progress",
-        ].map(link)}
-      </nav>
+      <nav aria-label="Workspace">{primary.slice(3).map(link)}</nav>
       <footer>
         <label>
           Background
@@ -99,10 +106,12 @@ export function Shell({
             ))}
           </select>
         </label>
+        <div className="menuActions">
+          <button onClick={closing(() => showAccess(true))}>Access</button>
+          <button onClick={closing(download)}>Export JSON</button>
+          <button onClick={closing(() => leave(logout))}>Sign out</button>
+        </div>
         <small>{account}</small>
-        <button onClick={closing(() => showAccess(true))}>Access</button>
-        <button onClick={closing(download)}>Export JSON</button>
-        <button onClick={closing(() => leave(logout))}>Sign out</button>
       </footer>
     </>
   );
@@ -162,10 +171,15 @@ export function Shell({
           More
         </button>
       </nav>
-      <dialog ref={menu} aria-label="More">
-        <div className="menuhead">
+      <dialog
+        ref={menu}
+        className="menu"
+        aria-label="More"
+        onClick={(e) => e.target === e.currentTarget && closeMenu()}
+      >
+        <div className="menuhead" ref={menuHead}>
           <h2>More</h2>
-          <button aria-label="Close menu" onClick={() => menu.current?.close()}>
+          <button aria-label="Close menu" onClick={() => closeMenu()}>
             ×
           </button>
         </div>

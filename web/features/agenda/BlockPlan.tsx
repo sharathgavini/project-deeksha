@@ -4,7 +4,7 @@ import type { PlanStep } from "../../../src/contracts/routines.ts";
 import { shortDate } from "../../shared/dates.ts";
 import type { Track } from "../../shared/records.ts";
 import { GripIcon, useRowDrag } from "../../ui/useRowDrag.tsx";
-import { DemoLink, useReducedMotion } from "../exercises/Demonstration.tsx";
+import { DemoLink } from "../exercises/Demonstration.tsx";
 import { logText, stateText } from "../health/sessions.ts";
 import { shownDemo } from "./workout.ts";
 import { logDay, logOf, progress, size } from "./steps.ts";
@@ -12,20 +12,27 @@ import { summaryLine } from "./workoutSummary.ts";
 
 export function Plan({
   plan,
+  name,
   day,
   log,
+  paused,
+  arranging,
   records,
   media,
   busy,
   save,
 }: Track & {
   plan: Rec<"plan">;
+  // Of the block, which its plan often shares.
+  name: string;
   // The day the block is on.
   day: string;
   log: (step: PlanStep) => void;
+  paused: boolean;
+  // Shows a handle on each exercise.
+  arranging: boolean;
 }) {
   const { title, objective, steps, day: saved } = plan.body;
-  const [paused, pause] = useState(false);
   const [copied, setCopied] = useState(false);
   const [pending, setPending] = useState<{
     base: string;
@@ -48,8 +55,6 @@ export function Plan({
     });
   }, busy);
 
-  const moving =
-    !useReducedMotion() && activeSteps.some((s) => shownDemo(plan, s, records));
   const summaryLines = activeSteps
     .map((step) =>
       summaryLine(step.title, logOf(records, plan, step.key)?.body),
@@ -68,20 +73,13 @@ export function Plan({
 
   return (
     <section aria-label="Plan">
-      <h3>{title}</h3>
+      {title !== name && <h3>{title}</h3>}
       {objective && <p>{objective}</p>}
-      {(moving || summaryLines.length > 0) && (
+      {summaryLines.length > 0 && (
         <div className="actions">
-          {moving && (
-            <button onClick={() => pause(!paused)}>
-              {paused ? "Play" : "Pause"} animations
-            </button>
-          )}
-          {summaryLines.length > 0 && (
-            <button type="button" onClick={copySummary}>
-              {copied ? "Copied summary" : "Copy summary"}
-            </button>
-          )}
+          <button type="button" onClick={copySummary}>
+            {copied ? "Copied summary" : "Copy summary"}
+          </button>
         </div>
       )}
       {!activeSteps.length && <p>No exercises yet.</p>}
@@ -91,7 +89,7 @@ export function Plan({
           const done = entry?.state === "Done";
           return (
             <li key={step.key}>
-              {activeSteps.length > 1 && (
+              {arranging && activeSteps.length > 1 && (
                 <button
                   type="button"
                   className="dragHandle"
@@ -122,11 +120,14 @@ export function Plan({
                 <span>{done ? "✓" : ""}</span>
               </button>
               <div>
-                <b>{step.title}</b>
-                {size(step) && <small>{size(step)}</small>}
-                {step.instructions && (
-                  <p className="note">{step.instructions}</p>
-                )}
+                <button
+                  className="stepName"
+                  aria-label={"Log step: " + step.title}
+                  onClick={() => log(step)}
+                >
+                  <b>{step.title}</b>
+                  {size(step) && <small>{size(step)}</small>}
+                </button>
                 {entry && (stateText(entry.state) || logText(entry)) && (
                   <p className="logged">
                     {[stateText(entry.state), logText(entry)]
@@ -135,19 +136,6 @@ export function Plan({
                   </p>
                 )}
                 {entry?.note && <p className="note">{entry.note}</p>}
-                <div className="actions">
-                  <button
-                    aria-label={"Log step: " + step.title}
-                    onClick={() => log(step)}
-                  >
-                    Log
-                  </button>
-                  {step.link && (
-                    <a href={step.link} target="_blank" rel="noreferrer">
-                      Open resource
-                    </a>
-                  )}
-                </div>
               </div>
               <DemoLink
                 title={step.title}

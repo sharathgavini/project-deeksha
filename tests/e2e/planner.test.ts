@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { on, openApp, today } from "../helpers/app.ts";
+import { on, openApp, today, unfold } from "../helpers/app.ts";
 import { routine } from "../../web/features/planner/schedule.ts";
 import { block } from "../fixtures/plan.ts";
 
@@ -8,7 +8,14 @@ test("a changed template applies once and keeps moved blocks", async (t) => {
   const { page, button, navigate, snapshot } = await openApp(t, {});
   const save = button("Save");
   await navigate("Planner");
-  await button("Templates ▾").click();
+  // The entries of a day follow its heading.
+  const entry = (day: string, text: string) =>
+    page
+      .locator("section", { hasText: day })
+      .locator(
+        `xpath=.//h3[contains(., "${day}")]/following-sibling::article[contains(., "${text}")][preceding-sibling::h3[1][contains(., "${day}")]]`,
+      );
+  await button("Templates").click();
   await button("Edit template").click();
   const template = page.getByRole("dialog", { name: "Work template" });
   await template
@@ -19,7 +26,7 @@ test("a changed template applies once and keeps moved blocks", async (t) => {
   await template.waitFor({ state: "hidden" });
   await page.reload();
   await navigate("Planner");
-  await button("Templates ▾").click();
+  await button("Templates").click();
   await page.getByText(/Morning ride · Gym/).waitFor();
   const dayInput = page.getByLabel("Day", { exact: true });
   await dayInput.fill("2035-03-12");
@@ -28,7 +35,7 @@ test("a changed template applies once and keeps moved blocks", async (t) => {
   await button("Edit block").click();
   await page.getByLabel("Date", { exact: true }).fill("2035-03-13");
   await save.click();
-  await button("Templates ▾").click();
+  await button("Templates").click();
   await button("Apply template").waitFor();
   assert(await button("Apply template").isDisabled());
   await button("+ Office block").click();
@@ -43,32 +50,25 @@ test("a changed template applies once and keeps moved blocks", async (t) => {
   await navigate("Planner");
   await dayInput.fill("2035-03-13");
   const ride = page.getByRole("article").filter({ hasText: "Morning ride" });
-  await ride.getByText(/13 Mar 2035/).waitFor();
+  await entry("13 Mar 2035", "Morning ride").waitFor();
   assert.equal(await ride.count(), 1);
   await dayInput.fill("2035-03-12");
   await page.setViewportSize({ width: 375, height: 900 });
   await snapshot("planner");
-  await button("Templates ▾").click();
+  await button("Templates").click();
   assert(await button("Apply template").isDisabled());
   await button("Edit template").click();
   await snapshot("template");
   await page.keyboard.press("Escape");
+  await template.waitFor({ state: "hidden" });
   await dayInput.fill("2035-03-15");
   await page.getByLabel("Day type").selectOption("Minimum");
   await page.getByText("Saved", { exact: true }).waitFor();
   await dayInput.fill("2035-03-12");
   await page.getByLabel("Repeat for 7 days").check();
   await button("Apply template").click();
-  await page
-    .getByRole("article")
-    .filter({ hasText: "15 Mar 2035" })
-    .getByText("Study · 20 min")
-    .waitFor();
-  await page
-    .getByRole("article")
-    .filter({ hasText: "16 Mar 2035" })
-    .getByText("Study · 90 min")
-    .waitFor();
+  await entry("15 Mar 2035", "Study · 20 min").waitFor();
+  await entry("16 Mar 2035", "Study · 90 min").waitFor();
   assert(await button("Apply template").isDisabled());
 });
 
@@ -83,6 +83,7 @@ test("a form keeps its draft when another device saves first", async (t) => {
   const editGym = async () => {
     await agenda.getByRole("button", { name: /^Gym/ }).click();
     await button("Edit block").click();
+    await unfold(page, "More options");
   };
   await editGym();
   await note.fill("Bring the belt");

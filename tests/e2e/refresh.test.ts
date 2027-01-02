@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Item } from "../../src/contracts/plan.ts";
 import type { Rec } from "../../src/contracts/records.ts";
-import { on, openApp, today, type App } from "../helpers/app.ts";
+import { on, openApp, today, type App, unfold } from "../helpers/app.ts";
 import {
   dishesOf,
   homeOf,
@@ -75,6 +75,7 @@ test("a form that is open keeps its text when the page comes back", async (t) =>
   const { page, agenda, button, elsewhere, itemsOf } = app;
   await agenda.locator("#entry-a").click();
   await button("Edit block").click();
+  await unfold(page, "More options");
   await page.getByLabel("Notes").fill("By card");
   await elsewhere((items) => ({ ...items[0], note: "In cash" }));
   await comeBack(page);
@@ -102,6 +103,13 @@ test("a tick goes through when only something else changed elsewhere", async (t)
 test("a tick never replaces a newer change of the same item", async (t) => {
   const app = await openApp(t, { items: two });
   const { page, agenda, elsewhere, itemsOf } = app;
+  // A tap waits until the cards stand still. It has to come before the page
+  // itself asks for news.
+  await page.evaluate(() =>
+    Promise.all(
+      document.getAnimations().map((a) => a.finished.catch(() => {})),
+    ),
+  );
   await elsewhere((items) => ({ ...items[0], status: "Skipped", note: "No" }));
   await agenda.getByLabel("Toggle Pay rent").click();
   await page

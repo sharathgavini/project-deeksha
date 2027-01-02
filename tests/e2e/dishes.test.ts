@@ -10,6 +10,7 @@ import {
   openTwo,
   sharedOf,
   sharePorridge,
+  showDays,
 } from "../helpers/household.ts";
 
 const picture = {
@@ -142,6 +143,7 @@ test("a meal that exists can start to repeat, also one for just me", async (t) =
   await press("Save");
   await closed();
   // From Wednesday to Sunday, once on each day.
+  await showDays(mine);
   await cards(/^Test porridge.*19:45.*Repeats/)
     .nth(4)
     .waitFor();
@@ -503,6 +505,7 @@ test("one dish covers several meals of a day, each with its own amounts", async 
       ["Dinner", 100],
     ],
   );
+  await showDays(mine);
   await page
     .getByRole("region", { name: weekday(on(2)) })
     .locator(".slot", { hasText: "Dinner" })

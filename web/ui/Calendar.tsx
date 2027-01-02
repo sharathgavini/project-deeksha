@@ -107,8 +107,15 @@ export function Calendar({
       </div>
       {view === "Week" ? (
         <div className="weekDays">
+          {days.every((date) => !on(date).length) && (
+            <p className="freeWeek">Nothing planned this week.</p>
+          )}
           {days.map((date) => (
-            <section key={date} aria-label={weekday(date)}>
+            <section
+              key={date}
+              aria-label={weekday(date)}
+              className={on(date).length ? undefined : "free"}
+            >
               <h3 className={date === today ? "now" : undefined}>
                 {weekday(date)} <small>{shortDate(date)}</small>
               </h3>

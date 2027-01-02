@@ -32,7 +32,7 @@ test("every area fits and can be tapped at three widths", async (t) => {
       const inMenu = width <= 850 && screen !== "Today";
       assert.equal((await active.innerText()).trim(), inMenu ? "More" : screen);
       await page.mouse.move(0, 0);
-      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.evaluate(() => document.querySelector("main")!.scrollTo(0, 0));
       await snapshot(screen + "-" + width);
       const small = await smallTargets("button, input, select, summary");
       assert.deepEqual(small, [], screen + " at " + width);

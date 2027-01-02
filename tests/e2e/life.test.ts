@@ -1,7 +1,7 @@
 import { openTwo } from "../helpers/household.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { openApp, today, on } from "../helpers/app.ts";
+import { openApp, today, on, unfold } from "../helpers/app.ts";
 
 test("move a component with a private receipt, retain service history and find its decision", async (t) => {
   const { page, navigate, button, server, cookie, read } = await openApp(t, {
@@ -15,6 +15,7 @@ test("move a component with a private receipt, retain service history and find i
     await page.getByRole("dialog").waitFor({ state: "hidden" });
   };
   for (const title of ["Road bike", "Gravel bike", "Wheelset"]) {
+    await unfold(page, "+ Add to Life");
     await button("+ Asset").click();
     await fill("Asset name", title);
     if (title === "Wheelset") {
@@ -44,6 +45,7 @@ test("move a component with a private receipt, retain service history and find i
     .getByRole("combobox", { name: "Part of" })
     .selectOption({ label: "Gravel bike" });
   await save();
+  await unfold(page, "+ Add to Life");
   await button("+ Decision").click();
   await fill("Decision", "Swap hubs");
   await fill("Reasons", "Salt buildup");
@@ -114,10 +116,12 @@ test("only explicit lists cross household accounts", async (t) => {
   await b.send("home", { action: "join", code });
   await a.page.reload();
   await a.navigate("Life");
+  await unfold(a.page, "+ Add to Life");
   await a.button("+ Personal plan").click();
   await a.page.getByRole("dialog").getByLabel("Name").fill("Private trip");
   await a.button("Save").click();
   await a.page.getByText("Private trip").waitFor();
+  await unfold(a.page, "+ Add to Life");
   await a.button("+ Shared list").click();
   await a.page.getByLabel("List name").fill("Packing");
   await a.page.getByLabel("One item per line").fill("Umbrella");

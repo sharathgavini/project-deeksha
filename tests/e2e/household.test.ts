@@ -9,6 +9,7 @@ import {
   homeOf,
   openTwo,
   sharePorridge,
+  showDays,
 } from "../helpers/household.ts";
 
 test("two people plan meals, shop from one list and settle a conflict", async (t) => {
@@ -141,6 +142,7 @@ test("a copied week leaves this one and the recipe alone", async (t) => {
   await mine.drawer.getByText("Adds 2 meals.").waitFor();
   await mine.press("Copy last week");
   await mine.drawer.waitFor({ state: "hidden" });
+  await showDays(mine);
   await page
     .getByRole("button", { name: /^Test porridge/ })
     .first()

@@ -93,3 +93,42 @@
     padding: 14px 16px;
   }
 }
+.glanceBar {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: grow-bar 620ms var(--spring) backwards;
+}
+.glanceLine {
+  animation: draw-line 1s var(--spring) backwards;
+}
+.glanceRail i {
+  transform-origin: left;
+  animation: fill-rail 800ms var(--spring) backwards;
+}
+@keyframes fill-rail {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes grow-bar {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes draw-line {
+  from {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glanceBar,
+  .glanceLine,
+  .glanceRail i {
+    animation: none;
+  }
+}

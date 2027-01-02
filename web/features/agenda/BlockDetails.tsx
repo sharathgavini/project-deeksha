@@ -30,8 +30,11 @@ import { StepForm } from "./StepForm.tsx";
 import type { Form, Opened } from "./opened.ts";
 import { stepProgress } from "./routines.ts";
 import { logOf, size } from "./steps.ts";
-import { hasWorkout } from "./workout.ts";
+import { hasWorkout, shownDemo } from "./workout.ts";
+import { useReducedMotion } from "../exercises/Demonstration.tsx";
 import "../../ui/records.css";
+import { MoreActions } from "../../ui/MoreActions.tsx";
+import "./blockDetails.css";
 
 export default function BlockDetails({
   opened,
@@ -65,6 +68,9 @@ export default function BlockDetails({
   const [step, setStep] = useState<PlanStep>();
   const [form, openForm] = useState<Form>();
   const [running, run] = useState(opened.kind === "block" && !!opened.run);
+  const [paused, pause] = useState(false);
+  const [arranging, arrange] = useState(false);
+  const still = useReducedMotion();
   const item =
     opened.kind === "block" ? items.find((i) => i.id === opened.id) : undefined;
   const history = useHistory(item?.date ? period(["agenda"], item.date) : null);
@@ -187,6 +193,9 @@ export default function BlockDetails({
     const left = plan?.body.steps.filter((s) =>
       [undefined, "Pending"].includes(logOf(records, plan, s.key)?.body.state),
     ).length;
+    const total = plan?.body.steps.length || 1;
+    const moving =
+      !still && plan?.body.steps.some((s) => shownDemo(plan, s, records));
     const ready = !!left && item?.status === "Pending";
     const ride =
       item &&
@@ -207,7 +216,7 @@ export default function BlockDetails({
         {error && <p role="alert">{error}</p>}
         {item && (
           <>
-            <div className="actions">
+            <div className="blockActions">
               {ready && (
                 <button className="primary" onClick={() => run(true)}>
                   {left === plan!.body.steps.length
@@ -231,6 +240,9 @@ export default function BlockDetails({
               ) : (
                 <button onClick={() => edit(item)}>Edit block</button>
               )}
+              <AddToday item={item} busy={busy} add={addToday} />
+            </div>
+            <MoreActions>
               {session && item.date && item.status === "Pending" && (
                 <button
                   disabled={busy}
@@ -239,7 +251,26 @@ export default function BlockDetails({
                   Unschedule
                 </button>
               )}
-              <AddToday item={item} busy={busy} add={addToday} />
+              {blockArea(item) === "Health" && !ridden(item) && (
+                <button onClick={() => openForm({ name: "symptom" })}>
+                  Log symptom
+                </button>
+              )}
+              {plan && hasWorkout(item, plan) && (
+                <button onClick={() => openForm({ name: "workout" })}>
+                  Edit workout
+                </button>
+              )}
+              {plan && plan.body.steps.length > 1 && (
+                <button onClick={() => arrange(!arranging)}>
+                  {arranging ? "Finish reordering" : "Reorder exercises"}
+                </button>
+              )}
+              {moving && (
+                <button onClick={() => pause(!paused)}>
+                  {paused ? "Play" : "Pause"} animations
+                </button>
+              )}
               {item.status !== "Done" && (
                 <button
                   disabled={busy}
@@ -253,19 +284,47 @@ export default function BlockDetails({
                   {item.status === "Skipped" ? "Undo skip" : "Skip"}
                 </button>
               )}
-              <button disabled={busy} onClick={() => remove(item)}>
+              {plan && (
+                <button
+                  disabled={busy}
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        "Detach this routine? Logged exercises stay in history.",
+                      )
+                    )
+                      save([{ ...plan, archived: true }]);
+                  }}
+                >
+                  Detach routine
+                </button>
+              )}
+              <button
+                className="away"
+                disabled={busy}
+                onClick={() => remove(item)}
+              >
                 Remove
               </button>
               {item.kind === "routine" && (
-                <button disabled={busy} onClick={() => stop(item)}>
+                <button
+                  className="away"
+                  disabled={busy}
+                  onClick={() => stop(item)}
+                >
                   Remove this and later ones
                 </button>
               )}
-            </div>
-            <p>
+            </MoreActions>
+            <p className="blockState">
               {item.status}
               {plan && " · " + stepProgress(records).get(item.id)}
             </p>
+            {!!plan?.body.steps.length && (
+              <div className="blockBar" aria-hidden="true">
+                <i style={{ width: 100 * (1 - left! / total) + "%" }} />
+              </div>
+            )}
             <Notes
               items={[
                 ["Study plan", studyPlan?.body.title ?? ""],
@@ -288,29 +347,13 @@ export default function BlockDetails({
           />
         )}
         {plan && item && (
-          <>
-            <Plan {...track} plan={plan} day={item.date} log={setStep} />
-            <button
-              disabled={busy}
-              onClick={() => {
-                if (
-                  window.confirm(
-                    "Detach this routine? Logged exercises stay in history.",
-                  )
-                )
-                  save([{ ...plan, archived: true }]);
-              }}
-            >
-              Detach routine
-            </button>
-          </>
-        )}
-        {plan && item && hasWorkout(item, plan) && (
-          <div className="actions">
-            <button onClick={() => openForm({ name: "workout" })}>
-              Edit workout
-            </button>
-          </div>
+          <Plan
+            {...track}
+            {...{ plan, paused, arranging }}
+            name={item.title}
+            day={item.date}
+            log={setStep}
+          />
         )}
         {symptoms.length > 0 && (
           <section aria-label="Symptoms">
@@ -319,13 +362,6 @@ export default function BlockDetails({
               <p key={r.id}>{symptomText(r.body)}</p>
             ))}
           </section>
-        )}
-        {item && blockArea(item) === "Health" && !ridden(item) && (
-          <div className="actions">
-            <button onClick={() => openForm({ name: "symptom" })}>
-              Log symptom
-            </button>
-          </div>
         )}
         {linksOf("prep").map((r) => {
           const target = children(records, "round").find(

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { openApp, today } from "../helpers/app.ts";
+import { openApp, today, unfold } from "../helpers/app.ts";
 import type { Rec } from "../../src/contracts/records.ts";
 import { block } from "../fixtures/plan.ts";
 
@@ -119,16 +119,20 @@ test("a Rehab workout from before shows its animation without a change", async (
   assert.deepEqual(await recordsOf("plan"), before);
   // Reduced motion shows the figure and nothing to pause.
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  await unfold(page, "More actions");
   await button("Pause animations").waitFor();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await button("Pause animations").waitFor({ state: "detached" });
   await drawer.locator('li [data-demo="move:bridge"] svg').waitFor();
+  await unfold(page, "More actions");
   await button("Edit workout").click();
   const second = page.getByRole("group", { name: "Exercise 2" });
+  await second.locator("summary").first().click();
   await second.getByRole("button", { name: "Choose" }).click();
   await second.getByLabel("Search demonstrations").fill("ankle");
   await second.getByRole("button", { name: /^Ankle pump/ }).click();
   await button("Save").click();
+  await unfold(page, "More actions");
   await button("Edit workout").waitFor();
   await drawer.locator('li [data-demo="move:anklePump"]').waitFor();
   assert.equal(await drawer.locator("li [data-demo]").count(), 2);

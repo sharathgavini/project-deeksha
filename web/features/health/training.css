@@ -79,9 +79,6 @@
     gap: 3px;
     margin-top: 12px;
     padding: 4px;
-    background: var(--wash);
-    border: 0;
-    border-radius: 16px;
     button {
       grid-column: span 3;
       min-height: 44px;
@@ -95,10 +92,6 @@
     }
     button:nth-child(2) {
       color: var(--ink);
-    }
-    button[aria-pressed="true"] {
-      background: var(--accent);
-      color: var(--on-action);
     }
     button[aria-pressed="true"] path {
       stroke: currentColor;

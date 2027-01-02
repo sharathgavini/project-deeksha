@@ -44,8 +44,21 @@ import { useEntryPages } from "./useEntryPages.ts";
 import { WorkspaceHeader } from "./WorkspaceHeader.tsx";
 
 // Each area loads when it is first opened.
+// Fetched once the first screen stands, so that the others open at once.
+const screens = {
+  Progress: () => import("../features/progress/Progress.tsx"),
+  Health: () => import("../features/health/Health.tsx"),
+  Meals: () => import("../features/food/Meals.tsx"),
+  Career: () => import("../features/career/Career.tsx"),
+  Learn: () => import("../features/learn/Learn.tsx"),
+  Life: () => import("../features/life/Life.tsx"),
+  Create: () => import("../features/create/Create.tsx"),
+  Planner: () => import("../features/planner/Planner.tsx"),
+  Block: () => import("../features/agenda/BlockDetails.tsx"),
+  Glance: () => import("../features/progress/Glance.tsx"),
+};
 const RecordResults = lazy(() => import("./RecordResults.tsx"));
-const Progress = lazy(() => import("../features/progress/Progress.tsx"));
+const Progress = lazy(screens.Progress);
 const RecoveryNudge = lazy(
   () => import("../features/health/RecoveryNudge.tsx"),
 );
@@ -56,12 +69,12 @@ const readGarminCycling = (
   end: string,
   sport?: "cycling" | "strength",
 ) => request("garminCycling", sport ? { start, end, sport } : { start, end });
-const Health = lazy(() => import("../features/health/Health.tsx"));
-const Meals = lazy(() => import("../features/food/Meals.tsx"));
-const Career = lazy(() => import("../features/career/Career.tsx"));
-const Learn = lazy(() => import("../features/learn/Learn.tsx"));
-const Life = lazy(() => import("../features/life/Life.tsx"));
-const Create = lazy(() => import("../features/create/Create.tsx"));
+const Health = lazy(screens.Health);
+const Meals = lazy(screens.Meals);
+const Career = lazy(screens.Career);
+const Learn = lazy(screens.Learn);
+const Life = lazy(screens.Life);
+const Create = lazy(screens.Create);
 const PlannedContent = lazy(() =>
   import("../features/create/Create.tsx").then((m) => ({
     default: m.PlannedContent,
@@ -78,7 +91,7 @@ const RemovedEntries = lazy(() =>
     default: m.RemovedEntries,
   })),
 );
-const BlockDetails = lazy(() => import("../features/agenda/BlockDetails.tsx"));
+const BlockDetails = lazy(screens.Block);
 const Routines = lazy(() => import("../features/agenda/Routines.tsx"));
 const FollowUps = lazy(() =>
   import("../features/career/Career.tsx").then((m) => ({
@@ -133,6 +146,15 @@ function Screens({
   const [view, setView] = useState("Today");
   // A partner's link opens the screen that asks about it.
   const invited = useJoinCode();
+  // Once this screen stands still, the others are fetched, so that they open
+  // at once. A browser asks for each only once.
+  useEffect(() => {
+    const later = setTimeout(() => {
+      for (const fetchScreen of Object.values(screens))
+        fetchScreen().catch(() => {});
+    }, 1500);
+    return () => clearTimeout(later);
+  }, []);
   useEffect(() => {
     if (invited) setView("Meals");
   }, [invited]);
@@ -574,14 +596,13 @@ function Screens({
         />
       )}
       {(planner || pages.label) && (
-        <div className="turns">
-          <Turns what="entries" {...(planner ? week : pages)} />
+        <Turns what="entries" {...(planner ? week : pages)}>
           <small>
             {planner
               ? shortDate(date) + " to " + shortDate(until)
               : pages.label}
           </small>
-        </div>
+        </Turns>
       )}
       <Loaded {...(today || planner ? chosen : pages)} keep={!!search}>
         {today && date === now && (
@@ -609,7 +630,7 @@ function Screens({
             />
           </div>
         )}
-        {today && (
+        {today && (list.visible.length > 0 || due) && (
           <NextAction
             items={list.visible}
             due={due}
@@ -648,9 +669,13 @@ function Screens({
             <EntryRows
               list={list}
               today={today}
+              days={planner}
+              fold={today || (!planner && !search)}
               nothing={
                 today
-                  ? ""
+                  ? due
+                    ? ""
+                    : "No entries for this day."
                   : search
                     ? pages.state === "ready"
                       ? "No matching entries."

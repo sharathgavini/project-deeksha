@@ -1,18 +1,48 @@
 .editor {
   max-width: 760px;
+  padding: 22px;
 }
 .editor label {
   display: block;
-  flex: 1;
-  min-width: 140px;
+  min-width: 0;
   margin-bottom: 16px;
 }
-.editor section {
-  display: flex;
-  flex-wrap: wrap;
+.editor > label:first-child input {
+  font-size: 19px;
+  font-weight: 550;
+}
+main .editor section {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: end;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 0 12px;
+}
+@media (min-width: 851px) {
+  .editor .editorMain {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.editor .options {
+  margin-bottom: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 0 14px;
+}
+.editor .options summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  cursor: pointer;
+}
+.editor .options summary small {
+  margin-left: auto;
+  color: var(--muted);
+}
+.editor .options[open] summary {
+  margin-bottom: 8px;
 }
 .editor .share-toggle {
   display: flex;
@@ -27,7 +57,24 @@
   margin: 0;
   accent-color: var(--accent);
 }
+/* Stays in reach under a long workout, above the dock. */
+.editor > .buttons {
+  position: sticky;
+  z-index: 1;
+  bottom: calc(92px + env(safe-area-inset-bottom));
+  margin: 0 -9px;
+  padding: 8px;
+  border: 1px solid var(--glass-edge);
+  border-radius: 16px;
+  background: var(--sheet);
+}
+.editor :is(input, select, textarea, summary) {
+  scroll-margin-block: 90px 190px;
+}
 @media (max-width: 850px) {
+  .editor {
+    padding: 16px 14px;
+  }
   .editor .buttons .primary {
     flex: 1 0 auto;
   }

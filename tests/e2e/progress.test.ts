@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { monday, shift } from "../../web/shared/dates.ts";
-import { openApp, today } from "../helpers/app.ts";
+import { openApp, today, unfold } from "../helpers/app.ts";
 import type { Rec } from "../../src/contracts/records.ts";
 
 const checkin = (date: string, kg: number): Rec => ({
@@ -44,7 +44,12 @@ test("four views, a goal, a reflection and the export", async (t) => {
     page.locator("button.pg-row", { hasText: name }).innerText();
   assert.match(await row("Body weight"), /78\.4 kg\s+−1 kg/);
   assert.match(await row("Cycling"), /20 km\s+−10 km/);
-  assert.match(await row("Sleep"), /No data/);
+  assert.equal(
+    await page.locator("button.pg-row", { hasText: "Sleep" }).count(),
+    0,
+  );
+  await unfold(page, "Nothing logged yet");
+  await page.locator(".pg-none button", { hasText: "Sleep" }).waitFor();
 
   // A goal counts from its start, also when lower is better.
   const save = async () => {

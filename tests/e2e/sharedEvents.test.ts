@@ -1,3 +1,4 @@
+import { unfold } from "../helpers/app.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { openTwo, sharedOf } from "../helpers/household.ts";
@@ -25,6 +26,7 @@ test("shared activity appears in both partner accounts and disappears when unsha
   await mine.tap("+ New entry");
   await mine.page.getByLabel("Title", { exact: true }).fill("Gym with partner");
   await mine.page.getByLabel("Time", { exact: true }).fill("09:00");
+  await unfold(mine.page, "More options");
   await mine.page
     .getByRole("checkbox", { name: /Share with partner/i })
     .check();
@@ -50,6 +52,7 @@ test("shared activity appears in both partner accounts and disappears when unsha
   // Account 1 unshares it; account 2 no longer sees it after refresh.
   await mine.page.getByRole("button", { name: /^Gym with partner/ }).click();
   await mine.press("Edit block");
+  await unfold(mine.page, "More options");
   await mine.page
     .getByRole("checkbox", { name: /Share with partner/i })
     .uncheck();

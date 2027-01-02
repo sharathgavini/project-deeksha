@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Item } from "../../src/contracts/plan.ts";
-import { on, openApp, today, type App } from "../helpers/app.ts";
+import { on, openApp, today, type App, unfold } from "../helpers/app.ts";
 import { routine } from "../../web/features/planner/schedule.ts";
 import { shortDate } from "../../web/shared/dates.ts";
 import { block } from "../fixtures/plan.ts";
@@ -35,6 +35,7 @@ test("a removed block can be undone, or restored later with its state", async (t
   await agenda.getByText("1 of 7 complete").waitFor();
   const remove = async () => {
     await agenda.getByRole("button", { name: /^Family time/ }).click();
+    await unfold(page, "More actions");
     await drawer.getByRole("button", { name: "Remove", exact: true }).click();
     await page.getByText("Family time removed.").waitFor();
   };
@@ -52,7 +53,7 @@ test("a removed block can be undone, or restored later with its state", async (t
   await remove();
   // The template does not make it again.
   await navigate("Planner");
-  await button("Templates ▾").click();
+  await button("Templates").click();
   await page.getByText(/No missing entries/).waitFor();
   assert.equal(await agenda.getByText("Family time").count(), 0);
   await button("Removed entries").click();
@@ -88,6 +89,7 @@ test("a capture and a goal are removed from their form, and their draft is not s
   const { page, agenda, button, navigate } = app;
   await button("Inbox 1").click();
   await agenda.getByRole("button", { name: /^Film idea/ }).click();
+  await unfold(page, "More options");
   await page.getByLabel("Notes").fill("Half a thought");
   await button("Remove").click();
   await button("Inbox").waitFor();
@@ -111,6 +113,7 @@ test("a routine stops from a day on, and undo brings back all of it", async (t) 
   });
   const { page, agenda, button, drawer, navigate, itemsOf } = app;
   await agenda.getByRole("button", { name: /^Cycling/ }).click();
+  await unfold(page, "More actions");
   await drawer.getByRole("button", { name: /later ones/ }).click();
   await page.getByText("3 entries removed.").waitFor();
   const gone = async () =>
@@ -121,10 +124,11 @@ test("a routine stops from a day on, and undo brings back all of it", async (t) 
   );
   await navigate("Planner");
   await dayOf(page).fill(on(5));
-  await button("Templates ▾").click();
+  await button("Templates").click();
   await page.getByText(/6 new entries/).waitFor();
   await navigate("Today");
   await agenda.getByRole("button", { name: /^Gym/ }).click();
+  await unfold(page, "More actions");
   await drawer.getByRole("button", { name: /later ones/ }).click();
   await page.getByText("3 entries removed.").waitFor();
   await button("Undo").click();
@@ -132,7 +136,7 @@ test("a routine stops from a day on, and undo brings back all of it", async (t) 
   assert.equal((await gone()).length, 3);
   await navigate("Planner");
   await dayOf(page).fill(on(5));
-  await button("Templates ▾").click();
+  await button("Templates").click();
   await page.getByText(/6 new entries/).waitFor();
 });
 
@@ -141,10 +145,12 @@ test("removing something that changed elsewhere asks first", async (t) => {
   const { page, agenda, drawer, elsewhere } = app;
   await agenda.getByRole("button", { name: /^Pay rent/ }).click();
   await elsewhere((items) => ({ ...items[0], note: "Paid half" }));
+  await unfold(page, "More actions");
   await drawer.getByRole("button", { name: "Remove", exact: true }).click();
   await drawer.getByText(/^Conflict/).waitFor();
   assert.equal((await saved(app, "a"))?.removed, undefined);
   await drawer.getByText("Paid half").waitFor();
+  await unfold(page, "More actions");
   await drawer.getByRole("button", { name: "Remove", exact: true }).click();
   await page.getByText("Pay rent removed.").waitFor();
   const now = await saved(app, "a");
@@ -196,6 +202,7 @@ test("unfinished tasks wait in a line until something is done about them", async
   await late.getByLabel("Toggle Pay electricity").click();
   await late.getByText("Unfinished from earlier · 3").waitFor();
   await late.getByRole("button", { name: /^Water plants/ }).click();
+  await unfold(page, "More actions");
   await drawer.getByRole("button", { name: "Skip" }).click();
   await late.getByText("Unfinished from earlier · 2").waitFor();
   await page.keyboard.press("Escape");
@@ -204,6 +211,7 @@ test("unfinished tasks wait in a line until something is done about them", async
   await page.keyboard.press("Escape");
   await agenda.getByText("0 of 2 complete").waitFor();
   await late.getByRole("button", { name: /^Old errand/ }).click();
+  await unfold(page, "More actions");
   await drawer.getByRole("button", { name: "Remove", exact: true }).click();
   await late.waitFor({ state: "detached" });
   const state = async (id: string) => {
@@ -250,6 +258,7 @@ test("undo of a stopped routine keeps a later change of its template", async (t)
   const { page, agenda, button, drawer, navigate, read } = app;
   await navigate("Planner");
   await agenda.getByRole("button", { name: /^Cycling/ }).click();
+  await unfold(page, "More actions");
   await drawer.getByRole("button", { name: /later ones/ }).click();
   await page.getByText("Cycling removed.").waitFor();
   // Another device changes the time of the gym, and this page has read it.
@@ -277,6 +286,7 @@ test("the keyboard keeps its place after a removal, undo and restore", async (t)
   const focused = () => page.evaluate(() => document.activeElement?.tagName);
   const remove = async () => {
     await agenda.getByRole("button", { name: /^Pay rent/ }).click();
+    await unfold(page, "More actions");
     await drawer.getByRole("button", { name: "Remove", exact: true }).click();
     await page.getByText("Pay rent removed.").waitFor();
     await drawer.waitFor({ state: "detached" });
@@ -384,6 +394,7 @@ test("a form opened while something else is saved keeps what is typed", async (t
     });
     if (action === "undo") {
       await agenda.getByRole("button", { name: /^Pay rent/ }).click();
+      await unfold(page, "More actions");
       await drawer.getByRole("button", { name: "Remove", exact: true }).click();
       await page.getByText("Pay rent removed.").waitFor();
     }
@@ -391,6 +402,7 @@ test("a form opened while something else is saved keeps what is typed", async (t
     if (action === "undo") await button("Undo").click();
     else if (action === "remove") {
       await agenda.getByRole("button", { name: /^Pay rent/ }).click();
+      await unfold(page, "More actions");
       await drawer.getByRole("button", { name: "Remove", exact: true }).click();
       await page.keyboard.press("Escape");
     } else await agenda.getByLabel("Toggle Pay rent").click();
@@ -413,6 +425,7 @@ test("a drawer keeps what is typed when its block was removed elsewhere", async 
     items: [block("a", "Gym", today, "09:00")],
   });
   await agenda.getByRole("button", { name: /^Gym/ }).click();
+  await unfold(page, "More actions");
   await drawer.getByRole("button", { name: "Log symptom" }).click();
   const note = drawer.getByLabel("Note", { exact: true });
   await drawer.getByLabel("Body part").fill("Knee");
@@ -424,7 +437,8 @@ test("a drawer keeps what is typed when its block was removed elsewhere", async 
   await drawer.getByRole("button", { name: "Save" }).click();
   await drawer.getByText("This block was removed.").waitFor();
   await page.keyboard.press("Escape");
-  await agenda.getByText("0 of 0 complete").waitFor();
+  // An empty day counts nothing.
+  await agenda.getByText("0 of 1 complete").waitFor({ state: "hidden" });
 });
 
 test("Unscheduled retains finished Planner entries after reload", async (t) => {

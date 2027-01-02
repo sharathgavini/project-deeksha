@@ -11,8 +11,9 @@ test("a recorded zero is not the same as nothing recorded", async (t) => {
   });
   await navigate("Health");
   const trend = page.getByRole("region", { name: "Cycling distance" });
-  // Nothing recorded yet is not zero.
-  await trend.getByText("nothing recorded").waitFor();
+  // Nothing recorded yet is not zero. A phone leaves the empty card out.
+  await page.getByRole("heading", { name: "Health", level: 1 }).waitFor();
+  await trend.waitFor({ state: "hidden" });
   assert.equal(await trend.getByText(/0 km/).count(), 0);
   await page.getByRole("button", { name: "Rides", exact: true }).click();
   const drawerForm = page.getByRole("dialog");

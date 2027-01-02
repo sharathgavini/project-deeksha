@@ -156,7 +156,7 @@ for (const width of [390, 375])
     await shut();
     await navigate("Planner");
     await look("planner");
-    await button("Templates ▾").click();
+    await button("Templates").click();
     await page.getByLabel("Day template").waitFor();
     await button("Edit template").click();
     await drawer.waitFor();
@@ -197,7 +197,7 @@ for (const width of [390, 375])
     }
     await shut();
     await navigate("Learn");
-    await page.getByLabel("Subject").waitFor();
+    await button("+ New topic").waitFor();
     await look("learn");
     await navigate("Progress");
     for (const tab of ["Goals", "Patterns", "Review"]) {

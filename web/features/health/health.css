@@ -73,6 +73,8 @@
     width: clamp(16px, 3vw, 32px);
     height: 100%;
     color: var(--mint);
+    transform-origin: bottom;
+    animation: grow-day 620ms var(--spring) backwards;
   }
   .trend li:last-child :is(time, svg) {
     color: var(--accent);
@@ -98,5 +100,15 @@
       font-size: 44px;
       margin: 10px 0 4px;
     }
+  }
+}
+@keyframes grow-day {
+  from {
+    transform: scaleY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .health .trend svg {
+    animation: none;
   }
 }

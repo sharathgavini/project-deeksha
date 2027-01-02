@@ -17,7 +17,7 @@ import { emptyContent } from "../../web/features/create/plans.ts";
 import { routine } from "../../web/features/planner/schedule.ts";
 import { monday, weekday, weekOf } from "../../web/shared/dates.ts";
 import { block, extras, porridge } from "../fixtures/plan.ts";
-import { on, openApp, today, type App } from "../helpers/app.ts";
+import { on, openApp, today, type App, unfold } from "../helpers/app.ts";
 import { queryOf } from "../helpers/database.ts";
 import {
   dishesOf,
@@ -145,6 +145,7 @@ test("a week is captured, planned, corrected and still there on every day", asyn
   await agenda.getByText("0 of 9 complete").waitFor();
   const remove = async () => {
     await agenda.getByRole("button", { name: /^Call plumber/ }).click();
+    await unfold(page, "More actions");
     await drawer.getByRole("button", { name: "Remove", exact: true }).click();
     await page.getByText("Call plumber removed.").waitFor();
     await agenda.getByText("0 of 8 complete").waitFor();
@@ -356,19 +357,14 @@ test("Progress shows exactly the training, sleep and recalls that were logged", 
       ),
     );
   };
-  const none = ["No data", ""];
+  // The rest has no row of its own before something is logged.
   const expected = {
     "Body weight": ["78.4 kg", "−1 kg"],
     Cycling: ["34.7 km", "+4.7 km"],
     Strength: ["45 kg", ""],
     Rehab: ["100%", ""],
-    Nutrition: none,
     Sleep: ["7h 20m", "+40 min"],
     Learning: ["50%", ""],
-    Career: none,
-    Focus: none,
-    "Creative work": none,
-    Life: none,
   };
   assert.deepEqual(await figures(), expected);
   await page.reload();
@@ -851,6 +847,7 @@ test("everything is there after the server starts again", async (t) => {
   await mine.agenda.getByLabel("Toggle Cycling").click();
   await mine.agenda.getByText("1 of 7 complete").waitFor();
   await mine.agenda.getByRole("button", { name: /^Family time/ }).click();
+  await unfold(page, "More actions");
   await mine.press("Remove");
   await page.getByText("Family time removed.").waitFor();
   await mine.openFood("Groceries");

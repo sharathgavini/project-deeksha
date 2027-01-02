@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { sampleContent } from "../../scripts/sampleContent.ts";
-import { on, openApp, today } from "../helpers/app.ts";
+import { on, openApp, today, unfold } from "../helpers/app.ts";
 import { hold } from "../helpers/household.ts";
 
 test("Create entries has a named way back to the calendar", async (t) => {
@@ -197,6 +197,7 @@ test("content is found, filtered, taken apart, archived and restored", async (t)
   await page.getByLabel("Search content").fill("bicycle");
   assert.equal(await planned.getByRole("button").count(), 1);
   await page.getByLabel("Search content").fill("");
+  await unfold(page, "Filter");
   await page.getByLabel("Stage").selectOption("Scheduled");
   assert.equal(await planned.getByRole("button").count(), 2);
   await page.getByLabel("Platform").selectOption("LinkedIn");
@@ -218,6 +219,7 @@ test("content is found, filtered, taken apart, archived and restored", async (t)
   assert.equal(await lake.count(), 0);
   await page.reload();
   await navigate("Create");
+  await unfold(page, "Filter");
   await page.getByLabel("Stage").selectOption("Archived");
   await lake.click();
   await button("Restore content").click();

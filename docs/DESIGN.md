@@ -4,6 +4,11 @@
 - **Cards.** A `section` in `main` is a card by itself. Group a heading, its tools and its list in one `.panel`. Only the outermost card blurs. Never put text or a link on the bare scene, except a title and a few tools at the top.
 - **Solid parts.** Sticky bars in a form use `--sheet`. Drawers and menus use `--glass-dense`. With less transparency asked for, or without blur, `--glass` is solid.
 - **Colours.** Periwinkle for links and the second colour of a headline, white for the one main action, blue for what is next, mint for done and for distance, rose and amber for other charts. State is in words too. Charts show real figures only. A missing value is a dash or words, never a bar of no height.
+- **Calm, since 2 January 2027 (CALM-1, CALM-2).** No screen may overload. Show what is needed now and fold the rest: `MoreActions` for what is used less, `FilterFold` for filters, `Short` for long lists, native `details` for optional fields, which stay in the form. An invalid field opens its fold. Leave out a card, a filter or a column that has nothing in it. Settings have parts, one at a time, as in Access.
+- **The phone shell.** On a phone the page itself never scrolls. `main` does, between the header and the bar, so neither can move. Use `toTop()` from `web/ui/scroll.ts`, never `window.scrollTo`. A screen without records does not scroll.
+- **Movement (MOTION-1).** One spring, `--spring`. Change a screen or a tab with `glide()` and do what follows, such as a scroll, in its second argument. Never fade a card, as it loses its blur. Sheets follow a finger on their head. Everything stands still with reduced motion.
+- **Graphs.** What adds up over a week is bars, what is measured is a smooth line over a soft fill (`web/ui/curve.ts`), which never passes the values it joins. At most three grid lines. A gap stays a gap. A finger or the mouse reads a value. A goal is a dotted line.
+- **Insights.** Only counted from the person's own records, in a plain sentence, and none with fewer than three whole weeks (`figureInsights.ts`). A running week is never called low.
 - **Type.** System fonts and tabular figures. Large figures are light in weight. No motivational greetings, emoji navigation or ornamental badges.
 - A floating dock of icons on a computer names each screen on hover and focus. On mobile put Today, Planner, Progress, Capture and More within thumb reach. Keep all other destinations one menu away. No horizontal scrolling at 375px.
 - Lead with the next action. One main action per view. Secondary fields expand in context. Preserve keyboard focus, visible input labels, touch targets of at least 44px, reduced motion and text status alongside colour. Confirm destructive changes. Save feedback must distinguish saving, conflict and failure.
@@ -41,7 +46,7 @@ Freeze these shared patterns for subsequent screens. Reopen only the affected pa
 
 ## Progress
 
-Keep Overview, Goals, Patterns and Review together under Progress. Pair compact trend lines with numbers. Show the selected area beside the desktop list and open its details on small screens. Use six shades of Ember orange for Patterns, with darker cells for lower values and brighter cells toward the goal. Reverse the scale for decreasing goals. Keep gaps neutral with a dash, label partial coverage and include readable values in both themes.
+Keep Overview, Goals, Patterns and Review together under Progress. Pair compact trend lines with numbers. Show the selected area beside the desktop list and open its details on small screens. Use six strengths of the accent colour for Patterns, stronger toward the goal. Reverse the scale for decreasing goals. Keep gaps neutral with a dash, label partial coverage and include readable values in both themes.
 
 ## Reference review log
 

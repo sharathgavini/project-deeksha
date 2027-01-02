@@ -46,7 +46,7 @@
   width: 96px;
   text-align: center;
 }
-.demoLink span {
+.demoLink a > span {
   display: grid;
   place-items: center;
   height: 72px;
@@ -58,7 +58,7 @@
   text-decoration: none;
   border-radius: 10px;
 }
-.demoLink span.demoPlay {
+.demoLink a > span.demoPlay {
   color: var(--muted);
   border: 1px solid var(--line);
 }

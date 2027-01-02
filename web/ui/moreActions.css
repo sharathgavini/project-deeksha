@@ -1,0 +1,45 @@
+:root .moreActions {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    color: var(--muted);
+    cursor: pointer;
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary::after {
+    content: "⌄";
+    margin: -6px 0 0 6px;
+  }
+  &[open] summary::after {
+    transform: scaleY(-1) translateY(-6px);
+  }
+  > div {
+    display: grid;
+    overflow: hidden;
+    margin-bottom: 8px;
+    border: 1px solid var(--glass-edge);
+    border-radius: 14px;
+    background: var(--surface);
+  }
+  > div > button {
+    min-height: 46px;
+    padding: 0 16px;
+    border-radius: 0;
+    color: var(--ink);
+    text-align: left;
+    /* The same for each, as the first one is not always the same. */
+    margin-top: -1px;
+    border-top: 1px solid var(--line);
+  }
+  .away {
+    color: var(--error);
+  }
+}

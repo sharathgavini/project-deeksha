@@ -82,7 +82,7 @@ test("a workday keeps its mode and an edit survives a failed save", async (t) =>
   await page.reload();
   await agenda.getByText("Study · 20 min", { exact: true }).waitFor();
   await agenda.locator("article").last().getByText(title).waitFor();
-  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.evaluate(() => document.querySelector("main")!.scrollTo(0, 0));
   await snapshot("mobile");
   assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
   await page.setViewportSize({ width: 1320, height: 900 });

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { on, openApp, today } from "../helpers/app.ts";
+import { on, openApp, today, unfold } from "../helpers/app.ts";
 import type { Rec } from "../../src/contracts/records.ts";
 import { planFrom } from "../../web/features/agenda/routines.ts";
 import { block } from "../fixtures/plan.ts";
@@ -110,17 +110,18 @@ test("a rehab session is made, logged, reordered and cleared in its block", asyn
 
   // Logging starts from the target, which stays apart from what was done.
   await button("Log step: Test hold").click();
+  await drawer.getByText("Stay easy").waitFor();
   await button("Fill as planned").click();
   await drawer.getByLabel("Set 1 Hold (s)").fill("15");
   await drawer.getByLabel("State").selectOption("Done");
   await button("Save").click();
-  await drawer.getByText("Stay easy").waitFor();
   await drawer.getByText("3 × 20 s · rest 30 s").waitFor();
   await drawer.getByText(/1 of 2 steps/).waitFor();
   await page.keyboard.press("Escape");
 
   await navigate("Planner");
   await open();
+  await unfold(page, "More actions");
   await button("Edit workout").click();
   await exercise(1)
     .getByText(/Logged/)
@@ -132,6 +133,7 @@ test("a rehab session is made, logged, reordered and cleared in its block", asyn
   await drawer.getByText(/1 of 2 steps/).waitFor();
   assert.equal((await recordsOf("routine"))[0].body.steps.length, 2);
 
+  await unfold(page, "More actions");
   await button("Edit workout").click();
   await button("Clear workout").click();
   await drawer.getByText("Earlier plans (1)").click();

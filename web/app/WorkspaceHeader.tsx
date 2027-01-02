@@ -71,9 +71,8 @@ export function WorkspaceHeader({
                 month: "long",
                 timeZone: "UTC",
               })}
-              {progress && "."}
             </span>
-            {progress && <em> {progress}</em>}
+            {progress && <em> · {progress}</em>}
           </>
         ) : (
           view
@@ -88,47 +87,17 @@ export function WorkspaceHeader({
           )}
           {(today || (planner && !weekOpen)) && (
             <>
-              {!today && date !== day() && (
-                <button onClick={() => pickDate(day())}>Back to today</button>
-              )}
-              {today ? (
-                <div className="dayNav" role="group" aria-label="Choose day">
-                  <button
-                    className="dayStep"
-                    aria-label="Previous day"
-                    onClick={() => pickDate(shift(date, -1))}
-                  >
-                    ‹
-                  </button>
-                  <label
-                    className="datePicker dayChip"
-                    title="Choose day (IST)"
-                  >
-                    <Icon name="Planner" />
-                    <span>{date === day() ? "Today" : shortDate(date)}</span>
-                    <input
-                      type="date"
-                      max="9999-12-25"
-                      aria-label="Day"
-                      value={date}
-                      onChange={(e) =>
-                        e.target.validity.valid &&
-                        e.target.value &&
-                        pickDate(e.target.value)
-                      }
-                    />
-                  </label>
-                  <button
-                    className="dayStep"
-                    aria-label="Next day"
-                    onClick={() => pickDate(shift(date, 1))}
-                  >
-                    ›
-                  </button>
-                </div>
-              ) : (
-                <label className="plannerDate" title="Choose day (IST)">
-                  Day
+              <div className="dayNav" role="group" aria-label="Choose day">
+                <button
+                  className="dayStep"
+                  aria-label="Previous day"
+                  onClick={() => pickDate(shift(date, -1))}
+                >
+                  ‹
+                </button>
+                <label className="datePicker dayChip" title="Choose day (IST)">
+                  <Icon name="Planner" />
+                  <span>{date === day() ? "Today" : shortDate(date)}</span>
                   <input
                     type="date"
                     max="9999-12-25"
@@ -141,14 +110,21 @@ export function WorkspaceHeader({
                     }
                   />
                 </label>
-              )}
-              {today && date !== day() && (
+                <button
+                  className="dayStep"
+                  aria-label="Next day"
+                  onClick={() => pickDate(shift(date, 1))}
+                >
+                  ›
+                </button>
+              </div>
+              {date !== day() && (
                 <button className="dayToday" onClick={() => pickDate(day())}>
                   Back to today
                 </button>
               )}
-              <label className={today ? "dayType compact" : "dayType"}>
-                <span className={today ? "sr-only" : undefined}>Day type</span>
+              <label className="dayType compact">
+                <span className="sr-only">Day type</span>
                 <select
                   disabled={busy}
                   value={mode}

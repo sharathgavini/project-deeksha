@@ -1,0 +1,58 @@
+.drawer .blockActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 18px 0 8px;
+  button {
+    flex: 1 1 0;
+    min-height: 46px;
+    padding: 0 12px;
+    border: 1px solid var(--glass-edge);
+    border-radius: 14px;
+    background: var(--surface);
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .primary {
+    flex-basis: 100%;
+    border: 0;
+    background: var(--action);
+    color: var(--on-action);
+  }
+}
+.drawer .blockState {
+  margin: 10px 0 8px;
+}
+.blockBar {
+  height: 6px;
+  overflow: hidden;
+  margin-bottom: 24px;
+  border-radius: 99px;
+  background: var(--wash);
+  i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--mint);
+  }
+}
+.career .drawer .steps li {
+  align-items: center;
+  padding: 10px 0;
+}
+.career .drawer .steps .toggle {
+  align-self: center;
+}
+.career .drawer .stepName {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 4px 0;
+  color: var(--ink);
+  text-align: left;
+  small {
+    display: block;
+    color: var(--muted);
+    font-weight: 400;
+  }
+}

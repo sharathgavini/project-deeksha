@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { on, openApp, today } from "../helpers/app.ts";
+import { on, openApp, today, unfold } from "../helpers/app.ts";
 import type { Rec } from "../../src/contracts/records.ts";
 import { previewJobs } from "../../src/contracts/jobs.ts";
 import { sampleGif, sampleJobs } from "../../scripts/sample.ts";
@@ -113,15 +113,18 @@ test("a block is skipped from its drawer, and that can be undone", async (t) => 
     width: 375,
     items: [block("a", "Gym", today, "18:00")],
   });
-  const { agenda, drawer, itemsOf, smallTargets } = app;
+  const { page, agenda, drawer, itemsOf, smallTargets } = app;
   const status = async () => (await itemsOf())[0].status;
   await agenda.getByRole("button", { name: /^Gym/ }).click();
+  await unfold(page, "More actions");
   await drawer.getByRole("button", { name: "Skip", exact: true }).click();
   const undo = drawer.getByRole("button", { name: "Undo skip" });
+  await unfold(page, "More actions");
   await undo.waitFor();
   assert.equal(await status(), "Skipped");
   assert.deepEqual(await smallTargets("dialog .actions button"), []);
   await undo.click();
+  await unfold(page, "More actions");
   await drawer.getByRole("button", { name: "Skip", exact: true }).waitFor();
   assert.equal(await status(), "Pending");
 });
@@ -179,7 +182,7 @@ test("Earlier entries reaches an interview older than every entry", async (t) =>
 test("Enter in a library form never assigns a suggested animation", async (t) => {
   const { page, button, navigate, recordsOf } = await openApp(t);
   await navigate("Planner");
-  await button("Templates ▾").click();
+  await button("Templates").click();
   await button("Routines").click();
   await button("+ New item").click();
   const form = page.getByRole("form", { name: "New library item" });
@@ -217,7 +220,7 @@ test("saving waits for an upload, and a late one changes nothing", async (t) => 
     await button("Upload your own").waitFor();
   };
   await navigate("Planner");
-  await button("Templates ▾").click();
+  await button("Templates").click();
   await button("Routines").click();
   await button("+ New routine").click();
   const form = page.getByRole("form", { name: "New routine" });

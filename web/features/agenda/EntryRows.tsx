@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import type { Item, Mode } from "../../../src/contracts/plan.ts";
+import { shortDate, weekday } from "../../shared/dates.ts";
 import { plural } from "../../shared/plural.ts";
 import { AgendaRow } from "./Agenda.tsx";
 import { minimumDay, type EntryList } from "./entryList.ts";
@@ -7,6 +8,8 @@ import { minimumDay, type EntryList } from "./entryList.ts";
 export function EntryRows({
   list: { visible, fixed, progress, done, total, recalls },
   today,
+  days,
+  fold,
   nothing,
   mode,
   due,
@@ -16,6 +19,10 @@ export function EntryRows({
 }: {
   list: EntryList;
   today: boolean;
+  // Whether each day has a line of its own.
+  days: boolean;
+  // Whether what is done stays away until asked for.
+  fold: boolean;
   // What an empty list says, if anything.
   nothing: string;
   mode: Mode;
@@ -31,11 +38,10 @@ export function EntryRows({
 }) {
   const [showDone, setShowDone] = useState(false);
   const minimum = today && mode === "Minimum" ? minimumDay(visible) : undefined;
-  const doneRows = today
+  const doneRows = fold
     ? visible.filter((i) => i.status === "Done" && !fixed.has(i.id))
     : [];
-  const collapseDone =
-    today && visible.length >= 4 && doneRows.length >= 2 && !showDone;
+  const collapseDone = visible.length >= 4 && doneRows.length >= 2 && !showDone;
   const shown = visible.filter(
     (i) => !(collapseDone && i.status === "Done" && !fixed.has(i.id)),
   );
@@ -45,7 +51,7 @@ export function EntryRows({
         <div>
           <h2>{today ? "Agenda" : "Entries"}</h2>
           <small>
-            {done} of {total} complete
+            {total > 0 && `${done} of ${total} complete`}
             {minimum?.complete &&
               " · Minimum plan complete" +
                 (minimum.skipped ? ` · ${minimum.skipped} skipped` : "")}
@@ -67,17 +73,23 @@ export function EntryRows({
       )}
       {!visible.length && nothing && <p>{nothing}</p>}
       {due && <AgendaRow item={due} showDate={false} fixed {...actions} />}
-      {shown.map((i) => (
-        <AgendaRow
-          key={i.id}
-          item={i}
-          showDate={!today}
-          progress={progress.get(i.id)}
-          fixed={fixed.has(i.id)}
-          {...actions}
-        />
+      {shown.map((i, n) => (
+        <Fragment key={i.id}>
+          {days && i.date && i.date !== shown[n - 1]?.date && (
+            <h3 className="dayHead">
+              {weekday(i.date)} <small>{shortDate(i.date)}</small>
+            </h3>
+          )}
+          <AgendaRow
+            item={i}
+            showDate={!today && !days}
+            progress={progress.get(i.id)}
+            fixed={fixed.has(i.id)}
+            {...actions}
+          />
+        </Fragment>
       ))}
-      {today && visible.length >= 4 && doneRows.length >= 2 && (
+      {visible.length >= 4 && doneRows.length >= 2 && (
         <div className="doneToggleRow">
           <span className="doneToggleLabel">
             <span className="doneDot" aria-hidden="true">

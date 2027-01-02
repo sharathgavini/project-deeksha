@@ -22,8 +22,8 @@ export function PatternsView({
       </button>
       <div className="pg-flex pg-key">
         <p>
-          {r.monthly ? "Months" : "Weeks"} ending on the dates below. Brighter
-          orange means further toward the target, or a larger value if no goal
+          {r.monthly ? "Months" : "Weeks"} ending on the dates below. Stronger
+          colour means further toward the target, or a larger value if no goal
           is set.
         </p>
         <span aria-hidden="true">

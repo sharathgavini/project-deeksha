@@ -1,7 +1,7 @@
 // A session that ends while the page is in use, and a load that fails.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { openApp, today, type App } from "../helpers/app.ts";
+import { openApp, today, type App, unfold } from "../helpers/app.ts";
 import { password } from "../helpers/server.ts";
 
 const rent = {
@@ -18,6 +18,7 @@ async function writeNote(app: App) {
   const { page, agenda, button } = app;
   await agenda.locator("#entry-a").click();
   await button("Edit block").click();
+  await unfold(page, "More options");
   await page.getByLabel("Notes").fill("Private note");
   await endSession(app);
   await button("Save").click();

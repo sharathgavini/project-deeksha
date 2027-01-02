@@ -12,19 +12,78 @@
   overflow-wrap: anywhere;
 }
 .editor .workout {
-  border-block: 1px solid var(--line);
-  padding: 16px 0;
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
   margin-bottom: 16px;
+}
+.workout .workoutHead {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 12px;
+}
+.workout .saved summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent);
+  cursor: pointer;
 }
 .workout .workoutRows {
   display: grid;
-  gap: 14px;
+  gap: 8px;
 }
 .workout .workoutRow {
-  display: grid;
+  display: flex;
+  gap: 4px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.workout .workoutRow > .dragHandle {
+  align-self: flex-start;
+  height: 64px;
+}
+.workout .workoutRow > p {
+  flex: 1;
+  padding: 12px 0;
+}
+.workout .exercise {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.workout .exercise > summary {
+  display: flex;
+  align-items: center;
   gap: 12px;
-  border-top: 1px solid var(--line);
-  padding-top: 12px;
+  min-height: 64px;
+  padding: 6px 0;
+  cursor: pointer;
+  list-style: none;
+}
+.workout .exercise > summary::-webkit-details-marker {
+  display: none;
+}
+.workout .exercise > summary > span:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.workout .exercise > summary :is(b, small) {
+  display: block;
+}
+.workout .exercise > summary b {
+  color: var(--ink);
+  font-weight: 550;
+}
+.workout .exercise > div {
+  display: grid;
+  gap: 14px;
+  padding: 8px 0 14px;
+}
+.workout .away {
+  justify-self: start;
+  color: var(--error);
 }
 /* Before the rules of the editor, whichever file loads first. */
 .editor .workout label,

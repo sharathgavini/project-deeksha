@@ -64,7 +64,7 @@ export function AgendaRow({
               ? "Block · "
               : ""}
           {item.area}
-          {!fixed && " · " + item.status}
+          {!fixed && item.status !== "Pending" && " · " + item.status}
           {progress &&
             " · " +
               (progress.startsWith(item.title + " · ")

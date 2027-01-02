@@ -266,7 +266,7 @@ export function useAccount() {
                   ? "Conflict. Something changed elsewhere meanwhile. Check it and tick again."
                   : clash
                     ? "Conflict. This was also changed elsewhere. Your version is still here, and saving again replaces the other one."
-                    : "Conflict. Something else changed meanwhile and is now loaded. Your version is still here. Check it and save again.",
+                    : "Conflict. Something else changed meanwhile. Your version is kept: check it and save again.",
         place,
       );
       return false;

@@ -84,7 +84,7 @@ export function Planner({
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
         >
-          Templates {open ? "▴" : "▾"}
+          Templates
         </button>
       </div>
       {chosen.state === "ready" && dayEmpty && count > 0 && !open && (

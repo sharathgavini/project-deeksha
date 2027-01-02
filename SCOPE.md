@@ -398,3 +398,27 @@ Asked for by the owner with pictures of "Rehab as prescribed": the buttons and e
 - **Workout in the editor.** Each exercise is a closed row with name, dose and picture, and opens to edit, one at a time. A field that stops saving opens its row. Saved routines fold away once there are exercises.
 - **Unchanged.** Records, keys, what is saved, and every action that existed.
 
+
+## CALM-2 every screen calm, and a fresher dark mode (2 January 2027)
+
+Asked for by the owner with pictures of Planner, More and Access on an iPhone. The rule for every screen: nobody should be overloaded by it.
+
+- **Footer.** The bar at the bottom of a phone never leaves the bottom. In a picture it stood in the middle of the page, about one keyboard too high. On a phone the page scrolls inside the app, so that bar and header are not part of what scrolls.
+- **No needless scrolling.** A screen with little or nothing in it does not scroll, up, down or sideways.
+- **Planner.** The day, its type and the tools fit in one compact card. The range of days turns with arrows on the line of its heading. "Add to today" no longer squeezes the title of an entry.
+- **More.** A sheet from the bottom with the screens as tiles, without those already in the bar. Background and the account are below.
+- **Access.** Split into Plans, Assistants, Calendar and Security, one at a time. What has nothing in it says so in one line. Sessions show this device first and the others folded, with plain dates. Deleting the account stands apart from the rest.
+- **Every other screen** is looked at on a phone with and without records, and made calmer where it is crowded.
+- **Dark mode.** As fresh as the light one: clearer pictures, lighter and more see-through cards, more colour, and no muddy brown. Text stays at AA.
+- **Pictures** of each screen in phone size for the owner.
+- **Unchanged.** Records, requests, keys and every action that existed.
+
+## MOTION-1 graphs and movement (2 January 2027)
+
+Asked for by the owner: cleaner graphs, smoother animation and navigation, a rich interface and useful insights, "as fluidic as it can ever be". Another tech stack is allowed if needed.
+
+- **Graphs.** One look for every graph: smooth lines over a soft fill, rounded bars, few grid lines. They draw themselves in, move from one range or measure to the next, and a finger that slides over one reads each value.
+- **Insights.** Plain sentences worked out from the person's own records, such as the best week, a run of weeks or the pace toward a goal. Nothing is made up when there is too little data, and no AI is asked.
+- **Navigation.** Screens and tabs glide into each other, drawers and the More sheet slide and can be dragged away. A tap answers at once.
+- **Stack.** What the browser itself does well comes first: view transitions, springs in CSS and movement off the main thread. A new framework only where a measurement shows that it is needed.
+- **Reduced motion** on a device switches the movement off.
