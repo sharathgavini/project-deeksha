@@ -41,7 +41,7 @@ test("a new entry starts from a saved routine by one tap", async (t) => {
   assert.equal(await title.inputValue(), "Short");
   await button("Daily rehab").click();
   assert.equal(await title.inputValue(), "Daily rehab");
-  assert.equal(await page.getByLabel("Duration (minutes)").inputValue(), "10");
+  assert.equal(await page.locator(".hint").textContent(), "10 min");
   await snapshot("planner-routine");
   // Another tap takes it out again.
   await button("Daily rehab").click();
@@ -50,7 +50,11 @@ test("a new entry starts from a saved routine by one tap", async (t) => {
   await title.fill("My rehab");
   await button("Daily rehab").click();
   assert.equal(await title.inputValue(), "My rehab");
-  await page.getByLabel("Time", { exact: true }).fill("20:30");
+  await page.getByLabel("From", { exact: true }).fill("20:30");
+  assert.equal(
+    await page.getByLabel("To", { exact: true }).inputValue(),
+    "20:40",
+  );
   await button("Save").click();
   await button("+ New entry").waitFor();
   const [item] = await itemsOf();
@@ -115,4 +119,53 @@ test("Planner keeps one row of choices and no bar without changes", async (t) =>
   await button("Save").click();
   await strip.getByRole("button", { name: /^Friday .*1 entry$/ }).waitFor();
   await days.getByRole("button", { name: /Call home/ }).waitFor();
+});
+
+test("a saved time block is given an end, repeated on chosen days and taken back", async (t) => {
+  const { page, button, navigate, snapshot, itemsOf } = await openApp(t, {
+    width: 320,
+    touch: true,
+    items: [block("bad", "Badminton", on(5), "05:00")],
+  });
+  const open = async () => {
+    await page
+      .getByRole("button", { name: /^Badminton/ })
+      .first()
+      .click();
+    await button("Edit block").click();
+  };
+  await navigate("Planner");
+  await open();
+  await page.getByLabel("To", { exact: true }).fill("06:15");
+  await page.getByText("1 h 15 min", { exact: true }).waitFor();
+  // The start moves the end along.
+  await page.getByLabel("From", { exact: true }).fill("05:30");
+  assert.equal(
+    await page.getByLabel("To", { exact: true }).inputValue(),
+    "06:45",
+  );
+  await page.getByLabel("Repeat").selectOption("Chosen days");
+  await button("Wednesday").click();
+  await page.getByLabel("Until").fill(on(15));
+  await page.getByText(/^Adds 3 more, the last on/).waitFor();
+  await snapshot("planner-repeat-320");
+  const bar = page.locator(".editor > .buttons");
+  assert((await bar.boundingBox())!.height < 70);
+  await button("Save").click();
+  await page.getByLabel("Repeat").waitFor({ state: "detached" });
+  const all = await itemsOf();
+  assert.deepEqual(
+    all.map((i) => [i.date, i.time, i.kind, i.timing?.minutes]).sort(),
+    [5, 7, 12, 14].map((n) => [on(n), "05:30", "block", 75]),
+  );
+  await open();
+  await button("Remove this and 3 later").click();
+  await page.getByText("4 entries removed.").waitFor();
+  assert((await itemsOf()).every((i) => i.removed));
+  await button("Undo").click();
+  await page
+    .getByRole("button", { name: /^Badminton/ })
+    .first()
+    .waitFor();
+  assert((await itemsOf()).every((i) => !i.removed));
 });

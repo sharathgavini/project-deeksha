@@ -7,11 +7,8 @@ import { withIds, type Ids } from "../../shared/newId.ts";
 import { active, children, type Track } from "../../shared/records.ts";
 import { Loaded } from "../../ui/Loaded.tsx";
 import { onToday } from "../planner/schedule.ts";
-import {
-  frequencies,
-  repeatTask,
-  type Frequency,
-} from "../planner/repeatTask.ts";
+import { contentsOf, copiesOf, laterOf } from "../planner/repeatTask.ts";
+import { datesFor, once, RepeatEntry } from "../planner/RepeatEntry.tsx";
 import { EntryEditor } from "../planner/EntryEditor.tsx";
 import { usePendingUpload } from "../exercises/Demonstration.tsx";
 import { minutesOf } from "./areas.ts";
@@ -34,6 +31,7 @@ const Conversion = lazy(() => import("./ConvertCapture.tsx"));
 export default function BlockEditor({
   entry,
   saved,
+  items,
   change,
   putAll,
   addToday,
@@ -45,19 +43,22 @@ export default function BlockEditor({
 }: Track & {
   entry: Item;
   saved?: Item;
+  // To add and remove no more than is meant.
+  items: Item[];
   change: (entry: Item) => void;
   putAll: (items: Item[], changes: Rec[]) => Promise<boolean | undefined>;
   addToday: (entry: Item, changes: Rec[]) => void;
   cancel: () => void;
-  remove: () => void;
+  remove: (later: Item[]) => void;
   suggestArea?: () => void;
   canShare?: boolean;
 }) {
   const { records, media, upload, busy } = track;
-  const [frequency, setFrequency] = useState<Frequency>("Once");
-  const [count, setCount] = useState("4");
-  const datedTask = !entry.kind && !!entry.date;
-  const repeating = datedTask && frequency !== "Once";
+  const [repeat, setRepeat] = useState(once);
+  const repeats = (!entry.kind || entry.kind === "block") && !!entry.date;
+  const repeating = repeats && repeat.frequency !== "Once";
+  const copies = (item: Item) =>
+    repeating ? copiesOf(item, datesFor(repeat, item.date), items) : [];
   const [convert, setConvert] = useState("");
   // The plan of an old block is not here until its day is.
   const history = useHistory(
@@ -151,11 +152,17 @@ export default function BlockEditor({
     );
   return (
     <EntryEditor
-      {...{ entry, saved, change, busy, cancel, remove, suggestArea, canShare }}
+      {...{ entry, saved, change, busy, cancel, suggestArea, canShare }}
       repeating={repeating}
-      save={saveWith((item, changes) =>
-        putAll(repeatTask(item, frequency, Number(count)), changes),
-      )}
+      save={saveWith((item, changes) => {
+        const more = copies(item);
+        void putAll(
+          [item, ...more],
+          [...changes, ...contentsOf(more, item, changes, records)],
+        );
+      })}
+      later={saved ? laterOf(saved, items).length : 0}
+      remove={(all) => remove(all && saved ? laterOf(saved, items) : [])}
       addToday={saveWith(addToday)}
       start={
         !saved && (
@@ -163,35 +170,13 @@ export default function BlockEditor({
         )
       }
       repeat={
-        datedTask && (
-          <>
-            <label>
-              Repeat
-              <select
-                value={frequency}
-                onChange={(e) =>
-                  setFrequency(frequencies[e.target.selectedIndex])
-                }
-              >
-                {frequencies.map((option) => (
-                  <option key={option}>{option}</option>
-                ))}
-              </select>
-            </label>
-            {repeating && (
-              <label>
-                Occurrences including this task
-                <input
-                  type="number"
-                  min={2}
-                  max={52}
-                  required
-                  value={count}
-                  onChange={(e) => setCount(e.target.value)}
-                />
-              </label>
-            )}
-          </>
+        repeats && (
+          <RepeatEntry
+            start={entry.date}
+            repeat={repeat}
+            added={copies(entry).length}
+            change={setRepeat}
+          />
         )
       }
     >

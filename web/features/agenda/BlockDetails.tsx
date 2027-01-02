@@ -17,7 +17,7 @@ import { practiceChanges } from "../learn/schedule.ts";
 import { SessionForm } from "../learn/SessionForm.tsx";
 import { planOf, plannedLink, unscheduled } from "../learn/sessions.ts";
 import { AddToday } from "../planner/AddToday.tsx";
-import { endTime } from "../planner/schedule.ts";
+import { endTime } from "../../shared/spans.ts";
 import { Attach } from "./Attach.tsx";
 import { Plan } from "./BlockPlan.tsx";
 import { blockArea, ridden } from "./purpose.ts";

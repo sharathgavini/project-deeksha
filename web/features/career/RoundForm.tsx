@@ -5,6 +5,7 @@ import { folds, instants } from "../../../src/contracts/zones.ts";
 import { day } from "../../shared/dates.ts";
 import type { Track } from "../../shared/records.ts";
 import { Field } from "../../ui/Controls.tsx";
+import { FromTo } from "../../ui/FromTo.tsx";
 import { Long, Pick, RecordForm, Text } from "../../ui/RecordForm.tsx";
 import { link, required } from "./careerForms.ts";
 import { indiaTime } from "./interviews.ts";
@@ -31,6 +32,10 @@ export function RoundForm({
   };
   // Set once the entered time turns out to happen twice.
   const [repeated, setRepeated] = useState(saved);
+  const [slot, setSlot] = useState<{ time: string; minutes?: number }>({
+    time: b?.time ?? "",
+    minutes: b?.minutes ?? 60,
+  });
   return (
     <RecordForm
       title={edit ? "Edit round" : "New round"}
@@ -100,7 +105,15 @@ export function RoundForm({
         value={b?.day ?? day(1)}
         required
       />
-      <Text label="Time" name="time" type="time" value={b?.time} required />
+      <FromTo
+        name="time"
+        time={slot.time}
+        minutes={slot.minutes}
+        required
+        endRequired
+        change={(time, minutes) => setSlot({ time, minutes })}
+      />
+      <input type="hidden" name="minutes" value={slot.minutes ?? ""} />
       <Text
         label="Time zone"
         name="zone"
@@ -129,15 +142,6 @@ export function RoundForm({
           <option key={z} value={z} />
         ))}
       </datalist>
-      <Text
-        label="Minutes"
-        name="minutes"
-        type="number"
-        min="1"
-        max="1440"
-        value={b?.minutes ?? 60}
-        required
-      />
       <Text label="Interviewer" name="interviewer" value={b?.interviewer} />
       <Text label="Meeting link" name="link" value={b?.link} {...link} />
       <Long label="Preparation" name="prep" value={b?.prep} />

@@ -104,17 +104,17 @@ test("an application keeps its draft, its rounds and their time zones", async (t
   await button("+ Add round").click();
   await details.getByLabel("Round", { exact: true }).fill("Coding round");
   await details.getByLabel("Date", { exact: true }).fill("2035-07-01");
-  await details.getByLabel("Time", { exact: true }).fill("09:00");
+  await details.getByLabel("From", { exact: true }).fill("09:00");
   await details.getByLabel("Time zone").fill("Mars/Base");
   await button("Save").click();
   await details.getByText(/Enter a time zone/).waitFor();
   await details.getByLabel("Time zone").fill("America/New_York");
   await details.getByLabel("Date", { exact: true }).fill("2035-03-11");
-  await details.getByLabel("Time", { exact: true }).fill("02:30");
+  await details.getByLabel("From", { exact: true }).fill("02:30");
   await button("Save").click();
   await details.getByText(/02:30 does not exist/).waitFor();
   await details.getByLabel("Date", { exact: true }).fill("2035-11-04");
-  await details.getByLabel("Time", { exact: true }).fill("01:30");
+  await details.getByLabel("From", { exact: true }).fill("01:30");
   await button("Save").click();
   await details.getByText(/01:30 happens twice/).waitFor();
   await details
@@ -126,7 +126,7 @@ test("an application keeps its draft, its rounds and their time zones", async (t
   await button("Edit round: Coding round").click();
   assert.equal(await details.getByLabel("Which 01:30?").inputValue(), "Second");
   await details.getByLabel("Date", { exact: true }).fill("2035-07-01");
-  await details.getByLabel("Time", { exact: true }).fill("09:00");
+  await details.getByLabel("From", { exact: true }).fill("09:00");
   await details.getByLabel("Mistakes").fill("Missed the empty input");
   await snapshot("round-form");
   await button("Save").click();

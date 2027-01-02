@@ -230,14 +230,16 @@ test("the buttons of a form and of its question match on a phone", async (t) => 
   await title.waitFor();
   // Also a time that is empty.
   assert.deepEqual(await faults(page), []);
-  const [save, cancel, remove] = await boxes(".editor .buttons button");
+  // Remove stands above the bar.
+  const [save, cancel, more] = await boxes(".editor .buttons button");
+  assert.equal(more, undefined);
   assert.equal(save.height, cancel.height);
   assert(cancel.left - save.right >= 12);
   // Save takes the room that is left, as in the other forms.
   assert(save.width > cancel.width + 40);
   const [field] = await boxes(".editor input");
   assert(Math.abs(field.left - save.left) < 1);
-  assert(Math.abs(field.right - remove.right) < 1);
+  assert(Math.abs(field.right - cancel.right) < 1);
   for (const it of ["dark", "light"]) {
     await theme(it);
     await snapshot("phone-form-" + it);

@@ -59,7 +59,7 @@ test("a workday keeps its mode and an edit survives a failed save", async (t) =>
   await page.getByRole("button", { name: "Edit block" }).click();
   const title = "Late meeting " + "A".repeat(70);
   await page.getByLabel("Title", { exact: true }).fill(title);
-  await page.getByLabel("Time", { exact: true }).fill("23:45");
+  await page.getByLabel("From", { exact: true }).fill("23:45");
   await page.route("**/save", (route) => route.fulfill({ status: 503 }), {
     times: 1,
   });

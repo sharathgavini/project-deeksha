@@ -35,7 +35,8 @@ test("weekly copies stay independent when a pending week is bulk edited and undo
   await page.getByLabel("Title", { exact: true }).fill("Water garden");
   await page.getByLabel("Date", { exact: true }).fill(on(7));
   await page.getByLabel("Repeat").selectOption("Weekly");
-  await page.getByLabel("Occurrences including this task").fill("3");
+  await page.getByLabel("Until").fill(on(21));
+  await page.getByText(/^Adds 2 more, the last on/).waitFor();
   await button("Save").click();
   await button("+ New entry").waitFor();
   assert.equal((await itemsOf()).length, 3);

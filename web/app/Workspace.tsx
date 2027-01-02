@@ -513,7 +513,8 @@ function Screens({
         putAll={putAll}
         addToday={(item, changes) => addToday(item, undefined, changes)}
         cancel={closeEditor}
-        remove={() => takeOut([edited])}
+        items={items}
+        remove={(after) => takeOut([edited, ...after])}
         canShare={Boolean(saving.home)}
         suggestArea={
           account.model

@@ -1,7 +1,7 @@
 import type { Item } from "../../../src/contracts/plan.ts";
 import { day, shortDate } from "../../shared/dates.ts";
 import { AddToday } from "../planner/AddToday.tsx";
-import { endTime } from "../planner/schedule.ts";
+import { endTime } from "../../shared/spans.ts";
 import { DayLine } from "./DayLine.tsx";
 import { nextUp } from "./nextUp.ts";
 import { useTimeNow } from "./useTimeNow.ts";

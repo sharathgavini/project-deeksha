@@ -7,6 +7,7 @@ import {
   type Item,
 } from "../../../src/contracts/plan.ts";
 import { Field } from "../../ui/Controls.tsx";
+import { FromTo } from "../../ui/FromTo.tsx";
 import { offToday } from "./schedule.ts";
 import { leave } from "../../ui/unsaved.ts";
 import { useUnsaved } from "../../ui/useUnsaved.tsx";
@@ -23,6 +24,17 @@ const asException = (edited: Item, saved?: Item): Item =>
     ? { ...edited, kind: "custom" }
     : edited;
 
+// A routine block of another length is no longer the one of its template.
+const withLength = (edit: Item, minutes?: number): Item => ({
+  ...edit,
+  kind: edit.kind === "routine" ? "custom" : edit.kind,
+  timing: minutes ? { ...edit.timing, minutes } : undefined,
+  title:
+    edit.kind === "routine"
+      ? edit.title.replace(/ · (?:optional|\d+ min)$/, "")
+      : edit.title,
+});
+
 export function EntryEditor({
   entry: edit,
   saved,
@@ -32,6 +44,7 @@ export function EntryEditor({
   addToday,
   cancel,
   remove,
+  later,
   suggestArea,
   canShare,
   repeating,
@@ -47,7 +60,9 @@ export function EntryEditor({
   save: (entry: Item) => void;
   addToday: (entry: Item) => void;
   cancel: () => void;
-  remove: () => void;
+  // With the same ones after it, or alone.
+  remove: (all: boolean) => void;
+  later: number;
   // Only with a local model.
   suggestArea?: () => void;
   canShare?: boolean;
@@ -58,6 +73,7 @@ export function EntryEditor({
   // What goes in the block, from the feature that knows about it.
   children?: ReactNode;
 }) {
+  const isBlock = !!edit.kind && edit.kind !== "goal";
   const { form, sent, question } = useUnsaved(busy);
   // What was filled in before is not hidden.
   const [full] = useState(
@@ -126,15 +142,6 @@ export function EntryEditor({
           />
         </label>
         <label>
-          Time
-          <input
-            type="time"
-            required={edit.kind === "block"}
-            value={edit.time}
-            onChange={(e) => change({ ...edit, time: e.target.value })}
-          />
-        </label>
-        <label>
           Area
           <select
             value={edit.area}
@@ -145,31 +152,45 @@ export function EntryEditor({
             ))}
           </select>
         </label>
-        <Field label="Duration (minutes)">
-          <input
-            type="number"
-            min="1"
-            max="1440"
+        {!isBlock && !edit.time && edit.timing ? (
+          // A task can have a length and no time.
+          <>
+            <Field label="Time">
+              <input
+                type="time"
+                value={edit.time}
+                onChange={(e) => change({ ...edit, time: e.target.value })}
+              />
+            </Field>
+            <Field label="Duration (minutes)">
+              <input
+                type="number"
+                min="1"
+                max="1440"
+                value={edit.timing.minutes}
+                onChange={(e) =>
+                  change(withLength(edit, Number(e.target.value) || undefined))
+                }
+              />
+            </Field>
+          </>
+        ) : (
+          <FromTo
+            {...(!isBlock && { from: "Time", to: "To (optional)" })}
+            time={edit.time}
+            minutes={edit.timing?.minutes}
             required={edit.kind === "block"}
-            value={edit.timing?.minutes ?? ""}
-            onChange={(e) =>
+            endRequired={edit.kind === "block"}
+            change={(time, minutes) =>
               change({
-                ...edit,
-                kind: edit.kind === "routine" ? "custom" : edit.kind,
-                timing: e.target.value
-                  ? {
-                      ...edit.timing,
-                      minutes: Number(e.target.value),
-                    }
-                  : undefined,
-                title:
-                  edit.kind === "routine"
-                    ? edit.title.replace(/ · (?:optional|\d+ min)$/, "")
-                    : edit.title,
+                ...(minutes === edit.timing?.minutes
+                  ? edit
+                  : withLength(edit, minutes)),
+                time,
               })
             }
           />
-        </Field>
+        )}
         {edit.kind !== "routine" && edit.kind !== "custom" && (
           <Field label="Entry type">
             <select
@@ -292,6 +313,25 @@ export function EntryEditor({
           />
         </label>
       </details>
+      {(saved || suggestArea) && (
+        <div className="aside">
+          {saved && (
+            <button type="button" disabled={busy} onClick={() => remove(false)}>
+              Remove
+            </button>
+          )}
+          {saved && later > 0 && (
+            <button type="button" disabled={busy} onClick={() => remove(true)}>
+              Remove this and {later} later
+            </button>
+          )}
+          {suggestArea && (
+            <button type="button" onClick={suggestArea}>
+              Suggest area from title locally
+            </button>
+          )}
+        </div>
+      )}
       <div className="buttons">
         <button className="primary" disabled={busy}>
           Save
@@ -305,16 +345,6 @@ export function EntryEditor({
         <button type="button" onClick={() => leave(cancel)}>
           Cancel
         </button>
-        {saved && (
-          <button type="button" disabled={busy} onClick={remove}>
-            Remove
-          </button>
-        )}
-        {suggestArea && (
-          <button type="button" onClick={suggestArea}>
-            Suggest area from title locally
-          </button>
-        )}
       </div>
       {question}
     </form>

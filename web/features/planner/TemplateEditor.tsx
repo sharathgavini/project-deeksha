@@ -6,7 +6,11 @@ import {
 } from "../../../src/contracts/plan.ts";
 import { Field } from "../../ui/Controls.tsx";
 import { Drawer } from "../../ui/Drawer.tsx";
+import { FromTo } from "../../ui/FromTo.tsx";
 import { useUnsaved } from "../../ui/useUnsaved.tsx";
+
+// Study and revision, whose length follows the kind of day.
+const lengthNeeded = (row: Slot) => ["3", "6"].includes(row.key);
 
 export function TemplateEditor({
   name,
@@ -76,28 +80,16 @@ export function TemplateEditor({
                 ))}
               </select>
             </Field>
-            <Field label="Start">
-              <input
-                required
-                type="time"
-                value={row.time}
-                onChange={(e) => update(row.key, { time: e.target.value })}
-              />
-            </Field>
-            <Field label="Minutes">
-              <input
-                type="number"
-                required={["3", "6"].includes(row.key)}
-                min="1"
-                max="1440"
-                value={row.minutes ?? ""}
-                onChange={(e) =>
-                  update(row.key, {
-                    minutes: e.target.value ? Number(e.target.value) : null,
-                  })
-                }
-              />
-            </Field>
+            <FromTo
+              time={row.time}
+              minutes={row.minutes ?? undefined}
+              to={lengthNeeded(row) ? "To" : "To (optional)"}
+              required
+              endRequired={lengthNeeded(row)}
+              change={(time, minutes) =>
+                update(row.key, { time, minutes: minutes ?? null })
+              }
+            />
             {row.key.startsWith("user-") && (
               <button
                 type="button"

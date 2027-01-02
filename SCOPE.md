@@ -496,3 +496,12 @@ Asked for by the owner: "plan week doesn't look good actually, can we improve it
 - **Rows.** A start time and a name. The rest shows when a row is pressed.
 - **Tools last.** Filling the week and changing several entries stand below the day, folded. An empty week opens the first one. What a day lacks is one folded line.
 - The preview, the explicit save, copies, templates and swaps work as before. Templates for one day are under Templates.
+
+## BLOCK-1 from, to and repeat (2 January 2027)
+
+Asked for by the owner with a picture of a saved time block: "instead of duration I want from and to for timeblock and wherever it makes sense. I also don't see an option to repeat this for multiple days. Why is that missing?" Repeat existed for tasks only, and the form hid it for a time block.
+
+- **From and to.** The entry form, the template editor and the form of an interview ask for both. The length is worked out and shown. Moving the start keeps the length. An end before the start is on the next day. The saved fields stay as they are.
+- **Repeat.** Tasks and time blocks: every day, on chosen days, weekly, monthly or yearly, until a date, at most 90 at once. The form says how many it adds. Each is an entry of its own, with its own copy of the workout, topics and target. One that is already there is not added twice.
+- **Take back.** A saved entry offers to remove itself together with the same ones after it, with Undo.
+- **Save bar.** One line. Remove stands above it.

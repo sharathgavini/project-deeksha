@@ -43,10 +43,10 @@ test("a changed template applies once and keeps moved blocks", async (t) => {
   assert(await button("Apply template").isDisabled());
   await button("+ Office block").click();
   assert.equal(
-    await page.getByLabel("Time", { exact: true }).inputValue(),
+    await page.getByLabel("From", { exact: true }).inputValue(),
     "10:30",
   );
-  await page.getByLabel("Duration (minutes)").fill("360");
+  await page.getByLabel("To", { exact: true }).fill("16:30");
   await save.click();
   await page.getByText("Office", { exact: true }).waitFor();
   await page.reload();

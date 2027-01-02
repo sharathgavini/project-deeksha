@@ -14,8 +14,8 @@ test("a gym workout is set up in a new Planner entry and changed later", async (
   const type = page.getByLabel("Workout type");
   assert.equal(await type.count(), 0);
   await page.getByLabel("Entry type").selectOption("Time block");
-  await page.getByLabel("Time", { exact: true }).fill("18:00");
-  await page.getByLabel("Duration (minutes)").fill("45");
+  await page.getByLabel("From", { exact: true }).fill("18:00");
+  await page.getByLabel("To", { exact: true }).fill("18:45");
   await type.selectOption("Gym");
   assert.equal(
     await page.getByRole("combobox", { name: "Area" }).inputValue(),

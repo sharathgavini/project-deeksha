@@ -564,3 +564,13 @@ Fixing light mode (`body` inheriting `--paper`/`--ink` instead of `index.html`'s
 - **Left out.** The end time of a row, which its details show. "For" beside a template, since Templates fills one day. Free time and missing entries share one folded line. "This week" shows only from two weeks away, as an arrow does the rest.
 - **Cost.** Everything went to about 849,600 bytes. Limits rose to 850,500 and 304,000 compressed.
 - **Source.** `web/features/week/DayStrip.tsx`, `WeekPlan.tsx`, `tests/e2e/plannerLook.test.ts`.
+
+## BLOCK-1 · From, to and repeat
+
+- **Problem.** A time block asked for a length, and had no repeat. The repeat of CALM-4 and before was for tasks only, and the form hid it once "Time block" was chosen.
+- **From and to.** `web/ui/FromTo.tsx` shows two times and hands on the start and the length, so the saved fields are the same. Moving the start keeps the length. An end before the start is on the next day, which the form says. A task without a time keeps its length field.
+- **Left as they are.** A ride logs a measured length. A content or study session may have a length and no time.
+- **Repeat.** It ends on a date, not after a number. Each day is an entry of its own, as before, so one can be moved or done alone. At most 90 fit in one save with what is in them. A day that already has the same title, time and type is left alone, so a second save adds nothing twice.
+- **Not a series.** Entries of a repeat are not linked. "Remove this and 3 later" finds later pending ones with the same title, time and type. Blocks of a template do not repeat here, since templates do that.
+- **Cost.** Everything went to about 854,100 bytes. Limits rose to 856,000 and 306,500 compressed.
+- **Source.** `web/features/planner/repeatTask.ts`, `RepeatEntry.tsx`, `web/shared/spans.ts`, `tests/unit/plannerAudit.test.ts`, `tests/e2e/plannerLook.test.ts`.

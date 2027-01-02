@@ -4,9 +4,9 @@ import { templates } from "../../src/contracts/plan.ts";
 import {
   adjust,
   defaults,
-  endTime,
   routine,
 } from "../../web/features/planner/schedule.ts";
+import { endTime } from "../../web/shared/spans.ts";
 
 test("regenerating a workday preserves a manual move and a completed log", () => {
   const date = "2026-12-25";

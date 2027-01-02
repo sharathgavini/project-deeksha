@@ -5,7 +5,8 @@ import { daysBetween, monday, shift } from "../../shared/dates.ts";
 import { active, children } from "../../shared/records.ts";
 import { same } from "../../shared/same.ts";
 import { planFrom } from "../agenda/routines.ts";
-import { adjust, endTime, plainTitle, routine } from "../planner/schedule.ts";
+import { adjust, plainTitle, routine } from "../planner/schedule.ts";
+import { endTime } from "../../shared/spans.ts";
 
 // What a person has asked for but not confirmed. It holds only their choices,
 // so it still applies after newer entries arrive from another device.

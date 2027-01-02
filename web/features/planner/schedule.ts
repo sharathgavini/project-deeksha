@@ -111,16 +111,6 @@ export function adjust(item: Item, mode: Mode): Item {
   };
 }
 
-export function endTime(time: string, minutes: number) {
-  const [h, m] = time.split(":").map(Number);
-  const end = h * 60 + m + minutes;
-  return (
-    String(Math.floor(end / 60) % 24).padStart(2, "0") +
-    ":" +
-    String(end % 60).padStart(2, "0")
-  );
-}
-
 // Still to do, and not on today.
 export const offToday = (i: Item) => i.status === "Pending" && i.date !== day();
 // Only the day changes. A routine block becomes an exception, as when it is

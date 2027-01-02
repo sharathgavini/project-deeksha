@@ -12,8 +12,8 @@ test("an exercise added to a Gym block brings its animation along", async (t) =>
   await page.getByLabel("Title", { exact: true }).fill("Upper body");
   await page.getByLabel("Entry type").selectOption("Time block");
   await page.getByLabel("Date", { exact: true }).fill(today);
-  await page.getByLabel("Time", { exact: true }).fill("23:00");
-  await page.getByLabel("Duration (minutes)").fill("45");
+  await page.getByLabel("From", { exact: true }).fill("23:00");
+  await page.getByLabel("To", { exact: true }).fill("23:45");
   await page.getByLabel("Workout type").selectOption("Gym");
   const exercise = (n: number) =>
     page.getByRole("group", { name: `Exercise ${n}` });
