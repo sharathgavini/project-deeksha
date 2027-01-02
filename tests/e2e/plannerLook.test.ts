@@ -199,3 +199,39 @@ test("a routine added to a template stands in order of time", async (t) => {
   assert.equal(starts.length, 8);
   assert.deepEqual(starts, starts.toSorted());
 });
+
+test("a block for Monday repeats on other days once Monday is taken out", async (t) => {
+  const { page, button, navigate, snapshot, itemsOf } = await openApp(t, {
+    width: 375,
+    touch: true,
+    items: [block("bad", "Badminton", on(5), "05:00")],
+  });
+  await navigate("Planner");
+  await page
+    .getByRole("button", { name: /^Badminton/ })
+    .first()
+    .click();
+  await button("Edit block").click();
+  await page.getByLabel("Repeat").selectOption("Chosen days");
+  const monday = button("Monday");
+  assert.equal(await monday.getAttribute("aria-pressed"), "true");
+  await monday.click();
+  assert.equal(await monday.getAttribute("aria-pressed"), "false");
+  // No day at all cannot be saved.
+  await page.getByText("Choose at least one day.").waitFor();
+  await button("Save").click();
+  assert.equal((await itemsOf()).length, 1);
+  await button("Wednesday").click();
+  await button("Friday").click();
+  await page.getByLabel("Until").fill(on(15));
+  await page.getByText(/^Moves from .* Adds 2 more, the last on/).waitFor();
+  await snapshot("planner-repeat-without-monday");
+  await button("Save").click();
+  await page.getByLabel("Repeat").waitFor({ state: "detached" });
+  const all = await itemsOf();
+  assert.deepEqual(
+    all.map((i) => i.date).sort(),
+    [7, 9, 14].map((n) => on(n)),
+  );
+  assert.equal(all.find((i) => i.id === "bad")?.date, on(7));
+});

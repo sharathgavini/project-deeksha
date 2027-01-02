@@ -97,8 +97,13 @@ test("a capture survives a conflict and lands in the Inbox", async (t) => {
 
   await page.getByRole("button", { name: "Quick capture" }).click();
   await page.getByRole("textbox", { name: "Quick capture" }).fill("Film idea");
-  await page.route("**/save", (route) => route.fulfill({ status: 409 }), {
-    times: 1,
+  // The route stays on. Taken off after one answer, it can swallow the read that
+  // the app sends at that moment.
+  let refused = false;
+  await page.route("**/save", (route) => {
+    if (refused) return route.continue();
+    refused = true;
+    return route.fulfill({ status: 409 });
   });
   await page.getByRole("button", { name: "Save to inbox" }).click();
   await page

@@ -6,6 +6,7 @@ import {
   copiesOf,
   laterOf,
   repeatDates,
+  repeated,
   type Frequency,
 } from "../../web/features/planner/repeatTask.ts";
 import { lengthText, minutesBetween } from "../../web/shared/spans.ts";
@@ -122,6 +123,44 @@ test("a block repeats on chosen days, without what is there, and takes its conte
     laterOf(one, [first, one, two, { ...three, status: "Done" }]),
     [two],
   );
+});
+
+test("the weekday of a block itself can be left out of its repeat", () => {
+  // A Monday, without Mondays.
+  const monday = block("bad", "Badminton", "2027-01-04", "05:00");
+  const days = repeatDates(monday.date, "Chosen days", [2, 4], "2027-01-14");
+  assert.deepEqual(days, ["2027-01-06", "2027-01-08", "2027-01-13"]);
+  const dates = (r: ReturnType<typeof repeated>) => [
+    r.first.date,
+    ...r.more.map((i) => i.date),
+  ];
+  const moved = repeated(monday, days, [monday]);
+  assert.equal(moved.first.id, "bad");
+  assert.deepEqual(dates(moved), days);
+  // Worked out again from where it went, it is the same.
+  assert.deepEqual(
+    dates(
+      repeated(
+        moved.first,
+        repeatDates(moved.first.date, "Chosen days", [2, 4], "2027-01-14"),
+        [monday],
+      ),
+    ),
+    days,
+  );
+  // Not onto one that is there.
+  const there = { ...monday, id: "there", date: "2027-01-06" };
+  assert.deepEqual(dates(repeated(monday, days, [monday, there])), [
+    "2027-01-08",
+    "2027-01-13",
+  ]);
+  // What is done stays, and a repeat without any day has none.
+  const done = { ...monday, status: "Done" as const };
+  assert.deepEqual(dates(repeated(done, days, [done])), [
+    "2027-01-04",
+    ...days,
+  ]);
+  assert.deepEqual(repeatDates(monday.date, "Chosen days", []), []);
 });
 
 test("an end is turned into a length, also past midnight", () => {

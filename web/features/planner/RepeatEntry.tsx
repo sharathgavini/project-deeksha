@@ -9,12 +9,14 @@ import {
   type Frequency,
 } from "./repeatTask.ts";
 
-export type Repeat = { frequency: Frequency; days: number[]; until: string };
-export const once: Repeat = { frequency: "Once", days: [], until: "" };
-// The day of the entry itself always counts.
-const daysOf = ({ days }: Repeat, start: string) => [
-  ...new Set([...days, weekdayOf(start)]),
-];
+export type Repeat = {
+  frequency: Frequency;
+  // Until one is tapped, the weekday of the entry.
+  days?: number[];
+  until: string;
+};
+export const once: Repeat = { frequency: "Once", until: "" };
+const daysOf = ({ days }: Repeat, start: string) => days ?? [weekdayOf(start)];
 export const datesFor = (repeat: Repeat, start: string) =>
   repeatDates(start, repeat.frequency, daysOf(repeat, start), repeat.until);
 
@@ -22,17 +24,43 @@ export const datesFor = (repeat: Repeat, start: string) =>
 export function RepeatEntry({
   start,
   repeat,
+  first,
   added,
+  saved,
   change,
 }: {
   start: string;
   repeat: Repeat;
+  // The day that the entry itself would be on.
+  first: string;
   // How many entries a save would add.
   added: number;
+  saved: boolean;
   change: (repeat: Repeat) => void;
 }) {
   const { frequency, until } = repeat;
   const days = daysOf(repeat, start);
+  const last = datesFor(repeat, start).at(-1);
+  const problem = !days.length
+    ? "Choose at least one day."
+    : last
+      ? ""
+      : "None of the chosen days is before this date.";
+  const text = !last
+    ? problem
+    : [
+        first !== start
+          ? saved
+            ? `Moves from ${shortDate(start)} to ${shortDate(first)}.`
+            : `Starts on ${shortDate(first)}.`
+          : !datesFor(repeat, start).includes(start) &&
+            `This one stays on ${shortDate(start)}.`,
+        added
+          ? `Adds ${added} more, the last on ${shortDate(last)}.`
+          : first === start && "Adds no more. They are already planned.",
+      ]
+        .filter(Boolean)
+        .join(" ");
   return (
     <>
       <Field label="Repeat">
@@ -42,7 +70,6 @@ export function RepeatEntry({
             const next = frequencies[e.target.selectedIndex];
             change({
               frequency: next,
-              days: [],
               until: next === "Once" ? "" : usualEnd(start, next),
             });
           }}
@@ -63,6 +90,8 @@ export function RepeatEntry({
           <label className="until">
             Until
             <input
+              // Says why the form cannot be saved.
+              ref={(el) => el?.setCustomValidity(problem)}
               type="date"
               required
               min={start}
@@ -72,9 +101,7 @@ export function RepeatEntry({
             />
           </label>
           <p className="hint" role="status">
-            {added
-              ? `Adds ${added} more, the last on ${shortDate(datesFor(repeat, start).at(-1)!)}.`
-              : "Adds no more. They are already planned."}
+            {text}
           </p>
         </>
       )}

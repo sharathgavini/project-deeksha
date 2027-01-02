@@ -2,7 +2,7 @@
 
 Branch `claude/elegant-cori-n4ve1x`, from `main` at `9f6ffd3`. Scope: SCOPE.md. Earlier slices of the redesign are in the same branch.
 
-**BLOCK-1, built.** Pushed as `abed2a4`. After it, not pushed: templates show routines by time (`byStart`), and only a Health block shows the workout type (`mayTakeWorkout`). From and to in entries, templates and interviews (`web/ui/FromTo.tsx`). Repeat for tasks and time blocks until a date, with their workout (`web/features/planner/repeatTask.ts`, `RepeatEntry.tsx`). Remove stands above the save bar, also for later ones.
+**BLOCK-1, built.** Pushed as `abed2a4`. After it, not pushed: templates show routines by time (`byStart`), and only a Health block shows the workout type (`mayTakeWorkout`). Any weekday can be taken out of a repeat (`repeated`). From and to in entries, templates and interviews (`web/ui/FromTo.tsx`). Repeat for tasks and time blocks until a date, with their workout (`web/features/planner/repeatTask.ts`, `RepeatEntry.tsx`). Remove stands above the save bar, also for later ones.
 
 **WEEK-1, built.** Plan week shows one day at a time, chosen from a strip, with "+ Add" on the day and the tools below (`web/features/week`). Pushed as `2c357a8`.
 
@@ -16,7 +16,7 @@ Branch `claude/elegant-cori-n4ve1x`, from `main` at `9f6ffd3`. Scope: SCOPE.md. 
 
 No change to records or dependencies. Reasons are in docs/DECISIONS.md, patterns in docs/DESIGN.md.
 
-**Checks.** `npm run check`, build and bundle limits pass. Unit and server tests: 413 pass, one skipped without PostgreSQL. Full browser run: 217 of 221, with only the old failures below.
+**Checks.** `npm run check`, build and bundle limits pass. Unit and server tests: 414 pass, one skipped without PostgreSQL. Full browser run: 217 of 222: the old failures below and the capture conflict. That test was at fault, is corrected and passes.
 
 **Old failures, seen also on `main` in this container:** both cross-site OAuth tests, "a removed block can be undone", "the calendar works on a computer".
 

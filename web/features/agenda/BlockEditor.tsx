@@ -8,7 +8,7 @@ import { withIds, type Ids } from "../../shared/newId.ts";
 import { active, children, type Track } from "../../shared/records.ts";
 import { Loaded } from "../../ui/Loaded.tsx";
 import { onToday } from "../planner/schedule.ts";
-import { contentsOf, copiesOf, laterOf } from "../planner/repeatTask.ts";
+import { contentsOf, laterOf, repeated } from "../planner/repeatTask.ts";
 import { datesFor, once, RepeatEntry } from "../planner/RepeatEntry.tsx";
 import { EntryEditor } from "../planner/EntryEditor.tsx";
 import { usePendingUpload } from "../exercises/Demonstration.tsx";
@@ -59,8 +59,11 @@ export default function BlockEditor({
   const [repeat, setRepeat] = useState(once);
   const repeats = (!entry.kind || entry.kind === "block") && !!entry.date;
   const repeating = repeats && repeat.frequency !== "Once";
-  const copies = (item: Item) =>
-    repeating ? copiesOf(item, datesFor(repeat, item.date), items) : [];
+  const spread = (item: Item) =>
+    repeating
+      ? repeated(item, datesFor(repeat, item.date), items)
+      : { first: item, more: [] };
+  const planned = spread(entry);
   const [convert, setConvert] = useState("");
   // The plan of an old block is not here until its day is.
   const history = useHistory(
@@ -115,16 +118,17 @@ export default function BlockEditor({
     return plan ? [{ ...plan, archived: true }] : [];
   };
   const saveWith =
-    (save: (entry: Item, changes: Rec[]) => void) => (item: Item) => {
+    (save: (entry: Item, changes: Rec[]) => void) => (typed: Item) => {
+      const today = save === addToday;
+      // The day that it moves to is the day of its workout too.
+      const item = today ? typed : spread(typed).first;
       try {
         files.check();
       } catch (e: any) {
         return setProblem(e.message);
       }
       setProblem("");
-      withIds(ids, () =>
-        save(item, changesFor(save === addToday ? onToday(item) : item)),
-      );
+      withIds(ids, () => save(item, changesFor(today ? onToday(item) : item)));
     };
   const workout = (
     <WorkoutFields
@@ -157,7 +161,7 @@ export default function BlockEditor({
       {...{ entry, saved, change, busy, cancel, suggestArea, canShare }}
       repeating={repeating}
       save={saveWith((item, changes) => {
-        const more = copies(item);
+        const { more } = spread(item);
         void putAll(
           [item, ...more],
           [...changes, ...contentsOf(more, item, changes, records)],
@@ -180,7 +184,9 @@ export default function BlockEditor({
           <RepeatEntry
             start={entry.date}
             repeat={repeat}
-            added={copies(entry).length}
+            first={planned.first.date}
+            added={planned.more.length}
+            saved={!!saved}
             change={setRepeat}
           />
         )

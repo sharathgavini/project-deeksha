@@ -510,6 +510,10 @@ Asked for by the owner with a picture of a saved time block: "instead of duratio
 
 Asked for by the owner with a picture of Templates, where 07:00 stood last: "Routine should be sorted in ascending order." The list and the template editor show routines by their start. While the editor is open no row jumps.
 
+### Any weekday can be taken out (2 January 2027)
+
+Asked for by the owner: "let's say I initially chose it for Monday, I am unable to unselect Monday from the repeating block." Every weekday can be taken out, also that of the entry. The entry then goes to the first chosen day that is free, and the form says so before saving. One that is done stays. At least one day has to be chosen.
+
 ### No workout in an office block (2 January 2027)
 
 Asked for by the owner with a picture of a new office block: "Office planner says workout type." A block shows the workout type only in the area Health or with a title such as Gym or Rehab. Any other block in Planner has "Add a workout" under More options. An entry that opens with a title, as Office does, offers no routines to start from.

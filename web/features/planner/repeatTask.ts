@@ -32,7 +32,7 @@ function occurrence(start: string, frequency: Frequency, offset: number) {
   return date.toISOString().slice(0, 10);
 }
 
-// The days from the first one on, which is always among them.
+// The days from the first one on. Of chosen weekdays it can be a later one.
 export function repeatDates(
   start: string,
   frequency: Frequency,
@@ -40,13 +40,13 @@ export function repeatDates(
   until = "9999-12-25",
 ) {
   if (frequency === "Once" || !start) return [start];
-  const found = [start];
-  for (let offset = 1; found.length < most; offset++) {
+  const chosen = frequency === "Chosen days";
+  const found: string[] = [];
+  if (chosen && !days.length) return found;
+  for (let offset = 0; found.length < most; offset++) {
     const date = occurrence(start, frequency, offset);
     if (date > until) break;
-    if (frequency !== "Chosen days" || days.includes(weekdayOf(date)))
-      found.push(date);
-    else if (!days.length) break;
+    if (!chosen || days.includes(weekdayOf(date))) found.push(date);
   }
   return found;
 }
@@ -84,6 +84,21 @@ export function copiesOf(entry: Item, dates: string[], items: Item[]): Item[] {
       }
       return copy;
     });
+}
+// The entry itself goes to the first day that is free when its own weekday is
+// not among the chosen ones. What is done stays where it was done.
+export function repeated(entry: Item, dates: string[], items: Item[]) {
+  const free = dates.find(
+    (date) =>
+      !items.some(
+        (i) => i.id !== entry.id && i.date === date && isSame(i, entry),
+      ),
+  );
+  const first =
+    dates.includes(entry.date) || entry.status !== "Pending" || !free
+      ? entry
+      : { ...entry, date: free };
+  return { first, more: copiesOf(first, dates, items) };
 }
 // The ones after it that a repeat made, as far as nothing was done in them.
 export const laterOf = (entry: Item, items: Item[]) =>
