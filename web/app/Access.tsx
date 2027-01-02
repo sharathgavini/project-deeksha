@@ -208,7 +208,7 @@ export default function Access({
           {(!!result?.apps?.length || !!result?.keys.length) && (
             <div className="access-card rows">
               {result.apps?.map((a) => (
-                <div className="access-row" key={a.id}>
+                <div className="access-row app" key={a.id}>
                   <div>
                     <strong>{a.name}</strong>
                     <small>Planning · until {until(a.expires)}</small>
@@ -220,6 +220,27 @@ export default function Access({
                   >
                     Disconnect
                   </button>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={a.note}
+                      disabled={busy}
+                      aria-describedby={"note-" + a.id}
+                      onChange={() =>
+                        send({
+                          action: a.note ? "stopNote" : "allowNote",
+                          id: a.id,
+                        })
+                      }
+                    />
+                    <span>
+                      Daily note
+                      <small id={"note-" + a.id}>
+                        Reads the figures of your week, writes one short text in
+                        Progress.
+                      </small>
+                    </span>
+                  </label>
                 </div>
               ))}
               {result.keys.map((k) => (
@@ -249,6 +270,8 @@ export default function Access({
                 Planning lets an assistant read your schedule, goals, recovery,
                 sleep, learning and nutrition summaries. It can propose a week.
                 Only you can apply it here. Logs include your learning notes.
+                Note reads the figures of your week and writes one short text in
+                Progress.
               </p>
               <div className="scope-list">
                 {permissions.map((s) => (

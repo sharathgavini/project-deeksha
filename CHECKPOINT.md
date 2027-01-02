@@ -1,19 +1,21 @@
-# REVIEW-1 and TIDY-1 · Review fixes and folders · 2 January 2027
+# NOTE-1 · Daily note from an assistant · 2 January 2027
 
-Branch `claude/elegant-cori-n4ve1x`, from `main` at `9f6ffd3`. Scope: the sections with these names in SCOPE.md. GLASS-1, GLASS-2, CALM-1, CALM-2 and MOTION-1 are in the same branch.
+Branch `claude/elegant-cori-n4ve1x`, from `main` at `9f6ffd3`. Scope: SCOPE.md. GLASS-1, GLASS-2, CALM-1, CALM-2 and MOTION-1 are in the same branch.
+
+**NOTE-1, built.** An assistant reads `get_daily_digest` and writes `save_daily_note` (`src/planning/dailyNote.ts`). The card is `web/features/progress/DailyNoteCard.tsx`, the switch is in Access, under Assistants. The new table `daily_notes` is added on start. Nothing else reads it. How to connect: docs/WEEKLY_MCP.md. Open: no live ChatGPT was tried, neither a daily task nor a write without a question.
 
 **Built, not reviewed by the owner.** Not on the NAS, no pull request.
 
-- **CALM-3.** One figure and a short note for each line of the Health summary (`web/features/health/summary.ts`). A finished block and its log are told once.
-- **THEME-1.** Black (the default), Light, Evening and Sunset, chosen in More (`web/ui/theme/theme.ts`, `ThemeChoice.tsx`, `tokens.css`). Black was the owner's choice. Sunset has eight pictures from `scripts/sunset.py`.
+- **CALM-3.** One figure and a short note for each line of the Health summary (`web/features/health/summary.ts`).
+- **THEME-1.** Black (the default), Light, Evening and Sunset, chosen in More (`web/ui/theme/theme.ts`, `ThemeChoice.tsx`, `tokens.css`). Black was the owner's choice.
 
-No change to records, requests, the database or dependencies. Reasons are in docs/DECISIONS.md, patterns in docs/DESIGN.md.
+No change to records or dependencies. Reasons are in docs/DECISIONS.md, patterns in docs/DESIGN.md.
 
-**REVIEW-1, built.** The seven faults a code review found are fixed, each with a test that fails on the old code: More sheet, sign out everywhere, goal pace, other devices, unlogged workouts, vegetarian days on a phone, dock over the save bar (scope "REVIEW-1").
+**REVIEW-1, built.** Seven faults from a code review, each with a test that fails on the old code.
 
-**TIDY-1, built.** Styles of one screen left `web/ui/calm.css`. `web/ui/theme`, `web/ui/motion`, and the food pieces in `web/features/nutrition`. 216 pictures of the screens show no change.
+**TIDY-1, built.** Styles beside their screens, `web/ui/theme` and `web/ui/motion`.
 
-**Checks.** `npm run check`, build and bundle limits pass. Unit and server tests 406 of 406. Browser tests 210 of 214. The four failures are the old ones.
+**Checks.** `npm run check`, build and bundle limits pass. Unit and server tests 409 of 409. Browser tests 210 of 215: the four old failures, and "what is saved or fails is told", which failed once while two suites ran together and then passed five times alone.
 
 **Old failures, seen also on `main` in this container:** both cross-site OAuth tests, "a removed block can be undone", "the calendar works on a computer".
 
@@ -21,4 +23,4 @@ Text contrast of Black and Sunset was measured on a phone for Today, Planner and
 
 **Risks.** Not seen on a real iPhone: the bar after typing, pulling a sheet down, and the speed of blur with fades. Google Calendar needs a Google key on the server before it can connect.
 
-Next: NOTE-1 once the owner agrees (scope). The owner also decides on a pull request and the NAS.
+Next: the owner connects ChatGPT and tries a note, then decides on a pull request and the NAS.

@@ -27,6 +27,7 @@ import { listMedia, sendMedia, uploads } from "./media/media.ts";
 import { photoUploads, sendPhoto } from "./media/photos.ts";
 import { recordRoutes } from "./planning/records.ts";
 import { calendarRoute } from "./planning/calendar.ts";
+import { dailyNoteRoute } from "./planning/dailyNote.ts";
 import { purgeRoute } from "./planning/purge.ts";
 import { garminCyclingRoute, garminRoute } from "./health/garmin.ts";
 import { accessRoute } from "./auth/access.ts";
@@ -146,6 +147,7 @@ export function createApp(
     | "garmin"
     | "garminCycling"
     | "access"
+    | "dailyNote"
     | "calendar"
     | "classify"
   > = {
@@ -162,6 +164,7 @@ export function createApp(
     ...householdRoutes(query, today),
     calendar: calendarRoute(query, origin, google),
     purge: purgeRoute(query),
+    dailyNote: dailyNoteRoute(query),
     garmin: garminRoute(query),
     garminCycling: garminCyclingRoute(query),
     access: accessRoute(query, adminId ?? (demo ? "1" : undefined)),
@@ -225,7 +228,8 @@ export function createApp(
       path.split("?")[0] === "/oauth/authorize"
     )
       return handleOAuth(query, req, res, origin, path);
-    if (path === "/mcp") return mcp(query, req, res, origin, verifyPlanning);
+    if (path === "/mcp")
+      return mcp(query, req, res, origin, verifyPlanning, today);
     // Only the app itself can send anything, whatever cookie comes along.
     if (req.method !== "POST" || req.headers.origin !== origin)
       return reply(res, [403]);

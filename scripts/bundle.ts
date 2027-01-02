@@ -25,6 +25,7 @@
 // screens and sheets move) raised everything by 3.7% and what loads first by 4.9%.
 // THEME-1 (four themes, chosen in More) raised what loads first by 1.3% and
 // everything by 0.4%: the colours of two themes and the addresses of 8 pictures.
+// NOTE-1 (the daily note of an assistant and its switch) raised everything by 0.3%.
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
@@ -43,8 +44,8 @@ const sum = (list: typeof files, unit: "bytes" | "zipped") =>
   list.reduce((total, file) => total + file[unit], 0);
 
 const sizes = [
-  ["Everything", sum(files, "bytes"), 839_000],
-  ["Everything, compressed", sum(files, "zipped"), 299_000],
+  ["Everything", sum(files, "bytes"), 841_500],
+  ["Everything, compressed", sum(files, "zipped"), 300_000],
   ["Loaded first", sum(first, "bytes"), 345_500],
   ["Loaded first, compressed", sum(first, "zipped"), 112_000],
   ["Largest screen", Math.max(...later.map((f) => f.bytes)), 45_000],

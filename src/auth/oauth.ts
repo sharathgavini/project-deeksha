@@ -8,7 +8,7 @@ import {
   timingSafeEqual,
 } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { keyDigest } from "./access.ts";
+import { appGrant, keyDigest } from "./access.ts";
 import type { Query } from "../db/database.ts";
 import { readBody, reply } from "../http.ts";
 import { sessionOf, signedIn } from "./accounts.ts";
@@ -233,7 +233,7 @@ export async function verifyOAuthToken(query: Query, bearer: string) {
   const [row] = await query<{ grant_id: string }>(
     `SELECT t.grant_id FROM oauth_tokens t JOIN access_keys k ON k.id=t.grant_id
  WHERE t.digest=$1 AND t.kind='access' AND t.revoked IS NULL AND t.expires>now()
- AND k.expires>now() AND k.scopes='["planning"]'::jsonb`,
+ AND k.expires>now() AND ${appGrant}`,
     [keyDigest(bearer)],
   );
   return row?.grant_id;
@@ -574,7 +574,7 @@ export async function handleOAuth(
       }>(
         `SELECT t.digest,t.client_id,t.grant_id,t.owner,t.family,t.revoked
  FROM oauth_tokens t JOIN access_keys k ON k.id=t.grant_id
- WHERE t.digest=$1 AND t.kind='refresh' AND t.expires>now() AND k.expires>now() AND k.scopes='["planning"]'::jsonb`,
+ WHERE t.digest=$1 AND t.kind='refresh' AND t.expires>now() AND k.expires>now() AND ${appGrant}`,
         [keyDigest(refresh)],
       );
       if (!row || row.client_id !== clientId)

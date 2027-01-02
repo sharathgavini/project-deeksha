@@ -97,3 +97,13 @@ The server accepts up to 100 blocks, 100,000 bytes of input and 300,000 bytes of
 Approval locks the account and proposal, verifies the grant and revision, and uses the normal validated save path inside a single database transaction. The decision and the new records commit together. Repeated submissions with identical keys return the stored decision. Changed payloads with a reused key, obsolete IDs and stale revisions fail closed. The 07A table is additive. Grant deletion cascades to the proposal history, never the approved records.
 
 Regression coverage is in the weekly compiler, context, MCP, native integration and Edge review tests. All fixtures are synthetic.
+
+## Daily note
+
+1. Connect the app as above. Open **More → Access → Assistants** and tick **Daily note** beside it.
+2. Refresh the tools of the connection in the assistant. ChatGPT keeps the list from before. Two are new: `get_daily_digest` and `save_daily_note`.
+3. Ask for the note, or make a daily task with this prompt:
+
+> Call get_daily_digest in Deeksha. Write at most three short sentences: what stands out this week against the same days of last week, and one suggestion for tomorrow. Use only the figures in the digest and do no sums. Null means not logged, so never call it zero. Then call save_daily_note once with the day of the digest.
+
+The note stands at the top of **Progress**, where it can be deleted. Untick **Daily note** to stop it. Access ends after 30 days. Connect and tick it again then.

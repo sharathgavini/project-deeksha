@@ -380,3 +380,36 @@
   text-transform: capitalize;
   margin-right: 6px;
 }
+.connections .access-row.app {
+  flex-wrap: wrap;
+  > div {
+    flex: 1;
+  }
+  > label {
+    display: flex;
+    flex-wrap: nowrap;
+    flex: 1 0 100%;
+    align-items: start;
+    gap: 10px;
+    min-height: 44px;
+    margin: 0;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  input {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    min-height: 0;
+    margin: 2px 0 0;
+    padding: 0;
+    accent-color: var(--accent);
+  }
+  label > span {
+    flex: 1;
+    min-width: 0;
+  }
+  label small {
+    display: block;
+  }
+}

@@ -3,6 +3,7 @@ import { plural } from "../../shared/plural.ts";
 import { lazy, useEffect, useMemo, useRef, useState } from "react";
 import { glide } from "../../ui/motion/motion.ts";
 import { standouts } from "./figureInsights.ts";
+import { DailyNoteCard, type NoteSource } from "./DailyNoteCard.tsx";
 import { Insights } from "./Insights.tsx";
 import { toTop } from "../../ui/motion/scroll.ts";
 import type {
@@ -60,7 +61,10 @@ export default function Progress({
   busy,
   error,
   garminCycling,
+  readNote,
+  removeNote,
 }: Track &
+  NoteSource &
   Pick<Data, "items" | "modes"> & {
     schedule: (rows: Data["items"], done: () => void) => void;
     entriesOpen: () => void;
@@ -342,6 +346,14 @@ export default function Progress({
           </MoreActions>
         </div>
       </div>
+      {tab === "Overview" && !inspect && (
+        <DailyNoteCard
+          key={week}
+          from={week}
+          to={end}
+          {...{ readNote, removeNote }}
+        />
+      )}
       <Loaded {...loaded}>
         {tab === "Overview" && !inspect && notable.length > 0 && (
           <section className="panel stand-out" aria-label="What stands out">

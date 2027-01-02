@@ -656,3 +656,35 @@ button.pg-row > :last-child,
   width: auto;
   margin-inline-start: 0.5rem;
 }
+/* Words of an assistant, apart from the figures of Deeksha. */
+.pg .dailyNote {
+  margin-bottom: var(--gutter);
+  padding: 12px 16px 4px;
+  h2 {
+    margin: 0 0 6px;
+    font-size: 18px;
+  }
+  p {
+    margin: 0;
+    color: var(--ink);
+    line-height: 1.5;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+  .noteFoot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  small {
+    min-width: 0;
+    color: var(--muted);
+  }
+  button {
+    min-width: 44px;
+    min-height: 44px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+}

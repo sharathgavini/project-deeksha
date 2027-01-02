@@ -3,7 +3,8 @@
 import { randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { weeklyTools, weeklyCall } from "../planning/weekly/tools.ts";
-import { keyDigest } from "../auth/access.ts";
+import { noteCall, noteTools } from "../planning/dailyNote.ts";
+import { appGrant, keyDigest } from "../auth/access.ts";
 import { clock, day, plain } from "../contracts/checks.ts";
 import type { Permission } from "../contracts/access.ts";
 import type { Query } from "../db/database.ts";
@@ -29,7 +30,7 @@ const move = {
 };
 const tools = (scopes: Permission[]) =>
   scopes
-    .filter((name) => name !== "planning")
+    .filter((name) => name !== "planning" && name !== "note")
     .map((name) => {
       const properties = name === "schedule" ? move : {};
       return {
@@ -50,6 +51,7 @@ export async function mcp(
   res: ServerResponse,
   origin: string,
   verifyPlanning?: (token: string) => Promise<string | undefined>,
+  today?: () => string,
 ) {
   if (req.method === "GET") {
     res.writeHead(405, { Allow: "POST" });
@@ -89,7 +91,8 @@ export async function mcp(
     const id = await verifyPlanning(bearer);
     if (id)
       [grant] = await query<Grant>(
-        "SELECT id,owner,scopes FROM access_keys WHERE id=$1 AND expires>now() AND scopes='[\"planning\"]'::jsonb",
+        "SELECT id,owner,scopes FROM access_keys WHERE id=$1 AND expires>now() AND " +
+          appGrant,
         [id],
       );
   }
@@ -117,6 +120,7 @@ export async function mcp(
       tools: [
         ...tools(grant.scopes),
         ...(grant.scopes.includes("planning") ? weeklyTools : []),
+        ...(grant.scopes.includes("note") ? noteTools : []),
       ],
     });
   if (method !== "tools/call" || !plain(params))
@@ -144,7 +148,24 @@ export async function mcp(
       ? ok({ content: [{ type: "text", text: JSON.stringify(value) }] })
       : reply(res, [status]);
   }
-  if (name === "planning" || !grant.scopes.includes(name as Permission))
+  if (grant.scopes.includes("note") && noteTools.some((t) => t.name === name)) {
+    const [status, value] = await noteCall(
+      query,
+      String(grant.owner),
+      grant.id,
+      String(name),
+      params.arguments ?? {},
+      today,
+    );
+    return status === 200
+      ? ok({ content: [{ type: "text", text: JSON.stringify(value) }] })
+      : reply(res, [status]);
+  }
+  if (
+    name === "planning" ||
+    name === "note" ||
+    !grant.scopes.includes(name as Permission)
+  )
     return reply(res, [403]);
   const args = params.arguments ?? {};
   if (!plain(args) || (name !== "schedule" && Object.keys(args).length))

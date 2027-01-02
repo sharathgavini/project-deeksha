@@ -6,6 +6,7 @@ export const permissions = [
   "jobs",
   "applications",
   "logs",
+  "note",
 ] as const;
 export type Permission = (typeof permissions)[number];
 export type AccessRequest =
@@ -18,9 +19,18 @@ export type AccessRequest =
       action: "approveUndo" | "approveWeek" | "rejectWeek" | "undoWeek";
       id: string;
     }
-  | { action: "approve" | "reject" | "revoke"; id: string };
+  | {
+      action: "approve" | "reject" | "revoke" | "allowNote" | "stopNote";
+      id: string;
+    };
 export type AccessKey = { id: string; scopes: Permission[]; expires: string };
-export type ConnectedApp = { id: string; name: string; expires: string };
+export type ConnectedApp = {
+  id: string;
+  name: string;
+  expires: string;
+  // May read the digest and write a daily note.
+  note: boolean;
+};
 export type MoveRequest = {
   id: string;
   title: string;

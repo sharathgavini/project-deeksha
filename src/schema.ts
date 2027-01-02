@@ -33,6 +33,7 @@ const countRows = "ANALYZE entries,day_modes,records,shared_records";
 // start again when this one is taken back. It never looks at these.
 import { accessSchema } from "./auth/access.ts";
 import { garminSchema } from "./health/garmin.ts";
+import { dailyNoteSchema } from "./planning/dailyNote.ts";
 import { calendarSchema } from "./planning/calendar.ts";
 import { oauthSchema } from "./auth/oauth.ts";
 const additions = [
@@ -41,6 +42,7 @@ const additions = [
   ...oauthSchema,
   ...calendarSchema,
   ...garminSchema,
+  ...dailyNoteSchema,
 ];
 export const databaseSchema = [...schemaSteps.flat(), ...additions, countRows];
 

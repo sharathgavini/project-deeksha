@@ -33,6 +33,7 @@ const privateTables = [
   "personal_calendars",
   "garmin_activities",
   "garmin_days",
+  "daily_notes",
   "records",
   "entries",
   "routine_templates",

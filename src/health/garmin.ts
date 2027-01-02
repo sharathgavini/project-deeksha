@@ -130,6 +130,8 @@ RETURNING day`,
 }
 
 export const garminRange = `SELECT g.day,g.checked,g.metrics,ARRAY(SELECT a.summary FROM garmin_activities a WHERE a.owner=g.owner AND a.day=g.day ORDER BY external_id LIMIT 50) AS activities FROM garmin_days g WHERE g.owner=$1 AND g.day BETWEEN $2 AND $3 ORDER BY g.day DESC`;
+// What Garmin calls a ride.
+export const cyclingPattern = "(cycl|biking|bike|ride)";
 export const garminCyclingRange = `SELECT day,
   ROUND(SUM(CASE WHEN summary->>'km' IS NOT NULL THEN (summary->>'km')::numeric ELSE 0 END)::numeric, 2)::float8 AS km,
   ROUND(SUM(CASE WHEN summary->>'minutes' IS NOT NULL THEN (summary->>'minutes')::numeric ELSE 0 END)::numeric, 2)::float8 AS minutes,
@@ -161,7 +163,7 @@ export function garminCyclingRoute(
     const pattern =
       sport === "strength"
         ? "(strength|gym|weight|lift|workout|training)"
-        : "(cycl|biking|bike|ride)";
+        : cyclingPattern;
     const rows = await q<GarminCyclingDay>(garminCyclingRange, [
       owner,
       b.start,

@@ -69,6 +69,7 @@ export type HomeAnswer = {
 
 import type { RestoreRequest, RestoreResult } from "./reporting.ts";
 import type { AccessRequest, AccessResult } from "./access.ts";
+import type { DailyNote, DailyNoteRequest } from "./dailyNote.ts";
 import type { CalendarRequest, CalendarResult } from "./calendar.ts";
 import type { GarminCyclingHistory, GarminHistory } from "./garmin.ts";
 export type Api = {
@@ -79,6 +80,10 @@ export type Api = {
     response: GarminCyclingHistory;
   };
   calendar: { request: CalendarRequest; response: CalendarResult };
+  dailyNote: {
+    request: DailyNoteRequest;
+    response: { note: DailyNote | null };
+  };
   access: { request: AccessRequest; response: AccessResult };
   restore: { request: RestoreRequest; response: RestoreResult };
   // `keep` names rows that have to be in the answer whatever their day, such as

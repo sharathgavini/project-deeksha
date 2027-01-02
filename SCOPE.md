@@ -456,13 +456,13 @@ Agreed with the owner in the same request. Nothing looks or works differently.
 - The rules of one screen leave `web/ui/calm.css` for the styles of that screen.
 - `web/ui` gets `theme` and `motion` folders. The food pieces move to the nutrition feature.
 
-## NOTE-1 a daily note from ChatGPT (2 January 2027, not built)
+## NOTE-1 a daily note from ChatGPT (2 January 2027)
 
 Asked for by the owner: Deeksha exports a summary through MCP, ChatGPT reads it once a day and pushes a short summary back for Deeksha to show. It should use few credits.
 
 - **Read.** One tool gives a small, finished digest of the day and the week. Deeksha works out every figure, so the assistant reads little and counts nothing. No notes or record lists are in it.
-- **Push.** One tool saves one short text for a day, and a later one for the same day replaces it. It has a length limit and is shown as plain text.
-- **Show.** One card in Progress with the date and who wrote it, and a way to delete it. It never changes a record, a figure, a goal or the plan.
-- **Permission.** Writing a note is a permission of its own, granted in Access and taken back there.
+- **Push.** One tool saves one short text for a day, and a later one for the same day replaces it. Only today and yesterday can be written. It has a limit of 600 characters and is shown as plain text.
+- **Show.** One card at the top of Progress, for the latest note of the week in view, with the date and who wrote it, and a way to delete it. It never changes a record, a figure, a goal or the plan.
+- **Permission.** Writing a note is a permission of its own, a switch beside the connected app in Access. The digest needs it as well. Connecting again after 30 days needs it again.
 - **Cost.** Two calls a day. Deeksha itself asks no AI.
 - **First check.** Whether a scheduled task of ChatGPT can use a private connection. Without it the note is asked for by hand.

@@ -19,6 +19,10 @@ export const accessSchema = [
 export const keyDigest = (secret: string) =>
   createHash("sha256").update(secret).digest("hex");
 
+// A connected app has planning, and the daily note when the owner allowed it. A
+// grant with any other permission never belongs to one.
+export const appGrant = `scopes ? 'planning' AND scopes <@ '["planning","note"]'::jsonb`;
+
 // No API token accepts proposals. This statement runs exclusively on the
 // signed-in, same-origin approval route. A concurrent edit invalidates the diff.
 const approve = `WITH proposed AS (
@@ -101,6 +105,18 @@ export function accessRoute(
           [owner, id],
         );
         if (!removed.length) return [404];
+      } else if (action === "allowNote" || action === "stopNote") {
+        const changed = await query(
+          `UPDATE access_keys SET scopes=$3::jsonb WHERE owner=$1 AND id=$2 AND expires>now() AND ${appGrant} RETURNING id`,
+          [
+            owner,
+            id,
+            JSON.stringify(
+              action === "allowNote" ? ["planning", "note"] : ["planning"],
+            ),
+          ],
+        );
+        if (!changed.length) return [404];
       } else if (action === "approve" || action === "reject") {
         const result = await query(
           action === "approve"
@@ -119,7 +135,7 @@ export function accessRoute(
       [owner],
     );
     const apps = await query<ConnectedApp>(
-      `SELECT DISTINCT ON (t.grant_id) t.grant_id AS id,c.name,k.expires
+      `SELECT DISTINCT ON (t.grant_id) t.grant_id AS id,c.name,k.expires,k.scopes ? 'note' AS note
  FROM oauth_tokens t JOIN oauth_clients c ON c.id=t.client_id JOIN access_keys k ON k.id=t.grant_id
  WHERE k.owner=$1 AND k.expires>now() AND t.revoked IS NULL ORDER BY t.grant_id,t.expires DESC`,
       [owner],

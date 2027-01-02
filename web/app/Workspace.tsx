@@ -69,6 +69,9 @@ const readGarminCycling = (
   end: string,
   sport?: "cycling" | "strength",
 ) => request("garminCycling", sport ? { start, end, sport } : { start, end });
+const readDailyNote = (from: string, to: string) =>
+  request("dailyNote", { from, to }).then(({ note }) => note);
+const removeDailyNote = (remove: string) => request("dailyNote", { remove });
 const Health = lazy(screens.Health);
 const Meals = lazy(screens.Meals);
 const Career = lazy(screens.Career);
@@ -840,6 +843,8 @@ function Screens({
           modes={data.modes}
           entriesOpen={() => showEntries(true)}
           garminCycling={readGarminCycling}
+          readNote={readDailyNote}
+          removeNote={removeDailyNote}
         />
       ) : view === "Career" ? (
         <Career {...track} />

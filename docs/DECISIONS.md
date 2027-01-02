@@ -522,3 +522,14 @@ Fixing light mode (`body` inheriting `--paper`/`--ink` instead of `index.html`'s
 - **Themes are chosen, not mixed.** Four whole themes were checked for contrast. A free choice of colours could not be. Evening keeps the version before, Sunset is the second mock-up with a darker sky. Daylight was left out.
 - **A block and its log are one training.** The summary told "4 blocks done · 3 sessions logged". It now shows what was logged and mentions only finished blocks beyond that.
 - **Cost of THEME-1.** What loads first went from 339,657 to about 344,000 bytes. Limits in `scripts/bundle.ts` rose to 839,000 for everything, 345,500 for what loads first and 112,000 compressed.
+
+## NOTE-1 · A note from an assistant, apart from the records
+
+- **Problem.** The owner wants ChatGPT to read their progress each day and leave a summary, for few credits.
+- **Deeksha counts, the assistant writes.** `get_daily_digest` answers in less than 1.5 kB with every figure worked out: today, this week so far and the same weekdays of last week. Null means not logged. It holds no titles and no notes. A wrong sum of a model can so not reach the page as a figure of Deeksha.
+- **A table of its own.** `daily_notes` has one row for a person and a day. No figure, goal or plan reads it, and the revision of the account does not change, so an open page never gets a conflict from it. It is plain text, and the name of the app stands below it.
+- **Its own permission.** An app that signed in with OAuth has `planning`. The owner can add `note` to that grant in Access. Tokens stay valid, so nobody has to connect again. Any other permission beside these two still shuts an app out.
+- **Not in the archive.** The private export has records and Garmin readings, not these notes. A database backup has them.
+- **Open.** Nobody has tried whether a scheduled task of ChatGPT can call a private connection and write without a question.
+- **Cost.** Everything went from 837,288 to about 839,500 bytes. Limits in `scripts/bundle.ts` rose to 841,500 and 300,000 compressed.
+- **Source.** `src/planning/dailyNote.ts`, `web/features/progress/DailyNoteCard.tsx`, `tests/integration/dailyNote.test.ts`, `tests/e2e/dailyNote.test.ts`.

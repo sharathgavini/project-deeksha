@@ -199,6 +199,10 @@ async function open(t: TestContext) {
       },
     ],
   );
+  await server.db.query(
+    "INSERT INTO daily_notes(owner,day,body,source) VALUES($1,'2026-03-18',$2,'Assistant')",
+    [ann.id, ann.mark],
+  );
   const [ben, cem, eve] = [
     await person("ben"),
     await person("cem"),
@@ -323,6 +327,8 @@ async function casesOf(world: World): Promise<Record<string, Case>> {
       hides: "",
     },
     access: { body: { action: "list" }, hides: "" },
+    dailyNote: own({ from: "2026-03-16", to: "2026-03-18" }),
+    "dailyNote again": { body: { remove: "2026-03-18" }, hides: "" },
     calendar: { body: { action: "status" }, hides: "" },
     "history life": own({ view: "life" }),
     restore: {
@@ -497,6 +503,7 @@ test("no request reaches the rows of another person, and none is without a case"
         "SELECT * FROM users WHERE id=$1",
         "SELECT * FROM sessions WHERE owner=$1 ORDER BY token",
         "SELECT * FROM members WHERE owner=$1",
+        "SELECT * FROM daily_notes WHERE owner=$1 ORDER BY day",
       ].map((sql) => rows(sql, ann.id)),
     );
   const homeRows = async () =>
