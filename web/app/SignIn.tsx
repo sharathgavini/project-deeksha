@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useJoinCode } from "../shared/joinLink.ts";
-import { ThemeToggle } from "../ui/ThemeToggle.tsx";
+import { ThemeToggle } from "../ui/theme/ThemeToggle.tsx";
 import "./signIn.css";
 
 export function SignIn({

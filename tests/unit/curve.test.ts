@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { curve, stretch } from "../../web/ui/curve.ts";
+import { curve, stretch } from "../../web/ui/motion/curve.ts";
 
 test("a line never passes the values it joins, and stops at a gap", () => {
   const ys = [80, 20, 20, 95, 90, 91, 10];

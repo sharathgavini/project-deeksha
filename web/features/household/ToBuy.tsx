@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { buyingId, type Got } from "../../../src/contracts/buying.ts";
 import { day, monday, shift } from "../../shared/dates.ts";
 import type { Track } from "../../shared/records.ts";
-import { VegDot } from "../../ui/VegDot.tsx";
+import { VegDot } from "../nutrition/VegDot.tsx";
 import { looksMeaty } from "../../shared/ingredients.ts";
 import { needText } from "./groceryLines.ts";
 import { ownBuying, toBuy, type Need } from "./buying.ts";

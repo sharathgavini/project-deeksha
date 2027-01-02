@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: REVIEW-1 (seven fixes from the code review) built on claude/elegant-cori-n4ve1x after CALM-3 and THEME-1, not on the NAS, no pull request. Next: TIDY-1, then NOTE-1 once the owner agrees. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
+Handoff: REVIEW-1 (seven fixes from the code review) and TIDY-1 (styles and folders) built on claude/elegant-cori-n4ve1x, not on the NAS, no pull request. Next: NOTE-1 once the owner agrees. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

@@ -3,7 +3,7 @@ import { mealOf } from "../../../src/contracts/meals.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
 import { mealsUsed } from "../../shared/meals.ts";
 import type { Track } from "../../shared/records.ts";
-import { VegDot } from "../../ui/VegDot.tsx";
+import { VegDot } from "../nutrition/VegDot.tsx";
 import { isSaved } from "../nutrition/ateIt.ts";
 import { MealLog } from "../nutrition/MealLog.tsx";
 import { portionText } from "../nutrition/FoodParts.tsx";

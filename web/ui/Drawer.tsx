@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
-import { dragAway, slideAway } from "./motion.ts";
+import { dragAway, slideAway } from "./motion/motion.ts";
 import { changedIn, leave } from "./unsaved.ts";
 import "./drawer.css";
 

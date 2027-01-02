@@ -1,4 +1,4 @@
-import { Icon } from "./Icon.tsx";
+import { Icon } from "../Icon.tsx";
 import { otherMode, useTheme } from "./theme.ts";
 
 export function ThemeToggle() {

@@ -6,7 +6,7 @@ import { day } from "../../shared/dates.ts";
 import { mealName, suggestedMeal } from "../../shared/meals.ts";
 import { type Track } from "../../shared/records.ts";
 import { Drawer } from "../../ui/Drawer.tsx";
-import { MealPick } from "../../ui/MealPick.tsx";
+import { MealPick } from "../nutrition/MealPick.tsx";
 import { RecordForm, Text } from "../../ui/RecordForm.tsx";
 import { LogDate, make } from "../../ui/recordForms.tsx";
 import { totalText } from "../nutrition/ItemFields.tsx";

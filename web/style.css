@@ -1,8 +1,8 @@
-@import "./ui/tokens.css";
+@import "./ui/theme/tokens.css";
 @import "./ui/phone.css";
-@import "./ui/glass.css";
+@import "./ui/theme/glass.css";
 @import "./ui/calm.css";
-@import "./ui/motion.css";
+@import "./ui/motion/motion.css";
 * {
   box-sizing: border-box;
 }

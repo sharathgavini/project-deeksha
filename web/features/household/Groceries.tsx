@@ -3,7 +3,7 @@ import { buyingId, whens, type When } from "../../../src/contracts/buying.ts";
 import type { Home, Shared } from "../../../src/contracts/household.ts";
 import { looksMeaty, nameKey } from "../../shared/ingredients.ts";
 import type { Track } from "../../shared/records.ts";
-import { VegDot } from "../../ui/VegDot.tsx";
+import { VegDot } from "../nutrition/VegDot.tsx";
 import { sharedWhen, whenOf } from "./buying.ts";
 import { covered, groceries, needText, tickId } from "./groceryLines.ts";
 import { sharedOf } from "./meals.ts";

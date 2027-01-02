@@ -5,7 +5,7 @@ import { plural } from "../../shared/plural.ts";
 import { mealsUsed } from "../../shared/meals.ts";
 import { fitsDay, isVegDay, vegFor } from "../../shared/vegDays.ts";
 import { children, type Track } from "../../shared/records.ts";
-import { VegDot } from "../../ui/VegDot.tsx";
+import { VegDot } from "../nutrition/VegDot.tsx";
 import { MealLog } from "../nutrition/MealLog.tsx";
 import { PhotoView } from "../nutrition/PhotoView.tsx";
 import { onDay } from "../nutrition/intake.ts";

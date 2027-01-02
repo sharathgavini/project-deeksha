@@ -8,7 +8,7 @@ import type { Measure } from "../../../src/contracts/progress.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
 import { day, monday, shift, shortDate } from "../../shared/dates.ts";
 import { period, useHistory } from "../../shared/history.ts";
-import { curve } from "../../ui/curve.ts";
+import { curve } from "../../ui/motion/curve.ts";
 import { format, fraction, report, type Report } from "./progressMetrics.ts";
 import { delta, title } from "./progressText.ts";
 import { goalsIn } from "./weekProgress.ts";

@@ -1,6 +1,6 @@
-import type { Home } from "../../src/contracts/household.ts";
-import { offeredMeals } from "../shared/meals.ts";
-import { Field } from "./Controls.tsx";
+import type { Home } from "../../../src/contracts/household.ts";
+import { offeredMeals } from "../../shared/meals.ts";
+import { Field } from "../../ui/Controls.tsx";
 
 // Which meal of the day. Its value is the ID of the meal.
 export const MealPick = ({

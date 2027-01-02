@@ -1,10 +1,10 @@
 import { MoreActions } from "../../ui/MoreActions.tsx";
 import { plural } from "../../shared/plural.ts";
 import { lazy, useEffect, useMemo, useRef, useState } from "react";
-import { glide } from "../../ui/motion.ts";
+import { glide } from "../../ui/motion/motion.ts";
 import { standouts } from "./figureInsights.ts";
 import { Insights } from "./Insights.tsx";
-import { toTop } from "../../ui/scroll.ts";
+import { toTop } from "../../ui/motion/scroll.ts";
 import type {
   GarminCyclingDay,
   GarminCyclingHistory,

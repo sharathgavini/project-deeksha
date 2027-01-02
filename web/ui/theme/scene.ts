@@ -14,7 +14,7 @@ export const scenes = [
 type Scene = (typeof scenes)[number];
 
 const key = "deeksha.scene";
-const pictures = import.meta.glob<string>("../scene/*.webp", {
+const pictures = import.meta.glob<string>("../../scene/*.webp", {
   eager: true,
   import: "default",
   query: "?url",
@@ -37,7 +37,7 @@ const look = () =>
     ? "light"
     : { Evening: "dark", Sunset: "sunset" }[root.dataset.dark!];
 const address = () =>
-  pictures[`../scene/${wanted.toLowerCase()}-${look()}.webp`];
+  pictures[`../../scene/${wanted.toLowerCase()}-${look()}.webp`];
 /** Shows a picture once it has loaded, so that the page is never bare. */
 function paint() {
   const url = address();

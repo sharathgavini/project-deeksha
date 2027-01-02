@@ -10,12 +10,12 @@ import {
 } from "react";
 import { Icon } from "../ui/Icon.tsx";
 import { leave } from "../ui/unsaved.ts";
-import { scenes, useScene } from "../ui/scene.ts";
-import { dragAway, glide, slideAway } from "../ui/motion.ts";
-import { settleAfterKeyboard, toTop } from "../ui/scroll.ts";
-import { useTheme } from "../ui/theme.ts";
-import { ThemeChoice } from "../ui/ThemeChoice.tsx";
-import { ThemeToggle } from "../ui/ThemeToggle.tsx";
+import { scenes, useScene } from "../ui/theme/scene.ts";
+import { dragAway, glide, slideAway } from "../ui/motion/motion.ts";
+import { settleAfterKeyboard, toTop } from "../ui/motion/scroll.ts";
+import { useTheme } from "../ui/theme/theme.ts";
+import { ThemeChoice } from "../ui/theme/ThemeChoice.tsx";
+import { ThemeToggle } from "../ui/theme/ThemeToggle.tsx";
 
 const Access = lazy(() => import("./Access.tsx"));
 export function Shell({

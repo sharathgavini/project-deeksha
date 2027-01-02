@@ -1,8 +1,8 @@
 import { useId, useState, type PointerEvent } from "react";
 import type { Measure } from "../../../src/contracts/progress.ts";
 import { shortDate } from "../../shared/dates.ts";
-import { curve } from "../../ui/curve.ts";
-import { useGlide } from "../../ui/useGlide.ts";
+import { curve } from "../../ui/motion/curve.ts";
+import { useGlide } from "../../ui/motion/useGlide.ts";
 import { format, metrics, type Report } from "./progressMetrics.ts";
 import { title } from "./progressText.ts";
 import "./trend.css";

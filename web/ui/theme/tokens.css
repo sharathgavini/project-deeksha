@@ -72,7 +72,7 @@ body {
   --error: #ffc6c6;
   --error-bg: #5a2638;
   --halo: rgb(6 16 36 / 0.7);
-  --scene: url("../scene/sea-dark.webp");
+  --scene: url("../../scene/sea-dark.webp");
   --veil: linear-gradient(rgb(6 18 42 / 0.3), rgb(6 18 42 / 0.3));
 }
 :root[data-dark="Sunset"] {
@@ -101,7 +101,7 @@ body {
   --error: #ffd0d0;
   --error-bg: #6b2238;
   --halo: rgb(30 10 40 / 0.7);
-  --scene: url("../scene/sea-sunset.webp");
+  --scene: url("../../scene/sea-sunset.webp");
   --veil: linear-gradient(rgb(30 10 40 / 0.24), rgb(30 10 40 / 0.16));
 }
 :root[data-theme="light"] {
@@ -131,7 +131,7 @@ body {
   --error: #8c1d17;
   --error-bg: #ffe3df;
   --halo: rgb(255 255 255 / 0.9);
-  --scene: url("../scene/sea-light.webp");
+  --scene: url("../../scene/sea-light.webp");
   --veil: linear-gradient(rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.12));
 }
 /* For a device that asks for less, or a browser that cannot blur. */

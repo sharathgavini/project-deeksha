@@ -2,7 +2,7 @@ import { useState } from "react";
 import { looksMeaty } from "../../shared/ingredients.ts";
 import { Field } from "../../ui/Controls.tsx";
 import { Long, RecordForm, Text, numberOrNull } from "../../ui/RecordForm.tsx";
-import { VegPick, vegPart, vegText, type Veg } from "../../ui/VegPick.tsx";
+import { VegPick, vegPart, vegText, type Veg } from "./VegPick.tsx";
 import { make, type FormProps } from "../../ui/recordForms.tsx";
 import { ItemFields, itemFrom, totalText, typed } from "./ItemFields.tsx";
 import { total } from "./intake.ts";

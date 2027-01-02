@@ -6,7 +6,7 @@ import { period, useHistory } from "../../shared/history.ts";
 import { repeatText } from "../../shared/repeats.ts";
 import type { Track } from "../../shared/records.ts";
 import { useTapped } from "../../shared/saving.ts";
-import { VegDot } from "../../ui/VegDot.tsx";
+import { VegDot } from "../nutrition/VegDot.tsx";
 import { Drawer } from "../../ui/Drawer.tsx";
 import { Loaded } from "../../ui/Loaded.tsx";
 import { Notes } from "../../ui/RecordForm.tsx";

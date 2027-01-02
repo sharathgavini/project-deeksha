@@ -10,8 +10,8 @@ import { fallsOn, partsOf } from "../../shared/repeats.ts";
 import { active, children } from "../../shared/records.ts";
 import { Field } from "../../ui/Controls.tsx";
 import { RepeatFields, repeatingOf, ruleOf } from "../../ui/RepeatFields.tsx";
-import { VegPick, vegPart, vegText, type Veg } from "../../ui/VegPick.tsx";
-import { MealPick } from "../../ui/MealPick.tsx";
+import { VegPick, vegPart, vegText, type Veg } from "./VegPick.tsx";
+import { MealPick } from "./MealPick.tsx";
 import { Long, RecordForm, Text } from "../../ui/RecordForm.tsx";
 import { LogDate, make, type FormProps } from "../../ui/recordForms.tsx";
 import {

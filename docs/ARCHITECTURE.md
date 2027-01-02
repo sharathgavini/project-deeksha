@@ -31,16 +31,16 @@ flowchart TD
 
 ## Folders
 
-| Folder                 | Owns                                                                                                                              | May import                                                   |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `src/contracts/`       | The shape of every record, request and answer, and the check for it. Used on both sides                                           | Nothing else                                                 |
-| `src/`                 | Requests, access rules and SQL. `app.ts` handles a request, each area returns a status and a body, `server.ts` only starts things | `src/contracts`                                              |
-| `web/shared/`          | Dates, record lookups and small rules that several areas use                                                                      | `src/contracts`                                              |
-| `web/ui/`              | Drawer, forms, tables and Ember styles that know no feature                                                                       | `web/shared`, `src/contracts`                                |
-| `web/features/<area>/` | The screens, rules and styles of one area                                                                                         | The three above, and the features after it in the list below |
-| `web/app/`             | Signing in, navigation, and the one copy of what the server holds                                                                 | Everything in `web`                                          |
-| `scripts/`             | Demo, checkpoint, checks, and measurements for the NAS                                                                            | Everything                                                   |
-| `tests/`               | See [TESTING.md](TESTING.md)                                                                                                      | Everything                                                   |
+| Folder                 | Owns                                                                                                                                                                  | May import                                                   |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `src/contracts/`       | The shape of every record, request and answer, and the check for it. Used on both sides                                                                               | Nothing else                                                 |
+| `src/`                 | Requests, access rules and SQL. `app.ts` handles a request, each area returns a status and a body, `server.ts` only starts things                                     | `src/contracts`                                              |
+| `web/shared/`          | Dates, record lookups and small rules that several areas use                                                                                                          | `src/contracts`                                              |
+| `web/ui/`              | Drawer, forms, tables and Ember styles that know no feature. `theme/` holds colours and backgrounds, `motion/` movement. Styles of one screen live beside that screen | `web/shared`, `src/contracts`                                |
+| `web/features/<area>/` | The screens, rules and styles of one area                                                                                                                             | The three above, and the features after it in the list below |
+| `web/app/`             | Signing in, navigation, and the one copy of what the server holds                                                                                                     | Everything in `web`                                          |
+| `scripts/`             | Demo, checkpoint, checks, and measurements for the NAS                                                                                                                | Everything                                                   |
+| `tests/`               | See [TESTING.md](TESTING.md)                                                                                                                                          | Everything                                                   |
 
 The order of the features: week, agenda, create, career, progress, health, food, household, nutrition, exercises, learn, planner. `scripts/structure.ts` holds this list, and `npm run check` fails on an import against it, on a circle and on a feature without a place.
 

@@ -10,7 +10,7 @@ import { children, type Track } from "../../shared/records.ts";
 import { day } from "../../shared/dates.ts";
 import { isVegDay } from "../../shared/vegDays.ts";
 import { portionText } from "../nutrition/FoodParts.tsx";
-import { VegDot } from "../../ui/VegDot.tsx";
+import { VegDot } from "../nutrition/VegDot.tsx";
 import { MealLog } from "../nutrition/MealLog.tsx";
 import { logsOf, onDay } from "../nutrition/intake.ts";
 import { MealDrawer } from "./MealDrawer.tsx";

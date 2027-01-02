@@ -486,16 +486,16 @@ Fixing light mode (`body` inheriting `--paper`/`--ink` instead of `index.html`'s
 - **Picture of the day.** The day line draws its names with CSS, because the agenda has them as text. A screen reader gets one sentence instead of everything twice.
 - **Cost.** Everything went from 783,713 to 796,529 bytes (280,772 to 285,718 compressed), and what loads first from 314,541 to 321,973 (103,370 to 105,423 compressed). The limits in `scripts/bundle.ts` rose to match.
 - **Fallback.** `prefers-reduced-transparency` and browsers without blur get solid cards.
-- **Source.** `web/ui/glass.css`, `web/ui/tokens.css`, `web/features/agenda/dayLine.ts`, `web/features/progress/Glance.tsx`, `tests/e2e/glass.test.ts`, `tests/unit/dayLine.test.ts`.
+- **Source.** `web/ui/theme/glass.css`, `web/ui/theme/tokens.css`, `web/features/agenda/dayLine.ts`, `web/features/progress/Glance.tsx`, `tests/e2e/glass.test.ts`, `tests/unit/dayLine.test.ts`.
 
 ## GLASS-2 · A scene for each screen
 
 - **Problem.** One sunset everywhere is dull. The owner asked for several: mountains, beach, cliff, sand, roads and cycling.
 - **Pictures.** `scripts/scene.py` draws eight places, each dark and light, 16 files of 16 to 50 kB. A page loads only the one it shows.
-- **Switching.** `web/ui/scene.ts` loads a picture before it shows it, and keeps the earlier one if that fails. So changing the screen never shows a bare page.
+- **Switching.** `web/ui/theme/scene.ts` loads a picture before it shows it, and keeps the earlier one if that fails. So changing the screen never shows a bare page.
 - **The choice** is in More and on the device, like the theme. It is not a record, so the server and the keys did not change.
 - **Cost.** Everything went from 796,529 to 798,854 bytes, and what loads first from 321,973 to 324,298 (105,423 to 106,225 compressed). The limits for what loads first rose to match.
-- **Source.** `web/ui/scene.ts`, `scripts/scene.py`, `tests/e2e/glass.test.ts`.
+- **Source.** `web/ui/theme/scene.ts`, `scripts/scene.py`, `tests/e2e/glass.test.ts`.
 
 ## CALM-1 and CALM-2 · Less at a time
 
@@ -504,7 +504,7 @@ Fixing light mode (`body` inheriting `--paper`/`--ink` instead of `index.html`'s
 - **Folds are native `details`.** The fields in them stay in the form, so drafts, unsaved-change questions and browser checks work as before.
 - **Dark mode.** The pictures were redrawn as a clear blue evening without brown, and cards became navy and more see-through. Records, requests and keys did not change.
 - **Meals** shows one open day on a phone. The others say how many meals they have, and a meal can be added to each without opening it.
-- **Source.** `web/ui/calm.css`, `web/ui/scroll.ts`, `web/ui/MoreActions.tsx`, `web/ui/FilterFold.tsx`, `web/ui/Short.tsx`, `web/app/Access.tsx`, `tests/e2e/calm.test.ts`.
+- **Source.** `web/ui/calm.css`, `web/ui/motion/scroll.ts`, `web/ui/MoreActions.tsx`, `web/ui/FilterFold.tsx`, `web/ui/Short.tsx`, `web/app/Access.tsx`, `tests/e2e/calm.test.ts`.
 
 ## MOTION-1 · Graphs and movement without a new framework
 
@@ -514,7 +514,7 @@ Fixing light mode (`body` inheriting `--paper`/`--ink` instead of `index.html`'s
 - **Screens load ahead.** 1.5 seconds after the first one stands, the others are fetched, so that they open at once.
 - **Insights** compare whole weeks only. A pace is the change over the last four whole weeks, shown only when it leads to the goal within two years. It is arithmetic, not a forecast.
 - **Cost of CALM-1, CALM-2 and MOTION-1.** Everything went from 798,854 to 830,125 bytes (296,668 compressed), and what loads first from 324,298 to 338,924 (106,225 to 110,044 compressed). Limits in `scripts/bundle.ts` rose to 836,000 / 299,000 / 341,000 / 110,800.
-- **Source.** `web/ui/motion.ts`, `web/ui/motion.css`, `web/ui/curve.ts`, `web/ui/useGlide.ts`, `web/features/progress/Trend.tsx`, `web/features/progress/figureInsights.ts`, `tests/unit/curve.test.ts`, `tests/unit/progress/insights.test.ts`.
+- **Source.** `web/ui/motion/motion.ts`, `web/ui/motion/motion.css`, `web/ui/motion/curve.ts`, `web/ui/motion/useGlide.ts`, `web/features/progress/Trend.tsx`, `web/features/progress/figureInsights.ts`, `tests/unit/curve.test.ts`, `tests/unit/progress/insights.test.ts`.
 
 ## CALM-3 and THEME-1 · One figure a line, black as the dark theme
 

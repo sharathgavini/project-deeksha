@@ -1,7 +1,7 @@
 import type { Rec } from "../../../src/contracts/records.ts";
 import { plural } from "../../shared/plural.ts";
 import { active, children, type Track } from "../../shared/records.ts";
-import { VegDot } from "../../ui/VegDot.tsx";
+import { VegDot } from "./VegDot.tsx";
 import { Removed } from "../../ui/RecordForm.tsx";
 import type { Open } from "./foodPanel.ts";
 import { total, valueText } from "./intake.ts";
