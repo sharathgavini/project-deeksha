@@ -22,7 +22,7 @@ import {
 import { adjust, routine } from "../features/planner/schedule.ts";
 import type { Rec } from "../../src/contracts/records.ts";
 import type { Draft } from "../features/week/draft.ts";
-import { day, monday, shift, shortDate } from "../shared/dates.ts";
+import { daysBetween, day, monday, shift, shortDate } from "../shared/dates.ts";
 import {
   HistoryContext,
   period,
@@ -200,6 +200,7 @@ function Screens({
   const [weekOpen, showWeek] = useState(false);
   const [templatesOpen, showTemplates] = useState(false);
   const [weekStart, goWeek] = useState(() => shift(monday(day()), 7));
+  const [weekDay, pickWeekDay] = useState("");
   const [drafts, changeDrafts] = useState<Record<string, Draft>>({});
   const draft = drafts[weekStart];
 
@@ -534,6 +535,14 @@ function Screens({
     <Suspense fallback={loading}>
       <WeekPlan
         start={weekStart}
+        // The same day of the week stays as the weeks go by.
+        day={
+          weekDay
+            ? shift(weekStart, daysBetween(monday(weekDay), weekDay))
+            : date
+        }
+        pickDay={pickWeekDay}
+        add={(to) => openEditor({ ...blank, date: to })}
         go={(next) => {
           clearFeedback();
           goWeek(next);

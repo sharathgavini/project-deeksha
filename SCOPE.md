@@ -486,3 +486,13 @@ Asked for by the owner with six phone pictures: "Looks like you didnt redesign e
 - **Check boxes.** One drawn look in every theme, on every screen.
 - **No run-together names.** Asked on 2 January with a picture of Templates: "Cycling, gym with wife and all doesn't look good. All concatenated". The entries of a template stand one to a line with their time. The hint of an empty day gives their number, and the entries missing from a day unfold to a list.
 - Records and rules stay as they are.
+
+## WEEK-1 a simple Plan week (2 January 2027)
+
+Asked for by the owner: "plan week doesn't look good actually, can we improve it any further? I want it to be simplified not complicated, routine and all".
+
+- **One day at a time.** A strip shows the seven days and which of them have entries. Below it stands only the chosen day. A computer keeps its seven columns.
+- **Add on the day.** "+ Add" opens the entry form for that day, where a saved routine is one tap.
+- **Rows.** A start time and a name. The rest shows when a row is pressed.
+- **Tools last.** Filling the week and changing several entries stand below the day, folded. An empty week opens the first one. What a day lacks is one folded line.
+- The preview, the explicit save, copies, templates and swaps work as before. Templates for one day are under Templates.

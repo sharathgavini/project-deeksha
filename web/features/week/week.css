@@ -56,14 +56,73 @@
 .days {
   display: grid;
   gap: 28px;
-  margin-top: 24px;
+  margin: 8px 0 24px;
+}
+.dayHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  h3 {
+    padding: 0;
+  }
+  button {
+    flex: none;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    color: var(--accent);
+  }
+}
+.dayStrip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin: 12px -6px 0;
+  button {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    min-width: 0;
+    padding: 8px 0 6px;
+    border: 0;
+    border-radius: 14px;
+    background: none;
+    color: var(--ink);
+    font-size: 17px;
+    font-variant-numeric: tabular-nums;
+  }
+  small {
+    color: var(--muted);
+    font-size: 12px;
+  }
+  button::after {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+  }
+  .has::after {
+    background: var(--muted);
+  }
+  .fresh::after {
+    background: var(--accent);
+  }
+  [aria-pressed="true"] {
+    background: var(--action);
+    color: var(--on-action);
+    small {
+      color: inherit;
+    }
+  }
 }
 .weekRow {
   border-top: 1px solid var(--line);
 }
 .weekItem {
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr);
+  grid-template-columns: 56px minmax(0, 1fr) auto;
   align-items: baseline;
   gap: 4px 12px;
   width: 100%;
@@ -81,10 +140,12 @@
   font-size: 14px;
   font-variant-numeric: tabular-nums;
 }
-.weekItem :is(small, time > span) {
+.weekItem small {
   display: block;
 }
 .weekItem b {
+  color: var(--muted);
+  font-size: 13px;
   font-weight: 550;
 }
 .draft .weekItem b {
@@ -96,7 +157,11 @@
   justify-items: start;
   padding-bottom: 12px;
 }
-.weekActions label {
+.weekActions .swapRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
   width: 100%;
 }
 .gap {
@@ -152,7 +217,15 @@ details.gap {
   padding: 12px;
   border-radius: 8px;
 }
+@media (max-width: 1099px) {
+  .days > section:not(.shown) {
+    display: none;
+  }
+}
 @media (min-width: 1100px) {
+  .dayStrip {
+    display: none;
+  }
   .days {
     grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 16px;
@@ -160,9 +233,13 @@ details.gap {
   .days h3 small {
     display: block;
   }
+  .dayHead {
+    align-items: start;
+  }
   .days .dot {
     display: none;
   }
+  .weekActions .swapRow,
   .weekItem {
     grid-template-columns: minmax(0, 1fr);
   }

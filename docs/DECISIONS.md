@@ -555,3 +555,12 @@ Fixing light mode (`body` inheriting `--paper`/`--ink` instead of `index.html`'s
 - **Guard.** `snapshot` in `tests/helpers/app.ts` fails when a button is narrower than its words, so every pictured screen is checked.
 - **Cost.** Everything went to about 847,400 bytes. Limits rose to 848,000 and 303,000 compressed.
 - **Source.** `web/features/planner/PlannerViews.tsx`, `web/features/agenda/RoutineStart.tsx`, `web/features/week`, `tests/e2e/plannerLook.test.ts`.
+
+## WEEK-1 · A simple Plan week
+
+- **Problem.** The owner found Plan week too complicated. Two folded boxes stood above seven days in one long scroll, each with its gaps and free time.
+- **One day.** Below 1100 pixels a strip chooses the day, and a dot marks one with entries, in the accent colour while they are not saved. The same weekday stays when the week changes. Copying into an empty day goes to the first day that was filled.
+- **Add where you look.** "+ Add" opens the usual entry form for the day, where a routine is one tap. It saves at once, like every new entry, and is not part of the preview.
+- **Left out.** The end time of a row, which its details show. "For" beside a template, since Templates fills one day. Free time and missing entries share one folded line. "This week" shows only from two weeks away, as an arrow does the rest.
+- **Cost.** Everything went to about 849,600 bytes. Limits rose to 850,500 and 304,000 compressed.
+- **Source.** `web/features/week/DayStrip.tsx`, `WeekPlan.tsx`, `tests/e2e/plannerLook.test.ts`.

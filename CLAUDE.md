@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: CALM-4 (the Planner screens that were left out), built on claude/elegant-cori-n4ve1x after REHAB-3, not pushed, not on the NAS, which runs e341bc6. Next: the owner looks at the pictures, then decides on a push and a new NAS release. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
+Handoff: WEEK-1 (a simple Plan week), built on claude/elegant-cori-n4ve1x, not pushed. aac2eb4 (CALM-4, REHAB-3) is pushed and being installed on the NAS by the owner, no DONE yet. Next: the owner reports the install and looks at Plan week, then decides on a push and the next NAS release. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

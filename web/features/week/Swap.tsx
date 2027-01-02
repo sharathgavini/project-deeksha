@@ -14,7 +14,7 @@ export function Swap({
 }) {
   const [other, choose] = useState("");
   return (
-    <>
+    <div className="swapRow">
       <Field label={"Swap " + item.title + " with"}>
         <select
           autoFocus
@@ -32,6 +32,6 @@ export function Swap({
       <button disabled={!other} onClick={() => swapWith(other)}>
         Swap times
       </button>
-    </>
+    </div>
   );
 }

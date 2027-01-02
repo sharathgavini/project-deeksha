@@ -1,5 +1,4 @@
 import type { Item } from "../../../src/contracts/plan.ts";
-import { endTime } from "../planner/schedule.ts";
 import { Swap } from "./Swap.tsx";
 
 // One block of the week, with what can be done to it once it is pressed.
@@ -36,22 +35,12 @@ export function WeekRow({
       }
     >
       <button className="weekItem" aria-expanded={chosen} onClick={press}>
-        <time>
-          {item.time || "Anytime"}
-          {item.time && item.timing && !item.timing.optional && (
-            <span>–{endTime(item.time, item.timing.minutes)}</span>
-          )}
-        </time>
+        <time>{item.time || "Anytime"}</time>
         <span>
           {item.title}
-          {(mark || contents.length > 0) && (
-            <small>
-              {mark && <b>{mark}</b>}
-              {mark && contents.length > 0 && " · "}
-              {contents.join(" · ")}
-            </small>
-          )}
+          {contents.length > 0 && <small>{contents.join(", ")}</small>}
         </span>
+        {mark && <b>{mark}</b>}
       </button>
       {chosen && (
         <div className="weekActions">

@@ -5,7 +5,7 @@ import {
   type Template,
 } from "../../../src/contracts/plan.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
-import { day, monday, shift, shortDate, weekday } from "../../shared/dates.ts";
+import { day, monday, shift, shortDate } from "../../shared/dates.ts";
 import {
   period,
   together,
@@ -42,9 +42,7 @@ export function WeekTools({
   apply: (draft: Draft) => void;
 }) {
   const [picked, pickSource] = useState("");
-  const [target, pickTarget] = useState("");
   const [template, pickTemplate] = useState<Template>("Work");
-  const [opened] = useState(empty);
   const { from, older } = useAccountFacts();
   // The weeks that came with the account are complete. The server names the
   // ones before them.
@@ -79,7 +77,7 @@ export function WeekTools({
   if (!ahead.length)
     return <p>This week is over. Go to a later week to plan.</p>;
   return (
-    <details className="weekFold weekTools" open={opened}>
+    <details className="weekFold weekTools" open={empty}>
       <summary>Fill this week</summary>
       {source ? (
         <div>
@@ -120,23 +118,10 @@ export function WeekTools({
             ))}
           </select>
         </Field>
-        <Field label="For">
-          <select
-            value={ahead.includes(target) ? target : ""}
-            onChange={(e) => pickTarget(e.target.value)}
-          >
-            <option value="">Every day</option>
-            {ahead.map((d) => (
-              <option key={d} value={d}>
-                {weekday(d)}
-              </option>
-            ))}
-          </select>
-        </Field>
         <button
           onClick={() =>
             apply(
-              (ahead.includes(target) ? [target] : ahead).reduce(
+              ahead.reduce(
                 (next, d) =>
                   templateDay(
                     data,

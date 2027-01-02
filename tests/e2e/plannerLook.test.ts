@@ -80,6 +80,14 @@ test("Planner keeps one row of choices and no bar without changes", async (t) =>
   await button("Plan week").click();
   await page.getByText("Nothing planned").first().waitFor();
   assert.equal(await page.locator(".weekSave").count(), 0);
+  // One day shows at a time, and the strip says which days have something.
+  const days = page.getByRole("region", { name: "Week plan" });
+  const strip = days.getByRole("group", { name: "Day of the week" });
+  assert.equal(await strip.getByRole("button").count(), 7);
+  assert.equal(await days.getByRole("region").count(), 1);
+  await strip.getByRole("button", { name: /^Wednesday .*1 entry$/ }).click();
+  await days.getByRole("button", { name: /Rehab as prescribed/ }).waitFor();
+  await snapshot("planner-day-320");
   // What a day still lacks unfolds to one name on each line.
   const gaps = page.locator("details.gap").first();
   await gaps.locator("summary").click();
@@ -94,4 +102,17 @@ test("Planner keeps one row of choices and no bar without changes", async (t) =>
   await snapshot("planner-week-320");
   await button("Entries").click();
   await button("+ New entry").waitFor();
+  // An entry goes to the day that shows, and the week is still there after it.
+  await button("Plan week").click();
+  await button("Discard").click();
+  await strip.getByRole("button", { name: /^Friday/ }).click();
+  await button("+ Add to Friday").click();
+  assert.equal(
+    await page.getByLabel("Date", { exact: true }).inputValue(),
+    on(9),
+  );
+  await page.getByLabel("Title", { exact: true }).fill("Call home");
+  await button("Save").click();
+  await strip.getByRole("button", { name: /^Friday .*1 entry$/ }).waitFor();
+  await days.getByRole("button", { name: /Call home/ }).waitFor();
 });

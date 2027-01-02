@@ -186,6 +186,11 @@ test("a copied week is a draft until it is confirmed, once", async (t) => {
   await page.reload();
   await navigate("Planner");
   await button("Plan week").click();
+  // A phone shows one day, chosen from the strip.
+  await week
+    .getByRole("group", { name: "Day of the week" })
+    .getByRole("button", { name: /^Wednesday/ })
+    .click();
   await row(/20:30.*Gym with wife/).waitFor();
   await unfold(page, "Fill this week");
   await button("Copy week").click();

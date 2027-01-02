@@ -5,7 +5,15 @@ import { useMemo, useState } from "react";
 import type { Shared } from "../../../src/contracts/household.ts";
 import type { Data, Item } from "../../../src/contracts/plan.ts";
 import type { Rec } from "../../../src/contracts/records.ts";
-import { day, shift, shortDate, weekOf, weekday } from "../../shared/dates.ts";
+import {
+  day,
+  daysBetween,
+  monday,
+  shift,
+  shortDate,
+  weekOf,
+  weekday,
+} from "../../shared/dates.ts";
 import {
   period,
   together,
@@ -17,6 +25,7 @@ import { Loaded } from "../../ui/Loaded.tsx";
 import { appointments } from "../career/applications.ts";
 import { rideText } from "../health/rideFigures.ts";
 import { defaults } from "../planner/schedule.ts";
+import { DayStrip } from "./DayStrip.tsx";
 import { Gaps } from "./Gaps.tsx";
 import { WeekRow } from "./WeekRow.tsx";
 import { WeekSave } from "./WeekSave.tsx";
@@ -38,6 +47,9 @@ import "./week.css";
 // Everything here is a preview until Confirm week.
 export function WeekPlan({
   start,
+  day: picked,
+  pickDay,
+  add,
   go: goTo,
   drafts,
   change,
@@ -52,6 +64,10 @@ export function WeekPlan({
   open,
 }: {
   start: string;
+  // The day that shows on a phone, if it is in this week.
+  day: string;
+  pickDay: (date: string) => void;
+  add: (date: string) => void;
   go: (start: string) => void;
   // By the Monday of the week. Another week can have one that is not confirmed.
   drafts: Record<string, Draft>;
@@ -90,6 +106,11 @@ export function WeekPlan({
     useHistory(period(["agenda"], start, dates[6])),
     copied,
   );
+  const chosen = dates.includes(picked)
+    ? picked
+    : dates.includes(today)
+      ? today
+      : start;
   const ahead = dates.filter((d) => d >= today);
   const [selected, select] = useState("");
   const [note, say] = useState("");
@@ -121,6 +142,10 @@ export function WeekPlan({
   const inWeek = items
     .filter((i) => !i.removed && i.date >= start && i.date <= dates[6])
     .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  const rowsOf = (date: string) =>
+    [...inWeek, ...fixed]
+      .filter((i) => i.date === date)
+      .sort((a, b) => a.time.localeCompare(b.time));
   // The routine and topics of a block, including ones the draft would add.
   const contents = [
     ...records.filter(
@@ -144,6 +169,9 @@ export function WeekPlan({
       attachments(data, records, next).length -
       added.length -
       attached.length;
+    // An empty day would look as if nothing had happened.
+    const first = now.added.map((i) => i.date).sort()[0];
+    if (first && !rowsOf(chosen).length) pickDay(first);
     say(more ? "" : "Nothing to add. Those blocks are already planned.");
     change(next);
   }
@@ -156,8 +184,9 @@ export function WeekPlan({
         >
           <h2>{span(start)}</h2>
         </WeekNav>
-        {start !== weekOf(today)[0] && (
-          <button onClick={() => go(weekOf(today)[0])}>This week</button>
+        {/* An arrow is enough from the weeks beside it. */}
+        {Math.abs(daysBetween(monday(today), start)) > 7 && (
+          <button onClick={() => go(monday(today))}>This week</button>
         )}
       </div>
       {unsaved.length > 0 && (
@@ -171,62 +200,50 @@ export function WeekPlan({
         </p>
       )}
       <Loaded {...shown}>
-        <WeekTools
-          key={start}
-          empty={!inWeek.length}
-          start={start}
-          ahead={ahead}
-          draft={draft}
-          data={data}
-          records={records}
-          apply={apply}
+        <DayStrip
+          days={dates.map((date) => {
+            const all = rowsOf(date);
+            return {
+              date,
+              count: all.length,
+              fresh: all.some((i) => fresh.has(i.id) || moved.has(i.id)),
+            };
+          })}
+          chosen={chosen}
+          pick={(date) => {
+            select("");
+            pickDay(date);
+          }}
         />
-        {unchanged(draft, data, records) && (
-          <>
-            {undo?.start === start && undo.revision === revision && (
-              <button
-                disabled={busy}
-                onClick={() => {
-                  if (
-                    window.confirm(
-                      "Undo the last week save? New blocks move to Deleted entries and moved blocks return to their previous slots.",
-                    )
-                  )
-                    confirm(undo.items, undo.records, () =>
-                      remember(undefined),
-                    );
-                }}
-              >
-                Undo week
-              </button>
-            )}
-            <BulkEdit
-              key={start + ":" + revision}
-              items={inWeek.filter((item) => !sharedEvents.has(item.id))}
-              busy={busy}
-              apply={(rows) => commit(rows, [])}
-            />
-          </>
-        )}
         <div className="days">
           {dates.map((date) => {
             const mode = data.modes[date] ?? "Normal";
-            const rows = inWeek
-              .filter((i) => i.date === date)
-              .concat(fixed.filter((i) => i.date === date))
-              .sort((a, b) => a.time.localeCompare(b.time));
+            const rows = rowsOf(date);
             const gap = gaps(date, rows, items, mode, usual);
             return (
-              <section key={date} aria-label={weekday(date)}>
-                <h3>
-                  {weekday(date)} <small>{shortDate(date)}</small>
-                  {mode !== "Normal" && (
-                    <small>
-                      <span className="dot">· </span>
-                      {mode} day
-                    </small>
-                  )}
-                </h3>
+              <section
+                key={date}
+                aria-label={weekday(date)}
+                className={date === chosen ? "shown" : undefined}
+              >
+                <div className="dayHead">
+                  <h3>
+                    {weekday(date)} <small>{shortDate(date)}</small>
+                    {mode !== "Normal" && (
+                      <small>
+                        <span className="dot">· </span>
+                        {mode} day
+                      </small>
+                    )}
+                  </h3>
+                  <button
+                    id={"add-" + date}
+                    aria-label={"+ Add to " + weekday(date)}
+                    onClick={() => add(date)}
+                  >
+                    + Add
+                  </button>
+                </div>
                 {rows.map((item) => {
                   const own = selected === item.id;
                   return (
@@ -293,6 +310,43 @@ export function WeekPlan({
             );
           })}
         </div>
+        <WeekTools
+          key={start}
+          empty={!inWeek.length}
+          start={start}
+          ahead={ahead}
+          draft={draft}
+          data={data}
+          records={records}
+          apply={apply}
+        />
+        {unchanged(draft, data, records) && (
+          <>
+            {undo?.start === start && undo.revision === revision && (
+              <button
+                disabled={busy}
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      "Undo the last week save? New blocks move to Deleted entries and moved blocks return to their previous slots.",
+                    )
+                  )
+                    confirm(undo.items, undo.records, () =>
+                      remember(undefined),
+                    );
+                }}
+              >
+                Undo week
+              </button>
+            )}
+            <BulkEdit
+              key={start + ":" + revision}
+              items={inWeek.filter((item) => !sharedEvents.has(item.id))}
+              busy={busy}
+              apply={(rows) => commit(rows, [])}
+            />
+          </>
+        )}
         <WeekSave
           waiting={waiting}
           canSwapAgain={(i) => movable(i) && dates.includes(i.date)}
