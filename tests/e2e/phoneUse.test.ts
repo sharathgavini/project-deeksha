@@ -146,23 +146,37 @@ test("the header stays at the top while the page goes under it", async (t) => {
   const bar = () =>
     page.locator(".topbar").evaluate((el) => {
       const { top, bottom } = el.getBoundingClientRect();
-      // Words that pass under it are blurred, so they never mix with its own.
-      const { backdropFilter } = getComputedStyle(el, "::before");
-      return { top, bottom, backdropFilter };
+      // Words that pass under it are blurred, or hidden where it is solid, so
+      // they never mix with its own.
+      const { backdropFilter, backgroundColor } = getComputedStyle(
+        el,
+        "::before",
+      );
+      return { top, bottom, cover: backdropFilter + " " + backgroundColor };
     });
   await agenda.getByText("Entry 29").waitFor();
   const first = await bar();
   assert.equal(first.top, 0);
   assert(first.bottom <= 72);
-  for (const theme of ["dark", "light"]) {
-    await page.evaluate((it) => {
-      document.documentElement.dataset.theme = it;
-      document.querySelector("main")!.scrollTo(0, 700);
-    }, theme);
-    const { top, bottom, backdropFilter } = await bar();
+  const solid = /^none rgb\(/;
+  const blurred = /^blur\(\d\dpx\)/;
+  for (const [theme, dark, covers] of [
+    ["dark", "Black", solid],
+    ["dark", "Evening", blurred],
+    ["dark", "Sunset", blurred],
+    ["light", "Black", blurred],
+  ] as const) {
+    await page.evaluate(
+      (chosen) => {
+        Object.assign(document.documentElement.dataset, chosen);
+        document.querySelector("main")!.scrollTo(0, 700);
+      },
+      { theme, dark },
+    );
+    const { top, bottom, cover } = await bar();
     assert.deepEqual([top, bottom], [0, first.bottom]);
-    assert.match(backdropFilter, /blur\(\d\dpx\)/);
-    await app.snapshot("header-" + theme);
+    assert.match(cover, covers);
+    await app.snapshot("header-" + theme + "-" + dark);
   }
   // What a save answers is in the header, wherever the page is.
   await button("Toggle Entry 20").click();

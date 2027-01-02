@@ -8,8 +8,8 @@ import { Goals } from "./Goals.tsx";
 import { trend } from "./averages.ts";
 import { goalProgress } from "./goalProgress.ts";
 import type { Props } from "./healthView.ts";
-import { hours } from "./rideFigures.ts";
 import { adherence } from "./sessions.ts";
+import { summary } from "./summary.ts";
 
 function DistanceTrend({
   records,
@@ -118,65 +118,36 @@ export function Overview(props: Props & { food: () => void }) {
     ["Ride distance", "Ride time", "Rides", "Gym sessions", "FTP"] as const
   ).map(now);
   const completed = completedTraining(items, records, day());
-  const summary = (count: number, logs: string) =>
-    count
-      ? [plural(count, "block") + " done", logs].filter(Boolean).join(" · ")
-      : logs || "Not logged";
   const rehab = adherence(records, items, shift(day(), -6), day());
-  const rows: [string, string][] = [
-    [
-      "Cycling this week",
-      summary(
-        completed.rides.length,
-        rides === null
-          ? ""
-          : [
-              km !== null && km + " km",
-              time !== null && hours(time),
-              plural(rides, "ride"),
-            ]
-              .filter(Boolean)
-              .join(" · "),
-      ),
-    ],
-    ["Sleep last night", night ? hours(night.body.minutes) : "Not logged"],
-    [
-      "Gym this week",
-      summary(
-        completed.gym.length,
-        gym === null ? "" : plural(gym, "session") + " logged",
-      ),
-    ],
-    [
-      "Rehab, last 7 days",
-      rehab.prescribed
-        ? `${rehab.done} of ${rehab.prescribed} done` +
-          (rehab.partial ? `, ${rehab.partial} partly` : "")
-        : "Nothing prescribed",
-    ],
-    ["FTP", ftp === null ? "Not logged" : ftp + " W"],
-  ];
+  const { lines, missing } = summary({
+    ...{ km, minutes: time, rides, gym, rehab, ftp },
+    rideBlocks: completed.rides.length,
+    gymBlocks: completed.gym.length,
+    sleep: night?.body.minutes ?? null,
+  });
   return (
     <div className="health">
       <div className="overview">
         <section
           aria-label="Summary"
-          // Five times "not logged" says nothing.
-          className={
-            rows.every(([, v]) => /^(Not|Nothing) /.test(v))
-              ? "void"
-              : undefined
-          }
+          // A list of what is missing says nothing by itself.
+          className={lines.length ? undefined : "void"}
         >
           <h2>Summary</h2>
-          <dl>
-            {rows.map(([name, value]) => (
+          <dl className="summary">
+            {lines.map(({ name, value, note }) => (
               <div key={name}>
-                <dt>{name}</dt>
+                <dt>
+                  {name}
+                  <small>{note}</small>
+                </dt>
                 <dd>{value}</dd>
               </div>
             ))}
           </dl>
+          {missing.length > 0 && (
+            <p className="unlogged">Not logged: {missing.join(", ")}</p>
+          )}
         </section>
         <DistanceTrend records={records} completed={completed.rideDays} />
       </div>

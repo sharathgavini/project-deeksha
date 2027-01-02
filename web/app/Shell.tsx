@@ -13,6 +13,8 @@ import { leave } from "../ui/unsaved.ts";
 import { scenes, useScene } from "../ui/scene.ts";
 import { dragAway, glide, slideAway } from "../ui/motion.ts";
 import { settleAfterKeyboard, toTop } from "../ui/scroll.ts";
+import { useTheme } from "../ui/theme.ts";
+import { ThemeChoice } from "../ui/ThemeChoice.tsx";
 import { ThemeToggle } from "../ui/ThemeToggle.tsx";
 
 const Access = lazy(() => import("./Access.tsx"));
@@ -46,6 +48,7 @@ export function Shell({
     location.hash.startsWith("#google="),
   );
   const [scene, chooseScene] = useScene(view);
+  const theme = useTheme();
   const menu = useRef<HTMLDialogElement>(null);
   const menuHead = useRef<HTMLDivElement>(null);
   useEffect(settleAfterKeyboard, []);
@@ -97,15 +100,18 @@ export function Shell({
     <>
       <nav aria-label="Workspace">{primary.slice(3).map(link)}</nav>
       <footer>
-        <label>
-          Background
-          <select value={scene} onChange={(e) => chooseScene(e.target.value)}>
-            <option value="">By screen</option>
-            {scenes.map((name) => (
-              <option key={name}>{name}</option>
-            ))}
-          </select>
-        </label>
+        <ThemeChoice />
+        {theme !== "Black" && (
+          <label>
+            Background
+            <select value={scene} onChange={(e) => chooseScene(e.target.value)}>
+              <option value="">By screen</option>
+              {scenes.map((name) => (
+                <option key={name}>{name}</option>
+              ))}
+            </select>
+          </label>
+        )}
         <div className="menuActions">
           <button onClick={closing(() => showAccess(true))}>Access</button>
           <button onClick={closing(download)}>Export JSON</button>

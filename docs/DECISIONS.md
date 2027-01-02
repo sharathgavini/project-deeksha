@@ -515,3 +515,10 @@ Fixing light mode (`body` inheriting `--paper`/`--ink` instead of `index.html`'s
 - **Insights** compare whole weeks only. A pace is the change over the last four whole weeks, shown only when it leads to the goal within two years. It is arithmetic, not a forecast.
 - **Cost of CALM-1, CALM-2 and MOTION-1.** Everything went from 798,854 to 830,125 bytes (296,668 compressed), and what loads first from 324,298 to 338,924 (106,225 to 110,044 compressed). Limits in `scripts/bundle.ts` rose to 836,000 / 299,000 / 341,000 / 110,800.
 - **Source.** `web/ui/motion.ts`, `web/ui/motion.css`, `web/ui/curve.ts`, `web/ui/useGlide.ts`, `web/features/progress/Trend.tsx`, `web/features/progress/figureInsights.ts`, `tests/unit/curve.test.ts`, `tests/unit/progress/insights.test.ts`.
+
+## CALM-3 and THEME-1 · One figure a line, black as the dark theme
+
+- **Black is the dark theme.** The owner uses dark mode only, disliked two blue versions and chose Black from three mock-ups (Black, Sunset, Daylight). It has no picture and no blur, which also costs a phone least.
+- **Themes are chosen, not mixed.** Four whole themes were checked for contrast. A free choice of colours could not be. Evening keeps the version before, Sunset is the second mock-up with a darker sky. Daylight was left out.
+- **A block and its log are one training.** The summary told "4 blocks done · 3 sessions logged". It now shows what was logged and mentions only finished blocks beyond that.
+- **Cost of THEME-1.** What loads first went from 339,657 to about 344,000 bytes. Limits in `scripts/bundle.ts` rose to 839,000 for everything, 345,500 for what loads first and 112,000 compressed.

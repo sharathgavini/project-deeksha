@@ -31,13 +31,20 @@ const ofScreen: Record<string, Scene> = {
 const root = document.documentElement;
 
 let wanted: Scene = "Sea";
+// Black has no picture.
+const look = () =>
+  root.dataset.theme === "light"
+    ? "light"
+    : { Evening: "dark", Sunset: "sunset" }[root.dataset.dark!];
 const address = () =>
-  pictures[
-    `../scene/${wanted.toLowerCase()}-${root.dataset.theme ?? "dark"}.webp`
-  ];
+  pictures[`../scene/${wanted.toLowerCase()}-${look()}.webp`];
 /** Shows a picture once it has loaded, so that the page is never bare. */
 function paint() {
   const url = address();
+  if (!url) {
+    root.style.removeProperty("--scene");
+    return;
+  }
   const picture = new Image();
   picture.src = url;
   picture.decode().then(
@@ -66,7 +73,7 @@ export function useScene(view: string) {
     paint();
     // A change of theme needs the other picture of the same scene.
     const themes = new MutationObserver(paint);
-    themes.observe(root, { attributeFilter: ["data-theme"] });
+    themes.observe(root, { attributeFilter: ["data-theme", "data-dark"] });
     return () => themes.disconnect();
   }, [scene]);
   return [

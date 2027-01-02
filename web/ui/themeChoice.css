@@ -1,0 +1,74 @@
+.menu footer .themes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  legend {
+    padding: 0 4px 8px;
+    color: var(--ink);
+  }
+  &.themes label {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  &.themes input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  /* A page with one card on it. */
+  .swatch {
+    display: grid;
+    place-items: end center;
+    width: 100%;
+    height: 50px;
+    padding-bottom: 8px;
+    border: 1px solid var(--edge);
+    border-radius: 14px;
+  }
+  .swatch::after {
+    content: "";
+    width: 62%;
+    height: 20px;
+    border-radius: 6px;
+    background: var(--card-of);
+  }
+  input:checked + .swatch {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  input:focus-visible + .swatch {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
+  }
+  .black {
+    --card-of: #2a2a2f;
+    background: #0a0a0c;
+  }
+  .light {
+    --card-of: #fffd;
+    background: linear-gradient(#b9d6ef, #f3e9dc);
+  }
+  .evening {
+    --card-of: #1c3566d0;
+    background: linear-gradient(#14305f, #6a78a6);
+  }
+  .sunset {
+    --card-of: #4a1c50d0;
+    background: linear-gradient(#4b1a54, #d6704e);
+  }
+}

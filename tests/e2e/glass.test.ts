@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import type { Page } from "@playwright/test";
 import type { Rec } from "../../src/contracts/records.ts";
 import { block } from "../fixtures/plan.ts";
 import { on, openApp, today } from "../helpers/app.ts";
@@ -60,8 +61,60 @@ test("the cards of Today show the figures of Progress, and say what is missing",
   await glance.waitFor({ state: "detached" });
 });
 
+// Black, the theme at first, has no picture.
+const evening = async (page: Page) => {
+  await page.evaluate(() => localStorage.setItem("deeksha.dark", "Evening"));
+  await page.reload();
+  await page.getByRole("heading", { level: 1 }).waitFor();
+};
+
+test("themes are chosen in More, and the header goes back to the dark one", async (t) => {
+  const { page, button, smallTargets, snapshot } = await openApp(t, {
+    width: 390,
+  });
+  const scene = () =>
+    page.evaluate(
+      () => getComputedStyle(document.body, "::after").backgroundImage,
+    );
+  const choose = async (name: string) => {
+    await button("More").click();
+    await page.getByRole("radio", { name }).check();
+  };
+  assert.doesNotMatch(await scene(), /url/);
+  await button("More").click();
+  assert(await page.getByRole("radio", { name: "Black" }).isChecked());
+  // A background would not show.
+  assert.equal(await page.getByLabel("Background").count(), 0);
+  assert.deepEqual(await smallTargets(".menu .themes label"), []);
+  await snapshot("themes");
+  await button("Close menu").click();
+  await choose("Sunset");
+  await page.getByLabel("Background").waitFor();
+  await button("Close menu").click();
+  await page.waitForFunction(() =>
+    getComputedStyle(document.body, "::after").backgroundImage.includes(
+      "sea-sunset",
+    ),
+  );
+  await button("Use light mode").click();
+  await page.reload();
+  await button("Use dark mode").click();
+  await page.reload();
+  await button("More").click();
+  assert(await page.getByRole("radio", { name: "Sunset" }).isChecked());
+  await button("Close menu").click();
+  await choose("Black");
+  await page.waitForFunction(
+    () =>
+      !getComputedStyle(document.body, "::after").backgroundImage.includes(
+        "url",
+      ),
+  );
+});
+
 test("the scene loads in both themes, and every card can do without blur", async (t) => {
   const { page, server, snapshot } = await openApp(t, { width: 390 });
+  await evening(page);
   const scene = () =>
     page.evaluate(
       () =>
@@ -79,11 +132,11 @@ test("the scene loads in both themes, and every card can do without blur", async
     );
     return scene();
   };
-  const evening = await shows("sea-dark");
+  const night = await shows("sea-dark");
   await page.getByRole("button", { name: "Use light mode" }).click();
   const morning = await shows("sea-light");
-  assert.notEqual(evening, morning);
-  for (const url of [evening, morning]) {
+  assert.notEqual(night, morning);
+  for (const url of [night, morning]) {
     assert(url.startsWith(server.origin + "/assets/"), url);
     const answer = await page.request.get(url);
     assert.equal(answer.status(), 200);
@@ -129,6 +182,7 @@ test("each screen has its scene, until one is chosen for all", async (t) => {
         ),
       "/" + name + "-",
     );
+  await evening(page);
   await shows("sea-dark");
   await navigate("Planner");
   await shows("road-dark");
@@ -155,6 +209,12 @@ test("each screen has its scene, until one is chosen for all", async (t) => {
 
 test("a picture that does not load leaves the one before it", async (t) => {
   const { page, navigate } = await openApp(t);
+  await evening(page);
+  await page.waitForFunction(() =>
+    getComputedStyle(document.body, "::after").backgroundImage.includes(
+      "sea-dark",
+    ),
+  );
   await page.route("**/road-*.webp", (route) => route.abort());
   const failed = page.waitForEvent("requestfailed");
   await navigate("Planner");

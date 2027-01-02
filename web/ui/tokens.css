@@ -1,6 +1,51 @@
 :root {
   color-scheme: dark;
   /* Solid, for the page before its picture and where glass cannot be. */
+  --paper: #0a0a0c;
+  --sheet: #1b1b1f;
+  /* Black has no picture, so its cards need no glass. */
+  --glass: #17171a;
+  --glass-dense: #1a1a1e;
+  --glass-edge: rgb(255 255 255 / 0.07);
+  --rail: rgb(255 255 255 / 0.06);
+  --surface: rgb(255 255 255 / 0.08);
+  --wash: rgb(255 255 255 / 0.13);
+  --block: rgb(255 255 255 / 0.24);
+  --line: rgb(255 255 255 / 0.1);
+  --edge: rgb(255 255 255 / 0.42);
+  --blur: none;
+  --ink: #fff;
+  --muted: #b4b4bd;
+  --accent: #7cc4ff;
+  --action: #fff;
+  --on-action: #0a0a0c;
+  --blue: #2f7bff;
+  --mint: #3ee6a4;
+  --on-mint: #06301f;
+  --rose: #ff6f91;
+  --amber: #ffc14d;
+  --error: #ffc6c6;
+  --error-bg: #4d1f2b;
+  --halo: transparent;
+  --scene: none;
+  --veil: linear-gradient(var(--paper), var(--paper));
+  accent-color: var(--accent);
+  --radius: 11px;
+  --card: 20px;
+  --gutter: 14px;
+  --gap: clamp(20px, 3vw, 48px);
+  --display: system-ui, sans-serif;
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: var(--paper);
+}
+body {
+  color: var(--ink);
+}
+:root[data-dark="Evening"] {
   --paper: #0f1c36;
   --sheet: #172745;
   /* See-through. Each lies on the scene or on other glass. */
@@ -29,21 +74,35 @@
   --halo: rgb(6 16 36 / 0.7);
   --scene: url("../scene/sea-dark.webp");
   --veil: linear-gradient(rgb(6 18 42 / 0.3), rgb(6 18 42 / 0.3));
-  accent-color: var(--accent);
-  --radius: 11px;
-  --card: 20px;
-  --gutter: 14px;
-  --gap: clamp(20px, 3vw, 48px);
-  --display: system-ui, sans-serif;
-  font:
-    16px/1.5 system-ui,
-    sans-serif;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink);
-  background: var(--paper);
 }
-body {
-  color: var(--ink);
+:root[data-dark="Sunset"] {
+  --paper: #2a1436;
+  --sheet: #3a2044;
+  --glass: rgb(38 16 50 / 0.5);
+  --glass-dense: rgb(44 20 56 / 0.9);
+  --glass-edge: rgb(255 225 205 / 0.24);
+  --rail: rgb(255 225 205 / 0.08);
+  --surface: rgb(255 225 205 / 0.11);
+  --wash: rgb(255 225 205 / 0.17);
+  --block: rgb(255 225 205 / 0.3);
+  --line: rgb(255 225 205 / 0.17);
+  --edge: rgb(255 225 205 / 0.46);
+  --blur: blur(22px) saturate(1.2);
+  --ink: #fffaf6;
+  --muted: #f3dcd6;
+  --accent: #ffcf9e;
+  --action: #fff6ee;
+  --on-action: #3a1a3c;
+  --blue: #ff7a59;
+  --mint: #7df0c4;
+  --on-mint: #06301f;
+  --rose: #ff9fb8;
+  --amber: #ffd98a;
+  --error: #ffd0d0;
+  --error-bg: #6b2238;
+  --halo: rgb(30 10 40 / 0.7);
+  --scene: url("../scene/sea-sunset.webp");
+  --veil: linear-gradient(rgb(30 10 40 / 0.24), rgb(30 10 40 / 0.16));
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -58,6 +117,7 @@ body {
   --block: rgb(40 44 80 / 0.16);
   --line: rgb(40 44 80 / 0.16);
   --edge: rgb(40 44 80 / 0.46);
+  --blur: blur(22px) saturate(1.35);
   --ink: #1a1a26;
   --muted: #4a4c5e;
   --accent: #3343b5;
@@ -77,6 +137,7 @@ body {
 /* For a device that asks for less, or a browser that cannot blur. */
 @media (prefers-reduced-transparency: reduce) {
   :root,
+  :root[data-dark],
   :root[data-theme="light"] {
     --glass: var(--sheet);
     --glass-dense: var(--sheet);
@@ -87,6 +148,7 @@ body {
   (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
 ) {
   :root,
+  :root[data-dark],
   :root[data-theme="light"] {
     --glass: var(--sheet);
     --glass-dense: var(--sheet);

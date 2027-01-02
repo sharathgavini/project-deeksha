@@ -422,3 +422,22 @@ Asked for by the owner: cleaner graphs, smoother animation and navigation, a ric
 - **Navigation.** Screens and tabs glide into each other, drawers and the More sheet slide and can be dragged away. A tap answers at once.
 - **Stack.** What the browser itself does well comes first: view transitions, springs in CSS and movement off the main thread. A new framework only where a measurement shows that it is needed.
 - **Reduced motion** on a device switches the movement off.
+
+## CALM-3 one figure for each line of the Health summary (2 January 2027)
+
+Asked for by the owner: the summary in Health, for example "Cycling this week", looks cluttered.
+
+- Each line has one main figure and a short note under its name. Cycling shows the distance, with rides and time in the note.
+- A finished block and the ride or session logged for it are not told twice. Only finished blocks beyond what is logged are mentioned.
+- What is not logged shares one line at the end. Rehab without a prescription is left out.
+- Records, figures and the other parts of Health stay as they are.
+
+## THEME-1 themes to choose from, black as the dark one (2 January 2027)
+
+Asked for by the owner, who uses dark mode only and did not like the blue one: "the black one looks good. Keep themes customisable."
+
+- Four themes: Light, Black, Evening (the blue one before) and Sunset. Black is the dark theme unless another is chosen.
+- They are chosen in More, each with a small picture of itself. The button in the header changes between Light and the dark theme chosen last.
+- Black has no picture, so the choice of a background shows only with the other themes.
+- The choice is kept on the device, as before. Someone who used Light keeps it.
+- Text stays readable (AA) in every theme and on every scene.
