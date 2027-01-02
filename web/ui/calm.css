@@ -490,7 +490,8 @@ tbody > .showAll {
   :root .career .weekDays {
     gap: 10px;
   }
-  .weekDays [data-shut] > :not(.bar) {
+  /* Which day is vegetarian matters before a meal is planned on it. */
+  .weekDays [data-shut] > :not(.bar, .vegFor) {
     display: none;
   }
   .weekDays .bar > h3 {

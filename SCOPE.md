@@ -441,3 +441,28 @@ Asked for by the owner, who uses dark mode only and did not like the blue one: "
 - Black has no picture, so the choice of a background shows only with the other themes.
 - The choice is kept on the device, as before. Someone who used Light keeps it.
 - Text stays readable (AA) in every theme and on every scene.
+
+## REVIEW-1 what the code review found (2 January 2027)
+
+Asked for by the owner after a review of the branch: "let's go fix them all".
+
+- **Fixes.** A tap inside the More sheet does not close it. "Sign out on all devices" is there also when the Access list fails. The pace of a goal never names a day that is over. Other devices show the time again, so that they can be told apart. A finished workout without a log is told, whatever else was logged. A vegetarian day is marked on a phone before it has meals. The dock of a computer does not cover the save bar of a week.
+- Each fix has a test that fails without it.
+
+## TIDY-1 styles beside their screens (2 January 2027)
+
+Agreed with the owner in the same request. Nothing looks or works differently.
+
+- The rules of one screen leave `web/ui/calm.css` for the styles of that screen.
+- `web/ui` gets `theme` and `motion` folders. The food pieces move to the nutrition feature.
+
+## NOTE-1 a daily note from ChatGPT (2 January 2027, not built)
+
+Asked for by the owner: Deeksha exports a summary through MCP, ChatGPT reads it once a day and pushes a short summary back for Deeksha to show. It should use few credits.
+
+- **Read.** One tool gives a small, finished digest of the day and the week. Deeksha works out every figure, so the assistant reads little and counts nothing. No notes or record lists are in it.
+- **Push.** One tool saves one short text for a day, and a later one for the same day replaces it. It has a length limit and is shown as plain text.
+- **Show.** One card in Progress with the date and who wrote it, and a way to delete it. It never changes a record, a figure, a goal or the plan.
+- **Permission.** Writing a note is a permission of its own, granted in Access and taken back there.
+- **Cost.** Two calls a day. Deeksha itself asks no AI.
+- **First check.** Whether a scheduled task of ChatGPT can use a private connection. Without it the note is asked for by hand.

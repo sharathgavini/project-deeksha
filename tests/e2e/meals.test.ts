@@ -382,3 +382,19 @@ test("the More menu has a heading, a close button and no ring after a touch", as
   await page.keyboard.press("Enter");
   assert.equal(await ring(), "solid");
 });
+
+test("a phone marks a vegetarian day before it has a meal", async (t) => {
+  const [mine, theirs] = await openTwo(t);
+  await sharePorridge(mine, theirs);
+  await mine.openFood("Week");
+  await mine.tap("Meals and times");
+  await mine.press("Vegetarian");
+  await mine.press("Friday");
+  await mine.press("Save");
+  await mine.drawer.waitFor({ state: "hidden" });
+  // Nothing is planned in the next week, and Friday is not its open day.
+  await mine.tap("Week after");
+  const friday = mine.page.getByRole("region", { name: "Friday" });
+  await friday.getByText(/^Vegetarian for you/).waitFor();
+  await mine.snapshot("veg-empty-375");
+});

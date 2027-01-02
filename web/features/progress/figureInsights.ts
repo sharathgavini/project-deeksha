@@ -88,10 +88,12 @@ export function insights(
       out.push({ kind: "pace", text: "The goal is reached." });
     else if (step * left > 0 && left / step <= 104) {
       const day = shift(recent[3].end, Math.ceil((7 * left) / step));
-      out.push({
-        kind: "pace",
-        text: `At the pace of the last four weeks, ${format(k, goal.target)} comes around ${shortDate(day)}, ${day <= goal.due ? "in time for" : "after"} ${shortDate(goal.due)}.`,
-      });
+      // The last whole week can be days ago, and a day that is over says nothing.
+      if (day > r.end)
+        out.push({
+          kind: "pace",
+          text: `At the pace of the last four weeks, ${format(k, goal.target)} comes around ${shortDate(day)}, ${day <= goal.due ? "in time for" : "after"} ${shortDate(goal.due)}.`,
+        });
     }
   }
   if (out.length < 3) {

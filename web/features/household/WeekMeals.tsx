@@ -170,7 +170,7 @@ export function Week({
               )}
             </div>
             {isVegDay(home, d) && (
-              <p>
+              <p className="vegFor">
                 Vegetarian for{" "}
                 {vegFor(home, d)
                   .map((m) => (m.id === home.me ? "you" : m.name))

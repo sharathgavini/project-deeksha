@@ -122,7 +122,9 @@ export function Overview(props: Props & { food: () => void }) {
   const { lines, missing } = summary({
     ...{ km, minutes: time, rides, gym, rehab, ftp },
     rideBlocks: completed.rides.length,
+    rideUnlogged: completed.unloggedRides.length,
     gymBlocks: completed.gym.length,
+    gymUnlogged: completed.unloggedGym.length,
     sleep: night?.body.minutes ?? null,
   });
   return (

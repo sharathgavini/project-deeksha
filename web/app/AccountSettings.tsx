@@ -163,7 +163,16 @@ export function AccountSettings({
             </summary>
             {others.map((s) => (
               <div className="access-row" key={s.id}>
-                <small>Signed in until {until(s.expires)}</small>
+                {/* The time tells devices of the same day apart. */}
+                <small>
+                  Signed in until{" "}
+                  {new Date(s.expires).toLocaleString("en-IN", {
+                    day: "numeric",
+                    month: "short",
+                    hour: "numeric",
+                    minute: "2-digit",
+                  })}
+                </small>
                 <button
                   className="row-action"
                   disabled={busy}

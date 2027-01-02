@@ -44,3 +44,24 @@ test("Access lists current session and supports changing a password", async (t) 
     .getByText("Password changed. Other browsers signed out.")
     .waitFor();
 });
+
+test("other devices of one day are told apart by their time", async (t) => {
+  const { navigate, page, button } = await openApp(t, { width: 375 });
+  await page.route("**/access", async (route) => {
+    const answer = await route.fetch();
+    const body = await answer.json();
+    const at = (hour: string) => "2035-01-08T" + hour + ":00:00+05:30";
+    body.sessions = [
+      ...body.sessions,
+      { id: "a", current: false, expires: at("09") },
+      { id: "b", current: false, expires: at("18") },
+    ];
+    await route.fulfill({ response: answer, json: body });
+  });
+  await navigate("Access");
+  await button("Account").click();
+  await page.getByText("Other devices").click();
+  const rows = await page.locator(".others small").allTextContents();
+  assert.equal(rows.length, 2);
+  assert.notEqual(rows[0], rows[1]);
+});

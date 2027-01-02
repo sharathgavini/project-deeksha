@@ -127,6 +127,12 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+@media (min-width: 851px) {
+  /* Above the dock. */
+  .weekSave {
+    bottom: 90px;
+  }
+}
 @media (max-width: 850px) {
   .weekSave {
     bottom: calc(60px + env(safe-area-inset-bottom));

@@ -1,4 +1,4 @@
-# CALM-3, THEME-1 · Health summary and themes · 2 January 2027
+# REVIEW-1 · Fixes from the code review · 2 January 2027
 
 Branch `claude/elegant-cori-n4ve1x`, from `main` at `9f6ffd3`. Scope: the sections with these names in SCOPE.md. GLASS-1, GLASS-2, CALM-1, CALM-2 and MOTION-1 are in the same branch. The owner said of those that they look good, except the blue dark mode.
 
@@ -9,7 +9,9 @@ Branch `claude/elegant-cori-n4ve1x`, from `main` at `9f6ffd3`. Scope: the sectio
 
 No change to records, requests, the database or dependencies. Reasons are in docs/DECISIONS.md, patterns in docs/DESIGN.md.
 
-**Checks.** `npm run check`, build and bundle limits (raised, reason in the script) pass. Unit tests 265 of 265, server tests 139 of 139. Browser tests 202 of 209 in the full run. Two of the seven failures expected the earlier look: they were updated and their files pass (14 of 14, with glass). "A week from long ago can be copied" failed once and passed 15 repeats, so its cause is open. The other four are old.
+**REVIEW-1, built.** The seven faults a code review found are fixed, each with a test that fails on the old code: More sheet, sign out everywhere, goal pace, other devices, unlogged workouts, vegetarian days on a phone, dock over the save bar (scope "REVIEW-1").
+
+**Checks.** `npm run check`, build and bundle limits pass. Unit and server tests 406 of 406. Browser tests 210 of 214. The four failures are the old ones.
 
 **Old failures, seen also on `main` in this container:** both cross-site OAuth tests, "a removed block can be undone", "the calendar works on a computer".
 
@@ -17,4 +19,4 @@ Text contrast of Black and Sunset was measured on a phone for Today, Planner and
 
 **Risks.** Not seen on a real iPhone: the bar after typing, pulling a sheet down, and the speed of blur with fades. Google Calendar needs a Google key on the server before it can connect.
 
-Next: the owner looks at the themes and the summary, then decides on a pull request and the NAS.
+Next: TIDY-1 (scope), then NOTE-1 once the owner agrees. The owner also decides on a pull request and the NAS.

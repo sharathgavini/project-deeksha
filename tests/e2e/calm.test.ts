@@ -156,3 +156,57 @@ test("a graph is read with a finger, and what stands out leads to it", async (t)
   await page.getByRole("button", { name: "1M", exact: true }).click();
   await page.locator(".pg-point").waitFor({ state: "detached" });
 });
+
+test("a tap between the tiles of More leaves it open, and one beside it closes it", async (t) => {
+  const { page, button } = await openApp(t, phone);
+  await button("More").click();
+  const sheet = page.getByRole("dialog", { name: "More" });
+  await sheet.waitFor();
+  await page.waitForTimeout(450);
+  const box = (await sheet.boundingBox())!;
+  const nav = (await sheet.locator("nav").boundingBox())!;
+  for (const [x, y] of [
+    [box.x + 5, nav.y + 30],
+    [box.x + box.width / 2, nav.y + nav.height + 8],
+  ])
+    await page.mouse.click(x, y);
+  await page.waitForTimeout(450);
+  assert(await sheet.isVisible());
+  await page.mouse.click(box.x + box.width / 2, box.y - 20);
+  await sheet.waitFor({ state: "hidden" });
+});
+
+test("all devices can be signed out when the list of Access fails", async (t) => {
+  const { page, navigate, button } = await openApp(t, phone);
+  let asked = "";
+  page.on("dialog", (d) => d.accept());
+  await page.route("**/access", (route) => {
+    asked = route.request().postDataJSON().action;
+    return route.fulfill({ status: 503 });
+  });
+  await navigate("Access");
+  await page.getByText("Access unavailable. Try again.").waitFor();
+  await button("Account").click();
+  await button("Sign out on all devices").click();
+  await page.waitForTimeout(200);
+  assert.equal(asked, "signOutAll");
+});
+
+test("the dock of a computer leaves the save bar of a week free", async (t) => {
+  const { page, navigate } = await openApp(t, {
+    width: 900,
+    items: Array.from({ length: 30 }, (_, i) =>
+      block("e" + i, "Entry " + i, on(i % 7), "09:00"),
+    ),
+  });
+  await navigate("Planner");
+  await page
+    .getByRole("button", { name: /^Plan.*week/ })
+    .first()
+    .click();
+  const save = page.locator(".weekSave");
+  await save.waitFor();
+  const dock = (await page.locator(".dock").boundingBox())!;
+  const bar = (await save.boundingBox())!;
+  assert(bar.y + bar.height <= dock.y);
+});

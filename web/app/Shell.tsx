@@ -181,7 +181,18 @@ export function Shell({
         ref={menu}
         className="menu"
         aria-label="More"
-        onClick={(e) => e.target === e.currentTarget && closeMenu()}
+        onClick={(e) => {
+          // Its own margin and the gaps in it are the sheet too.
+          if (e.target !== e.currentTarget) return;
+          const at = e.currentTarget.getBoundingClientRect();
+          if (
+            e.clientX < at.left ||
+            e.clientX > at.right ||
+            e.clientY < at.top ||
+            e.clientY > at.bottom
+          )
+            closeMenu();
+        }}
       >
         <div className="menuhead" ref={menuHead}>
           <h2>More</h2>

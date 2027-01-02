@@ -5,20 +5,22 @@ export type Line = { name: string; value: string; note: string };
 type Known = {
   km: number | null;
   minutes: number | null;
-  // What was logged, and the blocks that were finished.
+  // What was logged, the blocks that were finished, and those without a log.
   rides: number | null;
   rideBlocks: number;
+  rideUnlogged: number;
   gym: number | null;
   gymBlocks: number;
+  gymUnlogged: number;
   rehab: { done: number; prescribed: number; partial: number };
   sleep: number | null;
   ftp: number | null;
 };
 
-// A finished block and its log are the same training, so only what goes beyond
-// the log is told.
-const beyond = (blocks: number, logged: number) =>
-  blocks > logged && `${blocks - logged} more not logged`;
+// A finished block and its log are the same training, so only a block without
+// a log is told.
+const beyond = (unlogged: number) =>
+  unlogged > 0 && `${unlogged} more not logged`;
 const note = (...parts: (string | false | null)[]) =>
   parts.filter(Boolean).join(" · ");
 
@@ -36,7 +38,7 @@ export function summary(k: Known) {
         "This week",
         k.km !== null && count,
         time,
-        beyond(k.rideBlocks, k.rides),
+        beyond(k.rideUnlogged),
       ),
     });
   } else if (k.rideBlocks)
@@ -50,7 +52,7 @@ export function summary(k: Known) {
     lines.push({
       name: "Gym",
       value: plural(k.gym, "session"),
-      note: note("This week", beyond(k.gymBlocks, k.gym)),
+      note: note("This week", beyond(k.gymUnlogged)),
     });
   else if (k.gymBlocks)
     lines.push({

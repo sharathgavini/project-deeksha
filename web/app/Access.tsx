@@ -108,6 +108,18 @@ export default function Access({
       day: "numeric",
       month: "short",
     });
+  const signOutAll = (
+    <button
+      className="signout-all"
+      disabled={busy}
+      onClick={() => {
+        if (window.confirm("Sign out all your sessions, including this one?"))
+          void send({ action: "signOutAll" });
+      }}
+    >
+      Sign out on all devices
+    </button>
+  );
   return (
     <Drawer
       title="Access"
@@ -300,20 +312,7 @@ export default function Access({
               lock={setBusy}
               until={until}
             >
-              <button
-                className="signout-all"
-                disabled={busy}
-                onClick={() => {
-                  if (
-                    window.confirm(
-                      "Sign out all your sessions, including this one?",
-                    )
-                  )
-                    void send({ action: "signOutAll" });
-                }}
-              >
-                Sign out on all devices
-              </button>
+              {signOutAll}
               {result.admin && (
                 <button
                   className="invite"
@@ -325,6 +324,8 @@ export default function Access({
               )}
             </AccountSettings>
           )}
+          {/* Someone who lost a device needs it also when the list fails. */}
+          {!result?.sessions && signOutAll}
         </div>
       </div>
     </Drawer>

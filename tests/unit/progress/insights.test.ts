@@ -104,6 +104,14 @@ test("the pace of a goal is told only when it leads there", () => {
     ),
     said.join("\n"),
   );
+  // Counted from last Sunday, this one would be over by Wednesday.
+  const near = of(
+    "weight",
+    weights(81.5, 81, 80.5, 80, 79.5, 79, 78.1, 78.3),
+    wednesday,
+    goal,
+  );
+  assert(!near.some((s) => /pace/.test(s)), near.join("\n"));
   const away = of(
     "weight",
     weights(80, 80.5, 81, 81.5, 82, 82.5, 83, 84),
