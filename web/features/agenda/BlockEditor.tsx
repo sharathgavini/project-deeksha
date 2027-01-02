@@ -14,10 +14,15 @@ import {
 } from "../planner/repeatTask.ts";
 import { EntryEditor } from "../planner/EntryEditor.tsx";
 import { usePendingUpload } from "../exercises/Demonstration.tsx";
+import { minutesOf } from "./areas.ts";
+import { planFrom } from "./routines.ts";
+import { RoutineStart } from "./RoutineStart.tsx";
 import { WorkoutFields } from "./WorkoutFields.tsx";
 import {
   takesWorkout,
   workoutChanges,
+  workoutFrom,
+  workoutKind,
   workoutOf,
   type WorkoutDraft,
 } from "./workout.ts";
@@ -63,6 +68,36 @@ export default function BlockEditor({
   );
   // Undefined until something is changed, and null to have no workout.
   const [draft, setDraft] = useState<WorkoutDraft | null>();
+  // The routine that a new entry was started from.
+  const [from, setFrom] = useState("");
+  function startFrom(routine?: Rec<"routine">) {
+    const before = children(records, "routine").find((r) => r.id === from);
+    setFrom(routine?.id ?? "");
+    // A title that was typed stays.
+    const title =
+      entry.title.trim() && entry.title !== before?.body.title
+        ? entry.title
+        : (routine?.body.title ?? "");
+    if (!routine) {
+      setDraft(undefined);
+      return change({
+        ...entry,
+        title,
+        area: "Planner",
+        kind: undefined,
+        timing: undefined,
+      });
+    }
+    const item: Item = {
+      ...entry,
+      title,
+      area: routine.body.area,
+      kind: "block",
+    };
+    const made = planFrom(routine, records, item);
+    setDraft(workoutFrom(routine, records, item, workoutKind(item, made)));
+    change({ ...item, timing: { minutes: minutesOf(made.body.steps) } });
+  }
   const files = usePendingUpload(upload);
   const [problem, setProblem] = useState("");
   const [ids] = useState<Ids>({});
@@ -88,6 +123,22 @@ export default function BlockEditor({
         save(item, changesFor(save === addToday ? onToday(item) : item)),
       );
     };
+  const workout = (
+    <WorkoutFields
+      item={entry}
+      plan={plan}
+      records={records}
+      draft={shown}
+      media={media}
+      upload={files.upload}
+      change={(next) => {
+        setDraft(next);
+        // Where its details, Health and Progress look for a workout.
+        if (next && entry.area === "Planner")
+          change({ ...entry, area: "Health" });
+      }}
+    />
+  );
   if (convert)
     return (
       <Conversion
@@ -106,6 +157,43 @@ export default function BlockEditor({
         putAll(repeatTask(item, frequency, Number(count)), changes),
       )}
       addToday={saveWith(addToday)}
+      start={
+        !saved && (
+          <RoutineStart records={records} chosen={from} pick={startFrom} />
+        )
+      }
+      repeat={
+        datedTask && (
+          <>
+            <label>
+              Repeat
+              <select
+                value={frequency}
+                onChange={(e) =>
+                  setFrequency(frequencies[e.target.selectedIndex])
+                }
+              >
+                {frequencies.map((option) => (
+                  <option key={option}>{option}</option>
+                ))}
+              </select>
+            </label>
+            {repeating && (
+              <label>
+                Occurrences including this task
+                <input
+                  type="number"
+                  min={2}
+                  max={52}
+                  required
+                  value={count}
+                  onChange={(e) => setCount(e.target.value)}
+                />
+              </label>
+            )}
+          </>
+        )
+      }
     >
       {saved?.area === "Inbox" && entry.area === "Inbox" && !entry.kind && (
         <details>
@@ -123,52 +211,22 @@ export default function BlockEditor({
           ))}
         </details>
       )}
-      {datedTask && (
-        <section>
-          <label>
-            Repeat
-            <select
-              value={frequency}
-              onChange={(e) =>
-                setFrequency(frequencies[e.target.selectedIndex])
-              }
-            >
-              {frequencies.map((option) => (
-                <option key={option}>{option}</option>
-              ))}
-            </select>
-          </label>
-          {repeating && (
-            <label>
-              Occurrences including this task
-              <input
-                type="number"
-                min={2}
-                max={52}
-                required
-                value={count}
-                onChange={(e) => setCount(e.target.value)}
-              />
-            </label>
-          )}
-        </section>
-      )}
       {visible && (
         <Loaded {...history}>
-          <WorkoutFields
-            item={entry}
-            plan={plan}
-            records={records}
-            draft={shown}
-            media={media}
-            upload={files.upload}
-            change={(next) => {
-              setDraft(next);
-              // Where its details, Health and Progress look for a workout.
-              if (next && entry.area === "Planner")
-                change({ ...entry, area: "Health" });
-            }}
-          />
+          {from ? (
+            <details
+              className="options"
+              // A closed field cannot say why it stops the form.
+              onInvalidCapture={(e) => (e.currentTarget.open = true)}
+            >
+              <summary>
+                Exercises <small>{shown?.rows.length ?? 0}</small>
+              </summary>
+              {workout}
+            </details>
+          ) : (
+            workout
+          )}
           {problem && <p role="alert">{problem}</p>}
         </Loaded>
       )}

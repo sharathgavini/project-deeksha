@@ -1,5 +1,17 @@
 import { gaps } from "./draft.ts";
 
+// One short line, which unfolds to one thing on each line.
+const Folded = ({ name, lines }: { name: string; lines: string[] }) => (
+  <details className="gap">
+    <summary>{name}</summary>
+    <ul>
+      {lines.map((line) => (
+        <li key={line}>{line}</li>
+      ))}
+    </ul>
+  </details>
+);
+
 export function Gaps({
   missing,
   clashes,
@@ -13,9 +25,9 @@ export function Gaps({
         <p className="gap clash">Same time: {clashes.join("; ")}</p>
       )}
       {missing.length > 0 && (
-        <p className="gap">Missing: {missing.join(", ")}</p>
+        <Folded name={`${missing.length} not planned yet`} lines={missing} />
       )}
-      {free.length > 0 && <p className="gap">Free: {free.join(", ")}</p>}
+      {free.length > 0 && <Folded name="Free time" lines={free} />}
     </>
   );
 }

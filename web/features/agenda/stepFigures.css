@@ -4,7 +4,7 @@
   gap: 4px 18px;
   margin-top: 4px;
 }
-.career .stepFigures > span > b {
+.career .stepFigures strong {
   display: block;
   font-size: 20px;
   font-weight: 600;
@@ -24,7 +24,7 @@
   gap: 10px 32px;
   margin: 4px 0 8px;
 }
-.career .stepFigures.large > span > b {
+.career .stepFigures.large strong {
   font-size: 36px;
   line-height: 1.15;
 }

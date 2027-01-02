@@ -474,3 +474,15 @@ Asked for by the owner after trying `e341bc6` on a phone: the text of a button r
 - **Buttons.** No button in the details of a block is narrower than its text, on any phone width.
 - **Wrist.** An exercise named for the wrist extensors or flexors shows the hand and forearm close up, with the palm up or down in words. Lowering and stretching differ too. Nothing saved changes, so the exercises that are there get it as well.
 - **Amounts.** Repetitions, hold, load and time are figures with their unit below, in the list and larger while a routine runs. One set is not mentioned. What the equipment already says is not told twice.
+
+## CALM-4 the Planner screens that were left out (2 January 2027)
+
+Asked for by the owner with six phone pictures: "Looks like you didnt redesign every screen". The ugly box around "No changes to confirm", a button and a label that run out of their place in Bulk edit, the boxes at the top of Planner, the layout of a new entry, the spacing of Templates, and a check box with a circle around it. "I wish there was an easy way to add a routine."
+
+- **Top of Planner.** One bar for the days and one choice between the list, the week plan and templates, instead of rows of boxes.
+- **Plan week.** The save bar shows only when there is something to save, and looks like the one of a form. Filling the week and changing many entries are folded away, each in lines that fit.
+- **New entry.** Fields share one left edge and one gap. A saved routine is added by one tap, which fills in the title, area, type and length.
+- **Templates.** One clear action, with the rest in a quiet list.
+- **Check boxes.** One drawn look in every theme, on every screen.
+- **No run-together names.** Asked on 2 January with a picture of Templates: "Cycling, gym with wife and all doesn't look good. All concatenated". The entries of a template stand one to a line with their time. The hint of an empty day gives their number, and the entries missing from a day unfold to a list.
+- Records and rules stay as they are.

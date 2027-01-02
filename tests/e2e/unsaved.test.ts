@@ -214,17 +214,20 @@ test("a check-in moved to another day keeps what was typed", async (t) => {
 });
 
 // Also the longest day type is read in full.
-test("the tools of Planner share one line on a phone", async (t) => {
+test("the days of Planner share one line with their type, and the title with the search", async (t) => {
   const { page, button, navigate, snapshot } = await openApp(t, { width: 375 });
   await navigate("Planner");
   for (const width of [375, 390, 320]) {
     await page.setViewportSize({ width, height: 800 });
     const search = await button("Search").boundingBox();
     const mode = await page.getByLabel("Day type").boundingBox();
-    assert(search && mode);
+    const title = await page.locator("main h1").boundingBox();
+    const day = await page.locator(".dayNav").boundingBox();
+    assert(search && mode && title && day);
     const middle = (box: { y: number; height: number }) =>
       box.y + box.height / 2;
-    assert(Math.abs(middle(search) - middle(mode)) < 4, `at ${width}`);
+    assert(Math.abs(middle(search) - middle(title)) < 6, `title at ${width}`);
+    assert(Math.abs(middle(day) - middle(mode)) < 4, `days at ${width}`);
     const text = await page.getByLabel("Day type").evaluate((el) => {
       const style = getComputedStyle(el);
       const pen = document.createElement("canvas").getContext("2d")!;
@@ -236,14 +239,18 @@ test("the tools of Planner share one line on a phone", async (t) => {
     assert(text < 0, "cut off at " + width);
     await snapshot("planner-tools-" + width);
   }
-  // Another day adds a way back, and the icon still has company.
+  // Another day adds a way back, and the line still holds.
   await page.getByLabel("Day", { exact: true }).fill(on(3));
   await button("Back to today").waitFor();
   for (const width of [375, 320]) {
     await page.setViewportSize({ width, height: 800 });
-    const search = await button("Search").boundingBox();
+    const day = await page.locator(".dayNav").boundingBox();
     const mode = await page.getByLabel("Day type").boundingBox();
-    assert(search && mode && Math.abs(search.y - mode.y) < 4, `at ${width}`);
+    assert(day && mode);
+    assert(
+      Math.abs(day.y + day.height / 2 - mode.y - mode.height / 2) < 4,
+      `at ${width}`,
+    );
     await snapshot("planner-other-day-" + width);
   }
 });

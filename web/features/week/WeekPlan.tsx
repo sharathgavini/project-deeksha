@@ -50,7 +50,6 @@ export function WeekPlan({
   shared,
   confirm,
   open,
-  close,
 }: {
   start: string;
   go: (start: string) => void;
@@ -71,7 +70,6 @@ export function WeekPlan({
     after: (revision: number) => void,
   ) => void;
   open: (item: Item) => void;
-  close: () => void;
 }) {
   const [undo, remember] = useState<
     ReturnType<typeof inverseWeek> & { revision: number; start: string }
@@ -161,7 +159,6 @@ export function WeekPlan({
         {start !== weekOf(today)[0] && (
           <button onClick={() => go(weekOf(today)[0])}>This week</button>
         )}
-        <button onClick={close}>All entries</button>
       </div>
       {unsaved.length > 0 && (
         <p className="weekOthers">
@@ -175,6 +172,8 @@ export function WeekPlan({
       )}
       <Loaded {...shown}>
         <WeekTools
+          key={start}
+          empty={!inWeek.length}
           start={start}
           ahead={ahead}
           draft={draft}

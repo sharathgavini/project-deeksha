@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { areas, type Item } from "../../src/contracts/plan.ts";
 import type { Shared } from "../../src/contracts/household.ts";
 import { NextAction } from "../features/agenda/Agenda.tsx";
+import { PlannerViews } from "../features/planner/PlannerViews.tsx";
 import { EntryRows } from "../features/agenda/EntryRows.tsx";
 import { entryList, newEntry } from "../features/agenda/entryList.ts";
 import { onToday } from "../features/planner/schedule.ts";
@@ -197,6 +198,7 @@ function Screens({
   // Kept here so that a draft week survives a look at another screen. Each week
   // has its own, so confirming one never saves another.
   const [weekOpen, showWeek] = useState(false);
+  const [templatesOpen, showTemplates] = useState(false);
   const [weekStart, goWeek] = useState(() => shift(monday(day()), 7));
   const [drafts, changeDrafts] = useState<Record<string, Draft>>({});
   const draft = drafts[weekStart];
@@ -236,6 +238,7 @@ function Screens({
   }, [editing]);
   function openEditor(item: Item) {
     opener.current = document.activeElement?.id || "entry-" + item.id;
+    showTemplates(false);
     edit(item);
   }
 
@@ -557,7 +560,6 @@ function Screens({
           })
         }
         open={actions.edit}
-        close={() => showWeek(false)}
       />
     </Suspense>
   );
@@ -586,7 +588,7 @@ function Screens({
               openEditor({ ...blank, kind: "block", title: "Office", time })
             }
             routines={() => showRoutines(true)}
-            week={() => showWeek(true)}
+            open={templatesOpen}
           />
         </Suspense>
       )}
@@ -598,13 +600,9 @@ function Screens({
           {...actions}
         />
       )}
-      {(planner || pages.label) && (
-        <Turns what="entries" {...(planner ? week : pages)}>
-          <small>
-            {planner
-              ? shortDate(date) + " to " + shortDate(until)
-              : pages.label}
-          </small>
+      {!planner && pages.label && (
+        <Turns what="entries" {...pages}>
+          <small>{pages.label}</small>
         </Turns>
       )}
       <Loaded {...(today || planner ? chosen : pages)} keep={!!search}>
@@ -673,6 +671,7 @@ function Screens({
               list={list}
               today={today}
               days={planner}
+              span={planner ? shortDate(date) + " to " + shortDate(until) : ""}
               fold={today || (!planner && !search)}
               nothing={
                 today
@@ -766,6 +765,7 @@ function Screens({
           )}
         </div>
       </Loaded>
+      {planner && <Turns what="entries" {...week} />}
       {!today && !search && (
         <button onClick={() => navigate("Removed")}>Removed entries</button>
       )}
@@ -799,6 +799,7 @@ function Screens({
     opener.current = null;
     showEntries(false);
     showSearch(false);
+    showTemplates(false);
     setView(next);
     setSearch("");
     closeEditor();
@@ -999,6 +1000,22 @@ function Screens({
                 {list.visible.filter((i) => i.status === "Pending").length}{" "}
                 pending
               </p>
+            )}
+            {planner && !edited && (
+              <PlannerViews
+                view={
+                  weekOpen
+                    ? "Plan week"
+                    : templatesOpen
+                      ? "Templates"
+                      : "Entries"
+                }
+                pick={(name) => {
+                  if (weekOpen) clearFeedback();
+                  showWeek(name === "Plan week");
+                  showTemplates(name === "Templates");
+                }}
+              />
             )}
             {editor ||
               (planner && weekOpen

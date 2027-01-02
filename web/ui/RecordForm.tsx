@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useContext, useEffect, useState, type ReactNode } from "react";
+import { DrawerTitle } from "./Drawer.tsx";
 import { Field } from "./Controls.tsx";
 import { leave } from "./unsaved.ts";
 import { useUnsaved } from "./useUnsaved.tsx";
@@ -84,6 +85,7 @@ export function RecordForm({
   cancel: () => void;
   children: ReactNode;
 }) {
+  const drawer = useContext(DrawerTitle);
   const { form, sent, question } = useUnsaved(busy);
   // A photo can be on its way before the save itself.
   useKeptLooks(busy);
@@ -125,7 +127,7 @@ export function RecordForm({
         }
       }}
     >
-      {heading && <h3>{title}</h3>}
+      {heading && title !== drawer && <h3>{title}</h3>}
       {children}
       <div className="recordSave">
         {(problem || error) && <p role="alert">{problem || error}</p>}

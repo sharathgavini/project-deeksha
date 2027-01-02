@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { on, openApp, today } from "../helpers/app.ts";
+import { on, openApp, today, unfold } from "../helpers/app.ts";
 import { routine } from "../../web/features/planner/schedule.ts";
 import { monday, shift } from "../../web/shared/dates.ts";
 import { sampleChanges } from "../../scripts/sample.ts";
@@ -99,6 +99,7 @@ test("a copied week is a draft until it is confirmed, once", async (t) => {
   const row = (name: RegExp) => dayOf.getByRole("button", { name });
   for (const width of [375, 1320]) {
     await page.setViewportSize({ width, height: 900 });
+    await unfold(page, "Fill this week");
     await button("Copy week").click();
     await week.getByText(/\d+ new blocks/).waitFor();
     await row(/Study · 20 min.*New/).waitFor();
@@ -110,6 +111,7 @@ test("a copied week is a draft until it is confirmed, once", async (t) => {
   // Nothing was saved, and a preview is gone after a reload.
   assert.deepEqual(await read(), before);
   await page.setViewportSize({ width: 375, height: 800 });
+  await unfold(page, "Fill this week");
   await button("Copy week").click();
   // Each week has its own draft. Only the week on screen can be saved.
   await week.getByText(/\d+ new blocks/).waitFor();
@@ -118,13 +120,15 @@ test("a copied week is a draft until it is confirmed, once", async (t) => {
   assert.ok(left && right && left.y === right.y && right.x - left.x > 190);
   await button("Next week").click();
   await week.getByText("No changes to confirm.").waitFor();
-  assert(await button("Confirm week").isDisabled());
+  assert.equal(await button("Confirm week").count(), 0);
   await week.getByText("Also not saved:").waitFor();
   await snapshot("week-other");
+  await unfold(page, "Fill this week");
   await button("Copy week").click();
   await week.getByText(/\d+ new blocks/).waitFor();
   await button("Discard").click();
   await week.getByText("No changes to confirm.").waitFor();
+  await unfold(page, "Fill this week");
   await button("Copy week").click();
   await week.getByText(/\d+ new blocks/).waitFor();
   await button("Previous week").click();
@@ -183,6 +187,7 @@ test("a copied week is a draft until it is confirmed, once", async (t) => {
   await navigate("Planner");
   await button("Plan week").click();
   await row(/20:30.*Gym with wife/).waitFor();
+  await unfold(page, "Fill this week");
   await button("Copy week").click();
   await week.getByText(/already planned/).waitFor();
   assert.deepEqual(await nextWeek(), confirmed);
@@ -244,12 +249,14 @@ test("a swap waits as a pair when one side changed elsewhere", async (t) => {
   await row(/21:45.*Gym with wife.*Moved/).waitFor();
   await button("Discard").click();
   await elsewhere(() => sleep);
+  await unfold(page, "Fill this week");
   await button("Copy week").click();
   await week.getByText(/already planned/).waitFor();
   await page.reload();
   await navigate("Planner");
   await button("Plan week").click();
   await row(/09:00.*Gym with wife/).waitFor();
+  await unfold(page, "Fill this week");
   await button("Copy week").click();
   await week.getByText(/already planned/).waitFor();
   assert.deepEqual(await nextWeek(), confirmed);
@@ -274,13 +281,15 @@ test("a template fills in what is missing and leaves the rest", async (t) => {
     }),
   });
   const row = (name: RegExp) => dayOf.getByRole("button", { name });
+  await unfold(page, "Fill this week");
   await week.getByLabel("Template").selectOption("Rest");
+  await unfold(page, "Fill this week");
   await button("Add template").click();
   await week.getByText(/\d+ new blocks/).waitFor();
   await row(/09:00.*Gym with wife/).waitFor();
   await row(/Study · 20 min/).waitFor();
   await button("Discard").click();
-  await button("All entries").click();
+  await button("Entries").click();
   await button("+ New entry").waitFor();
 });
 
@@ -293,5 +302,6 @@ test("a week with nothing but removed blocks is not offered to copy", async (t) 
   });
   await navigate("Planner");
   await button("Plan week").click();
+  await unfold(page, "Fill this week");
   assert.equal(await page.getByLabel("Copy from").inputValue(), monday(on(-7)));
 });

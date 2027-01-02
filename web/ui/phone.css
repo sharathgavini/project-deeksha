@@ -11,7 +11,6 @@
       .pg-review,
       .drawer,
       .templateForm,
-      .templateBar,
       .turns,
       .trainingBar,
       .weekTools > div,
@@ -28,7 +27,7 @@
     padding-inline: 0;
     text-align: start;
   }
-  :root :is(.templateBar, .turns, .trainingBar) {
+  :root :is(.turns, .trainingBar) {
     column-gap: 20px;
   }
   .turns:not(.turns .turns) {

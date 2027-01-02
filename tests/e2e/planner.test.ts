@@ -27,7 +27,10 @@ test("a changed template applies once and keeps moved blocks", async (t) => {
   await page.reload();
   await navigate("Planner");
   await button("Templates").click();
-  await page.getByText(/Morning ride · Gym/).waitFor();
+  await page
+    .getByRole("listitem")
+    .filter({ hasText: "Morning ride" })
+    .waitFor();
   const dayInput = page.getByLabel("Day", { exact: true });
   await dayInput.fill("2035-03-12");
   await button("Apply template").click();

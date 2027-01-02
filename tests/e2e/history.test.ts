@@ -480,6 +480,7 @@ test("a week from long ago can be copied", async (t) => {
   await navigate("Planner");
   await button("Plan week").click();
   const week = page.getByRole("region", { name: "Week plan" });
+  await unfold(page, "Fill this week");
   const source = week.getByLabel("Copy from");
   await source.waitFor();
   assert.deepEqual(
@@ -489,6 +490,7 @@ test("a week from long ago can be copied", async (t) => {
     [from, monday(older)],
   );
   await source.selectOption(from);
+  await unfold(page, "Fill this week");
   await button("Copy week").click();
   await week.getByText("Long run").waitFor();
   await button("Confirm week").click();

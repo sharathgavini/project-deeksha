@@ -1,30 +1,27 @@
-# REHAB-3 · Exercises at a glance · 2 January 2027
+# CALM-4 · The Planner screens that were left out · 2 January 2027
 
-Branch `claude/elegant-cori-n4ve1x`, from `main` at `9f6ffd3`. Scope: SCOPE.md. GLASS-1, GLASS-2, CALM-1, CALM-2 and MOTION-1 are in the same branch.
+Branch `claude/elegant-cori-n4ve1x`, from `main` at `9f6ffd3`. Scope: SCOPE.md. Earlier slices of the redesign are in the same branch.
 
-**REHAB-3, built.** No button cuts its name. Wrist work for extensors and flexors is drawn close up (`web/features/exercises/wrist.ts`, `WristIcon.tsx`). Amounts are figures (`web/features/agenda/StepFigures.tsx`). Not on the NAS, not pushed.
+**CALM-4, built.** Not pushed, not on the NAS.
 
-**On the NAS.** `e341bc6`, installed by the owner on 2 January 2027, ended with DONE. The owner is still checking the entries.
+- Entries, Plan week and Templates are one choice (`web/features/planner/PlannerViews.tsx`). Template entries stand one to a line.
+- A new entry starts from a saved routine by one tap (`web/features/agenda/RoutineStart.tsx`).
+- Plan week has no idle save bar, and folds away what fills or changes it (`web/features/week`).
+- One drawn check box everywhere (`web/style.css`). A form does not repeat the name of its drawer (`web/ui/Drawer.tsx`).
+- `snapshot` in `tests/helpers/app.ts` fails when a button cuts its words.
 
-**NOTE-1, built.** An assistant reads `get_daily_digest` and writes `save_daily_note` (`src/planning/dailyNote.ts`). The switch is in Access, under Assistants. How to connect: docs/WEEKLY_MCP.md. Open: no live ChatGPT was tried, neither a daily task nor a write without a question.
+**REHAB-3, built.** Wrist drawings and amounts as figures. Not pushed, not on the NAS. The owner should compare the drawings with their physiotherapist's exercises.
 
-**On the NAS, no pull request.**
+**On the NAS.** `e341bc6`, installed by the owner on 2 January 2027, ended with DONE. The owner has not yet confirmed that recent entries are there.
 
-- **CALM-3.** One figure and a short note for each line of the Health summary (`web/features/health/summary.ts`).
-- **THEME-1.** Black (the default), Light, Evening and Sunset, chosen in More (`web/ui/theme/theme.ts`, `ThemeChoice.tsx`, `tokens.css`). Black was the owner's choice.
+**NOTE-1.** Built and on the NAS. How to connect: docs/WEEKLY_MCP.md. No live ChatGPT was tried.
 
 No change to records or dependencies. Reasons are in docs/DECISIONS.md, patterns in docs/DESIGN.md.
 
-**REVIEW-1, built.** Seven faults from a code review, each with a test that fails on the old code.
-
-**TIDY-1, built.** Styles beside their screens, `web/ui/theme` and `web/ui/motion`.
-
-**Checks.** `npm run check`, build and bundle limits pass. Unit and server tests: 411 pass, one skipped without PostgreSQL. The full browser run is not finished. So far "food that was not planned is logged in Meals" failed in it and is being looked at.
+**Checks.** `npm run check`, build and bundle limits pass. Unit and server tests: 411 pass, one skipped without PostgreSQL. Full browser run: 215 of 219 pass, and the four others are the old failures below. After it only styles changed (Progress up to 400 pixels, dead Planner rules), and the tests of those screens passed again.
 
 **Old failures, seen also on `main` in this container:** both cross-site OAuth tests, "a removed block can be undone", "the calendar works on a computer".
 
-Text contrast of Black and Sunset was measured on a phone for Today, Planner and Progress, Sunset on all eight scenes. It meets AA, apart from arrows beside the week in Planner on four Sunset scenes (4.0 to 4.3, above the 3 that a sign needs).
+**Risks.** Not seen on a real iPhone: the new check box, the bar after typing, pulling a sheet down, and the speed of blur with fades. Google Calendar needs a Google key on the server before it can connect.
 
-**Risks.** Not seen on a real iPhone: the bar after typing, pulling a sheet down, and the speed of blur with fades. Google Calendar needs a Google key on the server before it can connect.
-
-Next: finish the browser run, then the owner says yes to a push and a new NAS release, and tries a note from ChatGPT.
+Next: the owner looks at the pictures, then says yes to a push and a new NAS release.

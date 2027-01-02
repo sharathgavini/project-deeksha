@@ -29,6 +29,13 @@ export function WeekSave({
 }) {
   const [tapped, tap] = useTapped(busy);
   const count = counts.reduce((sum, [n]) => sum + n, 0);
+  // No bar while there is nothing to answer, save or read.
+  if (!count && !waiting.length && !error)
+    return (
+      <p role="status" className={note ? "weekNote" : "sr-only"}>
+        {note || "No changes to confirm."}
+      </p>
+    );
   return (
     <div className="weekSave">
       {waiting.length > 0
@@ -69,7 +76,7 @@ export function WeekSave({
               .join(", ") + ". Not saved yet."
           : waiting.length
             ? "Answer the conflict first."
-            : note || "No changes to confirm."}
+            : note}
       </span>
       <div>
         <button

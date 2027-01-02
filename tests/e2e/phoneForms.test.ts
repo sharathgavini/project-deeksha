@@ -7,7 +7,7 @@ import type { Rec } from "../../src/contracts/records.ts";
 import { block } from "../fixtures/plan.ts";
 import { planOf } from "../fixtures/replaced.ts";
 import { sampleContent } from "../../scripts/sampleContent.ts";
-import { on, openApp, today, type App } from "../helpers/app.ts";
+import { on, openApp, today, type App, unfold } from "../helpers/app.ts";
 
 const rent: Item = {
   ...{ id: "a", title: "Pay rent", area: "Life", date: today },
@@ -163,6 +163,7 @@ for (const width of [390, 375])
     await look("template");
     await shut();
     await button("Plan week").click();
+    await unfold(page, "Fill this week");
     await page.getByLabel("Copy from").waitFor();
     await look("week");
     await navigate("Health");

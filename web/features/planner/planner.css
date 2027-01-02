@@ -1,4 +1,4 @@
-/* Planner: two tools side by side, without a card around them. */
+/* Planner: what it holds stands on the page, without a card around it. */
 :root main .planner {
   padding: 0;
   border: 0;
@@ -6,19 +6,15 @@
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-:root .plannerActions > button {
-  flex: 1;
-  border: 1px solid var(--glass-edge);
-  border-radius: 14px;
-  background: var(--glass);
-  color: var(--ink);
+:root .content > .switcher {
+  margin-bottom: 12px;
+  > button {
+    flex: 1 1 0;
+  }
 }
-:root .plannerActions > button[aria-expanded="true"] {
-  background: var(--action);
-  color: var(--on-action);
-}
-:root .plannerActions {
-  gap: 10px;
+.content > .turns:not(.around) {
+  justify-content: space-between;
+  margin-top: 12px;
 }
 :root :is(.plannerDrawer, .plannerHint) {
   margin-top: 10px;
@@ -30,35 +26,18 @@
 .planner {
   margin-bottom: 12px;
 }
-.plannerActions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-.plannerLink,
 .plannerAccent {
+  flex: none;
   min-height: 44px;
   padding: 0 4px;
   border: 0;
   background: none;
+  color: var(--accent);
   font-size: 14px;
   font-weight: 500;
   white-space: nowrap;
 }
-.plannerLink {
-  color: var(--muted);
-}
-.plannerAccent {
-  color: var(--accent);
-}
 .plannerHint {
-  margin-top: 8px;
-  background: var(--surface, var(--wash));
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--accent);
-  border-radius: 12px;
-  padding: 10px 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -76,39 +55,77 @@
   margin-top: 1px;
 }
 .plannerDrawer {
-  border-top: 1px solid var(--line);
-  margin-top: 6px;
-  padding-top: 14px;
-}
-.templateBar {
-  display: flex;
+  display: grid;
   gap: 14px;
-  align-items: end;
-  flex-wrap: wrap;
+  > .primary {
+    width: 100%;
+  }
+  > small {
+    margin-top: -6px;
+    color: var(--muted);
+    text-align: center;
+  }
 }
-.templateBar:last-of-type {
-  align-items: center;
-  margin-top: 10px;
+.slots {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+  time {
+    display: inline-block;
+    width: 56px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+}
+/* What is done now and then, as quiet lines in one box. */
+.quietList {
+  display: grid;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  > button {
+    min-height: 46px;
+    padding: 0 14px;
+    border-radius: 0;
+    color: var(--ink);
+    font-weight: 500;
+    text-align: left;
+  }
+  > button + button {
+    border-top: 1px solid var(--line);
+  }
+}
+@media (max-width: 850px) {
+  /* The search stands beside the title, so the days have a line of their own. */
+  .planHead {
+    position: relative;
+  }
+  :root .planHead .searchButton {
+    position: absolute;
+    top: 12px;
+    right: 0;
+  }
+  :root .planHead .dayType select {
+    min-width: 0;
+    border-color: transparent;
+    background-color: transparent;
+  }
 }
 .planner p {
   color: var(--muted);
   font-size: 13px;
   overflow-wrap: anywhere;
 }
-.planner label:has(input[type="checkbox"]),
+.planner .check,
 .templateForm legend label {
   display: flex;
   align-items: center;
   gap: 10px;
   min-height: 44px;
   cursor: pointer;
-}
-.planner input[type="checkbox"] {
-  width: 20px;
-  height: 20px;
-  min-height: 20px;
-  margin: 0;
-  flex-shrink: 0;
 }
 .templateForm fieldset {
   display: grid;
@@ -154,5 +171,15 @@
 @media (min-width: 851px) {
   .templateForm .templateSave {
     bottom: -32px;
+  }
+}
+/* The days and the count may take two lines. The action keeps its place. */
+.content section > .heading {
+  flex-wrap: nowrap;
+  > div {
+    min-width: 0;
+  }
+  > button {
+    flex: none;
   }
 }

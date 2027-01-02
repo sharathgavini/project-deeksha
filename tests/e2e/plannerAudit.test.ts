@@ -41,7 +41,7 @@ test("weekly copies stay independent when a pending week is bulk edited and undo
   assert.equal((await itemsOf()).length, 3);
   await navigate("Planner");
   await button("Plan week").click();
-  await page.getByText("Bulk edit pending entries").click();
+  await page.getByText("Change several entries").click();
   await page.getByRole("checkbox", { name: /Water garden/ }).check();
   await page.getByLabel("Change").selectOption("Skip");
   page.once("dialog", (dialog) => dialog.accept());

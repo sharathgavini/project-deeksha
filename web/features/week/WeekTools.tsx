@@ -24,6 +24,7 @@ export const span = (start: string) =>
 // Fills the week from an earlier one or from a template.
 export function WeekTools({
   start,
+  empty,
   ahead,
   draft,
   data,
@@ -31,6 +32,8 @@ export function WeekTools({
   apply,
 }: {
   start: string;
+  // Nothing is in this week yet, so filling it is the first thing to do.
+  empty: boolean;
   // The days of the week that can still be planned.
   ahead: string[];
   draft: Draft;
@@ -41,6 +44,7 @@ export function WeekTools({
   const [picked, pickSource] = useState("");
   const [target, pickTarget] = useState("");
   const [template, pickTemplate] = useState<Template>("Work");
+  const [opened] = useState(empty);
   const { from, older } = useAccountFacts();
   // The weeks that came with the account are complete. The server names the
   // ones before them.
@@ -75,7 +79,8 @@ export function WeekTools({
   if (!ahead.length)
     return <p>This week is over. Go to a later week to plan.</p>;
   return (
-    <div className="weekTools">
+    <details className="weekFold weekTools" open={opened}>
+      <summary>Fill this week</summary>
       {source ? (
         <div>
           <Field label="Copy from">
@@ -147,6 +152,6 @@ export function WeekTools({
           Add template
         </button>
       </div>
-    </div>
+    </details>
   );
 }

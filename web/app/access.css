@@ -197,13 +197,6 @@
   text-transform: capitalize;
   cursor: pointer;
 }
-.connections .scope-item input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  accent-color: var(--accent);
-  cursor: pointer;
-}
 .connections label {
   display: flex;
   align-items: center;
@@ -218,10 +211,6 @@
 .connections button,
 .connections label {
   min-height: 44px;
-}
-.connections input[type="checkbox"] {
-  width: 22px;
-  height: 22px;
 }
 .connections h3 {
   margin: 12px 0 0;

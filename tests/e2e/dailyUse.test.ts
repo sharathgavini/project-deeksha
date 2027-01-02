@@ -123,7 +123,9 @@ test("a week is captured, planned, corrected and still there on every day", asyn
     .getByRole("region", { name: weekday(today) })
     .getByText(shown)
     .waitFor();
+  await unfold(page, "Fill this week");
   await week.getByLabel("Template").selectOption("Work");
+  await unfold(page, "Fill this week");
   await button("Add template").click();
   await week.getByText(`${count} new blocks`).waitFor();
   assert.equal((await itemsOf()).length, 6);

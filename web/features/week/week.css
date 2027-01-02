@@ -20,13 +20,35 @@
 .weekOthers button {
   margin-left: 8px;
 }
-.weekTools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 40px;
-  padding: 16px 0;
-  margin: 12px 0 20px;
-  border-block: 1px solid var(--line);
+/* What fills or changes the week, folded to one line each. */
+.weekFold {
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 48px;
+    padding: 0 14px;
+    cursor: pointer;
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary::after {
+    content: "⌄";
+    margin-top: -6px;
+    color: var(--muted);
+  }
+  &[open] summary::after {
+    transform: scaleY(-1) translateY(-6px);
+  }
+  > :not(summary) {
+    margin: 0;
+    padding: 4px 14px 14px;
+  }
 }
 .weekTools > div {
   align-items: end;
@@ -34,13 +56,14 @@
 .days {
   display: grid;
   gap: 28px;
+  margin-top: 24px;
 }
 .weekRow {
   border-top: 1px solid var(--line);
 }
 .weekItem {
   display: grid;
-  grid-template-columns: 100px minmax(0, 1fr);
+  grid-template-columns: 64px minmax(0, 1fr);
   align-items: baseline;
   gap: 4px 12px;
   width: 100%;
@@ -58,7 +81,7 @@
   font-size: 14px;
   font-variant-numeric: tabular-nums;
 }
-.weekItem small {
+.weekItem :is(small, time > span) {
   display: block;
 }
 .weekItem b {
@@ -85,6 +108,22 @@
   border: none;
   padding-top: 4px;
 }
+details.gap {
+  padding: 0;
+  summary {
+    min-height: 44px;
+    padding-top: 11px;
+    cursor: pointer;
+  }
+  ul {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 0 0 12px 18px;
+    color: var(--ink);
+    list-style: none;
+  }
+}
 .clash {
   color: var(--error);
 }
@@ -97,10 +136,11 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px 16px;
-  margin-top: 24px;
-  padding: 12px 0;
+  margin: 24px -6px 0;
+  padding: 8px 8px 8px 14px;
+  border: 1px solid var(--glass-edge);
+  border-radius: 16px;
   background: var(--sheet);
-  border-top: 1px solid var(--line);
 }
 .weekSave p {
   width: 100%;
@@ -135,7 +175,7 @@
 }
 @media (max-width: 850px) {
   .weekSave {
-    bottom: calc(60px + env(safe-area-inset-bottom));
+    bottom: calc(92px + env(safe-area-inset-bottom));
   }
   .weekTools > div {
     flex: 1 0 100%;
@@ -145,15 +185,31 @@
   }
 }
 
-.weekBulk label {
+.weekNote {
+  margin: 16px 0 0;
+  color: var(--muted);
+}
+.weekBulk .check {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 44px;
+  min-height: 56px;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
   overflow-wrap: anywhere;
+  cursor: pointer;
+  small {
+    display: block;
+    color: var(--muted);
+  }
 }
-.weekBulk input {
-  flex: 0 0 18px;
-  height: 18px;
-  accent-color: var(--accent);
+.weekBulk .check:first-child {
+  border-top: 0;
+}
+.weekBulk .primary {
+  width: 100%;
+  margin-top: 12px;
+}
+.weekHead > button {
+  margin: 0 auto;
 }

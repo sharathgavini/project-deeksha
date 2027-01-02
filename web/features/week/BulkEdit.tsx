@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Item } from "../../../src/contracts/plan.ts";
+import { Field } from "../../ui/Controls.tsx";
 import { shortDate, shift } from "../../shared/dates.ts";
 
 export function BulkEdit({
@@ -17,8 +18,8 @@ export function BulkEdit({
   );
   if (!eligible.length) return null;
   return (
-    <details className="weekBulk">
-      <summary>Bulk edit pending entries</summary>
+    <details className="weekFold weekBulk">
+      <summary>Change several entries</summary>
       <form
         onChange={(e) =>
           setCount(new FormData(e.currentTarget).getAll("entry").length)
@@ -51,21 +52,25 @@ export function BulkEdit({
         }}
       >
         {eligible.map((item) => (
-          <label key={item.id}>
+          <label className="check" key={item.id}>
             <input name="entry" value={item.id} type="checkbox" />
-            {shortDate(item.date)} {item.time} · {item.title}
+            <span>
+              {item.title}
+              <small>
+                {shortDate(item.date)} {item.time}
+              </small>
+            </span>
           </label>
         ))}
-        <label>
-          Change
+        <Field label="Change">
           <select name="change">
             <option>Move one day later</option>
             <option>Move one day earlier</option>
             <option>Mark done</option>
             <option>Skip</option>
           </select>
-        </label>
-        <button disabled={busy || !selectedCount}>
+        </Field>
+        <button className="primary" disabled={busy || !selectedCount}>
           Apply to selected ({selectedCount})
         </button>
       </form>

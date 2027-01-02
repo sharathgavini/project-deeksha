@@ -17,7 +17,7 @@ export function StepFigures({
         <span className={"stepFigures" + (large ? " large" : "")}>
           {main.map(([value, unit]) => (
             <span key={unit}>
-              <b>{value}</b> <small>{unit}</small>
+              <strong>{value}</strong> <small>{unit}</small>
             </span>
           ))}
         </span>

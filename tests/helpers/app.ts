@@ -197,6 +197,34 @@ export async function openApp(t: TestContext, seed: Seed = {}) {
           ),
       );
       assert(!wide, picture + " is too wide");
+      // No word leaves its button, unless it is cut on purpose. The dock of a computer
+      // shows its names on hover. Measured by the words, since the mark that
+      // slides between choices counts in the scroll width.
+      const cut = await page
+        .locator("button:visible:not(.dock *)")
+        .evaluateAll((all) =>
+          all
+            .filter((b) => {
+              if (
+                getComputedStyle(b).textOverflow === "ellipsis" ||
+                [...b.querySelectorAll("*")].some(
+                  (el) => getComputedStyle(el).overflowX === "hidden",
+                )
+              )
+                return false;
+              const words = document.createRange();
+              words.selectNodeContents(b);
+              const [inner, outer] = [words, b].map((x) =>
+                x.getBoundingClientRect(),
+              );
+              return (
+                inner.width > 0 &&
+                (inner.left < outer.left - 1 || inner.right > outer.right + 1)
+              );
+            })
+            .map((b) => b.textContent),
+        );
+      assert.deepEqual(cut, [], picture + " cuts a button");
       if (process.env.UI_EVIDENCE)
         await page.screenshot({
           path: process.env.UI_EVIDENCE + "/" + picture + ".png",

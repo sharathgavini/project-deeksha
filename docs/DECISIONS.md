@@ -542,3 +542,16 @@ Fixing light mode (`body` inheriting `--paper`/`--ink` instead of `index.html`'s
 - **Figures.** `figures()` splits a target into value and unit. `size()` stays one line for forms and for earlier plans.
 - **Cost.** Everything went from 839,620 to about 843,800 bytes. Limits in `scripts/bundle.ts` rose to 844,500 and 301,500 compressed. What loads first has its old limit.
 - **Source.** `web/features/exercises/wrist.ts`, `WristIcon.tsx`, `web/features/agenda/StepFigures.tsx`, `tests/unit/stepFigures.test.ts`, `tests/e2e/stepFigures.test.ts`.
+
+## CALM-4 · The Planner screens that were left out
+
+- **Problem.** The owner found six Planner views that the redesign had missed. They were never opened in the review pictures: folded parts, the whole entry form and the end of a week.
+- **Indents.** The card style also matched the groups of fields in the entry form, which gave them its padding and border. They are left out of it now.
+- **One choice.** Entries, Plan week and Templates are one row in the look of every other choice. The days shown stand below "Entries", and the ways to earlier and later ones below the list.
+- **No idle bar.** The save bar of a week is there only with something to save or answer. A screen reader still hears "No changes to confirm."
+- **Routine first.** A new entry offers the saved routines. One tap sets title, area, type and length, and attaches the routine through the same draft as "Use routine", so nothing new is saved. Its exercises stay folded.
+- **One name on each line.** The owner found names run together by dots hard to read. A template lists its entries with their times, an empty day gives their number, and what a day lacks unfolds to a list.
+- **Check boxes.** Drawn by the app, since an iPhone draws its own in black inside the edge of a field.
+- **Guard.** `snapshot` in `tests/helpers/app.ts` fails when a button is narrower than its words, so every pictured screen is checked.
+- **Cost.** Everything went to about 847,400 bytes. Limits rose to 848,000 and 303,000 compressed.
+- **Source.** `web/features/planner/PlannerViews.tsx`, `web/features/agenda/RoutineStart.tsx`, `web/features/week`, `tests/e2e/plannerLook.test.ts`.

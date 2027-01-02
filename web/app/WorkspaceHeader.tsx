@@ -54,7 +54,7 @@ export function WorkspaceHeader({
   pickMode: (mode: Mode) => void;
 }) {
   return (
-    <header>
+    <header className={planner ? "planHead" : undefined}>
       <h1>
         {searching ? (
           "Search"

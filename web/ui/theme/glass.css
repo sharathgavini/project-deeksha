@@ -26,13 +26,14 @@ html {
 .pg-insights button,
 main > .career > .dayBar,
 .mealWeekActions,
-.content > .turns,
+.content > .turns.around,
 .content > div:not(.turns) > .turns,
 main
   section:not(
     .glance,
     .pg section,
     .panel section,
+    .editor section,
     main section section,
     dialog section
   ) {
@@ -47,6 +48,7 @@ main
     .glance,
     .next,
     .pg section,
+    .editor section,
     main section section,
     dialog section
   ),
@@ -89,7 +91,7 @@ main > .health > * + * {
 }
 main > .career > .dayBar,
 .mealWeekActions,
-.content > .turns,
+.content > .turns.around,
 .content > div:not(.turns) > .turns {
   padding: 2px 22px;
   margin-bottom: 12px;
@@ -149,7 +151,7 @@ main section > .bar:first-child,
   }
   main > .career > .dayBar,
   .mealWeekActions,
-  .content > .turns {
+  .content > .turns.around {
     padding-inline: 14px;
   }
   /* A card is narrower than the screen was. */

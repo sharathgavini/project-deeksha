@@ -204,6 +204,9 @@ test("the dock of a computer leaves the save bar of a week free", async (t) => {
     .getByRole("button", { name: /^Plan.*week/ })
     .first()
     .click();
+  // The bar shows once there is something to save.
+  await unfold(page, "Fill this week");
+  await page.getByRole("button", { name: "Add template" }).click();
   const save = page.locator(".weekSave");
   await save.waitFor();
   const dock = (await page.locator(".dock").boundingBox())!;

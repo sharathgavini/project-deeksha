@@ -9,6 +9,7 @@ export function EntryRows({
   list: { visible, fixed, progress, done, total, recalls },
   today,
   days,
+  span,
   fold,
   nothing,
   mode,
@@ -21,6 +22,8 @@ export function EntryRows({
   today: boolean;
   // Whether each day has a line of its own.
   days: boolean;
+  // The days it goes over, if they are more than one.
+  span: string;
   // Whether what is done stays away until asked for.
   fold: boolean;
   // What an empty list says, if anything.
@@ -51,6 +54,8 @@ export function EntryRows({
         <div>
           <h2>{today ? "Agenda" : "Entries"}</h2>
           <small>
+            {span}
+            {span && total > 0 && " · "}
             {total > 0 && `${done} of ${total} complete`}
             {minimum?.complete &&
               " · Minimum plan complete" +

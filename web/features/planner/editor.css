@@ -51,12 +51,6 @@ main .editor section {
   min-height: 44px;
   cursor: pointer;
 }
-.editor .share-toggle input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  accent-color: var(--accent);
-}
 /* Stays in reach under a long workout, above the dock. */
 .editor > .buttons {
   position: sticky;
@@ -77,5 +71,51 @@ main .editor section {
   }
   .editor .buttons .primary {
     flex: 1 0 auto;
+  }
+}
+/* Something to start from, above the fields that it fills in. */
+.startWith {
+  margin-bottom: 16px;
+  > small {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  button {
+    max-width: 100%;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid var(--line);
+    border-radius: 99px;
+    background: var(--rail);
+    color: var(--ink);
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+  button[aria-pressed="true"] {
+    border-color: var(--action);
+    background: var(--action);
+    color: var(--on-action);
+  }
+  .more {
+    border-color: transparent;
+    background: none;
+    color: var(--accent);
+  }
+}
+.editor .options > .workout {
+  padding-top: 8px;
+  border-top: 0;
+}
+@media (max-width: 850px) {
+  /* A field without a neighbour takes the whole line. */
+  .editor section > label:last-child:nth-child(odd):not(:only-child) {
+    grid-column: 1/-1;
   }
 }

@@ -688,3 +688,17 @@ button.pg-row > :last-child,
     font-size: 14px;
   }
 }
+/* A narrow phone gives the week a line of its own. */
+@media (max-width: 400px) {
+  :root .pg-strip {
+    .pg-date {
+      grid-column: 1/-1;
+    }
+    > .actions > button {
+      grid-area: 2 / 2;
+    }
+    .moreActions {
+      grid-row: 3;
+    }
+  }
+}

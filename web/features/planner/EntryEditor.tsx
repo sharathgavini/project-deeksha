@@ -35,6 +35,8 @@ export function EntryEditor({
   suggestArea,
   canShare,
   repeating,
+  start,
+  repeat,
   children,
 }: {
   entry: Item;
@@ -50,6 +52,9 @@ export function EntryEditor({
   suggestArea?: () => void;
   canShare?: boolean;
   repeating?: boolean;
+  // What a new entry can start from, and how often a task comes back.
+  start?: ReactNode;
+  repeat?: ReactNode;
   // What goes in the block, from the feature that knows about it.
   children?: ReactNode;
 }) {
@@ -88,6 +93,28 @@ export function EntryEditor({
           }
         />
       </Field>
+      {start}
+      {canShare && !saved && (
+        <div className="startWith">
+          <small>With your partner</small>
+          <div className="chips">
+            {(
+              [
+                ["Gym together", "Gym with partner", "Health"],
+                ["Evening walk", "Evening walk", "Health"],
+              ] as const
+            ).map(([label, title, area]) => (
+              <button
+                key={label}
+                type="button"
+                onClick={() => change({ ...edit, title, area, shared: true })}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       <section className="editorMain">
         <label>
           Date
@@ -163,26 +190,9 @@ export function EntryEditor({
             </select>
           </Field>
         )}
+        {repeat}
       </section>
       {children}
-      {canShare && !saved && (
-        <div className="actions">
-          {(
-            [
-              ["Gym together", "Gym with partner", "Health"],
-              ["Evening walk", "Evening walk", "Health"],
-            ] as const
-          ).map(([label, title, area]) => (
-            <button
-              key={label}
-              type="button"
-              onClick={() => change({ ...edit, title, area, shared: true })}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
       <details
         className="options"
         open={full}
