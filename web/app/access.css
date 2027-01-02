@@ -1,3 +1,105 @@
+/* Access: one part at a time, each in its own card. */
+.connections {
+  .part {
+    display: grid;
+    gap: 12px;
+  }
+  .part[hidden] {
+    display: none;
+  }
+  .access-card,
+  .manual-key,
+  .proposal {
+    padding: 14px 16px;
+    border: 1px solid var(--glass-edge);
+    border-radius: 16px;
+    background: var(--surface);
+  }
+  .access-card > * + * {
+    margin-top: 10px;
+  }
+  .access-card.rows {
+    padding-block: 2px;
+  }
+  .access-card.rows > * {
+    margin: 0;
+  }
+  .rows > .access-row:first-child {
+    border-top: 0;
+  }
+  .access-card h3 {
+    margin: 0;
+    font-size: 16px;
+  }
+  .manual-key {
+    padding-block: 0;
+  }
+  .manual-key[open] {
+    padding-bottom: 14px;
+  }
+  .manual-key form {
+    padding: 0;
+    border: 0;
+  }
+  .manual-key form > button,
+  .access-card > button,
+  .pair button {
+    border: 1px solid var(--glass-edge);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+  .pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .pair .primary {
+    background: var(--action);
+  }
+  .others {
+    border-top: 1px solid var(--line);
+  }
+  .others summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .others summary span {
+    color: var(--muted);
+    font-weight: 400;
+  }
+  .signout-all,
+  .invite {
+    width: 100%;
+    border: 1px solid var(--glass-edge);
+    border-radius: 16px;
+    background: var(--surface);
+    color: var(--ink);
+  }
+  /* Apart from the rest, as it cannot be undone. */
+  .danger {
+    margin-top: 20px;
+    border-color: transparent;
+    background: none;
+  }
+  .danger > summary {
+    justify-content: center;
+    color: var(--error);
+    font-weight: 500;
+    list-style: none;
+  }
+  .access-bar .refresh {
+    border: 0;
+    color: var(--accent);
+  }
+}
+
+:root:root .connections > .switcher {
+  margin: 14px 0 0;
+}
 .connections {
   display: grid;
   gap: 14px;

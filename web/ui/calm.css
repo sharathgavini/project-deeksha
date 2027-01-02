@@ -155,107 +155,6 @@ tbody > .showAll {
   white-space: nowrap;
 }
 
-/* Planner: two tools side by side, without a card around them. */
-:root main .planner {
-  padding: 0;
-  border: 0;
-  background: none;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-:root .plannerActions > button {
-  flex: 1;
-  border: 1px solid var(--glass-edge);
-  border-radius: 14px;
-  background: var(--glass);
-  color: var(--ink);
-}
-:root .plannerActions > button[aria-expanded="true"] {
-  background: var(--action);
-  color: var(--on-action);
-}
-:root .plannerActions {
-  gap: 10px;
-}
-:root :is(.plannerDrawer, .plannerHint) {
-  margin-top: 10px;
-  padding: 14px 16px;
-  border: 1px solid var(--glass-edge);
-  border-radius: var(--card);
-  background: var(--glass);
-}
-
-/* Progress: one line for the week, one for what to do with it. */
-:root .pg-strip {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 2px 12px;
-  margin-top: 0;
-  padding: 10px 14px;
-  border: 1px solid var(--glass-edge);
-  > small {
-    align-self: center;
-    text-align: left;
-    color: var(--muted);
-  }
-  > .actions {
-    display: contents;
-  }
-  > .actions > button {
-    justify-self: end;
-    border-radius: 12px;
-    background: var(--surface);
-    white-space: nowrap;
-  }
-  .moreActions {
-    position: relative;
-    justify-self: end;
-    grid-row: 2;
-  }
-  .moreActions > summary {
-    padding-left: 12px;
-    font-size: 14px;
-  }
-  .moreActions > div {
-    position: absolute;
-    right: 0;
-    z-index: 5;
-    width: 180px;
-    background: var(--sheet);
-  }
-}
-:root .pg-date .datePicker {
-  width: auto;
-  padding: 0 4px;
-  color: var(--ink);
-  font-size: 15px;
-  /* A week of another year needs two lines, never the room of an arrow. */
-  flex: 1 1 auto;
-  min-width: 0;
-  line-height: 1.25;
-  text-align: center;
-}
-:root .pg-date > button {
-  flex: none;
-}
-:root .pg .pg-none {
-  margin: 8px 0 0;
-  summary span {
-    color: var(--muted);
-  }
-}
-.pg-none-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  padding: 6px 0;
-  border: 0;
-  border-top: 1px solid var(--line);
-  color: var(--ink);
-  text-align: left;
-}
-
 /* More: the screens as tiles, and what belongs to the account below. */
 .menu {
   overflow-x: hidden;
@@ -315,112 +214,6 @@ tbody > .showAll {
     text-align: center;
   }
 }
-
-/* Access: one part at a time, each in its own card. */
-.connections {
-  .part {
-    display: grid;
-    gap: 12px;
-  }
-  .part[hidden] {
-    display: none;
-  }
-  .access-card,
-  .manual-key,
-  .proposal {
-    padding: 14px 16px;
-    border: 1px solid var(--glass-edge);
-    border-radius: 16px;
-    background: var(--surface);
-  }
-  .access-card > * + * {
-    margin-top: 10px;
-  }
-  .access-card.rows {
-    padding-block: 2px;
-  }
-  .access-card.rows > * {
-    margin: 0;
-  }
-  .rows > .access-row:first-child {
-    border-top: 0;
-  }
-  .access-card h3 {
-    margin: 0;
-    font-size: 16px;
-  }
-  .manual-key {
-    padding-block: 0;
-  }
-  .manual-key[open] {
-    padding-bottom: 14px;
-  }
-  .manual-key form {
-    padding: 0;
-    border: 0;
-  }
-  .manual-key form > button,
-  .access-card > button,
-  .pair button {
-    border: 1px solid var(--glass-edge);
-    border-radius: 12px;
-    background: var(--surface);
-  }
-  .pair {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
-  .pair .primary {
-    background: var(--action);
-  }
-  .others {
-    border-top: 1px solid var(--line);
-  }
-  .others summary {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 48px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .others summary span {
-    color: var(--muted);
-    font-weight: 400;
-  }
-  .signout-all,
-  .invite {
-    width: 100%;
-    border: 1px solid var(--glass-edge);
-    border-radius: 16px;
-    background: var(--surface);
-    color: var(--ink);
-  }
-  /* Apart from the rest, as it cannot be undone. */
-  .danger {
-    margin-top: 20px;
-    border-color: transparent;
-    background: none;
-  }
-  .danger > summary {
-    justify-content: center;
-    color: var(--error);
-    font-weight: 500;
-    list-style: none;
-  }
-  .access-bar .refresh {
-    border: 0;
-    color: var(--accent);
-  }
-}
-
-@media (min-width: 851px) {
-  .foldDay,
-  .freeWeek {
-    display: none;
-  }
-}
 @media (max-width: 850px) {
   :root:root {
     --bar: calc(54px + env(safe-area-inset-top));
@@ -477,45 +270,8 @@ tbody > .showAll {
   :root .turns.around {
     margin-bottom: 8px;
   }
-  :root .todayMeals {
-    margin-top: 0;
-  }
-  /* A week shows the days that have something. */
-  section.calendar .weekDays > .free {
-    display: none;
-  }
-  section.calendar .weekDays > .freeWeek {
-    border: 0;
-  }
   :root .career .weekDays {
     gap: 10px;
-  }
-  /* Which day is vegetarian matters before a meal is planned on it. */
-  .weekDays [data-shut] > :not(.bar, .vegFor) {
-    display: none;
-  }
-  .weekDays .bar > h3 {
-    margin-right: auto;
-  }
-  .weekDays .bar > button {
-    padding: 0 6px;
-  }
-  .weekDays .bar > .foldDay {
-    order: 2;
-    color: var(--muted);
-    font-size: 14px;
-  }
-  main .weekDays > section[data-shut] {
-    padding-block: 4px;
-  }
-  :root .mealWeekActions {
-    flex-wrap: nowrap;
-    justify-content: space-between;
-    font-size: 14px;
-  }
-  :root .mealWeekActions button {
-    font-size: 14px;
-    white-space: nowrap;
   }
   dialog.menu {
     width: 100%;
@@ -524,6 +280,23 @@ tbody > .showAll {
     padding: 14px 16px calc(20px + env(safe-area-inset-bottom));
     border-width: 1px 0 0;
     border-radius: 28px 28px 0 0;
+  }
+  :root .career .empty {
+    min-height: 0;
+    padding-block: 8px;
+  }
+  /* A card with nothing in it yet waits for a wider screen. */
+  :root:root:root .void {
+    display: none;
+  }
+  /* Three lines of a message fit the slim header. */
+  :root .feedback [role="alert"] {
+    font-size: 12px;
+    line-height: 1.2;
+  }
+  /* The way back comes below the day, its type and the search. */
+  :root .utilities .dayToday {
+    order: 1;
   }
 }
 @keyframes sheet-in {
@@ -543,57 +316,6 @@ tbody > .showAll {
   margin: 0 0 4px;
   color: var(--muted);
 }
-:root .life {
-  margin-block: 0 var(--gutter);
-  > .moreActions > summary {
-    color: var(--ink);
-  }
-}
-@media (max-width: 850px) {
-  :root:root:root .pg-tabs > button {
-    padding: 0 2px;
-    font-size: clamp(12px, 3.5vw, 14px);
-  }
-}
-
-:root:root .connections > .switcher {
-  margin: 14px 0 0;
-}
-:root .pg-strip {
-  > .pg-date {
-    grid-area: 1/1;
-  }
-  > small {
-    grid-area: 2/1;
-  }
-  > .actions > button {
-    grid-area: 1/2;
-  }
-  .moreActions {
-    grid-area: 2/2;
-  }
-}
-@media (max-width: 850px) {
-  :root section.calendar .calendarHead h2 {
-    font-size: 17px;
-  }
-  :root .career .empty {
-    min-height: 0;
-    padding-block: 8px;
-  }
-  /* A card with nothing in it yet waits for a wider screen. */
-  :root:root:root .void {
-    display: none;
-  }
-}
-
-@media (max-width: 850px) {
-  /* Three lines of a message fit the slim header. */
-  :root .feedback [role="alert"] {
-    font-size: 12px;
-    line-height: 1.2;
-  }
-}
 
 /* The smallest phone keeps the day, its type and the search on one line. */
 @media (max-width: 350px) {
@@ -606,12 +328,6 @@ tbody > .showAll {
   :root .utilities .dayType select {
     padding: 0 20px 0 8px;
     font-size: 14px;
-  }
-}
-@media (max-width: 850px) {
-  /* The way back comes below the day, its type and the search. */
-  :root .utilities .dayToday {
-    order: 1;
   }
 }
 
@@ -635,22 +351,5 @@ tbody > .showAll {
     width: auto;
     inset: 0;
     opacity: 0;
-  }
-}
-
-@media (max-width: 850px) {
-  :root .pg-strip {
-    padding-inline: 8px;
-    column-gap: 6px;
-    > .actions > button {
-      padding-inline: 10px;
-    }
-    > small {
-      padding-left: 8px;
-    }
-  }
-  :root .pg-date .datePicker {
-    padding: 0;
-    font-size: 14px;
   }
 }

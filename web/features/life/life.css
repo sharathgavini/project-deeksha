@@ -1,3 +1,9 @@
+:root .life {
+  margin-block: 0 var(--gutter);
+  > .moreActions > summary {
+    color: var(--ink);
+  }
+}
 .life {
   margin-block: 1rem;
   overflow-wrap: anywhere;

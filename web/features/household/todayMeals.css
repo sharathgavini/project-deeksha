@@ -1,3 +1,8 @@
+@media (max-width: 850px) {
+  :root .todayMeals {
+    margin-top: 0;
+  }
+}
 .dailyCard {
   margin-top: 20px;
 }

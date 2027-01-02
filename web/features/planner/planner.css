@@ -1,3 +1,32 @@
+/* Planner: two tools side by side, without a card around them. */
+:root main .planner {
+  padding: 0;
+  border: 0;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:root .plannerActions > button {
+  flex: 1;
+  border: 1px solid var(--glass-edge);
+  border-radius: 14px;
+  background: var(--glass);
+  color: var(--ink);
+}
+:root .plannerActions > button[aria-expanded="true"] {
+  background: var(--action);
+  color: var(--on-action);
+}
+:root .plannerActions {
+  gap: 10px;
+}
+:root :is(.plannerDrawer, .plannerHint) {
+  margin-top: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--card);
+  background: var(--glass);
+}
 .planner {
   margin-bottom: 12px;
 }

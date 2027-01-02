@@ -1,3 +1,37 @@
+@media (min-width: 851px) {
+  .foldDay {
+    display: none;
+  }
+}
+@media (max-width: 850px) {
+  /* Which day is vegetarian matters before a meal is planned on it. */
+  .weekDays [data-shut] > :not(.bar, .vegFor) {
+    display: none;
+  }
+  .weekDays .bar > h3 {
+    margin-right: auto;
+  }
+  .weekDays .bar > button {
+    padding: 0 6px;
+  }
+  .weekDays .bar > .foldDay {
+    order: 2;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  main .weekDays > section[data-shut] {
+    padding-block: 4px;
+  }
+  :root .mealWeekActions {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    font-size: 14px;
+  }
+  :root .mealWeekActions button {
+    font-size: 14px;
+    white-space: nowrap;
+  }
+}
 .career {
   .views {
     display: flex;

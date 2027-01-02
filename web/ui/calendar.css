@@ -1,3 +1,20 @@
+@media (min-width: 851px) {
+  .freeWeek {
+    display: none;
+  }
+}
+@media (max-width: 850px) {
+  /* A week shows the days that have something. */
+  section.calendar .weekDays > .free {
+    display: none;
+  }
+  section.calendar .weekDays > .freeWeek {
+    border: 0;
+  }
+  :root section.calendar .calendarHead h2 {
+    font-size: 17px;
+  }
+}
 /* The week and month of Create and Learn. The element in front wins from the
    weeks of other screens, which can load later. */
 section.calendar h3 {
