@@ -10,8 +10,9 @@ import { preview } from "../exercises/StepIcon.tsx";
 import { RestTimer } from "../health/RestTimer.tsx";
 import { shownDemo } from "./workout.ts";
 import { isExercise } from "../health/sessions.ts";
+import { StepFigures } from "./StepFigures.tsx";
 import { StepForm } from "./StepForm.tsx";
-import { logOf, size } from "./steps.ts";
+import { logOf } from "./steps.ts";
 
 // One step at a time. Each is saved as it is logged, so leaving halfway keeps
 // what is done. The block itself is only completed by its own button.
@@ -93,12 +94,13 @@ export function Run({
         </button>
       </div>
       <h3>{step.title}</h3>
-      {size(step) && <p>Planned: {size(step)}</p>}
+      <StepFigures step={step} large />
       {demo && shown ? (
         <div className="runStage">
           <DemoIcon
             key={demo + round}
             demo={demo}
+            title={step.title}
             media={media}
             fit={preview}
             state={playing ? "playing" : "paused"}

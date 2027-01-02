@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Handoff: NOTE-1 (a daily note from an assistant), after REVIEW-1 and TIDY-1, built on claude/elegant-cori-n4ve1x, not on the NAS, no pull request. Next: the owner tries a note from ChatGPT, then decides on a pull request and the NAS. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
+Handoff: REHAB-3 (exercises at a glance), built on claude/elegant-cori-n4ve1x, not pushed, not on the NAS, which runs e341bc6. Next: finish the browser run, then the owner decides on a push and a new NAS release. New here? Read docs/HANDOFF.md, then CHECKPOINT.md.
 
 Run `npm run checkpoint` once to read CHECKPOINT.md. Check `git status --short`.
 Follow the next action and the matching row in docs/BUILD.md, including

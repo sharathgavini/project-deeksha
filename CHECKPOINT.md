@@ -1,10 +1,14 @@
-# NOTE-1 · Daily note from an assistant · 2 January 2027
+# REHAB-3 · Exercises at a glance · 2 January 2027
 
 Branch `claude/elegant-cori-n4ve1x`, from `main` at `9f6ffd3`. Scope: SCOPE.md. GLASS-1, GLASS-2, CALM-1, CALM-2 and MOTION-1 are in the same branch.
 
-**NOTE-1, built.** An assistant reads `get_daily_digest` and writes `save_daily_note` (`src/planning/dailyNote.ts`). The card is `web/features/progress/DailyNoteCard.tsx`, the switch is in Access, under Assistants. The new table `daily_notes` is added on start. Nothing else reads it. How to connect: docs/WEEKLY_MCP.md. Open: no live ChatGPT was tried, neither a daily task nor a write without a question.
+**REHAB-3, built.** No button cuts its name. Wrist work for extensors and flexors is drawn close up (`web/features/exercises/wrist.ts`, `WristIcon.tsx`). Amounts are figures (`web/features/agenda/StepFigures.tsx`). Not on the NAS, not pushed.
 
-**Built, not reviewed by the owner.** Not on the NAS, no pull request.
+**On the NAS.** `e341bc6`, installed by the owner on 2 January 2027, ended with DONE. The owner is still checking the entries.
+
+**NOTE-1, built.** An assistant reads `get_daily_digest` and writes `save_daily_note` (`src/planning/dailyNote.ts`). The switch is in Access, under Assistants. How to connect: docs/WEEKLY_MCP.md. Open: no live ChatGPT was tried, neither a daily task nor a write without a question.
+
+**On the NAS, no pull request.**
 
 - **CALM-3.** One figure and a short note for each line of the Health summary (`web/features/health/summary.ts`).
 - **THEME-1.** Black (the default), Light, Evening and Sunset, chosen in More (`web/ui/theme/theme.ts`, `ThemeChoice.tsx`, `tokens.css`). Black was the owner's choice.
@@ -15,7 +19,7 @@ No change to records or dependencies. Reasons are in docs/DECISIONS.md, patterns
 
 **TIDY-1, built.** Styles beside their screens, `web/ui/theme` and `web/ui/motion`.
 
-**Checks.** `npm run check`, build and bundle limits pass. Unit and server tests 409 of 409. Browser tests 210 of 215: the four old failures, and "what is saved or fails is told", which failed once while two suites ran together and then passed five times alone.
+**Checks.** `npm run check`, build and bundle limits pass. Unit and server tests: 411 pass, one skipped without PostgreSQL. The full browser run is not finished. So far "food that was not planned is logged in Meals" failed in it and is being looked at.
 
 **Old failures, seen also on `main` in this container:** both cross-site OAuth tests, "a removed block can be undone", "the calendar works on a computer".
 
@@ -23,4 +27,4 @@ Text contrast of Black and Sunset was measured on a phone for Today, Planner and
 
 **Risks.** Not seen on a real iPhone: the bar after typing, pulling a sheet down, and the speed of blur with fades. Google Calendar needs a Google key on the server before it can connect.
 
-Next: the owner connects ChatGPT and tries a note, then decides on a pull request and the NAS.
+Next: finish the browser run, then the owner says yes to a push and a new NAS release, and tries a note from ChatGPT.

@@ -80,7 +80,14 @@ function Fold({
           <b>{row.title || "New exercise"}</b>
           {dose && <small>{dose}</small>}
         </span>
-        {demo && <DemoIcon demo={demo} media={media} state="paused" />}
+        {demo && (
+          <DemoIcon
+            demo={demo}
+            title={row.title}
+            media={media}
+            state="paused"
+          />
+        )}
       </summary>
       <div>{children}</div>
     </details>

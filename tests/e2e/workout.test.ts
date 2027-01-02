@@ -52,7 +52,8 @@ test("a gym workout is set up in a new Planner entry and changed later", async (
     .first()
     .waitFor();
   await row.last().click();
-  await drawer.getByText("3 × 8 reps · 40 kg").waitFor();
+  await drawer.getByText("3 × 8", { exact: true }).waitFor();
+  await drawer.getByText("40 kg", { exact: true }).waitFor();
   // Leaving the editor changes nothing.
   await button("Edit block").click();
   await snapshot("workout-edit-block");
@@ -105,7 +106,8 @@ test("a rehab session is made, logged, reordered and cleared in its block", asyn
   await drawer.getByLabel("Also save as a routine").check();
   await snapshot("workout-rehab-form");
   await button("Save").click();
-  await drawer.getByText("3 × 20 s · rest 30 s").waitFor();
+  await drawer.getByText("3 × 20 s", { exact: true }).waitFor();
+  await drawer.getByText("30 s", { exact: true }).waitFor();
   assert.equal((await recordsOf("routine")).length, 1);
 
   // Logging starts from the target, which stays apart from what was done.
@@ -115,7 +117,8 @@ test("a rehab session is made, logged, reordered and cleared in its block", asyn
   await drawer.getByLabel("Set 1 Hold (s)").fill("15");
   await drawer.getByLabel("State").selectOption("Done");
   await button("Save").click();
-  await drawer.getByText("3 × 20 s · rest 30 s").waitFor();
+  await drawer.getByText("3 × 20 s", { exact: true }).waitFor();
+  await drawer.getByText("30 s", { exact: true }).waitFor();
   await drawer.getByText(/1 of 2 steps/).waitFor();
   await page.keyboard.press("Escape");
 

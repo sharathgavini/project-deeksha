@@ -533,3 +533,12 @@ Fixing light mode (`body` inheriting `--paper`/`--ink` instead of `index.html`'s
 - **Open.** Nobody has tried whether a scheduled task of ChatGPT can call a private connection and write without a question.
 - **Cost.** Everything went from 837,288 to about 839,500 bytes. Limits in `scripts/bundle.ts` rose to 841,500 and 300,000 compressed.
 - **Source.** `src/planning/dailyNote.ts`, `web/features/progress/DailyNoteCard.tsx`, `tests/integration/dailyNote.test.ts`, `tests/e2e/dailyNote.test.ts`.
+
+## REHAB-3 · Exercises read at a glance
+
+- **Problem.** On the owner's phone a button was narrower than its name, wrist work for flexors and extensors had one drawing, and "1 × 3 reps, hold 10 s · 1 kg · each side · 1 kg dumbbell" had to be read as a sentence.
+- **Close up by name.** On a whole figure a hand is a few pixels, so no pose could tell a palm up from a palm down. `wristOf` picks a close-up from the name of the exercise, for the two saved wrist movements only. Nothing new is saved, so plans that are there change too and an older release still reads them. A name for neither side keeps the whole figure. Alternative: new movement keys, refused because every saved step would need a new choice.
+- **What is drawn.** Extensors with a weight have the palm down, flexors the palm up. Without one, the other hand bends the fingers down for extensors and up for flexors. These are the common forms. The physiotherapist's version can differ, and an upload still replaces a drawing.
+- **Figures.** `figures()` splits a target into value and unit. `size()` stays one line for forms and for earlier plans.
+- **Cost.** Everything went from 839,620 to about 843,800 bytes. Limits in `scripts/bundle.ts` rose to 844,500 and 301,500 compressed. What loads first has its old limit.
+- **Source.** `web/features/exercises/wrist.ts`, `WristIcon.tsx`, `web/features/agenda/StepFigures.tsx`, `tests/unit/stepFigures.test.ts`, `tests/e2e/stepFigures.test.ts`.

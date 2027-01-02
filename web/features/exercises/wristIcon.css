@@ -1,0 +1,37 @@
+.wristIcon {
+  overflow: visible;
+}
+.wristIcon .skin {
+  fill: var(--ink);
+  stroke: none;
+}
+.wristIcon .thumb {
+  stroke: var(--ink);
+  stroke-width: 4.5;
+}
+.wristIcon .crease {
+  stroke: var(--sheet);
+  stroke-width: 1.5;
+}
+.wristIcon .helper {
+  stroke: var(--accent);
+  stroke-width: 9;
+}
+.wristIcon .way {
+  stroke: var(--muted);
+  stroke-width: 1.5;
+}
+.wristIcon .tip {
+  fill: var(--muted);
+  stroke: none;
+}
+.wristIcon text {
+  fill: var(--muted);
+  stroke: none;
+  font-size: 11px;
+  font-weight: 550;
+}
+/* Slower, as the exercise is. */
+.wristIcon .joint {
+  animation-duration: 2.4s !important;
+}

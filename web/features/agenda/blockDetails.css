@@ -4,7 +4,8 @@
   gap: 8px;
   margin: 18px 0 8px;
   button {
-    flex: 1 1 0;
+    /* Never narrower than its name. What does not fit goes below. */
+    flex: 1 0 auto;
     min-height: 46px;
     padding: 0 12px;
     border: 1px solid var(--glass-edge);
@@ -55,4 +56,7 @@
     color: var(--muted);
     font-weight: 400;
   }
+}
+.career .drawer details.moreActions:not(.recordForm *) {
+  margin: 0;
 }

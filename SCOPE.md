@@ -466,3 +466,11 @@ Asked for by the owner: Deeksha exports a summary through MCP, ChatGPT reads it 
 - **Permission.** Writing a note is a permission of its own, a switch beside the connected app in Access. The digest needs it as well. Connecting again after 30 days needs it again.
 - **Cost.** Two calls a day. Deeksha itself asks no AI.
 - **First check.** Whether a scheduled task of ChatGPT can use a private connection. Without it the note is asked for by hand.
+
+## REHAB-3 exercises that can be read at a glance (2 January 2027)
+
+Asked for by the owner after trying `e341bc6` on a phone: the text of a button runs out of its box, flexion and extension look the same, and "1 × 3 reps, hold 10 s" in one line "looks ugly, need a better way to easily make it out and perform".
+
+- **Buttons.** No button in the details of a block is narrower than its text, on any phone width.
+- **Wrist.** An exercise named for the wrist extensors or flexors shows the hand and forearm close up, with the palm up or down in words. Lowering and stretching differ too. Nothing saved changes, so the exercises that are there get it as well.
+- **Amounts.** Repetitions, hold, load and time are figures with their unit below, in the list and larger while a routine runs. One set is not mentioned. What the equipment already says is not told twice.

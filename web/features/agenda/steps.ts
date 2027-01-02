@@ -51,6 +51,35 @@ export function plannedOf({ target, amount }: PlanStep): Planned | null {
     ? null
     : { sets: sets ?? 1, reps, seconds, load, unit };
 }
+// The same as figures to read at a glance. One set is what anyone would do, and
+// a load that opens the name of the equipment is told once.
+export function figures({ target, amount, minutes, equipment }: PlanStep) {
+  const { sets, reps, seconds, rest, load, unit } = target ?? {
+    sets: null,
+    reps: null,
+    seconds: null,
+    rest: null,
+    load: null,
+    unit: "kg",
+  };
+  const main: [value: string, unit: string][] = [];
+  const many = sets !== null && sets > 1 ? sets + " × " : "";
+  if (reps !== null) main.push([many + reps, reps === 1 ? "rep" : "reps"]);
+  if (seconds !== null)
+    main.push([(reps === null ? many : "") + seconds + " s", "hold"]);
+  if (reps === null && seconds === null && sets !== null)
+    main.push([String(sets), sets === 1 ? "set" : "sets"]);
+  if (minutes) main.push([String(minutes), "min"]);
+  if (load !== null) main.push([`${load} ${unit}`, "load"]);
+  if (rest !== null) main.push([rest + " s", "rest"]);
+  const said = `${load} ${unit} `;
+  const tool =
+    load !== null && equipment?.startsWith(said)
+      ? equipment.slice(said.length)
+      : equipment;
+  const words = [amount, tool].filter(Boolean).join(" · ");
+  return { main, rest: words.charAt(0).toUpperCase() + words.slice(1) };
+}
 export const size = (s: PlanStep) =>
   [
     s.target && targetText(s.target),

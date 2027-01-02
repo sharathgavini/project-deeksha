@@ -17,6 +17,8 @@ import {
   type Playing,
 } from "./StepIcon.tsx";
 import { movements, search, suggest } from "./moves.ts";
+import { WristIcon } from "./WristIcon.tsx";
+import { wristOf } from "./wrist.ts";
 import { youtube } from "./youtube.ts";
 import "./demonstration.css";
 
@@ -93,11 +95,14 @@ function Upload({
 // A chosen demonstration, which moves only while it is on screen.
 export function DemoIcon({
   demo,
+  title,
   media,
   fit = thumb,
   state = "playing",
 }: {
   demo: Demo;
+  // Of the exercise, which can tell more than the movement does.
+  title?: string;
   media: Media[];
   fit?: Fit;
   state?: Playing;
@@ -112,14 +117,14 @@ export function DemoIcon({
     return () => watch.disconnect();
   }, []);
   const file = media.find((m) => "file:" + m.id === demo);
+  const wrist = wristOf(demo, title);
+  const playing = state === "playing" && !visible ? "paused" : state;
   return (
     <span ref={place} className="demoIcon" data-demo={demo}>
-      {demo.startsWith("move:") ? (
-        <StepIcon
-          move={demo.slice(5) as Move}
-          fit={fit}
-          state={state === "playing" && !visible ? "paused" : state}
-        />
+      {wrist ? (
+        <WristIcon wrist={wrist} fit={fit} state={playing} />
+      ) : demo.startsWith("move:") ? (
+        <StepIcon move={demo.slice(5) as Move} fit={fit} state={playing} />
       ) : (
         file && (
           <Upload
@@ -165,6 +170,7 @@ export function DemoLink({
           <span>
             <DemoIcon
               demo={demo}
+              title={title}
               media={media}
               state={paused ? "paused" : "playing"}
             />
@@ -365,6 +371,7 @@ export function DemoPick({
             <DemoIcon
               key={demo + run}
               demo={demo}
+              title={title}
               media={media}
               fit={preview}
               state={paused ? "paused" : "playing"}

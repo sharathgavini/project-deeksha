@@ -6,8 +6,9 @@ import type { Track } from "../../shared/records.ts";
 import { GripIcon, useRowDrag } from "../../ui/useRowDrag.tsx";
 import { DemoLink } from "../exercises/Demonstration.tsx";
 import { logText, stateText } from "../health/sessions.ts";
+import { StepFigures } from "./StepFigures.tsx";
 import { shownDemo } from "./workout.ts";
-import { logDay, logOf, progress, size } from "./steps.ts";
+import { logDay, logOf, progress } from "./steps.ts";
 import { summaryLine } from "./workoutSummary.ts";
 
 export function Plan({
@@ -126,7 +127,7 @@ export function Plan({
                   onClick={() => log(step)}
                 >
                   <b>{step.title}</b>
-                  {size(step) && <small>{size(step)}</small>}
+                  <StepFigures step={step} />
                 </button>
                 {entry && (stateText(entry.state) || logText(entry)) && (
                   <p className="logged">
